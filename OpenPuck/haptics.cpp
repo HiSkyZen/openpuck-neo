@@ -1738,8 +1738,17 @@ void hapticTask()
 			SETTING_TRIGGER_MODE, 0x00, 0x00
 		};
 
+		// In puck mode Steam owns haptics; skip id9 steering
+		// (padHapticsSteered). Pure lizard is the exception (#314): Steam
+		// never sees the controller, so nothing else would re-enable the
+		// pad layer after a session left id9=0 and the trackpad ticks stay
+		// silent — land it on there even when the pad-haptics setting is
+		// off. CLICK keeps driving the puck's own click pulses with the
+		// auto layer off, so it keeps its own semantics.
 		if (padHapticsSteered()) {
-			bool wantAuto = g_padHaptics == PAD_HAPTICS_ON;
+			const bool pureLizard = (g_usbMode == MODE_LIZARD);
+			bool wantAuto = (g_padHaptics == PAD_HAPTICS_ON) ||
+					(pureLizard && g_padHaptics != PAD_HAPTICS_CLICK);
 			for (int s = 0; s < NSLOT; s++) {
 				if (!g_slot[s].used || !hapticLinkUp(s)) {
 					// re-land settings on the next (re)connect: a fresh controller defaults to
