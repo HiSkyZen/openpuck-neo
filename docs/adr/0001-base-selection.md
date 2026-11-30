@@ -17,15 +17,16 @@
 
 ## 근거 (가중치 순)
 
-1. **M1/M2(햅틱)가 ripps에만 존재한다 (결정적).** upstream `main`에는 0x88 PCM relay, UAC1 USB Audio, HD Rumble가 전무하다(0x80–0x86만 존재, RELAY_MAXP=60). 프로젝트 1순위 목표인 Steam PCM relay와 DualSense USB Audio를 upstream 베이스로 달성하려면 ripps의 햅틱 스택(haptics.cpp 1902줄 + mode_ps5_audio + puck_hid)을 통째로 이식해야 하고, 그 결과물은 ripps/main을 재현하는 것과 같아진다(감사 B).
-2. **빌드 시스템의 성숙도.** ripps는 WebUSB 펌웨어 업데이트의 384KB 앱 제약(FWUP_MAX_IMG)에 맞춰 `-Os -ffast-math` + 타이밍 파일 `-O2` pragma opt-in, 미사용 TinyUSB 클래스 제거(~7KB), `_printf_float` 제거(~8KB), `xTaskCreate` wrap 스택 증설을 이미 갖춘다. upstream 기본 빌드는 266KB(32%)로 384KB 제약에 근접하며, 통합 기능을 더하면 초과 위험이 크다(BASELINE.md).
-3. **매핑 엔진·저장 신뢰성.** ripps의 remap/btnmap 엔진(3프로필, Lizard 프로필, 원자적 저장 `storageWriteFile`, 테스트)은 단일 엔진 기준으로 최적이며, Koutasora(최신 upstream tip 기반)·silevence·caden PR들이 그 구조 위에 얹는 형태다(감사 D).
+1. **M1/M2(햅틱)가 ripps에만 존재한다 (결정적).** upstream `main`에는 0x88 PCM relay, UAC1 USB Audio, HD Rumble가 전무하다 — puck_hid.cpp `handleSet`은 rid 0x80–0x86만 relay(`RELAY_MAXP=60`)하며, 0x87/0x88/0x89는 디스크립터에 OUTPUT으로 존재하지만 설정/config로 취급되어 relay되지 않는다(리드 근거 재확인 [E1][E2]). 프로젝트 1순위 목표인 Steam PCM relay와 DualSense USB Audio를 upstream 베이스로 달성하려면 ripps의 햅틱 스택(haptics.cpp 1902줄 + mode_ps5_audio + puck_hid)을 통째로 이식해야 하고, 그 결과물은 ripps/main을 재현하는 것과 같아진다(감사 B).
+   **미검증 전제**: 0x88의 프로토콜 의미는 upstream(config 리포트)과 ripps/#346(grip PCM 햅틱) 해석이 정면으로 상충하며 실기 검증 전까지 가설이다(검증 절차: `docs/verification/M1-PCM-CHECKLIST.md` §0). 가설이 기각되면 M1의 0x88 처리 재설계가 필요하다.
+2. **빌드 시스템의 성숙도.** ripps는 WebUSB 펌웨어 업데이트의 384KB 앱 제약(FWUP_MAX_IMG)에 맞춰 `-Os -ffast-math` + 타이밍 파일 `-O2` pragma opt-in, 미사용 TinyUSB 클래스 제거(~7KB), `_printf_float` 제거(~8KB), `xTaskCreate` wrap 스택 증설을 이미 갖춘다. upstream 빌드 체계(-Ofast)는 266KB(32%)로 384KB의 69%에서 출발해 통합 기능 추가 시 제약 초과 위험이 크다(BASELINE.md). ripps 체계는 191KB(23%)로 여유를 갖는다.
+3. **매핑 엔진·저장 신뢰성.** ripps의 remap/btnmap 엔진(3프로필, Lizard 프로필, 원자적 저장 `storageWriteFile`, 테스트)은 단일 엔진 기준으로 최적이다. silevence(1-behind)와 caden PR은 ripps 구조와 직접 병합 가능하며, Koutasora(merge-base=upstream tip `512a406`, 리드 실측)의 매핑 기능은 ripps remap 엔진에 적응 포팅하는 형태다(감사 D).
 4. **UI·배포 체계.** ripps `panel/`(단일 UI 후보)과 nightly/pages CI가 계획서 Phase 5의 Stable/Nightly 분리와 정확히 일치한다(감사 E).
 5. **베이스 간 거리 비대칭.** ripps는 upstream 대비 9커밋 뒤처진 것이 전부다. 반대 방향(upstream 베이스)은 239커밋/168파일을 이식해야 한다. 9커밋 포팅은 `ripps/port/upstream-oct13`에서 선례가 있는 ripps가 이미 수행하던 작업이다.
 
 ## 반대 의견과 응답
 
-- **감사 A (RF/USB): upstream 베이스 권고** — upstream이 #273/#313/#295/#311을 이미 갖고 ripps의 RF/USB 고유 가치는 소규모 포팅 가능이라는 근거. 응답: #273/#313/#311 등 9커밋은 ripps 베이스로 선별 포팅이 가능하고(6장 목록), 포팅 비용이 햅틱 스택 이식(168파일)보다 훨씬 작다. 채택하되 감사 A가 지적한 **채널 복구 이중 구현**은 단일 정책 수렴을 포팅 선행 조건으로 한다(CONFLICT_MATRIX 1장).
+- **감사 A (RF/USB): upstream 베이스 권고** — upstream이 #273/#313/#295/#311을 이미 갖고 ripps의 RF/USB 고유 가치는 소규모 포팅 가능이라는 근거. 응답: 9커밋은 ripps 베이스로 선별 포팅이 가능하다. **리드 dry-run 실측(2026-12-01, `git cherry-pick -n` 후 즉시 원상복구)**: 충돌 파일 — #273: 10, #296: 6, #270: 5, #342: 3, #295/#308/#313/#311/#314: 각 1 (합계 ~30), #343(Joy-Con 2): 7. 반대 방향(리더 실측 168파일 diff) 대비 한 자릿 수준이다. 단 #273의 rf_link.cpp는 행 단위 충돌 규모가 클 수 있으므로(3274행 증가) 채널 수렴 설계에서 별도 측정한다.
 - **감사 C (Joy-Con 2): upstream 베이스 권고(M3 한정)** — #343이 upstream tip 위 0-behind/2-ahead로 쌓여 있어 그 위에서는 직관적 포팅이 가능하다는 근거. 응답: #343의 ripps 베이스 포팅은 38파일 3-way 병합으로 한정되며, mode 14는 두 베이스 모두 번호 충돌이 없다. M3만을 위해 전체 베이스를 뒤집는 것은 M1/M2 비용과 불균형이다. 대신 #343 포팅 시 감사 C의 수정 권고(본딩 저장 중 erase, ISR/WDT 강등)를 선행 반영한다.
 
 ## 파급 효과와 조건
@@ -40,3 +41,10 @@
 
 - `integration`은 고정 SHA에서 생성되므로 베이스 재검토 시 브랜치 재생성으로 롤백 가능하다(첫 Stable 배포 전까지 비용 低).
 - `sources.lock.json`에 모든 소스가 고정되어 있어 감사 재현이 가능하다.
+
+## 감사 이력
+
+- 2026-12-01 외부 감사 1 (claude-opus-5-5, effort high — `.tools/audit-result-1.txt`, 사본 `docs/audit/external/audit-1.md`):
+  - 방향성 보통 / 환각 경미 / 편향 경미~보통 / 집착 심각.
+  - 채택: CI 미존재 지적(모든 workflow가 `github.repository` 조건으로 원 소유자 전용 → 우리 저장소에서는 CI가 돌지 않음. "CI에 위임"은 안전망이 아니었음), ADR 표현 정정(위 반영), M1 조기 검증(체크리스트 선행 작성), 9커밋 dry-run 충돌 실측(위 반영), 남은 로컬 테스트 2종을 기지 실패로 고정.
+  - 부분 기각: "워커 수치 미검증" 지적 — 168파일·38파일·9커밋 patch-id·merge-base 등 핵심 수치는 리드가 직접 측정한 값임(본문에 표기). 단 #273 rf_link.cpp 행 단위 충돌 규모는 실측 전까지 미확인으로 둔다.
