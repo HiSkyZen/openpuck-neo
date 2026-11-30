@@ -85,7 +85,7 @@
 | upstream 커밋 | 내용 | 판정 | 실측 결과 (2026-12-01) |
 |---|---|---|---|
 | `512a406` #342 | mode 13 PS5 auth | **보류 — 모드 통합 단계** | ripps MODE_MAX=12로 미포함 확인. #342(13) + #343(14) + Xbox360(15) + MODE_WAKE 재번호를 하나의 모드 체계 정비로 수행 |
-| `d2f7581` #273 | RF recovery reconcile | **수렴 분석 진행 중** | 채널 복구 이중 구현(ripss 자체 vs #273)의 단일 정책 — docs/analysis/0001-rf-recovery-convergence.md (ML4 High 분석 에이전트) |
+| `d2f7581` #273 | RF recovery reconcile | **기각 — 동일 계보, delta 없음 (0001 분석 확정)** | rf_link.h·rf_journal_layout.h가 ripps `1db59dd`와 바이트 동일, rf_link.cpp 4347줄 중 42줄(비복구 기능)만 차이. ripps (B)가 상위집합(마스크/format 4/저널 클리어/패널/테스트). #273 전체 포팅 = 10파일 106헝크 비용 + (B) 고유기능 퇴행. 대신 **#332만 (B) 위 리베이스** (적응 4종: 4헝크 재배치, op 0x43/0x44·프레임 0xBB·p[258] 재할당, 마스크 정책 존중) — docs/analysis/0001 |
 | `165c62d` #313 | fading-slot full poll | **SKIP — 이미 존재** | ripps rf_link.cpp 558행(`g_slotPoweredOff`), 4386-4388행 주석까지 동일 |
 | `1585b75` #311 | clone pairings | **SKIP — 이미 존재** | webusb_config.cpp 456 + panel/backup.js의 clone 페어링 UI |
 | `99c874e` #308 | raw IMU 전 모드 일반화 | **SKIP — 이미 존재** | haptics.cpp 1558-1577 `imuForceRaw`/`modeWantsImu` + 1855 주기 재전송 블록, #308과 동일 |
