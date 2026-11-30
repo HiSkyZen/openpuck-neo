@@ -45,3 +45,15 @@
 - Steam Controller 2 실기기 연결 (RF) 및 PadForge 스트림
 
 실기 검증 절차는 각 영역 감사 보고서(docs/audit/*.md)의 Acceptance 항목에 정리한다.
+
+## 5. 로컬 검증 게이트 (2026-12-01, 외부 감사 1 이후 확정)
+
+| 게이트 | 상태 | 비고 |
+|---|---|---|
+| `make build` (펌웨어 컴파일) | **가용** | 풀빌드 ~5-6분. flash 191,064B / RAM 53,672B (integration 기준) |
+| host 논리 테스트 (16종) | **14 통과 / 2 기지 실패** | VS clang++ 심(`.tools/bin/g++.exe`, x64 타깃, `-fsanitize` 제거, c++14 상향, `-Wno-unused-function -D_CRT_SECURE_NO_WARNINGS`). **기지 실패 고정: hd_rumble, pad_ticks** (clang/-Werror 노이즈, 원인 조사 중단 — 포팅 전후 diff로만 판정). CI(g++/ubuntu)에서는 통과하는 영역으로 추정되지만 CI 미가동 상태(아래)라 미확인 |
+| host 새니타이저 테스트 | **로컬 불가** | VS clang에 x64 ASan 런타임 없음(i386만 존재), MinGW는 ASan 미지원. 대체 경로: 본인 포크 CI 또는 WSL |
+| `make check` (포맷+린트) | **조건부 가용** | clang-format 18 필요(현재 23 설치됨 — pip `clang-format==18.x`로 고정 필요). Windows Git Bash에서 `make format`의 find 표현식 경고 별건 |
+| CI | **부재** | 리포지토리의 모든 workflow가 `if: github.repository == 'ripps818/openpuck'`(또는 safijari) 조건이라 **어떤 원격 저장소에서도 우리 CI는 돌지 않는다**. fork 생성 + workflow 조건 수정 전까지 "CI 검증됨" 표기 금지 (감사 1의 핵심 지적) |
+
+판정 원칙: 포팅/병합의 로컬 게이트는 `make build` 성공 + 논리 테스트 기지 대비 동일(기지 실패 2종은 diff 없음 확인). 새니타이저·실기 검증은 별도 경로 확보 전까지 해당 항목을 미검증으로 명시한다.
