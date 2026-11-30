@@ -80,15 +80,18 @@
 
 ## 6. upstream 누락 9커밋의 ripps 베이스 포팅 목록 (Phase 1)
 
-| upstream 커밋 | 내용 | 포팅 판정 |
-|---|---|---|
-| `512a406` #342 | mode 13 PS5 auth (P5General 어댑터) | **포팅** (모드 번호 충돌 해소 선행: ripps MODE_MAX=12 → 13+) |
-| `d2f7581` #273 | RF recovery reconcile | **포팅하되 채널 복구는 ripps 자체 구현과 단일 정책으로 수렴** |
-| `165c62d` #313 | fading-slot full poll + missed poll retry | **포팅** (ripps port/upstream-oct13 `0e4b912`에 선례) |
-| `1585b75` #311 | 패널 clone pairings | **포팅** (동일 `826ced` 선례) |
-| `99c874e` #308 | 모든 자이로 모드 raw IMU | **포팅** |
-| `0020aa6` #270 + `9f67d7f` #314 | Lizard 매핑 확장 + dropped report 수정 | **포팅** (silevence 채택 전 선행) |
-| `37444c2` #296 | Xbox360 콘솔 지원 | **포팅** (모드 ID 재정비와 함께) |
-| `ebeccd5` #295 | DualSense firmware identity + framing | **실질 포함 확인** (감사 B: ripps가 유사 수정 보유) — diff 재확인 후 skip/포팅 결정 |
+**2026-12-01 실측 갱신**: 내용 존재 선검사(심볼/주석 대조) 결과, patch-id "MISSING"의 9커밋 중 5개는 이미 ripps에 존재(문맥 차이로 patch-id만 상이). 실제 작업은 #314(완료)·#273·#342·#296(방식 변경)으로 축소됐다 — ADR 근거 5(비용 비대칭)는 실측으로 강화됨.
 
-각 포팅 후 `make build` + 기존 host 테스트 통과를 게이트로 한다.
+| upstream 커밋 | 내용 | 판정 | 실측 결과 (2026-12-01) |
+|---|---|---|---|
+| `512a406` #342 | mode 13 PS5 auth | **보류 — 모드 통합 단계** | ripps MODE_MAX=12로 미포함 확인. #342(13) + #343(14) + Xbox360(15) + MODE_WAKE 재번호를 하나의 모드 체계 정비로 수행 |
+| `d2f7581` #273 | RF recovery reconcile | **수렴 분석 진행 중** | 채널 복구 이중 구현(ripss 자체 vs #273)의 단일 정책 — docs/analysis/0001-rf-recovery-convergence.md (ML4 High 분석 에이전트) |
+| `165c62d` #313 | fading-slot full poll | **SKIP — 이미 존재** | ripps rf_link.cpp 558행(`g_slotPoweredOff`), 4386-4388행 주석까지 동일 |
+| `1585b75` #311 | clone pairings | **SKIP — 이미 존재** | webusb_config.cpp 456 + panel/backup.js의 clone 페어링 UI |
+| `99c874e` #308 | raw IMU 전 모드 일반화 | **SKIP — 이미 존재** | haptics.cpp 1558-1577 `imuForceRaw`/`modeWantsImu` + 1855 주기 재전송 블록, #308과 동일 |
+| `9f67d7f` #314 | lizard dropped reports + pure lizard pad haptics | **포팅 완료 `b1d9f52`** | 절반만 결여였음: mode_lizard.cpp(usbTxHid 큐잉)는 이미 존재, haptics.cpp(pureLizard wantAuto 강제)만 병합. ripps CLICK 모드 예외 보존(`wantAuto = ON \|\| (pureLizard && != CLICK)`) — pure lizard+CLICK 실기 확인 필요 |
+| `0020aa6` #270 | lizard 매핑 확장(양 패드+양 스틱→마우스) | **SKIP — 이미 존재(진화형)** | mode_lizard.cpp `lpadMouse/rpadMouse/lstickMouse/rstickMouse/lpadScroll` |
+| `37444c2` #296 | Xbox360 콘솔 지원 | **방식 변경 — 신규 모드로 이관** | upstream이 ripps의 MODE_XBOX(PC 멀티 XInput)를 콘솔용 단일 패드(xinput_auth + XiState)로 **재작성** — 같은 모드 번호의 상이한 제품. ripps PC XInput 보존 + `MODE_XBOX360=15` 신규 모드로 포팅(모드 통합 단계). tests/xinput·tools/check-xinput-usb.py도 이관 |
+| `ebeccd5` #295 | DualSense identity/framing | **SKIP — 이미 존재(진화형)** | mode_ps5.cpp 68행 `PS5_FIRMWARE_INFO` 부분 read 지원까지 진화형 존재 (E3) |
+
+각 포팅 후 `make build` + 기존 host 테스트 통과를 게이트로 한다. (실측 게이트: make build + 논리 테스트 14/16 — BASELINE.md §5)
