@@ -310,6 +310,11 @@ extern bool g_stabTest;
 void hapticStabTask();
 
 void rfConnQueueHapticRelay();
+// Coex export for the Joy-Con 2 BLE mode (jc2_esb_coex.cpp): pop + on-air-encode one queued relay frame for
+// `slot` into out[0..*outLen-1] (max maxLen bytes), consuming the ring entry. No TX happens here -- the gap
+// scheduler prepends its own E3/len/s1 header and transmits inside the BLE idle window.
+bool hapticPopRelayPayload(int slot, uint8_t *out, uint8_t *outLen,
+			   uint8_t maxLen);
 // returns true if a relay frame was actually transmitted this call (queue had an entry), so the poll loop can
 // count relay TXs separately from poll cycles. *requeued is set when an unanswered PCM frame went back on the
 // ring for a later cycle.
