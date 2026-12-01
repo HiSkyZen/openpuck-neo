@@ -59,7 +59,7 @@ void padTickMove(uint8_t slot)
 	if (!hapticLinkUp(slot) || haptic82Blocked(slot))
 		return;
 	const PuckInput &in = g_in[slot];
-	const uint32_t buttons = shortcutHostButtons(in.buttons);
+	const uint32_t buttons = shortcutHostButtonsParked(slot, in.buttons);
 	const int16_t px[2] = { in.lpx, in.rpx };
 	const int16_t py[2] = { in.lpy, in.rpy };
 	const uint32_t touch[2] = { TB_LPADT, TB_RPADT };
@@ -449,7 +449,7 @@ uint32_t remapHostButtons(uint8_t slot, uint32_t raw, bool *capture)
 {
 	uint32_t b = raw;
 	bool qamSelect = qamSelectShortcut(slot, b);
-	b = shortcutHostButtons(b);
+	b = shortcutHostButtonsParked(slot, b);
 	// QAM + Select is its own shortcut: QAM does not also act as its own mapping
 	if (qamSelect)
 		b &= ~(uint32_t)TB_QAM;
