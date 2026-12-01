@@ -1092,7 +1092,8 @@ static void webusbSofDrain(void)
 	if (g_bindsAckPend) {
 		g_bindsAckPend = false;
 		webusbSendBindsAck();
-	}	if (g_rfStatusRequest && webusbSendRfStatus())
+	}
+	if (g_rfStatusRequest && webusbSendRfStatus())
 		g_rfStatusRequest = false;
 }
 // ---- live wedge reporter (0xA9) --------------------------------------------------------------------------
@@ -1334,7 +1335,8 @@ void webusbPoll()
 			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x37..0x39 paddle
 			// profiles, 0x3B..0x3F binds, 0x40/0x41 JC2, 0x43/0x44 hitch quality implemented,
 			// the rest reserved no-ops, see docs/PROTOCOL.md section 10.2); extend this
-			// range whenever a new opcode is added, or the parser drops it as garbage.			if ((op < 0x01 || op > 0x1A) &&
+			// range whenever a new opcode is added, or the parser drops it as garbage.
+			if ((op < 0x01 || op > 0x1A) &&
 			    (op < 0x20 || op > 0x44)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
 				continue;
@@ -1351,7 +1353,8 @@ void webusbPoll()
 			// 0x3D (binds chunk stage) carries its length at [2]; same one-byte-resync gate as 0x21.
 			if (op == 0x3D && n >= 3) {
 				uint8_t dl = buf[2];
-				if (dl == 0 || dl > BINDS_CHUNK) {					memmove(buf, buf + 1, --n);
+				if (dl == 0 || dl > BINDS_CHUNK) {
+					memmove(buf, buf + 1, --n);
 					continue;
 				}
 			}
@@ -1365,7 +1368,8 @@ void webusbPoll()
 			// as live commands (audit #2, finding 2): 0x38 paddle replace 7 B, 0x39 paddle
 			// activate 3 B, 0x3B/0x3C/0x3F binds 2 B, 0x3D var (3 + [2]), 0x42 wake 3 B.
 			// 0x38/0x39 (paddle profiles) and 0x3B..0x3F (binds) are implemented; the rest stay
-			// no-ops until their port lands.			uint8_t need =
+			// no-ops until their port lands.
+			uint8_t need =
 				(op == 0x0D) ? 27 :
 				(op == 0x12) ? 18 :
 				(op == 0x18) ? 26 :
@@ -1379,14 +1383,13 @@ void webusbPoll()
 				(op == 0x25)				 ? 5 :
 				(op == 0x20)				 ? 9 :
 				(op == 0x2B)				 ? 6 :
-				(op == 0x38)				 ? 7 :
-				(op == 0x39)				 ? 3 :
 				(op == 0x2C || op == 0x34)		 ? 2 :
 				(op == 0x2D || op == 0x31 || op == 0x33) ? 5 :
 				(op == 0x2E || op == 0x2F || op == 0x30) ? 3 :
 				(op == 0x32)				 ? 4 :
 				(op == 0x39 || op == 0x42)		 ? 3 :
-				(op == 0x38)				 ? 7 :				(op == 0x21) ? (uint8_t)(6 + (n >= 6 ? buf[5] :
+				(op == 0x38)				 ? 7 :
+				(op == 0x21) ? (uint8_t)(6 + (n >= 6 ? buf[5] :
 								       0)) :
 				(op == 0x3D) ? (uint8_t)(3 + (n >= 3 ? buf[2] :
 								       0)) :
