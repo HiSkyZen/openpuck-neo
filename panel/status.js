@@ -112,6 +112,14 @@ export function applyBlob(p){
   const logEnabled=(p.length>35?p[35]:0);
   for(const el of document.querySelectorAll(".logonly")) el.style.display = logEnabled ? "" : "none";
   for(const b of document.querySelectorAll(".modebtn")) b.classList.toggle("active", +b.dataset.mode===mode);
+  // v31 capability tail (firmware p[252]/p[253] = payload p[250]/p[251], present only when p[0]>=31):
+  // each consolidated mode 13..16 (WB_CAP bits 4..7) and the JC2 interface (WB_CAP2 bit0) show only when
+  // its bit is set, so a v30 puck shows exactly what it showed before.
+  const v31cap = p[0]>=31 && p.length>251;
+  S.cap = v31cap ? p[250] : 0;
+  S.cap2 = v31cap ? p[251] : 0;
+  for(const b of document.querySelectorAll(".modebtn")){ const m=+b.dataset.mode; if(m>=13) b.classList.toggle("hide", !(S.cap & (1<<(m-9)))); }
+  const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
   if(!document.querySelector(".modebtn:hover, .modebtn:focus-visible")) showModeDesc(mode);
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);
