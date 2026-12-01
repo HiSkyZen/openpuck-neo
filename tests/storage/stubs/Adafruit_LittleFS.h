@@ -44,13 +44,14 @@ class File {
 	int read(uint8_t *p, size_t n)
 	{
 		auto &d = files[name];
-		if (pos + n > d.size())
-			return 0;
-		memcpy(p, d.data() + pos, n);
-		pos += n;
-		if (failRead)
+		size_t avail = pos < d.size() ? d.size() - pos : 0;
+		size_t take = n < avail ? n : avail;
+		if (take)
+			memcpy(p, d.data() + pos, take);
+		pos += take;
+		if (failRead && take)
 			p[0] ^= 1;
-		return n;
+		return (int)take;
 	}
 	size_t size()
 	{

@@ -83,14 +83,29 @@
 // SInput: the open SDL-native gamepad protocol (docs.handheldlegend.com/s/sinput). Sticks + analog triggers +
 // gyro/accel + BOTH trackpads + battery, all bound natively by SDL3 / Steam Input with no impersonation.
 #define MODE_SINPUT 12
-#define MODE_MAX 12
+// PS5 console mode: the P5General auth handshake over a MAX3421E host-side
+// adapter (upstream #342)
+#define MODE_PS5_AUTH 13
+// Joy-Con 2 over BLE; the pads act as a mouse (upstream #343). USB keeps
+// CDC + WebUSB only -- no HID is exposed
+#define MODE_SW_JC2 14
+// Xbox 360 console mode with the xSM3 auth handshake (upstream #296; mode 1
+// stays the PC XInput pad)
+#define MODE_XBOX360 15
+// Keyboard-only wake hotkey for a sleeping host (upstream #235, renumbered
+// from that fork's 10, which collides with MODE_XBOX_OG)
+#define MODE_WAKE 16
+// 17 is reserved for a Switch 2 Pro port (deferred); mode numbers are never
+// renumbered or reused
+#define MODE_MAX 16
 
 // The two "game" personalities drop the wake-mouse + WebUSB interfaces so the device is a genuine single-HID PS
 // controller (some PC games -- e.g. Fortnite/UE GameInput -- refuse PS classification when extra interfaces are
 // present). Cost: no config panel / host-wake while in these modes; chord back to Steam (back4 + A) for the panel.
 static inline bool modeIsCleanPS(uint8_t m)
 {
-	return m == MODE_PS5_GAME || m == MODE_DS4_GAME || m == MODE_PS3;
+	return m == MODE_PS5_GAME || m == MODE_DS4_GAME || m == MODE_PS3 ||
+	       m == MODE_PS5_AUTH;
 }
 
 static inline bool modeIsPS(uint8_t m)
@@ -124,9 +139,11 @@ static inline uint8_t etypeForMode(uint8_t m)
 	case MODE_XBOX:
 	// OG Xbox Controller S shares the Xbox layout / button config minus guide button
 	case MODE_XBOX_OG:
+	case MODE_XBOX360:
 		return ET_XBOX;
 	case MODE_SW_HORI:
 	case MODE_SW_PRO:
+	case MODE_SW_JC2:
 		return ET_SWITCH;
 	case MODE_HIDGYRO:
 	case MODE_DS4_GAME:
@@ -134,6 +151,7 @@ static inline uint8_t etypeForMode(uint8_t m)
 		return ET_DS4;
 	case MODE_PS5:
 	case MODE_PS5_GAME:
+	case MODE_PS5_AUTH:
 		return ET_DS5;
 	default:
 		// Steam / Lizard forward raw input for the host to remap. DirectInput and SInput expose every
@@ -221,7 +239,10 @@ void rumbleStoreActive();
 #define PS_DPAD_TOUCH 3
 #define PS_DPAD_CLICK 4
 #define PS_DISABLED 5
-#define PS_MAX 5
+// The pad drives a mouse cursor (the Joy-Con 2 mode's pad-mouse). Upstream #343
+// numbered its mouse 3, which here is PS_DPAD_TOUCH, so it moved to 6.
+#define PS_MOUSE 6
+#define PS_MAX 6
 extern uint8_t g_padStickCfg[ET_COUNT][2];
 extern uint8_t
 	g_etype; // etypeForMode(g_usbMode), resolved at boot (ET_NONE for puck modes)
