@@ -33,16 +33,16 @@ bottom with the date, firmware commit and procedure used.
 | 3.2 | Mode 14 (BLE) with `pollRadioCoex()` skipping `rfLinkTask()`: hitch stats are not collected during BLE sessions (acceptance gap, not a bug) — confirm the gap is benign | Enter mode 14, connect a Joy-Con 2, return to a radio mode, confirm stats resume and no stale-channel move fires on resume |
 | 3.3 | Two-controller cohort: per-slot stats and the sole-controller gate behave with both slots active | Pair two pucks; check per-slot quality numbers against single-controller baselines |
 | 3.4 | hitch-sim numbers (README CSV) reflect the model, not real RF; treat them as sanity, not evidence | On-device 3.1 covers this |
-| 3.5 | WebUSB readout (ops 0x43/0x44, frame 0xBB, blob p[258], WB_CAP2 bit 3) — not wired yet; wire-up lands with v31 | Panel shows the quality page against this firmware after the v31 wiring merge |
+| 3.5 | WebUSB readout wired (8bd1bb4: ops 0x43/0x44, frame 0xBB, blob p[258], WB_CAP2 bit 3) but never exercised against hardware; the consuming panel page is still a follow-up (protocol.js API live) | Panel/protocol-level test against this firmware; then the quality page iteration |
 
 ## 4. Wave B ports (in flight while this file was written; update rows when merged)
 
 | # | Unverified item | How to verify |
 |---|---|---|
-| 4.1 | Mode 13 PS5 auth: P5General handshake over MAX3421E with a real PS5 | docs/PS5_AUTH.md procedure on hardware |
-| 4.2 | Mode 14 Joy-Con 2 BLE: pairing, 200 Hz notification rate (5.0 ms connection interval), BLE/ESB coexistence, supervision-timer survival with the bond-erase deferral | docs/audit/joycon2-ble.md acceptance procedures |
+| 4.1 | Mode 13 PS5 auth (landed efdc74b/e3727f3): P5General handshake over MAX3421E with a real PS5 | docs/PS5_AUTH.md procedure on hardware |
+| 4.2 | Mode 14 Joy-Con 2 BLE (landed 0ca388e): pairing, 200 Hz notification rate (5.0 ms connection interval), BLE/ESB coexistence, supervision-timer survival with the bond-erase deferral | docs/audit/joycon2-ble.md acceptance procedures |
 | 4.3 | Mode 15 Xbox 360: xSM3 auth and console input | docs/XBOX360.md procedure |
-| 4.4 | WebUSB v31: v30 panel + v31 firmware and v31 panel + v30 firmware both degrade one-way-safely | Cross-matrix in the design's section 4.3 |
+| 4.4 | WebUSB v31 (landed e13f505): v30 panel + v31 firmware and v31 panel + v30 firmware both degrade one-way-safely | Cross-matrix in the design's section 4.3 |
 | 4.5 | v31 TX buffer 512: no RAM ceiling regression under full feature load | Check .map RAM after all wave B merges |
 
 ## 5. Standing project-level items
