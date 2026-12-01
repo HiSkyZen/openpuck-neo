@@ -17,8 +17,8 @@
 #define LZ_OUT_KBD_CHORD 1u
 // Mouse button: outData[0]=button bitmask (bit0=left, bit1=right, bit2=middle).
 #define LZ_OUT_MOUSE_BTN 2u
-// Mouse axis: outData[0]=source (LZ_MSRC_*), outData[1]=gyro activation (LZ_GYRO_*). Both pads and both sticks
-// are driven; the gyro is not yet.
+// Mouse axis: outData[0]=source (LZ_MSRC_*), outData[1]=gyro activation (LZ_GYRO_*). Both pads, both
+// sticks and the gyro are driven (mode_lizard.cpp).
 #define LZ_OUT_MOUSE_AXIS 3u
 // Scroll wheel from an analog source: outData[0]=source (LZ_MSRC_*). The left trackpad and the two
 // sticks are driven.
@@ -43,6 +43,12 @@
 #define LZ_GYRO_LSTICK 2u // only when left stick is deflected past threshold
 // only when all bits in LizardBinding::holdMask are held
 #define LZ_GYRO_BTN 3u
+// grip sense: only while the capacitive grips are touched (TB_LGRIP / TB_RGRIP, triton.h)
+#define LZ_GYRO_GRIP_EITHER 4u // either grip touched
+#define LZ_GYRO_GRIP_BOTH 5u // both grips touched
+#define LZ_GYRO_GRIP_LEFT 6u // left grip touched
+#define LZ_GYRO_GRIP_RIGHT 7u // right grip touched
+#define LZ_GYRO_MAX 7u
 
 // ---- virtual stick-deflection trigger bits (usable in trigMask / holdMask) ----
 // Low 32 bits preserve the complete native Triton button word. Virtual
@@ -81,6 +87,8 @@ extern LizardMap g_lizardMap;
 void defaultLizardMap(LizardMap &m = g_lizardMap);
 void loadLizardMap(LizardMap &m = g_lizardMap);
 void saveLizardMap(const LizardMap &m = g_lizardMap);
+// true if the table drives the gyro mouse (LZ_MSRC_GYRO); see lizard_map.cpp
+bool lizardMapHasGyro(const LizardMap &m = g_lizardMap);
 
 // The three Lizard mapping profiles, one file each. Profile 0 is /lizard_map.bin, the file older firmware
 // reads, so a downgrade keeps the first profile. A profile with no file yet is written as a copy of profile 0

@@ -466,3 +466,68 @@ bool factoryResetOnce(const char *buildTag);
 // Mode switch (chord / WebUI): persist mode if the toggle is on, else arm a one-shot so this reboot lands in
 // the new mode but the next cold boot returns to Steam. Either way saveCfg + caller reboots.
 void saveMode(uint8_t m);
+
+// ---- Grip-sense gyro activation + gyro dampening + lizard gyro mouse (silevence port) ----
+// Kept OUTSIDE TypeCfg (like g_padStickCfg) so the on-flash Cfg layout only grows in its tail.
+
+// Grip-sense gyro activation, per emulated type (g_gyroGateCfg; g_gyroGate is the active type's copy).
+// While the chosen grip condition is NOT met, the gyro RATES a mode reports are zero (the accelerometer
+// still passes, so the host keeps its gravity vector). Steam mode forwards the raw report and keeps its
+// own gyro handling; Lizard gates its gyro mouse per binding instead (lizard_map.h LZ_GYRO_GRIP_*).
+// GYRO_ALWAYS is the default: gyro always live (the behaviour before this setting existed).
+#define GYRO_ALWAYS 0
+#define GYRO_GRIP_EITHER 1 // live while either grip is touched
+#define GYRO_GRIP_BOTH 2 // live while both grips are touched
+#define GYRO_GRIP_LEFT 3 // live while the left grip is touched
+#define GYRO_GRIP_RIGHT 4 // live while the right grip is touched
+#define GYRO_GATE_MAX 4
+extern uint8_t g_gyroGateCfg[ET_COUNT];
+extern uint8_t g_gyroGate;
+
+// Gyro dampening, Steam Input-style "gyro dampening buttons": while any selected button group is
+// pressed, and for a short hold after release (a trigger's release kicks the aim too), gyro rates are
+// scaled down to g_gyroDampPct percent. Applies to every mode that reports gyro from g_in (emulated
+// types, SInput/DInput, Lizard's gyro mouse) -- Steam mode forwards the raw report, so there Steam's own
+// dampening setting applies. g_gyroDampBtns 0 = dampening off (the default).
+#define GYRO_DAMP_TRIGGERS \
+	0x01u // either analog trigger pulled past GYRO_DAMP_TRIG_MIN
+#define GYRO_DAMP_BUMPERS 0x02u // LB / RB
+#define GYRO_DAMP_FACE 0x04u // A / B / X / Y
+#define GYRO_DAMP_BACK 0x08u // L4 / L5 / R4 / R5
+#define GYRO_DAMP_STICKS 0x10u // L3 / R3 (stick clicks)
+#define GYRO_DAMP_DPAD 0x20u // d-pad
+#define GYRO_DAMP_PADS 0x40u // trackpad clicks
+#define GYRO_DAMP_ALL 0x7Fu // every valid group bit
+#define GYRO_DAMP_TRIG_MIN \
+	20 // analog trigger (0..255) counted as "pulled" above this (~8%)
+#define GYRO_DAMP_PCT_DEFAULT \
+	25 // gyro strength while dampened, percent (0 = freeze)
+#define GYRO_DAMP_HOLD_DEFAULT \
+	10 // keep dampening 10 x 10 ms = 100 ms after release
+#define GYRO_DAMP_HOLD_MAX 50 // 500 ms
+extern uint8_t
+	g_gyroDampBtns; // GYRO_DAMP_* group bits; 0 = dampening off (default)
+extern uint8_t g_gyroDampPct; // 0..100
+extern uint8_t g_gyroDampHold; // 0..GYRO_DAMP_HOLD_MAX, in 10 ms steps
+
+// Lizard gyro mouse output settings (mode_lizard.cpp gyroMouseRate), Steam Input-style.
+#define LZG_STYLE_MASK \
+	0x03u // g_lzGyroFlags bits 0..1: how controller rotation becomes left/right
+#define LZG_STYLE_YAW \
+	0u // turn the controller flat like a steering wheel lying down (Steam "Yaw")
+#define LZG_STYLE_ROLL 1u // lean the controller left/right (Steam "Roll")
+#define LZG_STYLE_PLAYER \
+	2u // yaw around real-world vertical, ignores grip tilt (JoyShockMapper "player space")
+#define LZG_INVERT_X 0x04u
+#define LZG_INVERT_Y 0x08u
+#define LZG_FLAGS_ALL 0x0Fu
+extern uint8_t g_lzGyroFlags; // LZG_* (default: Yaw, no invert)
+extern uint8_t
+	g_lzGyroDots; // Dots Per 360 / 100, 4..200 (default 43 = 4300 px per full turn)
+extern uint8_t g_lzGyroSens; // sensitivity in tenths, 1..100 (default 10 = 1.0x)
+extern uint8_t
+	g_lzGyroMix; // vertical/horizontal mixer, 0..200, 100 = 0% (below reduces vertical)
+extern uint8_t
+	g_lzGyroDz; // speed deadzone, tenths of deg/s, 0..50 (default 15 = 1.5 deg/s)
+extern uint8_t
+	g_lzGyroPrec; // precision speed, tenths of deg/s, 0..100 (default 0 = off)

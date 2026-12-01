@@ -167,6 +167,19 @@ void saveLizardMap(const LizardMap &m)
 	saveLizardProfile(0, m);
 }
 
+// true if the table drives the gyro mouse (LZ_MSRC_GYRO). Pure Lizard mode uses this to decide whether
+// landing IMU-on on the controller is worth a settings write (haptics.cpp) -- the default map has no
+// gyro binding, so out of the box nothing changes.
+bool lizardMapHasGyro(const LizardMap &m)
+{
+	const uint8_t n = m.count < LZ_MAX_BINDINGS ? m.count : LZ_MAX_BINDINGS;
+	for (uint8_t i = 0; i < n; i++)
+		if (m.bindings[i].outType == LZ_OUT_MOUSE_AXIS &&
+		    m.bindings[i].outData[0] == LZ_MSRC_GYRO)
+			return true;
+	return false;
+}
+
 // False when the file is missing, not ours or empty. *migrated is set for a version-1 file.
 static bool lzRead(const char *path, LizardMap &m, bool *migrated)
 {

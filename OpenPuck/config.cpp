@@ -56,6 +56,23 @@ uint8_t g_etype = ET_NONE;
 uint8_t g_padStickCfg[ET_COUNT][2] = {};
 uint8_t g_padStick[2] = { PS_OFF, PS_OFF };
 
+// Grip-sense gyro activation, GYRO_ALWAYS (gyro always live) for every type by default.
+uint8_t g_gyroGateCfg[ET_COUNT] = {};
+uint8_t g_gyroGate = GYRO_ALWAYS;
+
+// Gyro dampening: off by default (no button groups selected).
+uint8_t g_gyroDampBtns = 0;
+uint8_t g_gyroDampPct = GYRO_DAMP_PCT_DEFAULT;
+uint8_t g_gyroDampHold = GYRO_DAMP_HOLD_DEFAULT;
+
+// Lizard gyro mouse output settings (see config.h LZG_*).
+uint8_t g_lzGyroFlags = LZG_STYLE_YAW;
+uint8_t g_lzGyroDots = 43;
+uint8_t g_lzGyroSens = 10;
+uint8_t g_lzGyroMix = 100;
+uint8_t g_lzGyroDz = 15;
+uint8_t g_lzGyroPrec = 0;
+
 // Live mirrors of the active type (puck modes use the harmless defaults below).
 uint8_t g_abSwap = 0;
 uint8_t g_back[4] = { 5, 6, 7, 8 };
@@ -232,6 +249,7 @@ void applyActiveType()
 		}
 		g_ledBright = 0;
 		g_padStick[0] = g_padStick[1] = PS_OFF;
+		g_gyroGate = GYRO_ALWAYS;
 		remapDefaultMap(&g_btnMap);
 		btnmapUpdateGestureMask();
 		return;
@@ -259,6 +277,7 @@ void applyActiveType()
 	g_ledBright = t.ledBright;
 	g_padStick[0] = g_padStickCfg[g_etype][0];
 	g_padStick[1] = g_padStickCfg[g_etype][1];
+	g_gyroGate = g_gyroGateCfg[g_etype];
 	// the active profile, or until the profiles are loaded the map the settings above describe
 	if (!btnmapActiveMap(g_etype, &g_btnMap))
 		remapLegacyMap(&g_btnMap, g_back, g_qamMap, g_abSwap,
@@ -327,6 +346,13 @@ struct Cfg {
 	uint8_t lizardHaptic[LZH_COUNT];
 	// g_audioHapticGain, 0-100. 0xFF (an older file, whose ext byte 3 held the 10-500% scale) -> Auto
 	uint8_t audioGain;
+	// per-type grip-sense gyro activation (GYRO_*); 0xFF (a cfg.bin predating this tail field) -> GYRO_ALWAYS
+	uint8_t gyroGate[ET_COUNT];
+	// gyro dampening (g_gyroDamp*); 0xFF (a cfg.bin predating these tail fields) -> compiled defaults
+	uint8_t gyroDampBtns, gyroDampPct, gyroDampHold;
+	// lizard gyro mouse (g_lzGyro*); 0xFF (an older cfg.bin) -> compiled defaults
+	uint8_t lzGyroFlags, lzGyroDots, lzGyroSens, lzGyroMix, lzGyroDz,
+		lzGyroPrec;
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 
 // Shortest cfg.bin we still accept: the layout as of CFG_MAGIC 0xCF, i.e. everything before the appended tail.
@@ -438,6 +464,17 @@ void saveCfg()
 	}
 	memcpy(c.lizardHaptic, g_lizardHaptic, sizeof c.lizardHaptic);
 	c.audioGain = (uint8_t)g_audioHapticGain;
+	for (int i = 0; i < ET_COUNT; i++)
+		c.gyroGate[i] = g_gyroGateCfg[i];
+	c.gyroDampBtns = g_gyroDampBtns;
+	c.gyroDampPct = g_gyroDampPct;
+	c.gyroDampHold = g_gyroDampHold;
+	c.lzGyroFlags = g_lzGyroFlags;
+	c.lzGyroDots = g_lzGyroDots;
+	c.lzGyroSens = g_lzGyroSens;
+	c.lzGyroMix = g_lzGyroMix;
+	c.lzGyroDz = g_lzGyroDz;
+	c.lzGyroPrec = g_lzGyroPrec;
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -648,6 +685,32 @@ void loadCfg()
 	// stored mapping profiles (built from the settings above on the first boot) are loaded
 	btnmapLoad();
 	applyActiveType();
+	// Grip-sense gyro activation: 0xFF (a file predating this tail field) or an out-of-range value keeps
+	// the compiled default (GYRO_ALWAYS).
+	for (int i = 0; i < ET_COUNT; i++)
+		if (c.gyroGate[i] <= GYRO_GATE_MAX)
+			g_gyroGateCfg[i] = c.gyroGate[i];
+	// Gyro dampening: 0xFF (older file) or out-of-range values keep the compiled defaults.
+	if ((c.gyroDampBtns & ~GYRO_DAMP_ALL) == 0)
+		g_gyroDampBtns = c.gyroDampBtns;
+	if (c.gyroDampPct <= 100)
+		g_gyroDampPct = c.gyroDampPct;
+	if (c.gyroDampHold <= GYRO_DAMP_HOLD_MAX)
+		g_gyroDampHold = c.gyroDampHold;
+	// Lizard gyro mouse: 0xFF (older file) or out-of-range values keep the compiled defaults.
+	if ((c.lzGyroFlags & ~LZG_FLAGS_ALL) == 0 &&
+	    (c.lzGyroFlags & LZG_STYLE_MASK) <= LZG_STYLE_PLAYER)
+		g_lzGyroFlags = c.lzGyroFlags;
+	if (c.lzGyroDots >= 4 && c.lzGyroDots <= 200)
+		g_lzGyroDots = c.lzGyroDots;
+	if (c.lzGyroSens >= 1 && c.lzGyroSens <= 100)
+		g_lzGyroSens = c.lzGyroSens;
+	if (c.lzGyroMix <= 200)
+		g_lzGyroMix = c.lzGyroMix;
+	if (c.lzGyroDz <= 50)
+		g_lzGyroDz = c.lzGyroDz;
+	if (c.lzGyroPrec <= 100)
+		g_lzGyroPrec = c.lzGyroPrec;
 	// clear the one-shot so the NEXT cold boot reverts to the default/persist policy
 	if (consume) {
 		g_bootMode = 0xFF;
