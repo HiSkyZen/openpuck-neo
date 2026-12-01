@@ -144,11 +144,13 @@ static inline int16_t neg16(int16_t v)
 	return v == -32768 ? (int16_t)32767 : (int16_t)-v;
 }
 
-void psImuPack(uint8_t *out, const PuckInput &in)
+void psImuPack(uint8_t *out, const PuckInput &in, const GyroRates &gyro)
 {
-	le16(out + 0, in.gx);
-	le16(out + 2, in.gz);
-	le16(out + 4, neg16(in.gy));
+	// gyro comes through the caller's gyroSlotRates() copy (grip gate / dampening); the accelerometer is
+	// never gated, so the host keeps its gravity vector either way
+	le16(out + 0, gyro.gx);
+	le16(out + 2, gyro.gz);
+	le16(out + 4, neg16(gyro.gy));
 	le16(out + 6, (int16_t)(in.ax / 2));
 	le16(out + 8, (int16_t)(in.az / 2));
 	le16(out + 10, (int16_t)(-(in.ay / 2)));

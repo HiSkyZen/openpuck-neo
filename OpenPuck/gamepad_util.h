@@ -6,6 +6,7 @@
 #pragma once
 #include <stdint.h>
 #include "triton.h"
+#include "gyro_gate.h"
 
 // int16 stick (center 0) -> uint8 (center 0x80), optional axis invert (HID Y is down-positive).
 uint8_t swStick(int16_t v, bool invert);
@@ -38,7 +39,7 @@ void psNeutralCalib(uint8_t *buf);
 //    8192 counts/g (DS_ACCEL_RES_PER_G), so halve it. Gyro needs no scaling: SC2 is 2000 dps full-scale
 //    (~16.384 counts/dps) against the PS pads' 16 counts/dps -- 0.4% apart. psNeutralCalib() presents the
 //    matching calibration so hosts that trust it land on the same numbers as hosts that fall back to raw.
-void psImuPack(uint8_t *out, const PuckInput &in);
+void psImuPack(uint8_t *out, const PuckInput &in, const GyroRates &gyro);
 void padClickEdge(uint8_t slot, uint32_t clicks);
 // Play a movement tick each time a finger on either pad has travelled the active type's tick spacing. Call
 // every loop while Trackpad haptics is On with a tick level; it reads the slot's pad positions itself.

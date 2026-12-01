@@ -558,7 +558,7 @@ static void ps5Build(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 	out[13] = (uint8_t)((s >> 16) & 0xFF);
 	out[14] = (uint8_t)((s >> 24) & 0xFF);
 	// gyro X/Y/Z then accel X/Y/Z, 6 x le16 (hid-playstation: dualsense_input_report gyro[]/accel[])
-	psImuPack(out + 15, g_in[slot]);
+	psImuPack(out + 15, g_in[slot], gyroSlotRates(slot));
 	// SDL treats the normal DualSense 32-bit sensor timestamp as ~1/3 us ticks.
 	uint32_t ps5SensorTimestamp = g_in[slot].imuTimestampUs * 3u;
 	out[27] = (uint8_t)(ps5SensorTimestamp & 0xFF);

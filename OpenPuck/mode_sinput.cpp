@@ -240,9 +240,11 @@ static void sinBuild(uint8_t bond, uint8_t out[SIN_REPLEN])
 	le16(out + 22, in.ax);
 	le16(out + 24, in.ay);
 	le16(out + 26, in.az);
-	le16(out + 28, in.gx);
-	le16(out + 30, in.gy);
-	le16(out + 32, in.gz);
+	// SDL binds gyro natively, so dampening / grip gating (Steam-side ideas) still shape it here
+	const GyroRates gr = gyroSlotRates(bond);
+	le16(out + 28, gr.gx);
+	le16(out + 30, gr.gy);
+	le16(out + 32, gr.gz);
 	// Touchpads: full-scale signed coordinates (SDL normalises x/65536 + 0.5), pressure 0 = no contact.
 	bool lTouch = (b & TB_LPADT) || (b & TB_LPADC);
 	bool rTouch = (b & TB_RPADT) || (b & TB_RPADC);
