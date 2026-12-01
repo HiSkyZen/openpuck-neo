@@ -7,6 +7,7 @@
 #include "mode_ps5.h"
 #include "mode_hidgyro.h"
 #include "mode_ps3.h"
+#include "mode_ps5_auth.h"
 #include "mode_dinput.h"
 #include "mode_sinput.h"
 #include "mode_xbox_og.h"
@@ -48,11 +49,12 @@ IController *controllerFor(uint8_t mode)
 		return &g_dinputCtl;
 	case MODE_SINPUT:
 		return &g_sinputCtl;
-	// 13..16 are assigned (docs/analysis/0002-mode-consolidation-design.md 1.1)
+	case MODE_PS5_AUTH:
+		return &g_ps5AuthCtl;
+	// 14..16 are assigned (docs/analysis/0002-mode-consolidation-design.md 1.1)
 	// but their controller ports have not landed yet; the Steam puck runs the
 	// device in the meantime, so a mode switch into one is a working puck, not a
 	// brick. Each mode's real controller replaces its case as it lands.
-	case MODE_PS5_AUTH:
 	case MODE_SW_JC2:
 	case MODE_XBOX360:
 	case MODE_WAKE:
