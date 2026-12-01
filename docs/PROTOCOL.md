@@ -841,9 +841,14 @@ Status blob payload:
 Later fields are appended (the version byte says how far the payload goes). From version 20 the tail carries
 the per-emulated-type trackpad-to-stick mapping at payload bytes 187..194 — two bytes per type
 (`{left pad, right pad}`), each `0` off / `1` left stick / `2` right stick (`3` / `4` the D-pad on touch / on
-click, from version 23 for the Switch Pro and in every emulated mode since; `5` disabled, from version 30). A pad on
+click, from version 23 for the Switch Pro and in every emulated mode since; `5` disabled, from version 30;
+`6` pad-mouse, v31: only accepted for the Switch etype — the Joy-Con 2 mode is its only consumer, on the
+other types every gate refuses it and it reads back as `0`). A pad on
 D-pad on click spends its click on the D-pad, so the click's own mapping doesn't fire with it. Set with
 `0x02 <80 + type*2 + pad> <value>`. Fields 40..75 are the per-type config block, so the mapping starts at 80.
+**Downgrade warning (v31):** a profile file or cfg.bin written with `6` fails ripps v30's whole-file
+validation (`PS_MAX` was 5 there), which wipes the stored profiles on a downgrade flash — export the
+profiles first.
 A mapped pad **blends** with its stick: while the pad is touched each axis reports whichever of the two
 sources is deflected further from center (signed); an untouched pad contributes nothing and the physical
 stick passes straight through. A mapped pad also stops reporting as a touchpad contact / mouse. A disabled pad
@@ -921,6 +926,10 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | `p[257]` | reserved | mode LED field (field 163) — written 0 |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | reserved | written 0 |
+
+The v31 payload is 260 bytes (frame `p[2..261]`); the tail block above owns
+`p[252..259]` and `p[260..261]` go out as undocumented zeros (the static blob
+buffer prefills zero) -- reserved for the next tail growth.
 
 The caps are live-computed (`webusbCapBits()` / `webusbCap2Bits()` in `webusb_config.cpp`): the wave that
 lands a mode flips its bit there, one line.

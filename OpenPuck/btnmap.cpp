@@ -147,7 +147,8 @@ static bool bmParse(const uint8_t *d, size_t n)
 			return false;
 		for (uint8_t i = 0; i < BM_PROFILES; i++) {
 			p += RS_COUNT;
-			if (p[0] > PS_MAX || p[1] > PS_MAX)
+			if (!padStickAllowed(et, p[0]) ||
+			    !padStickAllowed(et, p[1]))
 				return false;
 			p += 2;
 		}
@@ -243,7 +244,7 @@ void btnmapLegacySet(uint8_t et, uint8_t k, uint8_t v)
 
 void btnmapSetPadStick(uint8_t et, uint8_t pad, uint8_t v)
 {
-	if (!g_bmReady || et >= ET_COUNT || pad > 1 || v > PS_MAX)
+	if (!g_bmReady || et >= ET_COUNT || pad > 1 || !padStickAllowed(et, v))
 		return;
 	btnmapActive(et).padStick[pad] = v;
 	bmMirrorLegacy();
@@ -426,7 +427,7 @@ uint8_t btnmapGesture(uint8_t slot, uint32_t buttons, uint32_t now,
 bool btnmapSetProfilePadStick(uint8_t et, uint8_t profile, uint8_t pad,
 			      uint8_t v)
 {
-	if (!bmValid(et, profile) || pad > 1 || v > PS_MAX)
+	if (!bmValid(et, profile) || pad > 1 || !padStickAllowed(et, v))
 		return false;
 	g_profile[et][profile].padStick[pad] = v;
 	bmChanged(et, profile);

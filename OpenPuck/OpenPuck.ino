@@ -130,7 +130,10 @@ void usbReenumerate(uint8_t k)
 void modeSwitchReboot(uint8_t mode)
 {
 	uartPrintf("[UART] modeSwitchReboot to mode %u\r\n", mode);
-	if (modeValid(mode))
+	// switchable, not just valid: an allocated-but-unported mode (16/wake) refuses the
+	// switch and keeps the current mode -- its placeholder boots with clean-mode gates
+	// that assume a real controller (audit #2, finding 5)
+	if (modeSwitchable(mode))
 		saveMode(
 			mode); // 0xFF / invalid => keep the current mode (bond-import reboot)
 	// a profile switch waits a few seconds before it is written, and a setting changed while DualSense audio

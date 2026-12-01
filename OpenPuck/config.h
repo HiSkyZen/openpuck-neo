@@ -123,6 +123,16 @@ static inline bool modeValid(uint8_t m)
 	return m <= MODE_MAX;
 }
 
+// A mode whose controller port has landed and is safe to SWITCH into. Mode 16 (wake) is
+// allocated but unported: booting it lands in the Steam-puck placeholder whose clean-mode
+// gates expect a real controller (audit #2, finding 5), so the switch is refused until its
+// port lands. Stored chord targets may still hold 16 for when it does (modeValid stays true
+// so the config keeps loading) -- only the activation refuses.
+static inline bool modeSwitchable(uint8_t m)
+{
+	return modeValid(m) && m != MODE_WAKE;
+}
+
 // ---- Emulated controller TYPES. Button-remap config (back paddles / QAM / A-B swap / trackpad haptics) is kept
 //      per-type, not per-mode: the right mapping depends on what controller we present, and the variant modes of
 //      one controller share it. Steam + Lizard are native puck presentations -- they forward raw input to Steam,
@@ -243,6 +253,13 @@ void rumbleStoreActive();
 // numbered its mouse 3, which here is PS_DPAD_TOUCH, so it moved to 6.
 #define PS_MOUSE 6
 #define PS_MAX 6
+// The pad-mouse's only consumer is the Joy-Con 2 mode (etype SWITCH); on the PlayStation/
+// Xbox types the value would silently disable the pad instead (audit #2, finding 8), so
+// every padStick write/load gate goes through this per-type check.
+static inline bool padStickAllowed(uint8_t et, uint8_t v)
+{
+	return v <= PS_MAX && (v != PS_MOUSE || et == ET_SWITCH);
+}
 extern uint8_t g_padStickCfg[ET_COUNT][2];
 extern uint8_t
 	g_etype; // etypeForMode(g_usbMode), resolved at boot (ET_NONE for puck modes)

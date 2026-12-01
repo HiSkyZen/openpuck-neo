@@ -266,16 +266,17 @@ static std::vector<uint8_t> makeFull()
 	c.chordDpad[1] = MODE_PS3;
 	c.chordDpad[2] = MODE_DS4_GAME;
 	c.chordDpad[3] = MODE_PS5_GAME;
-	// pad->stick: 3 = D-pad-on-touch (the ripps meaning of 3), 6 = the new
-	// PS_MOUSE, 7 = past PS_MAX -> ignored
+	// pad->stick: 3 = D-pad-on-touch (the ripps meaning of 3), 6 = the pad-mouse
+	// (valid ONLY for the Switch etype, the Joy-Con 2 consumer -- padStickAllowed),
+	// 7 = past PS_MAX -> ignored
 	c.padStick[ET_XBOX][0] = PS_DPAD_TOUCH;
-	c.padStick[ET_XBOX][1] = PS_MOUSE;
+	c.padStick[ET_XBOX][1] = PS_DISABLED;
 	c.padStick[ET_SWITCH][0] = 7;
-	c.padStick[ET_SWITCH][1] = PS_OFF;
+	c.padStick[ET_SWITCH][1] = PS_MOUSE;
 	c.padStick[ET_DS4][0] = PS_DPAD_TOUCH;
 	c.padStick[ET_DS4][1] = PS_DPAD_TOUCH;
-	c.padStick[ET_DS5][0] = PS_MOUSE;
-	c.padStick[ET_DS5][1] = PS_MOUSE;
+	c.padStick[ET_DS5][0] = PS_MOUSE; // per-type reject: DS5 has no pad-mouse
+	c.padStick[ET_DS5][1] = PS_DPAD_CLICK;
 	c.rumbleStyle = 8; // ignored on load (the style follows the mode)
 	c.suspendOff = 1;
 	c.ext[4] = 1; // audio haptics on
@@ -431,13 +432,13 @@ int main(int argc, char **argv)
 	       g_chordDpad[2] == MODE_DS4_GAME &&
 	       g_chordDpad[3] == MODE_PS5_GAME);
 	assert(g_padStickCfg[ET_XBOX][0] == PS_DPAD_TOUCH &&
-	       g_padStickCfg[ET_XBOX][1] == PS_MOUSE);
-	assert(g_padStickCfg[ET_SWITCH][0] == 0 &&
-	       g_padStickCfg[ET_SWITCH][1] == 0); // 7 > PS_MAX -> default
+	       g_padStickCfg[ET_XBOX][1] == PS_DISABLED);
+	assert(g_padStickCfg[ET_SWITCH][0] == 0 && // 7 > PS_MAX -> default
+	       g_padStickCfg[ET_SWITCH][1] == PS_MOUSE);
 	assert(g_padStickCfg[ET_DS4][0] == PS_DPAD_TOUCH &&
 	       g_padStickCfg[ET_DS4][1] == PS_DPAD_TOUCH);
-	assert(g_padStickCfg[ET_DS5][0] == PS_MOUSE &&
-	       g_padStickCfg[ET_DS5][1] == PS_MOUSE);
+	assert(g_padStickCfg[ET_DS5][0] == 0 && // PS_MOUSE: per-type reject -> default
+	       g_padStickCfg[ET_DS5][1] == PS_DPAD_CLICK);
 	assert(g_rumbleScale == 120);
 	assert(g_lizKeep == 1);
 	assert(g_type[ET_XBOX].back[0] == 1 && g_type[ET_XBOX].ledBright == 50);

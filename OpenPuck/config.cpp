@@ -547,7 +547,8 @@ void loadCfg()
 			// value keeps the compiled default (off).
 			for (int i = 0; i < ET_COUNT; i++)
 				for (int k = 0; k < 2; k++)
-					if (c.padStick[i][k] <= PS_MAX)
+					if (padStickAllowed((uint8_t)i,
+							    c.padStick[i][k]))
 						g_padStickCfg[i][k] =
 							c.padStick[i][k];
 			// Missing extension bytes alone do not force a config rewrite.

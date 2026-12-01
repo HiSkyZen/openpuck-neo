@@ -284,7 +284,7 @@ async function writeRfChannelSet(bits){
     try{
       await waitIdle(); if(!S.dev) return;
       await send([0x2B,...rfMaskBytes(bits)]);
-      const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
       S.rfLastRefresh=Date.now();
     }finally{ S.rfBusy=false; }
   }catch(e){ log("RF channel set err: "+e.message); }
@@ -389,7 +389,7 @@ async function hopRf(ch){
   try{
     await waitIdle(); if(!S.dev) return;
     await send([0x02,99,ch]);
-    let p=await readFrame(0xAD,13,256);
+    let p=await readFrame(0xAD,13, 384);
     for(let i=0;i<1200&&S.dev;i++){
       if(p){
         sawStatus=true;
@@ -406,7 +406,7 @@ async function hopRf(ch){
       }
       await new Promise(resolve=>setTimeout(resolve,50));
       await send([0x02,97,rfNextPageArg()]);
-      p=await readFrame(0xAD,13,256);
+      p=await readFrame(0xAD,13, 384);
     }
     if(sawStatus) S.rfLastRefresh=Date.now();
   }catch(e){
@@ -427,7 +427,7 @@ async function manualStartupRf(ch){
   try{
     await waitIdle(); if(!S.dev) return;
     await send([0x02,100,ch]);
-    const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+    const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
     S.rfLastRefresh=Date.now();
   }catch(e){ log("RF startup err: "+e.message); }
   finally{ S.rfBusy=false; }
@@ -441,7 +441,7 @@ export async function manualJournalBuilderRf(){
     try{
       await waitIdle(); if(!S.dev) return;
       await send([0x02,101,0]);
-      const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
       S.rfLastRefresh=Date.now();
     }catch(e){ log("RF journal builder cancel err: "+e.message); }
     finally{ S.rfBusy=false; }
@@ -469,7 +469,7 @@ export async function manualJournalBuilderRf(){
     // active Builder phase or a terminal failure. This closes the duplicate
     // Start window while the first RF-status response is still propagating.
     for(let i=0;i<20&&S.dev&&rfBuilderStartPending;i++){
-      const p=await readFrame(0xAD,13,256);
+      const p=await readFrame(0xAD,13, 384);
       if(p){ sawStatus=true; applyRfStatus(p); }
       if(!rfBuilderStartPending) break;
       await new Promise(resolve=>setTimeout(resolve,100));
@@ -498,7 +498,7 @@ export async function clearJournalRf(){
   try{
     await waitIdle(); if(!S.dev) return;
     await send([0x02,113,1]);
-    const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+    const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
     S.rfLastRefresh=Date.now();
   }catch(e){ log("RF journal clear err: "+e.message); }
   finally{ S.rfBusy=false; }
@@ -526,7 +526,7 @@ export async function manualSurveyRf(){
     // dedicated RF-status frame. Poll faster than the 100-ms scanner step so
     // per-channel progress and retries remain visible.
     for(let i=0;i<400&&S.dev;i++){
-      const p=await readFrame(0xAD,13,256);
+      const p=await readFrame(0xAD,13, 384);
       if(p){
         sawStatus=true;
         const flags=p[1], running=!!(flags&1), pending=!!(flags&2);
@@ -571,12 +571,12 @@ export async function refreshRfStatus(survey=false){
     await waitIdle(); if(!S.dev) return;
     await send([0x02,survey?98:97,1]);
     // v2 pages the channel rows: fetch the remaining pages so the table is whole
-    let p=await readFrame(0xAD,13,256);
+    let p=await readFrame(0xAD,13, 384);
     for(let page=1;p;page++){
       applyRfStatus(p);
       if(p[0]!==2||p[13]+p[14]>=p[5]||page>=8) break;
       await send([0x02,97,page+1]);
-      p=await readFrame(0xAD,13,256);
+      p=await readFrame(0xAD,13, 384);
     }
     S.rfLastRefresh=Date.now();
   }catch(e){ log("RF status err: "+e.message); }
@@ -600,7 +600,7 @@ export function rfBackupSnapshot(){
 export async function rfRestoreEnabled(mask){
   if(!S.rfCapable || !rfEnabled || S.rfBuilderActive) return false;
   await send([0x2B,...mask]);
-  const p=await readFrame(0xAD,13,256);
+  const p=await readFrame(0xAD,13, 384);
   if(!p) return false;
   applyRfStatus(p);
   return true;

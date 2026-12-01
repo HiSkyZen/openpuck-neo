@@ -12,11 +12,11 @@ CLANG_FORMAT ?= $(shell command -v clang-format-18 \
 
 # All hand-written C/C++ sources. Generated headers (git_version.h) are
 # gitignored and excluded here so formatting never touches them. Vendored
-# sources (libxsm3) are pruned too -- upstream code, kept verbatim. (Prune on
-# the bare directory path: a quoted '.../*' glob gets shell-expanded before
-# find sees it on some make/shell combos.)
+# sources (libxsm3, libjoycon2) are pruned too -- upstream code, kept verbatim.
+# (Prune on the bare directory path: a quoted '.../*' glob gets shell-expanded
+# before find sees it on some make/shell combos.)
 FORMAT_FILES := $(shell find OpenPuck ReversePuckFirmware puck_sniffer pairtui \
-	\( -path OpenPuck/src/libxsm3 \) -prune -o \
+	\( -path OpenPuck/src/libxsm3 -o -path OpenPuck/src/libjoycon2 \) -prune -o \
 	\( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name '*.ino' \) \
 	-not -name 'git_version.h' -print)
 
@@ -26,9 +26,10 @@ FORMAT_FILES := $(shell find OpenPuck ReversePuckFirmware puck_sniffer pairtui \
 #								and one for WebUSB; core default is 2.
 #   CFG_TUD_TASK_QUEUE_SZ=64 -- deeper usbd event queue; the default 16 deadlocks the loop task under comms
 #                               load -> watchdog reset (see OpenPuck.ino + docs/BUILD_AND_DEPLOY.md).
-#   CFG_TUD_VENDOR_TX_BUFSIZE=256 -- the WebUSB status blob is ~118 B; the core default 64 can't hold it whole,
-#                               so the panel send (which drops rather than blocks when the FIFO is full) could
-#                               never fit a frame -> blank panel. Sized to hold a full blob with headroom.
+#   CFG_TUD_VENDOR_TX_BUFSIZE=512 -- the WebUSB status blob grew to 262 B with v31 (250 B before); the
+#                               core default 64 can't hold it whole, so the panel send (which drops
+#                               rather than blocks when the FIFO is full) could never fit a frame ->
+#                               blank panel. Sized to hold a full v31 blob with headroom.
 # They're baked in here so a normal build is just `make build` -- no need to remember the flags. Override any
 # on the command line, e.g.   make build CFG_TUD_HID=8 CFG_TUD_TASK_QUEUE_SZ=128
 # or add your own defines:     make build EXTRA_FLAGS="-DOPK_DIAG_PCM=1" (diagnostics: config.h, all off by default)

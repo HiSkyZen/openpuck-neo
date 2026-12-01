@@ -241,9 +241,11 @@ int main()
 	// PS_MOUSE (#343's pad-mouse, renumbered to 6) is now the top of the value space
 	assert(PS_MOUSE == PS_MAX && btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_DISABLED));
 	assert(g_profile[ET_DS4][2].padStick[1] == PS_DISABLED);
-	// the pad-mouse value is accepted as a stored value like any other
-	assert(btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_MOUSE) && g_profile[ET_DS4][2].padStick[1] == PS_MOUSE);
-	assert(btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_DISABLED)); // the reboot check below pins the disabled value
+	// the pad-mouse value is a stored value like any other, but only for the
+	// Switch etype (the Joy-Con 2 consumer); the other types refuse it
+	assert(btnmapSetProfilePadStick(ET_SWITCH, 2, 1, PS_MOUSE) &&
+	       g_profile[ET_SWITCH][2].padStick[1] == PS_MOUSE);
+	assert(!btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_MOUSE));
 	assert(btnmapResetProfile(ET_SWITCH, 2) && remapFacesSwapped(g_profile[ET_SWITCH][2].map));
 	assert(g_profile[ET_SWITCH][2].map.target[RS_QAM] == 18 && g_profile[ET_SWITCH][2].map.target[RS_L4] == 5);
 	assert(btnmapResetProfile(ET_DS4, 2) && !remapFacesSwapped(g_profile[ET_DS4][2].map) &&

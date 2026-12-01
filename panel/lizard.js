@@ -286,12 +286,12 @@ export async function lzV2Load(){
 // caller holds the pipe and points them back at the profile on screen afterwards.
 export async function lzReadProfile(profile){
 	await send([0x34,profile]);
-	if(!await readFrame(0xB0,5,256)) throw new Error("no answer choosing Lizard profile "+(profile+1));
+	if(!await readFrame(0xB0,5, 384)) throw new Error("no answer choosing Lizard profile "+(profile+1));
 	return lzV2ReadMap(lzV2Ops().dump);
 }
 export async function lzWriteProfile(profile,bindings){
 	await send([0x34,profile]);
-	if(!await readFrame(0xB0,5,256)) throw new Error("no answer choosing Lizard profile "+(profile+1));
+	if(!await readFrame(0xB0,5, 384)) throw new Error("no answer choosing Lizard profile "+(profile+1));
 	const ops=lzV2Ops(), count=Math.min(LZ_MAX,bindings.length);
 	await send([0x13,count]);
 	for(let i=0;i<count;i++){
