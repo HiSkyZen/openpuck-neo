@@ -17,6 +17,7 @@
 #include "usb_mount.h" // modeSwitchReboot()
 #include "hitch_policy.h"
 #include "link_stats.h"
+#include "paddle_learn.h" // paddleLearnOnInput()
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
 #include <string.h>
@@ -4084,13 +4085,26 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 							}
 						}
 						// Keep raw input for shortcut detection while masking host input.
+						// The parked mask (triton.h) keeps a source held across a
+						// profile switch from re-emitting under the new mapping until
+						// it is released.
 						uint32_t hostButtons =
-							shortcutHostButtons(bb);
+							shortcutHostButtonsParked(
+								(uint8_t)
+									g_curSlot,
+								bb);
 						for (uint8_t j = 0; j < 4; j++)
 							((uint8_t *)rep)[2 + j] =
 								(uint8_t)(hostButtons >>
 									  (8 *
 									   j));
+						// Paddle-assign mode (paddle_learn.h): runs on the raw buttons;
+						// while a controller is learning it blocks the whole report
+						// (g_in + rep), so no press reaches the host and the chord /
+						// gesture detectors below see zeros too.
+						paddleLearnOnInput(
+							(uint8_t)g_curSlot, bb,
+							(uint8_t *)rep);
 						// Hand the report to the active controller. STREAM modes ignore it (they emit from task() reading
 						// g_in); PUSH modes (Xbox, puck/lizard) build + send their host report here.
 						if (g_active)

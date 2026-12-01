@@ -930,10 +930,10 @@ the op byte:
 
 | op | len | meaning | owner / status |
 |---|---|---|---|
-| `0x37` | 1 | caden paddle-profiles dump (reply `0xB6`) | reserved — mapping wave |
-| `0x38` | 7 | caden paddle profile replace `[et][prof][L4][R4][L5][R5]` (reply `0xB6`) | reserved — mapping wave |
-| `0x39` | 3 | caden paddle profile activate `[et][prof]` (reply `0xB6`) | reserved — mapping wave |
-| `0x3A` | 1 | caden link-quality snapshot (reply `0xB7`) | reserved — mapping wave |
+| `0x37` | 1 | **paddle-profiles dump** (reply `0xB6`) — every type's profiles and their paddle codes | **implemented (v31)** |
+| `0x38` | 7 | **paddle profile replace** `[et][prof][L4][R4][L5][R5]` — legacy-view paddle codes, each `0..REMAP_CODE_MAX` (22); refused (reply still sent) when out of range (reply `0xB6`) | **implemented (v31)** |
+| `0x39` | 3 | **paddle profile activate** `[et][prof]`; refreshes the live map when `et` is the running type (reply `0xB6`) | **implemented (v31)** |
+| `0x3A` | 1 | reserved — caden's link-quality snapshot is redundant with `0x43`/`0x44` (frame `0xBB`, per-slot stutter/freeze/delivery + move log); stays a consumed no-op | reserved |
 | `0x3B` | 2 | Koutasora binds chunk read `[idx]` (reply `0xB2`) | reserved — mapping wave |
 | `0x3C` | 2 | Koutasora binds live state `[slot\|0xFF]` (reply `0xB9`) | reserved — mapping wave |
 | `0x3D` | var | Koutasora binds chunk stage `[idx][len][data]` (reply `0xB3`) | reserved — mapping wave |
@@ -952,8 +952,8 @@ Device→host frames (v31):
 
 | frame | payload | meaning | owner / status |
 |---|---|---|---|
-| `0xB6` | … | caden paddle-profile dump (answers `0x37..0x39`) | reserved — mapping wave |
-| `0xB7` | … | caden link quality (answers `0x3A`) | reserved — mapping wave |
+| `0xB6` | 55 | **paddle-profile dump** (answers `0x37..0x39`): `[0xB6][55][ver=1][BM_PROFILES=3][ET_COUNT=4][active x 4][codes: et-major, then profile, then L4 R4 L5 R5 as legacy-view codes]` — the profiles live in `/btnmap.bin` (btnmap), 57 B total, one drop-on-full write | **implemented (v31)** |
+| `0xB7` | … | reserved — nothing answers it (`0x3A` stayed reserved; link quality is `0xBB`) | reserved |
 | `0xB8` | … | Koutasora diagnostic frame | reserved — mapping wave |
 | `0xB9` | … | Koutasora live state (answers `0x3C`) | reserved — mapping wave |
 | `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |

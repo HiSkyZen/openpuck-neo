@@ -31,6 +31,8 @@ uint8_t g_lizardActive;
 
 ProfileGesture g_gesture = { 1, RS_LB, RS_RB };
 uint32_t g_gestureMask;
+// parked by the profile switch below (triton.h: shortcutHostButtonsParked masks them from the host)
+uint32_t g_paddlePark[NSLOT];
 
 static bool g_bmReady, g_bmDirty, g_bmArmed;
 static uint32_t g_bmHoldMs, g_bmArmedAt;
@@ -420,6 +422,13 @@ uint8_t btnmapGesture(uint8_t slot, uint32_t buttons, uint32_t now,
 	    (uint32_t)(now - st[slot].since) < BM_GESTURE_HOLD_MS)
 		return 0;
 	st[slot].latched = true;
+	// Release-first: park every remappable source still held, so a held paddle (or any other
+	// remapped button) does not instantly report under the NEW mapping -- it emits nothing until
+	// it is let go (shortcutHostButtonsParked clears the park on release).
+	uint32_t srcMask = 0;
+	for (uint8_t i = 0; i < RS_COUNT; i++)
+		srcMask |= remapSourceTb(i);
+	g_paddlePark[slot] |= buttons & srcMask;
 	return bmCycle(dir);
 }
 
@@ -461,6 +470,53 @@ size_t btnmapDump(uint8_t et, uint8_t *out)
 	*d++ = g_gesture.prev;
 	*d++ = g_gesture.next;
 	return BM_DUMP_LEN;
+}
+
+void btnmapPaddleCodes(uint8_t et, uint8_t profile, uint8_t out[4])
+{
+	if (!bmValid(et, profile)) {
+		memset(out, 0, 4);
+		return;
+	}
+	uint8_t qam;
+	remapLegacyView(g_profile[et][profile].map, bmPaddlesFollowSwap(et),
+			out, &qam);
+}
+
+bool btnmapSetPaddles(uint8_t et, uint8_t profile, const uint8_t codes[4])
+{
+	if (!bmValid(et, profile))
+		return false;
+	for (int i = 0; i < 4; i++)
+		if (codes[i] > REMAP_CODE_MAX)
+			return false;
+	ButtonMap &m = g_profile[et][profile].map;
+	const bool follow = bmPaddlesFollowSwap(et),
+		   swap = remapFacesSwapped(m);
+	// the legacy view applies the swap to a code naming a face button, as the older settings do
+	for (int i = 0; i < 4; i++)
+		m.target[RS_L4 + i] =
+			(swap && follow) ? remapSwapCode(codes[i]) : codes[i];
+	bmChanged(et, profile);
+	return true;
+}
+
+size_t btnmapPaddleDump(uint8_t *out)
+{
+	if (!g_bmReady)
+		return 0;
+	out[0] = 1;
+	out[1] = BM_PROFILES;
+	out[2] = ET_COUNT;
+	uint8_t *d = out + 3;
+	for (uint8_t et = 0; et < ET_COUNT; et++)
+		*d++ = g_profileActive[et];
+	for (uint8_t et = 0; et < ET_COUNT; et++)
+		for (uint8_t pr = 0; pr < BM_PROFILES; pr++) {
+			btnmapPaddleCodes(et, pr, d);
+			d += 4;
+		}
+	return PAD_DUMP_LEN;
 }
 
 void btnmapTouch(uint32_t holdMs)

@@ -1876,8 +1876,8 @@ void hapticTask()
 	    padHapticsSteered())
 		for (uint8_t s = 0; s < NSLOT; s++)
 			if (g_slot[s].used)
-				padClickEdge(s, shortcutHostButtons(
-							g_in[s].buttons) &
+				padClickEdge(s, shortcutHostButtonsParked(
+							s, g_in[s].buttons) &
 							(TB_LPADC | TB_RPADC));
 	if (!modeIsPuck(g_usbMode))
 		for (uint8_t s = 0; s < NSLOT; s++)
