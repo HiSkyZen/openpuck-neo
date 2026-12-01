@@ -235,7 +235,7 @@ export async function importBackup(file){
       stage="Restoring mapping profiles"; tick();
       // Each op answers with the type's 0xB0 frame. Only what differs from the puck is sent: a full restore is
       // 3 x 24 entries per type, one round trip each.
-      const op=async bytes=>{ await send(bytes); return readFrame(0xB0, 5, 256); };
+      const op=async bytes=>{ await send(bytes); return readFrame(0xB0, 5, 384); };
       let n=0;
       for(let et=0; et<profN; et++){ const t=c.profiles[et];
         const cur=await op([0x2C, et]);
@@ -263,7 +263,7 @@ export async function importBackup(file){
         step+=Math.min(lp.maps[i].length,LZ_MAX); tick();
         if(got.length!==Math.min(lp.maps[i].length,LZ_MAX)) throw new Error("Lizard profile "+(i+1)+" did not save");
       }
-      await send([0x30, LZ_TYPE, lp.active]); await readFrame(0xB0, 5, 256); step++; tick();
+      await send([0x30, LZ_TYPE, lp.active]); await readFrame(0xB0, 5, 384); step++; tick();
       log("Lizard profiles restored");
     } else if(lizardN){
       stage="Restoring button map"; tick();

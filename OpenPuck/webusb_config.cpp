@@ -76,21 +76,12 @@ static volatile bool g_jc2StatusRequest = false;
 // Hitch/connection-quality detail request (op 0x43 -> one 0xBB frame, v31), same deferral.
 static volatile bool g_hitchQRequest = false;
 
-// JC2 (Joy-Con 2, mode 14) contract hooks. The real implementations live in mode_joycon2_ble.cpp, which
-// lands in a later merge; weak linkage keeps this branch buildable standalone, and the strong definitions
-// override these fallbacks automatically when that port links in.
+// JC2 (Joy-Con 2, mode 14) contract hooks, implemented in mode_joycon2_ble.cpp. No weak fallbacks:
+// if that file ever drops out of the build, the link must fail, not silently answer nothing
+// while the caps still advertise the interface (audit #2, finding 11).
 extern void jc2UsbPairingTrigger(uint8_t cmd);
 extern bool jc2UsbStatusFrame(uint8_t out[9]);
-
-__attribute__((weak)) void jc2UsbPairingTrigger(uint8_t cmd)
-{
-	(void)cmd;
-}
-__attribute__((weak)) bool jc2UsbStatusFrame(uint8_t out[9])
-{
-	(void)out;
-	return false;
-}
+extern uint8_t jc2UsbStatusNibble(void);
 
 // Capability bitmaps for the v31 blob tail. Each bit advertises one consolidated mode ID (13..16) so the
 // panel exposes only modes this build actually implements; a wave that lands a mode flips its bit here.
@@ -104,11 +95,15 @@ static uint8_t webusbCapBits(void)
 	// bit 7 = mode 16 (wake): flipped by the wake merge
 	return cap;
 }
-// WB_CAP2 (blob p[253]): bit0 = the Joy-Con 2 USB interface speaks ops 0x40/0x41; bit3 = the hitch /
-// quality readout speaks ops 0x43/0x44 (frame 0xBB). The rest reserved 0.
+// WB_CAP2 (blob p[253]): bit0 = the Joy-Con 2 USB interface speaks ops 0x40/0x41 -- only in mode 14,
+// because the pairing trigger starts Bluetooth and the ops are refused elsewhere (audit #2, finding 1);
+// bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB). The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
-	return (uint8_t)((1u << 0) | (1u << 3)); // JC2 + hitch quality
+	uint8_t cap2 = (uint8_t)(1u << 3); // hitch quality
+	if (g_usbMode == MODE_SW_JC2)
+		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
+	return cap2;
 }
 // Firmware-update ack ([0xAB][5][status][nextOff u32 LE]). Like the blob it is written from the usbd task
 // (webusbSofDrain), but unlike the blob it is NEVER dropped -- the panel's transfer flow-control is strict
@@ -464,7 +459,8 @@ static void webusbSendBlob()
 	p[253] = webusbCap2Bits();
 	p[254] = 0; // reserved: wake hotkey modifier (field 161)
 	p[255] = 0; // reserved: wake hotkey HID usage (field 162)
-	p[256] = 0; // reserved: JC2 status nibble, bits in PROTOCOL.md 10.2
+	p[256] =
+		jc2UsbStatusNibble(); // JC2 status: bit0 connL, bit1 connR, bit2 pairing, bit3 secured
 	p[257] = 0; // reserved: mode LED field (field 163)
 	// channel moves since reset; the panel re-requests 0x43 on change
 	p[258] = linkStatsMoveMarker();
@@ -1224,12 +1220,26 @@ void webusbPoll()
 					continue;
 				}
 			}
+			// 0x3D (v31, reserved: Koutasora binds chunk stage) carries its own length at
+			// [2]; same resync-first sanity gate as 0x21 -- the op stays a documented-length
+			// no-op until the mapping port implements it, and its argument bytes must never
+			// run as live commands (audit #2, finding 2).
+			if (op == 0x3D && n >= 3) {
+				uint8_t dl = buf[2];
+				if (dl == 0 || dl > 128) {
+					memmove(buf, buf + 1, --n);
+					continue;
+				}
+			}
 			// Command length (fixed per opcode). 0x0D = write-one-bond-slot (27 B); 0x12 = set-one-lizard-
 			// binding (18 B); 0x05/0x0E/0x0F/0x10/0x13 carry one value byte; 0x02 a field+value; 0x0A a
 			// 3-byte magic. Firmware update: 0x20 begin [size u32][crc32 u32], 0x21 data (6 B header +
 			// payload), 0x22/0x23/0x24 bare. 0x2B = RF channel set [mask: 5 bytes LE]. 0x40 (v31) carries
-			// one command byte. (0x11/0x14/0x15 are bare lizard opcodes -> default 1; so are the reserved
-			// v31 ops 0x37..0x3F and 0x42, and the bare v31 ops 0x41/0x43/0x44.)
+			// one command byte. (0x11/0x14/0x15 are bare lizard opcodes -> default 1, as are the bare
+			// v31 ops 0x37/0x3A/0x3E/0x41/0x43/0x44.) The reserved v31 ops take their DOCUMENTED
+			// lengths (PROTOCOL 10.2) so their argument bytes are consumed as part of the no-op,
+			// never parsed as live commands: 0x38 paddle replace 7 B, 0x39 paddle activate 3 B,
+			// 0x3B/0x3C binds read 2 B, 0x3D var (3 + [2]), 0x3F binds activate 2 B, 0x42 wake 3 B.
 			uint8_t need =
 				(op == 0x0D) ? 27 :
 				(op == 0x12) ? 18 :
@@ -1237,7 +1247,8 @@ void webusbPoll()
 				(op == 0x02) ? 3 :
 				(op == 0x03 || op == 0x05 || op == 0x0E ||
 				 op == 0x0F || op == 0x10 || op == 0x13 ||
-				 op == 0x2A || op == 0x40) ?
+				 op == 0x2A || op == 0x3B || op == 0x3C ||
+				 op == 0x3F || op == 0x40) ?
 					       2 :
 				(op == 0x0A)				 ? 4 :
 				(op == 0x25)				 ? 5 :
@@ -1247,7 +1258,11 @@ void webusbPoll()
 				(op == 0x2D || op == 0x31 || op == 0x33) ? 5 :
 				(op == 0x2E || op == 0x2F || op == 0x30) ? 3 :
 				(op == 0x32)				 ? 4 :
+				(op == 0x39 || op == 0x42)		 ? 3 :
+				(op == 0x38)				 ? 7 :
 				(op == 0x21) ? (uint8_t)(6 + (n >= 6 ? buf[5] :
+								       0)) :
+				(op == 0x3D) ? (uint8_t)(3 + (n >= 3 ? buf[2] :
 								       0)) :
 					       1;
 			if (n < need)
@@ -1317,15 +1332,20 @@ void webusbPoll()
 				hapticTestHdPan();
 			}
 
-			// 0x40 <cmd> (v31): Joy-Con 2 pairing command -- 1 = start pairing, 2 = grip pulse. The work
-			// happens in jc2UsbPairingTrigger() (weak fallback until the mode-14 port lands); ack with a
-			// status blob so a read-after-write host keeps the OUT pipe flowing.
+			// 0x40 <cmd> (v31): Joy-Con 2 pairing command -- 1 = start pairing, 2 = grip pulse.
+			// Only mode 14: the trigger starts the SoftDevice, parks the watchdog at priority 2
+			// and can clear Joy-Con 2 bonds -- in any other mode the 2.4 GHz link task would keep
+			// driving the radio alongside Bluetooth (audit #2, finding 1). Ack with a status blob
+			// so a read-after-write host keeps the OUT pipe flowing.
 			else if (op == 0x40) {
-				jc2UsbPairingTrigger(buf[1]);
+				if (g_usbMode == MODE_SW_JC2)
+					jc2UsbPairingTrigger(buf[1]);
 				g_blobRequest = true;
-				// 0x41 (v31): JC2 status detail request -- one 0xBA frame, sent from the usbd task.
+				// 0x41 (v31): JC2 status detail request -- one 0xBA frame, sent from the
+				// usbd task. Same mode gate: the frame only exists in mode 14.
 			} else if (op == 0x41) {
-				g_jc2StatusRequest = true;
+				if (g_usbMode == MODE_SW_JC2)
+					g_jc2StatusRequest = true;
 				// 0x43 (v31): hitch/connection-quality detail request -- one 0xBB frame from the
 				// usbd task. The panel polls it after every blob whose p[258] move marker changed.
 			} else if (op == 0x43) {
@@ -1586,16 +1606,26 @@ void webusbPoll()
 				// 0x20..0x24: staged firmware update (see fw_update.h). Each op is acked with an 0xAB
 				// frame from the usbd task; the panel ping-pongs on those acks, so at most one command
 				// is ever in flight (also what bounds the flash-stall per loop() pass to one page erase).
+				// Mode 14 refuses to BEGIN a staging: with the SoftDevice up, the NVMC page erases
+				// race the priority-0 radio ISRs (the WDT/NVMC interlock is a documented TODO of the
+				// mode-14 port); without a begin, 0x21/0x22/0x24 have no staged image to touch. The
+				// panel already steers updates to Steam mode (audit #2, finding 15); this is the
+				// firmware-side backstop.
 			} else if (op == 0x20) {
-				uint32_t sz = (uint32_t)buf[1] |
-					      ((uint32_t)buf[2] << 8) |
-					      ((uint32_t)buf[3] << 16) |
-					      ((uint32_t)buf[4] << 24);
-				uint32_t crc = (uint32_t)buf[5] |
-					       ((uint32_t)buf[6] << 8) |
-					       ((uint32_t)buf[7] << 16) |
-					       ((uint32_t)buf[8] << 24);
-				fwupAckPost(fwupBegin(sz, crc));
+				if (g_usbMode == MODE_SW_JC2) {
+					fwupAckPost(FWUP_ERR_STATE);
+				} else {
+					uint32_t sz = (uint32_t)buf[1] |
+						      ((uint32_t)buf[2] << 8) |
+						      ((uint32_t)buf[3] << 16) |
+						      ((uint32_t)buf[4] << 24);
+					uint32_t crc =
+						(uint32_t)buf[5] |
+						((uint32_t)buf[6] << 8) |
+						((uint32_t)buf[7] << 16) |
+						((uint32_t)buf[8] << 24);
+					fwupAckPost(fwupBegin(sz, crc));
+				}
 			} else if (op == 0x21) {
 				uint32_t off = (uint32_t)buf[1] |
 					       ((uint32_t)buf[2] << 8) |
@@ -1818,7 +1848,8 @@ void webusbPoll()
 				case 87: {
 					uint8_t et = (uint8_t)((f - 80) / 2),
 						pad = (uint8_t)((f - 80) % 2);
-					if (et < ET_COUNT && v <= PS_MAX) {
+					if (et < ET_COUNT &&
+					    padStickAllowed(et, v)) {
 						btnmapSetPadStick(et, pad, v);
 						if (et == g_etype)
 							applyActiveType();
@@ -2048,7 +2079,8 @@ void webusbPoll()
 					g_blobRequest = true;
 			} else if (op == 0x03) {
 				uint8_t m = buf[1];
-				if (modeValid(m) && !USBDevice.suspended()) {
+				if (modeSwitchable(m) &&
+				    !USBDevice.suspended()) {
 					// best-effort status to the panel before the reboot; the SOF drain
 					// sends it during the flush below (no blocking flush on loop()).
 					g_blobRequest = true;

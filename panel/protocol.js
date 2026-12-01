@@ -133,7 +133,7 @@ export async function readIn(readLen, timeoutMs){
 }
 // Read one framed reply and return its payload (with the 2-byte [marker][len] header stripped). The blob and
 // the bond-export dump share the same framing, distinguished by the marker byte (0xA5 status, 0xA7 bonds).
-export async function readFrame(marker, minLen, readLen, timeoutMs=1500){
+export async function readFrame(marker, minLen, readLen=384, timeoutMs=1500){
   // A frame for a different marker is a late reply to an earlier request that timed out: skip it and keep reading
   // until the deadline. Returning on it instead left every later read one reply behind -- the status poll reading
   // motion frames while the motion poll read status blobs -- for as long as both kept polling.
@@ -197,14 +197,14 @@ export function jc2Capable(){ return !!(capsV31().cap2 & CAP2_JC2); }
 // is set, so an older firmware that would silently drop the op is never sent it.
 export async function jc2PairingTrigger(cmd){ if(!jc2Capable()) return false; return send([0x40, cmd&0xff]); }
 // op 0x41: request the JC2 status detail; the puck answers with one 0xBA frame (9-byte payload).
-export async function readJc2Status(){ if(!jc2Capable()) return null; await send([0x41]); return readFrame(0xBA, 9, 64); }
+export async function readJc2Status(){ if(!jc2Capable()) return null; await send([0x41]); return readFrame(0xBA, 9, 384); }
 export function hitchCapable(){ return !!(capsV31().cap2 & CAP2_HITCH); }
 // Blob payload byte 256 (firmware frame p[258]): channel moves since the last 0x44 reset, low byte.
 // The UI re-requests readHitchQuality() whenever it changes between polls.
 export function hitchMoveMarker(){ return S.lastP && S.lastP.length>256 && S.lastP[0]>=V31_MIN_VER ? S.lastP[256] : -1; }
 // op 0x43: request the hitch/connection-quality detail; the puck answers with one 0xBB frame
 // (198-byte payload: policy state, per-slot stutter/freeze/delivery numbers, the move log).
-export async function readHitchQuality(){ if(!hitchCapable()) return null; await send([0x43]); return readFrame(0xBB, 198, 64); }
+export async function readHitchQuality(){ if(!hitchCapable()) return null; await send([0x43]); return readFrame(0xBB, 198, 384); }
 // op 0x44: reset the quality counters and the move log (the panel's Reset button).
 export async function resetHitchStats(){ if(!hitchCapable()) return false; return send([0x44]); }
 // v23+: the Switch Pro / HD rumble / shortcut settings ride a separate 0xAE frame (op 0x27) because
@@ -220,7 +220,7 @@ export async function refresh(){
   // try/finally: an exception anywhere in here (applyBlob included) must never leave inflight latched true --
   // that would silently kill all future polls and read as a fake "heartbeat lost".
   try{
-    if(S.isDongle){ await send([0x01]); const p=await readFrame(0xAC, 3, 256); if(p) applyDongleStatus(p); }
+    if(S.isDongle){ await send([0x01]); const p=await readFrame(0xAC, 3, 384); if(p) applyDongleStatus(p); }
     else { await send([0x01]); const p=await readBlob(); if(p){ applyBlob(p); await readSw(); } }
   }
   catch(e){ log("refresh err: "+e.message); }

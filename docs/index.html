@@ -2009,12 +2009,12 @@ async function lzV2Load(){
 // caller holds the pipe and points them back at the profile on screen afterwards.
 async function lzReadProfile(profile){
 	await send([0x34,profile]);
-	if(!await readFrame(0xB0,5,256)) throw new Error("no answer choosing Lizard profile "+(profile+1));
+	if(!await readFrame(0xB0,5, 384)) throw new Error("no answer choosing Lizard profile "+(profile+1));
 	return lzV2ReadMap(lzV2Ops().dump);
 }
 async function lzWriteProfile(profile,bindings){
 	await send([0x34,profile]);
-	if(!await readFrame(0xB0,5,256)) throw new Error("no answer choosing Lizard profile "+(profile+1));
+	if(!await readFrame(0xB0,5, 384)) throw new Error("no answer choosing Lizard profile "+(profile+1));
 	const ops=lzV2Ops(), count=Math.min(LZ_MAX,bindings.length);
 	await send([0x13,count]);
 	for(let i=0;i<count;i++){
@@ -2194,9 +2194,9 @@ async function profileOp(bytes){
   S.fieldBusy = true;
   try{
     await send(bytes);
-    let p = await readFrame(0xB0, 5, 256);
+    let p = await readFrame(0xB0, 5, 384);
     // a frame that never came leaves the page showing the old mapping: ask for the type's profiles again
-    if(!p && bytes[0] !== 0x2C){ log("profile op 0x" + bytes[0].toString(16) + ": no answer, reading the profiles again"); await send([0x2C, bytes[0] === 0x34 ? 4 : bytes[1]]); p = await readFrame(0xB0, 5, 256); }
+    if(!p && bytes[0] !== 0x2C){ log("profile op 0x" + bytes[0].toString(16) + ": no answer, reading the profiles again"); await send([0x2C, bytes[0] === 0x34 ? 4 : bytes[1]]); p = await readFrame(0xB0, 5, 384); }
     if(!p){ log("profile op 0x" + bytes[0].toString(16) + ": the puck did not answer"); return false; }
     return applyFrame(p);
   }catch(e){ log("profile op err: " + e.message); return false; }
@@ -3241,7 +3241,7 @@ async function writeRfChannelSet(bits){
     try{
       await waitIdle(); if(!S.dev) return;
       await send([0x2B,...rfMaskBytes(bits)]);
-      const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
       S.rfLastRefresh=Date.now();
     }finally{ S.rfBusy=false; }
   }catch(e){ log("RF channel set err: "+e.message); }
@@ -3346,7 +3346,7 @@ async function hopRf(ch){
   try{
     await waitIdle(); if(!S.dev) return;
     await send([0x02,99,ch]);
-    let p=await readFrame(0xAD,13,256);
+    let p=await readFrame(0xAD,13, 384);
     for(let i=0;i<1200&&S.dev;i++){
       if(p){
         sawStatus=true;
@@ -3363,7 +3363,7 @@ async function hopRf(ch){
       }
       await new Promise(resolve=>setTimeout(resolve,50));
       await send([0x02,97,rfNextPageArg()]);
-      p=await readFrame(0xAD,13,256);
+      p=await readFrame(0xAD,13, 384);
     }
     if(sawStatus) S.rfLastRefresh=Date.now();
   }catch(e){
@@ -3384,7 +3384,7 @@ async function manualStartupRf(ch){
   try{
     await waitIdle(); if(!S.dev) return;
     await send([0x02,100,ch]);
-    const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+    const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
     S.rfLastRefresh=Date.now();
   }catch(e){ log("RF startup err: "+e.message); }
   finally{ S.rfBusy=false; }
@@ -3398,7 +3398,7 @@ async function manualJournalBuilderRf(){
     try{
       await waitIdle(); if(!S.dev) return;
       await send([0x02,101,0]);
-      const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
       S.rfLastRefresh=Date.now();
     }catch(e){ log("RF journal builder cancel err: "+e.message); }
     finally{ S.rfBusy=false; }
@@ -3426,7 +3426,7 @@ async function manualJournalBuilderRf(){
     // active Builder phase or a terminal failure. This closes the duplicate
     // Start window while the first RF-status response is still propagating.
     for(let i=0;i<20&&S.dev&&rfBuilderStartPending;i++){
-      const p=await readFrame(0xAD,13,256);
+      const p=await readFrame(0xAD,13, 384);
       if(p){ sawStatus=true; applyRfStatus(p); }
       if(!rfBuilderStartPending) break;
       await new Promise(resolve=>setTimeout(resolve,100));
@@ -3455,7 +3455,7 @@ async function clearJournalRf(){
   try{
     await waitIdle(); if(!S.dev) return;
     await send([0x02,113,1]);
-    const p=await readFrame(0xAD,13,256); if(p) applyRfStatus(p);
+    const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
     S.rfLastRefresh=Date.now();
   }catch(e){ log("RF journal clear err: "+e.message); }
   finally{ S.rfBusy=false; }
@@ -3483,7 +3483,7 @@ async function manualSurveyRf(){
     // dedicated RF-status frame. Poll faster than the 100-ms scanner step so
     // per-channel progress and retries remain visible.
     for(let i=0;i<400&&S.dev;i++){
-      const p=await readFrame(0xAD,13,256);
+      const p=await readFrame(0xAD,13, 384);
       if(p){
         sawStatus=true;
         const flags=p[1], running=!!(flags&1), pending=!!(flags&2);
@@ -3528,12 +3528,12 @@ async function refreshRfStatus(survey=false){
     await waitIdle(); if(!S.dev) return;
     await send([0x02,survey?98:97,1]);
     // v2 pages the channel rows: fetch the remaining pages so the table is whole
-    let p=await readFrame(0xAD,13,256);
+    let p=await readFrame(0xAD,13, 384);
     for(let page=1;p;page++){
       applyRfStatus(p);
       if(p[0]!==2||p[13]+p[14]>=p[5]||page>=8) break;
       await send([0x02,97,page+1]);
-      p=await readFrame(0xAD,13,256);
+      p=await readFrame(0xAD,13, 384);
     }
     S.rfLastRefresh=Date.now();
   }catch(e){ log("RF status err: "+e.message); }
@@ -3557,7 +3557,7 @@ function rfBackupSnapshot(){
 async function rfRestoreEnabled(mask){
   if(!S.rfCapable || !rfEnabled || S.rfBuilderActive) return false;
   await send([0x2B,...mask]);
-  const p=await readFrame(0xAD,13,256);
+  const p=await readFrame(0xAD,13, 384);
   if(!p) return false;
   applyRfStatus(p);
   return true;
@@ -4006,7 +4006,7 @@ async function tick(){
   polling = true; S.inflight = true;
   try{
     await send([0x2A, S.g_activeSlot & 0xff]);
-    const f = await readFrame(0xAF, 23, 256, 300); // same read size as the status poll, which can inherit a pending read
+    const f = await readFrame(0xAF, 23, 384, 300); // same read size as the status poll, which can inherit a pending read
     if(f){ misses = 0; update(decode(f)); } else misses++;
   } finally { S.inflight = false; polling = false; }
 }
@@ -4859,7 +4859,7 @@ async function importBackup(file){
       stage="Restoring mapping profiles"; tick();
       // Each op answers with the type's 0xB0 frame. Only what differs from the puck is sent: a full restore is
       // 3 x 24 entries per type, one round trip each.
-      const op=async bytes=>{ await send(bytes); return readFrame(0xB0, 5, 256); };
+      const op=async bytes=>{ await send(bytes); return readFrame(0xB0, 5, 384); };
       let n=0;
       for(let et=0; et<profN; et++){ const t=c.profiles[et];
         const cur=await op([0x2C, et]);
@@ -4887,7 +4887,7 @@ async function importBackup(file){
         step+=Math.min(lp.maps[i].length,LZ_MAX); tick();
         if(got.length!==Math.min(lp.maps[i].length,LZ_MAX)) throw new Error("Lizard profile "+(i+1)+" did not save");
       }
-      await send([0x30, LZ_TYPE, lp.active]); await readFrame(0xB0, 5, 256); step++; tick();
+      await send([0x30, LZ_TYPE, lp.active]); await readFrame(0xB0, 5, 384); step++; tick();
       log("Lizard profiles restored");
     } else if(lizardN){
       stage="Restoring button map"; tick();
@@ -5196,7 +5196,7 @@ async function readIn(readLen, timeoutMs){
 }
 // Read one framed reply and return its payload (with the 2-byte [marker][len] header stripped). The blob and
 // the bond-export dump share the same framing, distinguished by the marker byte (0xA5 status, 0xA7 bonds).
-async function readFrame(marker, minLen, readLen, timeoutMs=1500){
+async function readFrame(marker, minLen, readLen=384, timeoutMs=1500){
   // A frame for a different marker is a late reply to an earlier request that timed out: skip it and keep reading
   // until the deadline. Returning on it instead left every later read one reply behind -- the status poll reading
   // motion frames while the motion poll read status blobs -- for as long as both kept polling.
@@ -5260,14 +5260,14 @@ function jc2Capable(){ return !!(capsV31().cap2 & CAP2_JC2); }
 // is set, so an older firmware that would silently drop the op is never sent it.
 async function jc2PairingTrigger(cmd){ if(!jc2Capable()) return false; return send([0x40, cmd&0xff]); }
 // op 0x41: request the JC2 status detail; the puck answers with one 0xBA frame (9-byte payload).
-async function readJc2Status(){ if(!jc2Capable()) return null; await send([0x41]); return readFrame(0xBA, 9, 64); }
+async function readJc2Status(){ if(!jc2Capable()) return null; await send([0x41]); return readFrame(0xBA, 9, 384); }
 function hitchCapable(){ return !!(capsV31().cap2 & CAP2_HITCH); }
 // Blob payload byte 256 (firmware frame p[258]): channel moves since the last 0x44 reset, low byte.
 // The UI re-requests readHitchQuality() whenever it changes between polls.
 function hitchMoveMarker(){ return S.lastP && S.lastP.length>256 && S.lastP[0]>=V31_MIN_VER ? S.lastP[256] : -1; }
 // op 0x43: request the hitch/connection-quality detail; the puck answers with one 0xBB frame
 // (198-byte payload: policy state, per-slot stutter/freeze/delivery numbers, the move log).
-async function readHitchQuality(){ if(!hitchCapable()) return null; await send([0x43]); return readFrame(0xBB, 198, 64); }
+async function readHitchQuality(){ if(!hitchCapable()) return null; await send([0x43]); return readFrame(0xBB, 198, 384); }
 // op 0x44: reset the quality counters and the move log (the panel's Reset button).
 async function resetHitchStats(){ if(!hitchCapable()) return false; return send([0x44]); }
 // v23+: the Switch Pro / HD rumble / shortcut settings ride a separate 0xAE frame (op 0x27) because
@@ -5283,7 +5283,7 @@ async function refresh(){
   // try/finally: an exception anywhere in here (applyBlob included) must never leave inflight latched true --
   // that would silently kill all future polls and read as a fake "heartbeat lost".
   try{
-    if(S.isDongle){ await send([0x01]); const p=await readFrame(0xAC, 3, 256); if(p) applyDongleStatus(p); }
+    if(S.isDongle){ await send([0x01]); const p=await readFrame(0xAC, 3, 384); if(p) applyDongleStatus(p); }
     else { await send([0x01]); const p=await readBlob(); if(p){ applyBlob(p); await readSw(); } }
   }
   catch(e){ log("refresh err: "+e.message); }

@@ -199,7 +199,7 @@ async function tick(){
   polling = true; S.inflight = true;
   try{
     await send([0x2A, S.g_activeSlot & 0xff]);
-    const f = await readFrame(0xAF, 23, 256, 300); // same read size as the status poll, which can inherit a pending read
+    const f = await readFrame(0xAF, 23, 384, 300); // same read size as the status poll, which can inherit a pending read
     if(f){ misses = 0; update(decode(f)); } else misses++;
   } finally { S.inflight = false; polling = false; }
 }
