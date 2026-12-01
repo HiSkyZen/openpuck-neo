@@ -115,9 +115,10 @@ export async function send(bytes){
 let pendingInRead = null;
 // One transferIn at a time, shared by every reader of the IN pipe: a read that times out stays pending and is
 // handed to the next caller, so the reply it eventually gets is never lost to an orphaned transfer. Returns the
-// bytes, or null on timeout; throws on a USB error.
+// bytes, or null on timeout; throws on a USB error. The default read length covers a whole v31 status blob
+// (262 B), so a pending read can never split it across transfers.
 export async function readIn(readLen, timeoutMs){
-  if(!pendingInRead) pendingInRead = S.dev.transferIn(S.epIn, readLen||256);
+  if(!pendingInRead) pendingInRead = S.dev.transferIn(S.epIn, readLen||384);
   const pr = pendingInRead;
   let timer;
   try{
@@ -154,7 +155,11 @@ export async function readFrame(marker, minLen, readLen, timeoutMs=1500){
       }
       let i=0; while(i<d.length && d[i]!==marker) i++;
       if(i+2>d.length) continue;
-      const len=d[i+1];
+      // The 0xA5 length byte is 8-bit, so a v31 blob (260-byte payload) outgrew it: from version 31 the
+      // firmware keeps reporting the v30 length (250) in the byte and the true payload length is implied
+      // by the version byte (payload[0] = 31 -> 260). Older firmware: the byte is the length, as before.
+      let len=d[i+1];
+      if(marker===0xA5 && d[i+2]>=31) len=260;
       // truncated read (transfer ended mid-frame): applying a half blob silently skips every late field --
       // reset cause, pendingHang classification, stack stats -- so drop the whole frame and retry next poll.
       if(i+2+len>d.length) return null;
@@ -166,7 +171,33 @@ export async function readFrame(marker, minLen, readLen, timeoutMs=1500){
     return null;
   }
 }
-export async function readBlob(){ return readFrame(0xA5, 12); }
+// The status blob. v31 firmware sends a 262-byte frame (260-byte payload); read in one transfer so it
+// never splits across reads (384 = 6 USB-FS packets). Older firmware sends a shorter frame and the
+// transfer ends on its short packet, so the same read length serves every version.
+export async function readBlob(){ return readFrame(0xA5, 12, 384); }
+
+// ---- v31 capability negotiation (docs/PROTOCOL.md section 10.2) ----
+// Firmware blob p[252]/p[253] (WB_CAP/WB_CAP2) arrive as payload p[250]/p[251], and only exist when the
+// version byte p[0] >= 31: older firmware sends a shorter blob and those indices are past its end, so
+// every cap reads 0 and all v31 features stay hidden -- a v30 puck shows exactly what it showed before.
+export const V31_MIN_VER = 31;
+export const BLOB_PAYLEN_V31 = 260;
+export function capsV31(){
+  const p=S.lastP;
+  if(!p || p[0]<V31_MIN_VER || p.length<252) return {cap:0, cap2:0};
+  return {cap:p[250], cap2:p[251]};
+}
+// WB_CAP bit for a consolidated mode ID: mode 13 -> bit4 ... mode 16 -> bit7
+export const modeCapBit = m => 1<<(m-9);
+export const CAP2_JC2 = 0x01;    // Joy-Con 2 USB interface (ops 0x40/0x41 live)
+export const CAP2_HITCH = 0x08;  // hitch / quality readout (RF recovery port wires it in)
+export function modeCapable(m){ return !!(capsV31().cap & modeCapBit(m)); }
+export function jc2Capable(){ return !!(capsV31().cap2 & CAP2_JC2); }
+// op 0x40 <cmd>: JC2 pairing command (1 = start pairing, 2 = grip pulse). Sent only when WB_CAP2 bit0
+// is set, so an older firmware that would silently drop the op is never sent it.
+export async function jc2PairingTrigger(cmd){ if(!jc2Capable()) return false; return send([0x40, cmd&0xff]); }
+// op 0x41: request the JC2 status detail; the puck answers with one 0xBA frame (9-byte payload).
+export async function readJc2Status(){ if(!jc2Capable()) return null; await send([0x41]); return readFrame(0xBA, 9, 64); }
 // v23+: the Switch Pro / HD rumble / shortcut settings ride a separate 0xAE frame (op 0x27) because
 // the status blob is already at the 255-byte frame limit. Call after applyBlob so lastP is current.
 async function readSw(){

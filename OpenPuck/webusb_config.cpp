@@ -62,6 +62,43 @@ static volatile bool g_pcmDiagRequest = false;
 #endif
 // Type whose mapping profiles the next 0xB0 frame carries (v30); 0xFF = nothing pending.
 static volatile uint8_t g_mapDumpType = 0xFF;
+// JC2 status detail request (op 0x41 -> one 0xBA frame, v31), deferred to the usbd task like the blob.
+static volatile bool g_jc2StatusRequest = false;
+
+// JC2 (Joy-Con 2, mode 14) contract hooks. The real implementations live in mode_joycon2_ble.cpp, which
+// lands in a later merge; weak linkage keeps this branch buildable standalone, and the strong definitions
+// override these fallbacks automatically when that port links in.
+extern void jc2UsbPairingTrigger(uint8_t cmd);
+extern bool jc2UsbStatusFrame(uint8_t out[9]);
+
+__attribute__((weak)) void jc2UsbPairingTrigger(uint8_t cmd)
+{
+	(void)cmd;
+}
+__attribute__((weak)) bool jc2UsbStatusFrame(uint8_t out[9])
+{
+	(void)out;
+	return false;
+}
+
+// Capability bitmaps for the v31 blob tail. Each bit advertises one consolidated mode ID (13..16) so the
+// panel exposes only modes this build actually implements; a wave that lands a mode flips its bit here.
+// Bits 0..3 of WB_CAP stay reserved 0.
+static uint8_t webusbCapBits(void)
+{
+	uint8_t cap = 0;
+	cap |= (uint8_t)(1u << 4); // mode 13 exists
+	cap |= (uint8_t)(1u << 5); // mode 14 exists
+	// bit 6 = mode 15 (Xbox 360 console): flipped by the MODE15 merge
+	// bit 7 = mode 16 (wake): flipped by the wake merge
+	return cap;
+}
+// WB_CAP2 (blob p[253]): bit0 = the Joy-Con 2 USB interface speaks ops 0x40/0x41; bit3 = the hitch /
+// quality readout, flipped by the lead when the RF recovery port wires it in. The rest reserved 0.
+static uint8_t webusbCap2Bits(void)
+{
+	return (uint8_t)(1u << 0); // JC2
+}
 // Firmware-update ack ([0xAB][5][status][nextOff u32 LE]). Like the blob it is written from the usbd task
 // (webusbSofDrain), but unlike the blob it is NEVER dropped -- the panel's transfer flow-control is strict
 // ping-pong on these acks, so an unsent ack just stays pending until the FIFO has room (the panel is
@@ -130,16 +167,16 @@ static bool boardCommand(uint8_t op)
 //                 spacing and strength), WebUSB field 120 + 4 * setting + type; p[205] / p[209] stay the DualSense's style and
 //                 the active type's knee for older panels; p[248 + type] Quick Access + Select target per type, WebUSB
 //                 field 152 + type]
-#define WB_PAYLEN 250
+#define WB_PAYLEN 260
 // The blob send is drop-on-full (never blocks loop), so the vendor TX FIFO MUST be able to hold a whole blob
 // -- otherwise tud_vendor_write_available() never reaches the frame size and EVERY frame is dropped (blank
-// panel / stale mappings). The Makefile sets -DCFG_TUD_VENDOR_TX_BUFSIZE=256; guard it here so a build without
+// panel / stale mappings). The Makefile sets -DCFG_TUD_VENDOR_TX_BUFSIZE=512; guard it here so a build without
 // that flag (or a future blob that outgrows the FIFO) fails loudly instead of shipping a dead panel.
 static_assert(ET_COUNT <= 4,
 	      "the active mapping profiles share one blob byte, two bits each");
 static_assert(CFG_TUD_VENDOR_TX_BUFSIZE >= 2 + WB_PAYLEN,
 	      "CFG_TUD_VENDOR_TX_BUFSIZE too small to hold a WebUSB blob in one "
-	      "write -- build via `make build` (sets 256), or raise the flag.");
+	      "write -- build via `make build` (sets 512), or raise the flag.");
 static void webusbSendBlob()
 {
 	if (!usb_web.connected())
@@ -158,10 +195,19 @@ static void webusbSendBlob()
 	// biggest consumer. Single-writer (SOF drain only), so a static buffer is race-free.
 	static uint8_t p[2 + WB_PAYLEN];
 	p[0] = 0xA5;
-	p[1] = WB_PAYLEN;
+	// The frame's length byte is 8-bit and the v31 blob payload (WB_PAYLEN = 260) no longer fits it.
+	// Keep reporting the v30 payload length instead: p[0..251] are unchanged, so a panel that trusts
+	// this byte gets exactly the v30 blob. Panels that understand v31 take the true length from the
+	// version byte (p[2] = 31 -> 260 payload bytes); see docs/PROTOCOL.md section 10.2.
+	p[1] = WB_PAYLEN <= 250 ? (uint8_t)WB_PAYLEN : 250;
 
 	// clang-format off
 	// protocol version
+	// (31 = +capability tail p[252..259]: p[252] WB_CAP mode-exists bits 4..7 (modes 13..16), p[253] WB_CAP2
+	// (bit0 Joy-Con 2 USB interface, bit3 hitch/quality readout), p[254..255] reserved wake hotkeys, p[256] reserved
+	// JC2 status nibble, p[257] reserved mode LED, p[258] reserved hitch channel-move marker, p[259] reserved; parser
+	// accepts ops 0x37..0x44 -- 0x40 JC2 pairing command, 0x41 JC2 status request (0xBA frame), the rest reserved no-ops;
+	// p[0..251] unchanged, append-only. See docs/PROTOCOL.md section 10.2);
 	// (30 = +mapping profiles: ops 0x2C..0x34 and the 0xB0 frame (see docs/PROTOCOL.md), Lizard profiles included;
 	// the older paddle / QAM / swap fields and lizard ops keep working and now edit the active profile;
 	// +per-type haptic settings: grip limiter, haptic style, trackpad click strength, movement-tick spacing and strength
@@ -194,7 +240,7 @@ static void webusbSendBlob()
 	// cfg; 8 = +per-slot link status; 7 = +raw accel; 
 	// 6 = +swPro120/gyroScale)
 	// clang-format on
-	p[2] = 30;
+	p[2] = 31;
 	p[3] = g_usbMode;
 	p[4] = (uint8_t)g_mDiv;
 	p[5] = (uint8_t)g_mFric;
@@ -401,6 +447,16 @@ static void webusbSendBlob()
 	p[210] = g_createAsTouch;
 	p[211] = (uint8_t)(g_profileActive[0] | g_profileActive[1] << 2 |
 			   g_profileActive[2] << 4 | g_profileActive[3] << 6);
+	// v31 tail (append-only: p[0..251] keep their v30 meaning). Caps are live-computed so a later wave
+	// flips one line in webusbCapBits()/webusbCap2Bits(); the reserved bytes stay 0 until their owner lands.
+	p[252] = webusbCapBits();
+	p[253] = webusbCap2Bits();
+	p[254] = 0; // reserved: wake hotkey modifier (field 161)
+	p[255] = 0; // reserved: wake hotkey HID usage (field 162)
+	p[256] = 0; // reserved: JC2 status nibble, bits in PROTOCOL.md 10.2
+	p[257] = 0; // reserved: mode LED field (field 163)
+	p[258] = 0; // reserved: hitch channel-move marker
+	p[259] = 0; // reserved
 	for (uint8_t et = 0; et < ET_COUNT; et++) {
 		p[212 + et] = (uint8_t)(g_typeRumbleScale[et] / 2);
 		for (uint8_t k = 0; k < HAP_COUNT; k++)
@@ -809,6 +865,23 @@ static bool webusbSendMapDump(uint8_t et)
 	return true;
 }
 
+// 0x41: Joy-Con 2 status detail (v31), written from the usbd task (webusbSofDrain) like the blob:
+//   [0xBA][9][the 9 bytes jc2UsbStatusFrame fills]
+// jc2UsbStatusFrame() is weak until the mode-14 port lands; the fallback returns false and no frame
+// is sent (the panel only sends 0x41 when WB_CAP2 bit0 advertises JC2). Drop-on-full like the blob.
+static void webusbSendJc2Status(void)
+{
+	static uint8_t f[2 + 9];
+	if (!jc2UsbStatusFrame(f + 2))
+		return;
+	f[0] = 0xBA;
+	f[1] = 9;
+	if (tud_vendor_write_available() >= sizeof f) {
+		usb_web.write(f, sizeof f);
+		usb_web.flush();
+	}
+}
+
 static void webusbSofDrain(void)
 {
 	// If loop() has stopped beating, it's wedged -- keep pushing the blob (which carries the live stuck stage)
@@ -856,6 +929,10 @@ static void webusbSofDrain(void)
 		const uint8_t et = g_mapDumpType;
 		if (webusbSendMapDump(et) && g_mapDumpType == et)
 			g_mapDumpType = 0xFF;
+	}
+	if (g_jc2StatusRequest) {
+		g_jc2StatusRequest = false;
+		webusbSendJc2Status();
 	}
 	if (g_rfStatusRequest && webusbSendRfStatus())
 		g_rfStatusRequest = false;
@@ -1096,10 +1173,11 @@ void webusbPoll()
 			// 0x16 = test rumble (v21), 0x17..0x1A = lizard v2 (v21), 0x27 = Switch Pro/shortcut frame
 			// request (v23), 0x28 = save shortcut settings (v23), 0x29 = IMU on (v28), 0x2A = motion sample
 			// (v28), 0x2B = RF channel set (v29), 0x2C..0x34 = mapping profiles (v30), 0x35 = PCM counters,
-			// 0x36 = HD pan test; extend this range whenever a new opcode is added, or the parser drops it
-			// as garbage.
+			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x40/0x41 JC2 implemented, the rest
+			// reserved no-ops, see docs/PROTOCOL.md section 10.2); extend this range whenever a new opcode is
+			// added, or the parser drops it as garbage.
 			if ((op < 0x01 || op > 0x1A) &&
-			    (op < 0x20 || op > 0x36)) { // resync: drop one byte
+			    (op < 0x20 || op > 0x44)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
 				continue;
 			}
@@ -1115,8 +1193,9 @@ void webusbPoll()
 			// Command length (fixed per opcode). 0x0D = write-one-bond-slot (27 B); 0x12 = set-one-lizard-
 			// binding (18 B); 0x05/0x0E/0x0F/0x10/0x13 carry one value byte; 0x02 a field+value; 0x0A a
 			// 3-byte magic. Firmware update: 0x20 begin [size u32][crc32 u32], 0x21 data (6 B header +
-			// payload), 0x22/0x23/0x24 bare. 0x2B = RF channel set [mask: 5 bytes LE]. (0x11/0x14/0x15
-			// are bare lizard opcodes -> default 1.)
+			// payload), 0x22/0x23/0x24 bare. 0x2B = RF channel set [mask: 5 bytes LE]. 0x40 (v31) carries
+			// one command byte. (0x11/0x14/0x15 are bare lizard opcodes -> default 1; so are the reserved
+			// v31 ops 0x37..0x3F and 0x42..0x44: accepted and consumed as no-ops, no reply.)
 			uint8_t need =
 				(op == 0x0D) ? 27 :
 				(op == 0x12) ? 18 :
@@ -1124,7 +1203,7 @@ void webusbPoll()
 				(op == 0x02) ? 3 :
 				(op == 0x03 || op == 0x05 || op == 0x0E ||
 				 op == 0x0F || op == 0x10 || op == 0x13 ||
-				 op == 0x2A) ?
+				 op == 0x2A || op == 0x40) ?
 					       2 :
 				(op == 0x0A)				 ? 4 :
 				(op == 0x25)				 ? 5 :
@@ -1202,6 +1281,17 @@ void webusbPoll()
 #endif
 			} else if (op == 0x36) {
 				hapticTestHdPan();
+			}
+
+			// 0x40 <cmd> (v31): Joy-Con 2 pairing command -- 1 = start pairing, 2 = grip pulse. The work
+			// happens in jc2UsbPairingTrigger() (weak fallback until the mode-14 port lands); ack with a
+			// status blob so a read-after-write host keeps the OUT pipe flowing.
+			else if (op == 0x40) {
+				jc2UsbPairingTrigger(buf[1]);
+				g_blobRequest = true;
+				// 0x41 (v31): JC2 status detail request -- one 0xBA frame, sent from the usbd task.
+			} else if (op == 0x41) {
+				g_jc2StatusRequest = true;
 			}
 
 			// Enabled RF recovery channels (bit i = channel 4 + 2 * i). The 0xAD reply carries the
