@@ -75,6 +75,8 @@ static volatile uint8_t g_mapDumpType = 0xFF;
 static volatile bool g_jc2StatusRequest = false;
 // Hitch/connection-quality detail request (op 0x43 -> one 0xBB frame, v31), same deferral.
 static volatile bool g_hitchQRequest = false;
+// Paddle-profile dump request (ops 0x37..0x39 -> one 0xB6 frame, v31), same deferral.
+static volatile bool g_paddleDumpRequest = false;
 
 // JC2 (Joy-Con 2, mode 14) contract hooks. The real implementations live in mode_joycon2_ble.cpp, which
 // lands in a later merge; weak linkage keeps this branch buildable standalone, and the strong definitions
@@ -217,7 +219,8 @@ static void webusbSendBlob()
 	// (31 = +capability tail p[252..259]: p[252] WB_CAP mode-exists bits 4..7 (modes 13..16), p[253] WB_CAP2
 	// (bit0 Joy-Con 2 USB interface, bit3 hitch/quality readout), p[254..255] reserved wake hotkeys, p[256] reserved
 	// JC2 status nibble, p[257] reserved mode LED, p[258] reserved hitch channel-move marker, p[259] reserved; parser
-	// accepts ops 0x37..0x44 -- 0x40 JC2 pairing command, 0x41 JC2 status request (0xBA frame), the rest reserved no-ops;
+	// accepts ops 0x37..0x44 -- 0x37..0x39 paddle profiles (0xB6 frame), 0x40 JC2 pairing command, 0x41 JC2 status
+	// request (0xBA frame), 0x43/0x44 hitch quality (0xBB frame), the rest reserved no-ops;
 	// p[0..251] unchanged, append-only. See docs/PROTOCOL.md section 10.2);
 	// (30 = +mapping profiles: ops 0x2C..0x34 and the 0xB0 frame (see docs/PROTOCOL.md), Lizard profiles included;
 	// the older paddle / QAM / swap fields and lizard ops keep working and now edit the active profile;
@@ -877,6 +880,28 @@ static bool webusbSendMapDump(uint8_t et)
 	return true;
 }
 
+// 0x37..0x39 (v31): the paddle profiles of every type (answers each of them), built from btnmap:
+//   [0xB6][len][ver=1][BM_PROFILES][ET_COUNT][active x ET_COUNT][codes: et-major, profile, L4 R4 L5 R5]
+// len = PAD_DUMP_LEN, so the frame is 2 + 55 = 57 B and fits the 512 B TX FIFO in one drop-on-full
+// write like every other frame. False when the FIFO cannot take it yet, so the caller keeps the
+// request and retries on the next SOF (a dropped frame would leave the panel showing the old
+// profiles).
+static bool webusbSendPaddleDump(void)
+{
+	if (!usb_web.connected())
+		return true;
+	static uint8_t f[2 + PAD_DUMP_LEN];
+	f[0] = 0xB6;
+	f[1] = (uint8_t)btnmapPaddleDump(f + 2);
+	if (!f[1])
+		return true;
+	if (tud_vendor_write_available() < 2u + f[1])
+		return false;
+	usb_web.write(f, (uint16_t)(2 + f[1]));
+	usb_web.flush();
+	return true;
+}
+
 // 0x41: Joy-Con 2 status detail (v31), written from the usbd task (webusbSofDrain) like the blob:
 //   [0xBA][9][the 9 bytes jc2UsbStatusFrame fills]
 // jc2UsbStatusFrame() is weak until the mode-14 port lands; the fallback returns false and no frame
@@ -968,6 +993,8 @@ static void webusbSofDrain(void)
 		g_hitchQRequest = false;
 		webusbSendHitchQuality();
 	}
+	if (g_paddleDumpRequest && webusbSendPaddleDump())
+		g_paddleDumpRequest = false;
 	if (g_rfStatusRequest && webusbSendRfStatus())
 		g_rfStatusRequest = false;
 }
@@ -1207,9 +1234,10 @@ void webusbPoll()
 			// 0x16 = test rumble (v21), 0x17..0x1A = lizard v2 (v21), 0x27 = Switch Pro/shortcut frame
 			// request (v23), 0x28 = save shortcut settings (v23), 0x29 = IMU on (v28), 0x2A = motion sample
 			// (v28), 0x2B = RF channel set (v29), 0x2C..0x34 = mapping profiles (v30), 0x35 = PCM counters,
-			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x40/0x41 JC2, 0x43/0x44 hitch
-			// quality implemented, the rest reserved no-ops, see docs/PROTOCOL.md section 10.2); extend this
-			// range whenever a new opcode is added, or the parser drops it as garbage.
+			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x37..0x39 paddle profiles,
+			// 0x40/0x41 JC2, 0x43/0x44 hitch quality implemented, the rest reserved no-ops, see
+			// docs/PROTOCOL.md section 10.2); extend this range whenever a new opcode is added, or the
+			// parser drops it as garbage.
 			if ((op < 0x01 || op > 0x1A) &&
 			    (op < 0x20 || op > 0x44)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
@@ -1228,8 +1256,9 @@ void webusbPoll()
 			// binding (18 B); 0x05/0x0E/0x0F/0x10/0x13 carry one value byte; 0x02 a field+value; 0x0A a
 			// 3-byte magic. Firmware update: 0x20 begin [size u32][crc32 u32], 0x21 data (6 B header +
 			// payload), 0x22/0x23/0x24 bare. 0x2B = RF channel set [mask: 5 bytes LE]. 0x40 (v31) carries
-			// one command byte. (0x11/0x14/0x15 are bare lizard opcodes -> default 1; so are the reserved
-			// v31 ops 0x37..0x3F and 0x42, and the bare v31 ops 0x41/0x43/0x44.)
+			// one command byte. 0x38 (v31) = [et][prof][L4][R4][L5][R5], 0x39 = [et][prof]. (0x11/0x14/
+			// 0x15 are bare lizard opcodes -> default 1; so are the reserved v31 ops 0x37/0x3A..0x3F and
+			// 0x42, and the bare v31 ops 0x41/0x43/0x44.)
 			uint8_t need =
 				(op == 0x0D) ? 27 :
 				(op == 0x12) ? 18 :
@@ -1243,6 +1272,8 @@ void webusbPoll()
 				(op == 0x25)				 ? 5 :
 				(op == 0x20)				 ? 9 :
 				(op == 0x2B)				 ? 6 :
+				(op == 0x38)				 ? 7 :
+				(op == 0x39)				 ? 3 :
 				(op == 0x2C || op == 0x34)		 ? 2 :
 				(op == 0x2D || op == 0x31 || op == 0x33) ? 5 :
 				(op == 0x2E || op == 0x2F || op == 0x30) ? 3 :
@@ -1335,6 +1366,24 @@ void webusbPoll()
 			} else if (op == 0x44) {
 				hitchStatsReset();
 				g_blobRequest = true;
+			}
+			// 0x37..0x39 (v31): caden's paddle-profile ops on the consolidated profiles
+			// (btnmap.bin). 0x37: dump. 0x38 [et][prof][L4][R4][L5][R5]: replace the
+			// profile's four paddle codes (legacy view codes, 0..REMAP_CODE_MAX).
+			// 0x39 [et][prof]: make it active. Every op is answered with a fresh 0xB6
+			// frame from the usbd task, so a refused one reads as unchanged. 0x3A stays
+			// reserved: the link-quality snapshot it would carry already lives at
+			// 0x43/0x44 (frame 0xBB).
+			else if (op == 0x37 || op == 0x38 || op == 0x39) {
+				if (op == 0x38)
+					btnmapSetPaddles(buf[1], buf[2],
+							 buf + 3);
+				else if (op == 0x39 &&
+					 btnmapSelect(buf[1], buf[2]) &&
+					 buf[1] == g_etype)
+					applyActiveType();
+				if (op == 0x37 || buf[1] < ET_COUNT)
+					g_paddleDumpRequest = true;
 			}
 
 			// Enabled RF recovery channels (bit i = channel 4 + 2 * i). The 0xAD reply carries the

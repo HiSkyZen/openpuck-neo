@@ -36,6 +36,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "webusb_config.h"
 #include "lizard_map.h"
 #include "btnmap.h"
+#include "paddle_learn.h"
 #include "serial_console.h"
 #include "wake_hid.h"
 #include "status_led.h"
@@ -477,6 +478,8 @@ void loop()
 	usbMountTask(); // dynamic mount/unmount of connected controllers (no-op unless enabled)
 	btnmapTask(
 		millis()); // button profile edits made on the RF path or over USB are written here
+	paddleLearnTask(
+		millis()); // the on-controller paddle-assign mode's timeout
 	cfgSaveTask();
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
@@ -528,6 +531,8 @@ void loop()
 	usbMountTask(); // dynamic mount/unmount of connected controllers (no-op unless enabled)
 	btnmapTask(
 		millis()); // button profile edits made on the RF path or over USB are written here
+	paddleLearnTask(
+		millis()); // the on-controller paddle-assign mode's timeout
 	cfgSaveTask();
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)

@@ -83,6 +83,20 @@ void btnmapUpdateGestureMask();
 #define BM_DUMP_LEN (5 + BM_PROFILES * (RS_COUNT + 2) + 3)
 size_t btnmapDump(uint8_t et, uint8_t *out);
 
+// The paddle-only view of the profiles, as the payload of the 0xB6 frame (WebUSB ops 0x37..0x39):
+// [1][BM_PROFILES][ET_COUNT][active x ET_COUNT], then per type, per profile the four paddle codes
+// (L4, R4, L5, R5) in the legacy view -- the same user-facing codes g_type[].back / field 40+et*9+k
+// carry, so a swapped layout does not change what the panel shows. Returns PAD_DUMP_LEN, 0 before
+// btnmapLoad().
+#define PAD_DUMP_LEN (3u + ET_COUNT + ET_COUNT * BM_PROFILES * 4u)
+size_t btnmapPaddleDump(uint8_t *out);
+// One profile's four paddle codes in the legacy view (zeros for a bad type/profile).
+void btnmapPaddleCodes(uint8_t et, uint8_t profile, uint8_t out[4]);
+// Replace one profile's four paddle codes, given in the legacy view (0..REMAP_CODE_MAX; the swap, if
+// the profile has one, is applied to codes naming a face button, as the older settings do). Edits the
+// active profile's view too when it is the active one. False, changing nothing, when out of range.
+bool btnmapSetPaddles(uint8_t et, uint8_t profile, const uint8_t codes[4]);
+
 // Mark the file out of date. It is written holdMs after the last change, so a burst of edits is one write.
 void btnmapTouch(uint32_t holdMs = 0);
 void btnmapTask(uint32_t now);
