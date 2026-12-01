@@ -18,6 +18,8 @@
 #pragma once
 #include <stdint.h>
 
+class Adafruit_USBD_HID;
+
 class IController {
     public:
 	virtual ~IController()
@@ -91,6 +93,20 @@ class IController {
 	virtual void mountSlots(uint8_t k)
 	{
 		(void)k;
+	}
+	// The USB keyboard (kbm_fw) rides the pool object right after the k mounted pads (HID instances are numbered
+	// by descriptor order, so only that object has the instance the keyboard gets). nullptr = this mode has none /
+	// the pool is used up.
+	virtual Adafruit_USBD_HID *kbdCarrier(uint8_t k)
+	{
+		(void)k;
+		return nullptr;
+	}
+	// Give pool object s its gamepad configuration back (after it served as the keyboard across a
+	// re-enumeration, before mountSlots re-adds the pads).
+	virtual void padRole(uint8_t s)
+	{
+		(void)s;
 	}
 };
 

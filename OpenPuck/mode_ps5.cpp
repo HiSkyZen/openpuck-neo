@@ -4,6 +4,7 @@
 #include "config.h"
 #include "haptics.h"
 #include "bonds.h"
+#include "host_detect.h"
 #include "usb_mount.h"
 #include "usb_tx.h"
 #include <Adafruit_TinyUSB.h>
@@ -361,6 +362,12 @@ static uint16_t ps5GetCommon(uint8_t slot, uint8_t rid, hid_report_type_t type,
 
 	if (type != HID_REPORT_TYPE_FEATURE)
 		return 0;
+	// Host detection (host_detect.h): PS4/PS5 consoles run the Sony auth handshake on feature reports
+	// 0xF0..0xF3; PC drivers read the identity reports (0x05/0x09/0x20) and then go quiet.
+	if (rid >= 0xF0 && rid <= 0xF3)
+		hostEvent(HE_AUTH, millis());
+	else if (rid == 0x05 || rid == 0x09 || rid == 0x20)
+		hostEvent(HE_PROBE, millis());
 
 	// Payload sizes as declared by PS5_HID_DESC; the replies mirror a real pad's (all-zero unless set below).
 	uint16_t len;
@@ -438,6 +445,9 @@ static uint16_t ps5GetCommon(uint8_t slot, uint8_t rid, hid_report_type_t type,
 static void ps5SetCommon(uint8_t slot, uint8_t rid, hid_report_type_t type,
 			 uint8_t const *b, uint16_t n)
 {
+	// the console auth handshake arrives as SET_FEATURE on 0xF0..0xF3 (host_detect.h)
+	if (type == HID_REPORT_TYPE_FEATURE && rid >= 0xF0 && rid <= 0xF3)
+		hostEvent(HE_AUTH, millis());
 	if ((type != HID_REPORT_TYPE_OUTPUT &&
 	     type != HID_REPORT_TYPE_INVALID) ||
 	    !b || n < 1)
@@ -606,7 +616,10 @@ uint8_t Ps5Controller::maxSlots() const
 void Ps5Controller::usbIdentity()
 {
 	USBDevice.setID(0x054C, 0x0CE6);
-	USBDevice.setVersion(0x0200);
+	// bcdUSB 2.10 makes Windows read the BOS / MS OS 2.0 descriptor, which binds the vendor interface and is
+	// the host_detect HE_MSOS2 signal; at 2.00 Windows never asks. Clean-PS modes keep 2.00: a real console
+	// expects a plain pad and must not see the request.
+	USBDevice.setVersion(modeIsCleanPS(g_usbMode) ? 0x0200 : 0x0210);
 	// bcdDevice 1.00 like a real DualSense; Windows/Wine report it to games as the HID VersionNumber.
 	USBDevice.setDeviceVersion(0x0100);
 	USBDevice.setManufacturerDescriptor("Sony Interactive Entertainment");
@@ -620,12 +633,23 @@ void Ps5Controller::beginPool()
 	initPs5Macs();
 	uint8_t pool = maxSlots();
 	for (uint8_t s = 0; s < pool; s++) {
-		g_ps5[s].enableOutEndpoint(true);
-		g_ps5[s].setReportCallback(PS5_GETCB[s], PS5_SETCB[s]);
-		g_ps5[s].setReportDescriptor(PS5_HID_DESC, sizeof PS5_HID_DESC);
-		g_ps5[s].setPollInterval(1);
+		padRole(s);
 		g_ps5[s].begin();
 	}
+}
+void Ps5Controller::padRole(uint8_t s)
+{
+	if (s >= NSLOT)
+		return;
+	g_ps5[s].enableOutEndpoint(true);
+	g_ps5[s].setReportCallback(PS5_GETCB[s], PS5_SETCB[s]);
+	g_ps5[s].setReportDescriptor(PS5_HID_DESC, sizeof PS5_HID_DESC);
+	g_ps5[s].setPollInterval(1);
+}
+// The kbm_fw keyboard rides the pool object right after the k mounted pads.
+Adafruit_USBD_HID *Ps5Controller::kbdCarrier(uint8_t k)
+{
+	return k < maxSlots() ? &g_ps5[k] : nullptr;
 }
 // A real DualSense has its audio function on interfaces 0-2 and the gamepad on 3. Linux names the sound card
 // after the first audio interface (...Wireless_Controller-00), a name GE-Proton's DualSense

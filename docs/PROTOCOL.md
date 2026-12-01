@@ -934,11 +934,11 @@ the op byte:
 | `0x38` | 7 | caden paddle profile replace `[et][prof][L4][R4][L5][R5]` (reply `0xB6`) | reserved — mapping wave |
 | `0x39` | 3 | caden paddle profile activate `[et][prof]` (reply `0xB6`) | reserved — mapping wave |
 | `0x3A` | 1 | caden link-quality snapshot (reply `0xB7`) | reserved — mapping wave |
-| `0x3B` | 2 | Koutasora binds chunk read `[idx]` (reply `0xB2`) | reserved — mapping wave |
-| `0x3C` | 2 | Koutasora binds live state `[slot\|0xFF]` (reply `0xB9`) | reserved — mapping wave |
-| `0x3D` | var | Koutasora binds chunk stage `[idx][len][data]` (reply `0xB3`) | reserved — mapping wave |
-| `0x3E` | 1 | Koutasora staged binds verify/apply/save (reply `0xB3`) | reserved — mapping wave |
-| `0x3F` | 2 | Koutasora binds profile activate `[profile]` (reply `0xB3`) | reserved — mapping wave |
+| `0x3B` | 2 | **binds chunk read** `[idx]` → one `0xB2` frame: `[0xB2][2+n][idx][BINDS_CHUNKS][n data]`, `n` = that chunk of the serialized `/binds.bin` blob (`BINDS_CHUNK`=96 B each, last shorter; blob = magic `0xB1`, version 3, payload len u16 LE, payload, u16 sum checksum — payload = `act[ET_COUNT][RS_COUNT]` as `{type, arg, mask u32 LE}` ×6 B, `macro[8]` as `{flags, count, 16×{mask u32 LE, ms u16 LE}}`, then `pressure[2][3]`; 1372 B total, 15 chunks) | **implemented (v31)** |
+| `0x3C` | 2 | **binds live state** `[slot\|0xFF]` → one `0xB9` frame; `[0xFE]` → the `0xB8` diagnostics frame instead | **implemented (v31)** |
+| `0x3D` | var | **binds chunk stage** `[idx][len][data]` (len at `[2]`, sanity-gated like `0x21`; idx 0 restarts staging) → `0xB3` ack | **implemented (v31)** |
+| `0x3E` | 1 | **staged binds verify/apply/save**: the staged blob is fully validated (header, length, checksum, every field range), applied to RAM and written atomically to `/binds.bin` (temp+verify+rename via `storageWriteFile`); refused when incomplete/invalid, current binds stay → `0xB3` ack | **implemented (v31)** |
+| `0x3F` | 2 | **mapping profile activate** `[profile]` for the running type (binds actions are per emulated type and ride along with btnmap's active profile; the profile model itself stays btnmap's 3-per-type, switched on-controller by modifier+prev/next); confirms with profile-number buzzes → `0xB3` ack | **implemented (v31)** |
 | `0x40` | 2 | **JC2 pairing command** `[cmd]`: 1 = start pairing, 2 = grip pulse; calls `jc2UsbPairingTrigger()`, acked with a status blob | **implemented (v31)**; the hook is weak until the mode-14 port lands |
 | `0x41` | 1 | **JC2 status detail request** → one `0xBA` frame, 9 bytes from `jc2UsbStatusFrame(out[9])` | **implemented (v31)**; weak like `0x40` |
 | `0x42` | 3 | wake hotkey `[mod][key]` (blob `p[254..255]`) | reserved — wake mode (mode 16) |
@@ -948,14 +948,32 @@ the op byte:
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
 unassigned ops inside the older ranges are treated. Nothing may be built on them.
 
+Binds action model (ops `0x3B..0x3F`, the Koutasora engine ported onto the consolidated stack): any
+`RemapSource` (remap.h, 24 sources — buttons, paddles, QAM, pad clicks, trigger clicks) can be bound per
+emulated type to `BA_NONE` (0, passthrough: btnmap/remap handles it as before), `BA_COMBO` (1, `mask` =
+TB_* bits held while the source is held), `BA_MACRO` (2, `arg` = macro slot code **128+idx**, the reserved
+macro space of remap.h; the macro is a staged sequence of up to 16 `{TB_* mask, ms}` steps in a shared pool
+of 8, fired on press, played to the end once — release does not abort, re-press while running is ignored),
+`BA_KEY` (3, `arg` = HID usage 0x04..0xE7, `mask` = keyboard modifier byte, held while the source is held)
+or `BA_MOUSE` (4, `arg` = 1..5 mouse buttons held, 6/7 one wheel notch per press, 8/9 repeated every 100 ms
+while held). KEY/MOUSE actions are only emitted to the USB keyboard / wake mouse on a PC host in
+`modeHasKbm()` modes (5/6), gated by host detection (`/host.bin`: MS OS 2.0 descriptor / WebUSB connect /
+PS-auth reports / identity-probe timer, plus a manual override). Masks never contain the four paddle bits
+(CHORD_BACK4), and while all four paddles are held the button word passes through untouched so chord and
+gesture detection keep the raw state. Storage: `/binds.bin` (own magic `0xB1` + version 3 blob above,
+atomic `storageWriteFile`) and `/host.bin` (4 B: magic `0xB7`, setting, last detected host, checksum) —
+cfg.bin and btnmap.bin are unchanged.
+
 Device→host frames (v31):
 
 | frame | payload | meaning | owner / status |
 |---|---|---|---|
 | `0xB6` | … | caden paddle-profile dump (answers `0x37..0x39`) | reserved — mapping wave |
 | `0xB7` | … | caden link quality (answers `0x3A`) | reserved — mapping wave |
-| `0xB8` | … | Koutasora diagnostic frame | reserved — mapping wave |
-| `0xB9` | … | Koutasora live state (answers `0x3C`) | reserved — mapping wave |
+| `0xB8` | 45 | **binds/kbm diagnostics** (answers `0x3C 0xFE`): `[0xB8][45][ver=1][mode][etype][profile][hostKind][hostWhy][hostSetting][flags][mountCount][calls u32][lastRaw u32][lastOut u32][nonZero u32][rawSeen u32][outSeen u32][lastKbm: mods, keys[6], buttons, wheel]` | **implemented (v31)** |
+| `0xB9` | 25 | **binds live state** (answers `0x3C [slot\|0xFF]`, 0xFF = the controller in use): `[0xB9][25][raw u32 LE][after-binds u32 LE][lt][rt][sticks s16 LE ×4][active profile][slot][etype][linked][battery %][battery state][host byte (bits 0-1 host, 2-3 setting, 4-7 why)]` | **implemented (v31)** |
+| `0xB2` | 2+n | **binds blob chunk** (answers `0x3B`): `[0xB2][2+n][idx][BINDS_CHUNKS][n data]` | **implemented (v31)** |
+| `0xB3` | 3 | **binds ack** (answers `0x3D`/`0x3E`/`0x3F`): `[0xB3][3][op][ok 1/0][active profile]` | **implemented (v31)** |
 | `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
 | `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 24 B][logN][moves 11 B each]` | **implemented (v31)** |
 
@@ -967,7 +985,8 @@ Device→host frames (v31):
 | `161` | wake hotkey modifier (blob `p[254]`) | reserved — wake mode |
 | `162` | wake hotkey HID usage (blob `p[255]`) | reserved — wake mode |
 | `163` | mode LED (blob `p[257]`) | reserved |
-| `164..189` | reserved | — |
+| `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (LT/RT), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks | **implemented (v31)** |
+| `170..189` | reserved | — |
 
 ## 11. Timing notes
 
