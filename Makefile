@@ -11,10 +11,14 @@ CLANG_FORMAT ?= $(shell command -v clang-format-18 \
 	|| command -v clang-format)
 
 # All hand-written C/C++ sources. Generated headers (git_version.h) are
-# gitignored and excluded here so formatting never touches them.
+# gitignored and excluded here so formatting never touches them. Vendored
+# sources (libxsm3) are pruned too -- upstream code, kept verbatim. (Prune on
+# the bare directory path: a quoted '.../*' glob gets shell-expanded before
+# find sees it on some make/shell combos.)
 FORMAT_FILES := $(shell find OpenPuck ReversePuckFirmware puck_sniffer pairtui \
+	\( -path OpenPuck/src/libxsm3 \) -prune -o \
 	\( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name '*.ino' \) \
-	-not -name 'git_version.h')
+	-not -name 'git_version.h' -print)
 
 # --- firmware build ---------------------------------------------------------
 # The OpenPuck firmware needs two TinyUSB config values that differ from the Adafruit nRF52 core defaults:
@@ -48,8 +52,12 @@ EXTRA_FLAGS ?=
 # The device descriptor is wrapped the same way (mode_ps5.cpp): the clean DualSense mode must report no
 # serial string, and the Adafruit core always sets iSerialNumber.
 # xTaskCreate is wrapped to give the core's "usbd" task a bigger stack than its hard-coded 800 B (usb_tx.cpp).
+# usbd_control_xfer_cb is wrapped by xinput_usb.cpp (Xbox 360 console mode, MODE_XBOX360): the XSM3 challenges
+# arrive as EP0 OUT data whose actual length the SETUP stage never sees, so the wrap records it.
+# tud_descriptor_string_cb is wrapped by xinput_strings.cpp for the same mode: the 88-code-unit XSM3 security
+# string must survive a multi-packet GET that the Adafruit core truncates at 32 characters.
 RF_JOURNAL_BASE ?= 0x86000
-OPENPUCK_LINK_FLAGS ?= -Wl,--wrap=tud_vendor_control_xfer_cb -Wl,--wrap=tud_descriptor_device_cb -Wl,--wrap=xTaskCreate -Wl,--section-start=.rf_journal_guard=$(RF_JOURNAL_BASE)
+OPENPUCK_LINK_FLAGS ?= -Wl,--wrap=tud_vendor_control_xfer_cb -Wl,--wrap=tud_descriptor_device_cb -Wl,--wrap=tud_descriptor_string_cb -Wl,--wrap=usbd_control_xfer_cb -Wl,--wrap=xTaskCreate -Wl,--section-start=.rf_journal_guard=$(RF_JOURNAL_BASE)
 # Size over speed. The core's default -Ofast (with its raised inline limit) made the image ~100 KB larger, and a
 # WebUSB update caps the app at 384 KB (FWUP_MAX_IMG in fw_update.cpp). -ffast-math keeps the float semantics
 # -Ofast had. The timing-sensitive files opt back into -O2 with a pragma at their top (rf_link, radio, haptics,

@@ -104,3 +104,6 @@ extern IController *g_active;
 // controllerFor()'s case can name it without pulling the mode header into every controller user.
 class Ps5AuthController;
 extern Ps5AuthController g_ps5AuthCtl;
+// Mode 15 (Xbox 360 console) singleton, defined in mode_xbox360.cpp (full type in mode_xbox360.h).
+class Xbox360Controller;
+extern Xbox360Controller g_xbox360Ctl;
