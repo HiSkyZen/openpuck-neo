@@ -8,6 +8,7 @@
 #include "btnmap.h"
 #include "puck_hid.h" // g_cmdCapture (OPK_DIAG_FC)
 #include "fault_diag.h"
+#include "mode_joycon2_ble.h" // jc2HandleConsoleCmd (JC2_STATUS / JC2_PAIR)
 #include "usb_mount.h" // modeSwitchReboot()
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
@@ -36,6 +37,8 @@ void serialConsolePoll()
 				delay(40);
 				faultDiagArmIntentionalReset();
 				NVIC_SystemReset();
+			} else if (jc2HandleConsoleCmd(line)) {
+				// JC2_STATUS / JC2_PAIR (mode 14) handled inside mode_joycon2_ble.cpp
 			} else if (!strcmp(line, "CD")) {
 				// A/B: content dedup on the Steam input forward (drop reports whose body minus the
 				// free-running counter is unchanged) -- caps delivered rate at the controller's real

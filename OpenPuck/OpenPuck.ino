@@ -212,7 +212,10 @@ void setup()
 	// panel / CDC 'D', auto-reverting after one boot) instead KEEPS the boot CDC composite and skips the wake
 	// mouse (no endpoint room for both). Clean modes always rebuild bare.
 	const bool puckMode = g_active->isPuck();
-	const bool keepCdc = puckMode && g_debugCdcThisBoot;
+	// Mode 14 exposes no USB gamepad HID interfaces, so keeping the boot CDC
+	// composite fits alongside WebUSB without stealing endpoints (upstream #343).
+	const bool keepCdc = (puckMode && g_debugCdcThisBoot) ||
+			     g_usbMode == MODE_SW_JC2;
 	// The "game" PlayStation modes enumerate as a CLEAN single HID gamepad so games that classify off the raw HID
 	// device (Fortnite/UE GameInput, Windows.Gaming.Input) recognise them as PlayStation. A real Sony pad is just
 	// the gamepad HID (+ a USB-audio interface); our extra wake-mouse HID and WebUSB vendor interface make those
@@ -442,13 +445,18 @@ void loop()
 	serialConsolePoll();
 	acc[2] += (uint32_t)(micros() - t);
 	t = micros();
-	faultDiagSetStage(3);
-	rfDiagTask();
-	acc[3] += (uint32_t)(micros() - t);
-	t = micros();
-	faultDiagSetStage(4);
-	rfLinkTask();
-	acc[4] += (uint32_t)(micros() - t);
+	if (g_active && g_active->pollRadioCoex()) {
+		// coex step ran inside the gate; keep the rflink bucket honest
+		acc[4] += (uint32_t)(micros() - t);
+	} else {
+		faultDiagSetStage(3);
+		rfDiagTask();
+		acc[3] += (uint32_t)(micros() - t);
+		t = micros();
+		faultDiagSetStage(4);
+		rfLinkTask();
+		acc[4] += (uint32_t)(micros() - t);
+	}
 	t = micros();
 	faultDiagSetStage(5);
 	hapticTask();
@@ -496,10 +504,14 @@ void loop()
 		g_active->task();
 	faultDiagSetStage(2);
 	serialConsolePoll();
-	faultDiagSetStage(3);
-	rfDiagTask();
-	faultDiagSetStage(4);
-	rfLinkTask();
+	// A mode that owns NRF_RADIO itself (mode 14's BLE) steps its coexistence
+	// scheduler in the gate; the shared ESB tasks must stand down meanwhile.
+	if (!(g_active && g_active->pollRadioCoex())) {
+		faultDiagSetStage(3);
+		rfDiagTask();
+		faultDiagSetStage(4);
+		rfLinkTask();
+	}
 	faultDiagSetStage(5);
 	hapticTask();
 	shortcutModeTask();
