@@ -79,6 +79,7 @@ head=r'''
 #include <string>
 #include <vector>
 #include "config.h" // the real one: MODE_*, PS_*, modeValid(), ET_*, HAP_*
+#include "binds.h" // bindsChordValid (CHORD_NONE) used by the loadCfg slice
 #include "Adafruit_LittleFS.h"
 #include "InternalFileSystem.h"
 using namespace Adafruit_LittleFS_Namespace;

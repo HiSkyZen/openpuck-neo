@@ -2,6 +2,7 @@
 #include "storage.h"
 #include "triton.h"
 #include "remap.h"
+#include "binds.h" // bindsChordValid (CHORD_NONE, binds.h)
 #include "btnmap.h"
 #include "radio.h"
 #include "rf_link.h" // g_rxWin (poll RX window persisted here)
@@ -535,13 +536,14 @@ void loadCfg()
 			static const uint8_t CHORD_DEF[3] = { MODE_LIZARD,
 							      MODE_XBOX,
 							      MODE_SW_PRO };
+			// CHORD_NONE (0xFE, binds.h) is a valid chord value too: "this combination does nothing"
 			for (int i = 0; i < 3; i++)
-				g_chordBtn[i] = modeValid(c.chordBtn[i]) ?
+				g_chordBtn[i] = bindsChordValid(c.chordBtn[i]) ?
 							c.chordBtn[i] :
 							CHORD_DEF[i];
 			// D-pad chords: 0xFF (short pre-tail file) or any invalid mode keeps the compiled default.
 			for (int i = 0; i < 4; i++)
-				if (modeValid(c.chordDpad[i]))
+				if (bindsChordValid(c.chordDpad[i]))
 					g_chordDpad[i] = c.chordDpad[i];
 			// Pad->stick mapping: 0xFF (a file predating this tail field) or an out-of-range
 			// value keeps the compiled default (off).

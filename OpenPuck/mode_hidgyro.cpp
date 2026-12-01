@@ -4,6 +4,7 @@
 #include "config.h"
 #include "haptics.h"
 #include "bonds.h"
+#include "host_detect.h"
 #include "usb_mount.h"
 #include "usb_tx.h"
 #include <Adafruit_TinyUSB.h>
@@ -122,6 +123,12 @@ static uint16_t hidGyroGetCommon(uint8_t slot, uint8_t rid,
 
 	if (type != HID_REPORT_TYPE_FEATURE)
 		return 0;
+	// Host detection (host_detect.h): PS consoles run the Sony auth handshake on feature 0xF0..0xF3; PC
+	// drivers (hid-playstation et al.) read the identity reports below and then go quiet.
+	if (rid >= 0xF0 && rid <= 0xF3)
+		hostEvent(HE_AUTH, millis());
+	else if (rid == 0x02 || rid == 0x12 || rid == 0x81 || rid == 0xA3)
+		hostEvent(HE_PROBE, millis());
 	switch (rid) {
 	case 0x02: // motion calibration (37 incl id)
 		if (reqlen < 36)
@@ -151,6 +158,9 @@ static uint16_t hidGyroGetCommon(uint8_t slot, uint8_t rid,
 static void hidGyroSetCommon(uint8_t slot, uint8_t rid, hid_report_type_t type,
 			     uint8_t const *b, uint16_t n)
 {
+	// the console auth handshake arrives as SET_FEATURE on 0xF0..0xF3 (host_detect.h)
+	if (type == HID_REPORT_TYPE_FEATURE && rid >= 0xF0 && rid <= 0xF3)
+		hostEvent(HE_AUTH, millis());
 	if ((type != HID_REPORT_TYPE_OUTPUT &&
 	     type != HID_REPORT_TYPE_INVALID) ||
 	    n < 1)
@@ -283,7 +293,9 @@ uint8_t HidGyroController::maxSlots() const
 void HidGyroController::usbIdentity()
 {
 	USBDevice.setID(0x054C, 0x05C4);
-	USBDevice.setVersion(0x0200);
+	// bcdUSB 2.10 makes Windows read the BOS / MS OS 2.0 descriptor (the host_detect HE_MSOS2 signal);
+	// clean-PS modes keep 2.00 so a console never sees the request.
+	USBDevice.setVersion(modeIsCleanPS(g_usbMode) ? 0x0200 : 0x0210);
 	USBDevice.setDeviceVersion(0x0120);
 	USBDevice.setManufacturerDescriptor("Sony Computer Entertainment");
 	USBDevice.setProductDescriptor("Wireless Controller");
@@ -293,13 +305,23 @@ void HidGyroController::beginPool()
 	initDs4Macs();
 	uint8_t pool = maxSlots();
 	for (uint8_t s = 0; s < pool; s++) {
-		g_hidGyro[s].enableOutEndpoint(true);
-		g_hidGyro[s].setReportCallback(DS4_GETCB[s], DS4_SETCB[s]);
-		g_hidGyro[s].setReportDescriptor(GYRO_HID_DESC,
-						 sizeof GYRO_HID_DESC);
-		g_hidGyro[s].setPollInterval(1);
+		padRole(s);
 		g_hidGyro[s].begin();
 	}
+}
+void HidGyroController::padRole(uint8_t s)
+{
+	if (s >= NSLOT)
+		return;
+	g_hidGyro[s].enableOutEndpoint(true);
+	g_hidGyro[s].setReportCallback(DS4_GETCB[s], DS4_SETCB[s]);
+	g_hidGyro[s].setReportDescriptor(GYRO_HID_DESC, sizeof GYRO_HID_DESC);
+	g_hidGyro[s].setPollInterval(1);
+}
+// The kbm_fw keyboard rides the pool object right after the k mounted pads.
+Adafruit_USBD_HID *HidGyroController::kbdCarrier(uint8_t k)
+{
+	return k < maxSlots() ? &g_hidGyro[k] : nullptr;
 }
 void HidGyroController::mountSlots(uint8_t k)
 {

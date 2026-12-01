@@ -4,6 +4,7 @@
 #include "config.h"
 #include "haptics.h"
 #include "bonds.h"
+#include "pressure.h"
 #include "usb_tx.h"
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
@@ -251,9 +252,14 @@ static void ds3Imu(uint8_t *out, int16_t v)
 // Offsets are the genuine report's rd[] minus one (rd[0] is the prepended id).
 static void ds3Build(uint8_t slot, uint8_t out[48])
 {
-	uint32_t b = psButtonsFromSteam(slot, padDpadApplyIn(g_in[slot]));
-	bool l2 = (g_in[slot].lt > SW_TRIG_ON) || (b & TB_L2);
-	bool r2 = (g_in[slot].rt > SW_TRIG_ON) || (b & TB_R2);
+	// A trigger set as the pressure source is taken out of the L2/R2 path before the remap, so a paddle
+	// remapped to L2/R2 still works (pressure.h).
+	uint32_t raw = padDpadApplyIn(g_in[slot]);
+	uint8_t lt = g_in[slot].lt, rt = g_in[slot].rt;
+	const uint8_t pv = pressureTake(&g_pressCfg[PRESS_PS3], &raw, &lt, &rt);
+	uint32_t b = psButtonsFromSteam(slot, raw);
+	bool l2 = (lt > SW_TRIG_ON) || (b & TB_L2);
+	bool r2 = (rt > SW_TRIG_ON) || (b & TB_R2);
 	memset(out, 0, 48);
 
 	// out[0] reserved (rd[1]); if it were 0xFF the kernel/console would drop the report -- keep 0.
@@ -289,14 +295,16 @@ static void ds3Build(uint8_t slot, uint8_t out[48])
 	out[14] = (b & TB_DRT) ? 0xFF : 0;
 	out[15] = (b & TB_DDN) ? 0xFF : 0;
 	out[16] = (b & TB_DLF) ? 0xFF : 0;
-	out[17] = psTriggerAxis(g_in[slot].lt, b, TB_L2);
-	out[18] = psTriggerAxis(g_in[slot].rt, b, TB_R2);
+	out[17] = psTriggerAxis(lt, b, TB_L2);
+	out[18] = psTriggerAxis(rt, b, TB_R2);
 	out[19] = (b & TB_LB) ? 0xFF : 0;
 	out[20] = (b & TB_RB) ? 0xFF : 0;
 	out[21] = tri ? 0xFF : 0;
 	out[22] = cir ? 0xFF : 0;
 	out[23] = crs ? 0xFF : 0;
 	out[24] = sqr ? 0xFF : 0;
+	// the pressure source drives one button's pressure byte (and its digital bit) instead
+	pressurePs3Apply(&g_pressCfg[PRESS_PS3], pv, out);
 
 	// out[28..30] (rd[29..31]): genuine DS3 link/power state.
 	// 0x02 = plugged, 0x05 = full power, 0x10 = wired + rumble capable.

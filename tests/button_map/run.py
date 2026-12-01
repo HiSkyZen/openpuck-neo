@@ -35,6 +35,7 @@ head = r'''
 #include "gamepad_util.h"
 #include "rf_link.h"
 #include "usb_mount.h"
+#include "pressure.h" // the ps3 / xbox-og slices call the pressure hooks
 
 // ---- globals the builders read ----
 PuckInput g_in[NSLOT];
@@ -444,7 +445,8 @@ def run_harness():
         p = Path(td) / 'test.cpp'
         p.write_text(program)
         subprocess.run(['g++', '-std=c++11', '-Wall', '-Wextra', '-Werror', '-Wno-unused', '-Wno-unused-parameter',
-                        '-fsanitize=address,undefined', '-I' + str(r / 'OpenPuck'), str(p), '-o', td + '/test'],
+                        '-fsanitize=address,undefined', '-I' + str(r / 'OpenPuck'), str(p),
+                        str(r / 'OpenPuck/pressure.cpp'), '-o', td + '/test'],
                        check=True)
         return subprocess.run([td + '/test'], check=True, capture_output=True, text=True,
                               env={'ASAN_OPTIONS': 'detect_leaks=0'}).stdout

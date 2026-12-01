@@ -16,6 +16,8 @@
 
 #include <stdint.h>
 
+class Adafruit_USBD_HID;
+
 // register the boot-mouse wake interface (call from setup() for clean modes + normal puck boot). Locks its
 // TinyUSB HID instance index -- for dynamic-mount modes call this BEFORE the slot pool so it is HID instance 0.
 void wakeHidBegin();
@@ -33,3 +35,10 @@ bool wakeHidReady();
 // send one boot-mouse movement report (buttons=0). This is the input that actually wakes the host: it rides the
 // interface Windows armed as the wake source, unlike a gamepad-slot report. Returns false if not ready.
 bool wakeHidMove(int8_t dx, int8_t dy);
+
+// the wake-mouse HID object (for usb_tx stats / clearing)
+Adafruit_USBD_HID *wakeHidObject();
+
+// send one boot-mouse report with buttons + wheel (no movement). This is where binds' BA_MOUSE actions land
+// (kbm_fw); the host sees the same mouse interface it armed for wake. Returns false if not ready.
+bool wakeHidMouse(uint8_t buttons, int8_t wheel);
