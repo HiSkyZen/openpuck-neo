@@ -31,9 +31,9 @@ const MODE_DESC = [
   "Controller S for a real Original Xbox console (a PC needs a driver for it). Uses the Xbox mapping tab; LB/RB become White/Black.",
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.",
   "The open SDL-native protocol: SDL3 and Steam Input read sticks, analog triggers, gyro, both trackpads and battery, with rumble back from the host.",
-  "A real PS5 console, via the P5General authentication handshake over a MAX3421E host adapter (lands with the PS5-auth port).",
-  "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse (lands with the Joy-Con 2 port).",
-  "A real Xbox 360 console, with the xSM3 authentication handshake (lands with the Xbox 360 port).",
+  "A real PS5 console, via the P5General authentication handshake over a MAX3421E host adapter. The panel can't connect in this mode.",
+  "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the connection card.",
+  "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   "Keyboard only: sends a wake hotkey to bring a sleeping PC back (lands with the wake-mode port).",
 ];
 export function showModeDesc(m){
