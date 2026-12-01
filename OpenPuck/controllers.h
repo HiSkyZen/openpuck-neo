@@ -55,6 +55,13 @@ class IController {
 	{
 		return false;
 	}
+	// A mode with its own radio activity (the Joy-Con 2 mode's BLE link) steps it
+	// here every loop(); true means it ran this iteration and the shared RF
+	// poll/relay tasks must stand down so the two radios do not fight.
+	virtual bool pollRadioCoex()
+	{
+		return false;
+	}
 
 	// ---- Dynamic USB mounting (see usb_mount.h). Emulated modes that present only CONNECTED controllers
 	//      override these; the defaults keep the legacy "begin() mounts everything" behavior for puck/lizard

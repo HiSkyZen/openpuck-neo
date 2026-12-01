@@ -339,6 +339,15 @@ Modes (`MODE_*` in `config.h`):
 | 10 | Original Xbox | `045E:0289` | WebUSB + wake mouse |
 | 11 | DirectInput | `1209:4F50` | WebUSB + wake mouse |
 | 12 | SInput | `2E8A:10C6` | WebUSB + wake mouse |
+| 13 | PS5 (auth) | TBD | PS5 console with the P5General auth handshake (#342); port pending |
+| 14 | Joy-Con 2 | TBD | Joy-Con 2 over BLE, pads as a mouse (#343); CDC + WebUSB, no HID; port pending |
+| 15 | Xbox 360 (console) | TBD | Xbox 360 console with the xSM3 auth handshake (#296); port pending |
+| 16 | Wake keyboard | TBD | keyboard-only wake hotkey (#235); port pending |
+| 17 | (reserved) | - | Switch 2 Pro (`057E:2069`), deferred; the number is not reused |
+
+Mode IDs 13..16 are assigned and `modeValid()` accepts them (chords, boot mode, config), but their
+controllers have not landed yet: until each port arrives the firmware runs the Steam puck controller for
+these IDs, so a switch into one presents a working puck rather than the mode's own personality.
 
 The CDC serial console is present only in the puck modes, and only for one boot after the debug-CDC arm
 (it replaces the wake mouse). The PlayStation modes drop the wake mouse; the single-HID modes and PS3 also
