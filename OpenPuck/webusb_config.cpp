@@ -8,6 +8,7 @@
 #include "rf_link.h"
 #include "hitch_policy.h" // hitchQualitySnapshot / hitchStatsReset (op 0x43/0x44, v31)
 #include "link_stats.h" // LS_FRAME_LEN, linkStatsMoveMarker (blob p[258])
+#include "xinput_auth.h" // xinputAuthControl: the 360 handshake's vendor requests (mode 15)
 #include "haptics.h"
 #include "puck_hid.h"
 #include "triton.h" // g_in raw IMU (diagnostic readout)
@@ -39,6 +40,12 @@ __wrap_tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage,
 {
 	if (g_usbMode == MODE_XBOX_OG &&
 	    xboxOgVendorControlXfer(rhport, stage, request))
+		return true;
+	// The 360 console handshake (mode 15) rides the same vendor-control surface: its XID
+	// requests must not fall through to the WebUSB router (the class driver's control
+	// path is the fallback; the core sends every vendor request here first).
+	if (g_usbMode == MODE_XBOX360 &&
+	    xinputAuthControl(rhport, stage, request))
 		return true;
 	return __real_tud_vendor_control_xfer_cb(rhport, stage, request);
 }
@@ -93,7 +100,7 @@ static uint8_t webusbCapBits(void)
 	uint8_t cap = 0;
 	cap |= (uint8_t)(1u << 4); // mode 13 exists
 	cap |= (uint8_t)(1u << 5); // mode 14 exists
-	// bit 6 = mode 15 (Xbox 360 console): flipped by the MODE15 merge
+	cap |= (uint8_t)(1u << 6); // mode 15 exists
 	// bit 7 = mode 16 (wake): flipped by the wake merge
 	return cap;
 }

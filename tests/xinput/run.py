@@ -8,9 +8,20 @@ picking the suite up:
   python3 tests/xinput/run.py            (extra args are forwarded, e.g. --asan)
 """
 
+import os
 import runpy
+import shutil
 import sys
 from pathlib import Path
+
+# The runner builds C sources with CC (default "cc") and C++ with CXX (default "c++");
+# Linux CI has both. This Windows toolchain has neither: the repo's clang shim is
+# g++, and the C sources need a real C compiler (g++ rejects "-std=c11 foo.c" under
+# -Werror as a deprecated c++-mode input), so fall back to the VS clang for CC.
+if not os.environ.get("CC") and not shutil.which("cc"):
+    os.environ["CC"] = "clang" if shutil.which("clang") else "g++"
+if not os.environ.get("CXX") and not shutil.which("c++"):
+    os.environ["CXX"] = "g++"
 
 runner = Path(__file__).resolve().parents[2] / "tools" / "test-xinput.py"
 sys.argv = [str(runner)] + sys.argv[1:]
