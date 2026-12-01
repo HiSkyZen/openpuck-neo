@@ -8,6 +8,7 @@
 //
 // Every room's parameters are randomised per seed so no policy is judged on one hand-picked layout.
 #include "hitch_policy.h"
+#include "rf_link.h" // RF_CHANNEL_MASK_DEFAULT: the recovery set the firmware row models
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -314,11 +315,33 @@ struct Link {
 	}
 };
 
+// True when POOL is exactly the firmware's default recovery mask (same bits, nothing extra).
+constexpr bool poolMatchesDefaultMask(const uint8_t *pool)
+{
+	uint64_t m = 0;
+	for (int i = 0; i < 14; i++) {
+		if (pool[i] < RF_RECOVERY_CHANNEL_MIN ||
+		    pool[i] > RF_RECOVERY_CHANNEL_MAX || (pool[i] & 1u))
+			return false;
+		const uint64_t bit = RF_CHANNEL_BIT(pool[i]);
+		if (m & bit)
+			return false;
+		m |= bit;
+	}
+	return m == RF_CHANNEL_MASK_DEFAULT;
+}
+
 // ---------------------------------------------------------------- 0.9.67 recovery model (from rf_link.cpp)
 struct CurPolicy {
 	static const int N = 39;
+	// The set automatic recovery uses out of the box: the 14 candidates of the firmware's
+	// RF_CHANNEL_MASK_DEFAULT (rf_link.h) -- which the header documents as the original fixed
+	// recovery pool, so an upgraded puck behaves as before. The assert pins the two together;
+	// a user-edited mask is not simulated (audit #2 finding 7(d)).
 	static constexpr uint8_t POOL[14] = { 18, 20, 22, 34, 42, 46, 52,
 					      56, 68, 70, 72, 74, 76, 80 };
+	static_assert(poolMatchesDefaultMask(POOL),
+		      "POOL must equal RF_CHANNEL_MASK_DEFAULT");
 	int ch = 18;
 	double arrived = 0;
 	int badStreak = 0;

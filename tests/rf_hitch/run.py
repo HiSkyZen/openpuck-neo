@@ -7,8 +7,10 @@
 #     move), a clearly bad one is (move to the clean channel),
 #   - weak signal (-82 dBm average) leaves the channel alone,
 #   - the ripps recovery-channel mask: hop targets stay inside the user-selected set,
-#   - the sole-controller gate: two live controllers suspend the policy, another slot's retry
-#     poll never feeds it, a handoff/group move in flight suspends it,
+#   - the sole-controller feeding gate sliced out of rf_link.cpp (two controllers => suspended;
+#     another slot's retry poll never feeds; a handoff/group move in flight suspends),
+#   - an external move that evicts a judged move arms the failed-move back-off, so the
+#     departed channel is not re-picked (audit #2 finding 7(c)),
 #   - the link_stats quality frame: stutters/freezes/worst gap/move log, golden digest.
 from pathlib import Path
 import subprocess, tempfile
@@ -173,6 +175,34 @@ static void policyTests()
 	}
 }
 
+// An external move that evicts a judged move must arm the policy's own back-off: without it
+// the departed channel is never marked bad, this policy re-picks it ~10 s later, and the
+// mover that evicted it cycles forever (audit #2 finding 7(c)).
+static void evictedJudgeTest()
+{
+	HitchPolicy hp;
+	HitchPolicy::setCandidateFilter(allow18_22);
+	hp.begin(18u, g_clk);
+	hp.setBackstop(false);
+	drive(hp, 100, 10, -60); // 18 is clearly bad...
+	hp.externalMove(22u, g_clk);
+	drive(hp, 120, 0, -60); // ...and 22 is known clean
+	hp.externalMove(18u, g_clk);
+	const uint8_t ask = drive(hp, 20, 6, -60);
+	assert(ask == 22u); // so the policy asks for 22
+	tr(ask);
+	hp.hopped(22u, g_clk, true); // the move lands: judging on 22 begins
+	g_clk += 2000; // two quiet seconds on it...
+	hp.externalMove(18u, g_clk); // ...then the average-delivery recovery evicts it mid-judging
+	// Hitches resume on 18: with the failed-move terms armed, 22 is avoided (HP_FAILED_AVOID_MS)
+	// and nothing may move during the cooldown -- the immediate re-pick must be refused, and the
+	// mask leaves no other channel to wash the refusal out.
+	const uint8_t rePick = drive(hp, 45, 6, -60);
+	assert(rePick == 0);
+	tr(rePick);
+	HitchPolicy::setCandidateFilter(nullptr);
+}
+
 // ---- the sole-controller feeding gate (sliced from rf_link.cpp) ----
 static void sliceTests()
 {
@@ -307,15 +337,16 @@ static void frameTests()
 int main()
 {
 	policyTests();
+	evictedJudgeTest();
 	sliceTests();
 	frameTests();
 	const uint64_t d = fnv(tr_b, tr_n);
-	if (d != 0x9c7d26a90d25b4f4ull) {
+	if (d != 0xc550d18677288f26ull) {
 		printf("rf_hitch digest %016llx (expected %016llx)\n",
-		       (unsigned long long)d, 0x9c7d26a90d25b4f4ull);
+		       (unsigned long long)d, 0xc550d18677288f26ull);
 		fflush(stdout);
 	}
-	assert(d == 0x9c7d26a90d25b4f4ull);
+	assert(d == 0xc550d18677288f26ull);
 	return 0;
 }
 '''

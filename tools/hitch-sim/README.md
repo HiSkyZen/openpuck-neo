@@ -13,6 +13,11 @@ It compares four policies:
 - **Hitch-aware + 0.9.67 backstop (firmware)**: what this firmware runs: `HitchPolicy` for stutters, the
   existing average-delivery recovery as the backstop
 
+What the firmware row models about the recovery's channel set: automatic recovery uses only the user's
+recovery-channel mask, and the 14 channels simulated are exactly the firmware's `RF_CHANNEL_MASK_DEFAULT`
+(`rf_link.h` -- pinned by a static_assert in `sim.cpp`). A user-edited mask (more or fewer of the 39
+candidates) is not simulated; neither is the journal builder that measures channels the mask excludes.
+
 Metrics are what a player feels: stutters (gaps of 40 ms or more between fresh reports), freezes (100 ms or
 more) and the worst freeze per session.
 
