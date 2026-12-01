@@ -99,3 +99,8 @@ IController *controllerFor(uint8_t mode);
 
 // The active controller for this boot (set in setup()). rf_link/loop dispatch through it.
 extern IController *g_active;
+
+// Mode 13 (PS5 console via auth adapter) singleton, defined in mode_ps5_auth.cpp. Forward-declared here so
+// controllerFor()'s case can name it without pulling the mode header into every controller user.
+class Ps5AuthController;
+extern Ps5AuthController g_ps5AuthCtl;

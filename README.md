@@ -85,8 +85,9 @@ Also in every mode: **Steam + Y held for 2 seconds** turns the controller off. *
 | PS5 DualSense (single HID) | Same DualSense as a bare single-HID device, for PC games that refuse composite devices (e.g. Fortnite); one controller |
 | DirectInput | Every axis at once, as two DirectInput joysticks |
 | SInput | Sticks + analog triggers + gyro + both trackpads + battery |
+| PS5 console (auth adapter) | Real PS5 console via a P5General auth adapter on a MAX3421E USB host; extra hardware, see [docs/PS5_AUTH.md](docs/PS5_AUTH.md) |
 
-The two single-HID modes and PS3 drop the configurator's WebUSB connection; use modifier + A to get back to Steam.
+The two single-HID modes, PS3 and the PS5 console mode drop the configurator's WebUSB connection; use modifier + A to get back to Steam.
 
 **DirectInput mode** exists because Steam Input funnels everything through XInput, so only a handful of the
 controller's analog inputs can be live at once — a problem for flight and space sims, which bind axes through
