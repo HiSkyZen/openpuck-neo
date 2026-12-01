@@ -5,6 +5,7 @@
 #include "config.h"
 #include "haptics.h"
 #include "bonds.h"
+#include "pressure.h"
 #include "usb_tx.h"
 #include "usb_app_drivers.h"
 #include <Adafruit_TinyUSB.h>
@@ -540,6 +541,10 @@ static void xboxOgBuildReport(XboxOgInputReport &report, const uint8_t *raw,
 	uint32_t buttons = remapHostButtons(slot, padDpadApplyRaw(raw));
 
 	xboxOgNeutralReport(report);
+	// The trigger set as the pressure source is not LT/RT any more (a paddle remapped to LT/RT below still is).
+	uint8_t lt = trigU8(u16off(raw, 4)), rt = trigU8(u16off(raw, 6));
+	const uint8_t pv =
+		pressureTake(&g_pressCfg[PRESS_XOG], &buttons, &lt, &rt);
 	if (buttons & TB_DUP)
 		report.buttons |= XBOX_OG_DUP;
 	if (buttons & TB_DDN)
@@ -574,9 +579,14 @@ static void xboxOgBuildReport(XboxOgInputReport &report, const uint8_t *raw,
 		report.white = 0xFF;
 	if (buttons & TB_RB)
 		report.black = 0xFF;
+	// the pressure source drives one face/shoulder byte's analog value instead
+	uint8_t *const face[PRESS_XOG_COUNT] = { &report.a,	&report.b,
+						 &report.x,	&report.y,
+						 &report.white, &report.black };
+	pressureXogApply(&g_pressCfg[PRESS_XOG], pv, face);
 
-	report.left_trigger = trigU8(u16off(raw, 4));
-	report.right_trigger = trigU8(u16off(raw, 6));
+	report.left_trigger = lt;
+	report.right_trigger = rt;
 	if (buttons & TB_L2)
 		report.left_trigger = 0xFF;
 	if (buttons & TB_R2)
