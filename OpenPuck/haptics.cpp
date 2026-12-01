@@ -1748,7 +1748,8 @@ void hapticTask()
 		if (padHapticsSteered()) {
 			const bool pureLizard = (g_usbMode == MODE_LIZARD);
 			bool wantAuto = (g_padHaptics == PAD_HAPTICS_ON) ||
-					(pureLizard && g_padHaptics != PAD_HAPTICS_CLICK);
+					(pureLizard &&
+					 g_padHaptics != PAD_HAPTICS_CLICK);
 			for (int s = 0; s < NSLOT; s++) {
 				if (!g_slot[s].used || !hapticLinkUp(s)) {
 					// re-land settings on the next (re)connect: a fresh controller defaults to
