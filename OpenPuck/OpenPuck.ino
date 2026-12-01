@@ -37,7 +37,8 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "lizard_map.h"
 #include "btnmap.h"
 #include "paddle_learn.h"
-#include "serial_console.h"
+#include "binds_fw.h"
+#include "kbm_fw.h"#include "serial_console.h"
 #include "wake_hid.h"
 #include "status_led.h"
 #include "pwr_switch.h"
@@ -90,17 +91,21 @@ void usbReenumerate(uint8_t k)
 	USBDevice.clearConfiguration();
 	USBDevice.setConfigurationBuffer(g_usbCfgDesc, sizeof g_usbCfgDesc);
 	g_active->usbIdentity(); // clearConfiguration reset VID/PID/strings -- restore them
-	// serial carries the mounted count so the host invalidates its cached config descriptor on a change
-	snprintf(g_usbSerial, sizeof g_usbSerial, "%s%c%u", g_unit,
+	// kbm_fw: the keyboard interface follows the detected host; begin gives the pool objects their pad role
+	// back, end adds the keyboard right after the k mounted pads. The serial carries that ('k') too, so the
+	// host invalidates its cached config descriptor on the change.
+	const bool kbd = kbmFwEnumBegin(k);
+	snprintf(g_usbSerial, sizeof g_usbSerial, "%s%c%u%s", g_unit,
 		 MODE_SUFFIX[(g_usbMode >= 1 && g_usbMode <= MODE_MAX) ?
 				     g_usbMode - 1 :
 				     0],
-		 (unsigned)k);
+		 (unsigned)k, kbd ? "k" : "");
 	USBDevice.setSerialDescriptor(g_usbSerial);
 	if (s_dynWantWakeMouse)
 		wakeHidAddInterface(); // HID instance 0
 	g_active->mountSlots(
 		k); // mode's fixed HIDs (if any) + k slot interfaces
+	kbmFwEnumEnd(k);
 	if (s_dynWantWebusb)
 		USBDevice.addInterface(usb_web);
 #ifdef OPK_PS5_CDC
@@ -188,6 +193,9 @@ void setup()
 		(void)rfRecoveryRequestJournalClear();
 #endif
 	loadCfg();
+	// /binds.bin (or all-passthrough defaults) + /host.bin; both need cfg.bin loaded first
+	bindsFwInit();
+	kbmFwInit();
 	rfApplyStartupLastGoodChannel();
 	loadBonds();
 	// Lizard (desktop) keyboard/mouse binding table. Custom remapping applies ONLY in pure
@@ -483,7 +491,7 @@ void loop()
 		millis()); // button profile edits made on the RF path or over USB are written here
 	paddleLearnTask(
 		millis()); // the on-controller paddle-assign mode's timeout
-	cfgSaveTask();
+	kbmFwTask(); // keyboard interface follows the detected host; KEY / MOUSE binds are reported here	cfgSaveTask();
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)
@@ -536,7 +544,7 @@ void loop()
 		millis()); // button profile edits made on the RF path or over USB are written here
 	paddleLearnTask(
 		millis()); // the on-controller paddle-assign mode's timeout
-	cfgSaveTask();
+	kbmFwTask(); // keyboard interface follows the detected host; KEY / MOUSE binds are reported here	cfgSaveTask();
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)

@@ -15,6 +15,7 @@
 #include "status_led.h"
 #include "fault_diag.h"
 #include "usb_mount.h" // modeSwitchReboot()
+#include "binds_fw.h"
 #include "hitch_policy.h"
 #include "link_stats.h"
 #include "paddle_learn.h" // paddleLearnOnInput()
@@ -3885,7 +3886,13 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 							}
 						}
 						// Decode the report into the shared g_in (one source, read by every IController).
-						g_in[g_curSlot].buttons = bb;
+						// The binds layer (binds.h) runs first: a source bound to KEY/MOUSE/MACRO/COMBO has
+						// its bit replaced here, so stream modes (g_in) and push modes (rep below) both see
+						// the result. While all four paddles are held (the modifier chord) the word passes
+						// through untouched, so the chord/gesture detection below keeps the raw state.
+						const uint32_t fbb = bindsFilter(
+							(uint8_t)g_curSlot, bb);
+						g_in[g_curSlot].buttons = fbb;
 						// Global power-off chord: Steam + Y held 2 s -> shut the controller down (any mode). Detect on the raw
 						// `bb` (pre-mask), time-based (poll rate varies), fires once per hold, re-arms only after release. While
 						// held, mask Steam+Y out of g_in[g_curSlot].buttons so the press doesn't leak to the host -- in EVERY mode except
@@ -4084,16 +4091,16 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 									       52);
 							}
 						}
-						// Keep raw input for shortcut detection while masking host input.
-						// The parked mask (triton.h) keeps a source held across a
-						// profile switch from re-emitting under the new mapping until
-						// it is released.
+						// Keep raw input for shortcut detection while masking host input. The host path
+						// takes the binds-filtered word (fbb), and the parked mask (triton.h) keeps a
+						// source held across a profile switch from re-emitting under the new mapping
+						// until it is released -- a bound source must not reach the host as its
+						// remapped button either.
 						uint32_t hostButtons =
 							shortcutHostButtonsParked(
 								(uint8_t)
 									g_curSlot,
-								bb);
-						for (uint8_t j = 0; j < 4; j++)
+								fbb);						for (uint8_t j = 0; j < 4; j++)
 							((uint8_t *)rep)[2 + j] =
 								(uint8_t)(hostButtons >>
 									  (8 *
@@ -4318,6 +4325,9 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 							want = g_chordDpad
 								[CHD_RIGHT];
 					}
+					// "None" (CHORD_NONE, binds.h): same as no chord, so it never reaches the debounce
+					if (want == CHORD_NONE)
+						want = 0xFF;
 					if (want != 0xFF &&
 					    want == chWant[g_curSlot]) {
 						if (chCnt[g_curSlot] < 12 &&

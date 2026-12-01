@@ -2,6 +2,10 @@
 #include "board_config.h"
 #include "config.h"
 #include "btnmap.h"
+#include "binds_fw.h" // binds ops 0x3B..0x3F, frames 0xB2/0xB3/0xB8/0xB9 (v31)
+#include "host_detect.h" // hostEvent: what the host asks of us tells PC from console
+#include "kbm_fw.h" // modeHasKbm, kbmFwSetHostSetting
+#include "pressure.h" // fields 164..169 (analog pressure, stored in binds.bin)
 #include "radio.h"
 #include "storage.h"
 #include "bonds.h"
@@ -47,6 +51,22 @@ __wrap_tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage,
 	if (g_usbMode == MODE_XBOX360 &&
 	    xinputAuthControl(rhport, stage, request))
 		return true;
+	// What the host asks of us tells PC from console (host_detect.h): Windows fetches the MS OS 2.0
+	// descriptor (vendor request 2 on wIndex 7), a browser the WebUSB landing page / connects the panel
+	// (vendor request 1, or the class 0x22 connect). The console modes above already returned; every mode
+	// that reaches here may record the event -- kbm_fw gates the keyboard on modeHasKbm() anyway.
+	if (stage == CONTROL_STAGE_SETUP) {
+		if (request->bmRequestType_bit.type == TUSB_REQ_TYPE_VENDOR) {
+			if (request->bRequest == 2 && request->wIndex == 7)
+				hostEvent(HE_MSOS2, millis());
+			else if (request->bRequest == 1)
+				hostEvent(HE_WEBUSB, millis());
+		} else if (request->bmRequestType_bit.type ==
+				   TUSB_REQ_TYPE_CLASS &&
+			   request->bRequest == 0x22 && request->wValue) {
+			hostEvent(HE_WEBUSB, millis());
+		}
+	}
 	return __real_tud_vendor_control_xfer_cb(rhport, stage, request);
 }
 
@@ -77,7 +97,23 @@ static volatile bool g_jc2StatusRequest = false;
 static volatile bool g_hitchQRequest = false;
 // Paddle-profile dump request (ops 0x37..0x39 -> one 0xB6 frame, v31), same deferral.
 static volatile bool g_paddleDumpRequest = false;
+// Binds frames (ops 0x3B..0x3F, v31), deferred to the usbd task like the blob so usb_web.write()/flush() never
+// block loop(). 0xFF = nothing pending.
+static volatile uint8_t g_bindsChunkPend =
+	0xFF; // chunk idx to answer with a 0xB2 frame
+static volatile uint8_t g_bindsLivePend =
+	0xFF; // slot for the 0xB9 live state; 0xFE = diagnostics -> 0xB8
+static volatile bool g_bindsAckPend = false; // a 0xB3 ack for 0x3D/0x3E/0x3F
+static volatile uint8_t g_bindsAckOp, g_bindsAckOk, g_bindsAckLast;
 
+// Post a 0xB3 ack ([0xB3][3][op][ok][profile]) for the next SOF drain. Loop context.
+static void bindsPostAck(uint8_t op, bool ok)
+{
+	g_bindsAckOp = op;
+	g_bindsAckOk = ok ? 1 : 0;
+	g_bindsAckLast = bindsFwProfileByte();
+	g_bindsAckPend = true;
+}
 // JC2 (Joy-Con 2, mode 14) contract hooks, implemented in mode_joycon2_ble.cpp. No weak fallbacks:
 // if that file ever drops out of the build, the link must fail, not silently answer nothing
 // while the caps still advertise the interface (audit #2, finding 11).
@@ -214,9 +250,9 @@ static void webusbSendBlob()
 	// (31 = +capability tail p[252..259]: p[252] WB_CAP mode-exists bits 4..7 (modes 13..16), p[253] WB_CAP2
 	// (bit0 Joy-Con 2 USB interface, bit3 hitch/quality readout), p[254..255] reserved wake hotkeys, p[256] reserved
 	// JC2 status nibble, p[257] reserved mode LED, p[258] reserved hitch channel-move marker, p[259] reserved; parser
-	// accepts ops 0x37..0x44 -- 0x37..0x39 paddle profiles (0xB6 frame), 0x40 JC2 pairing command, 0x41 JC2 status
-	// request (0xBA frame), 0x43/0x44 hitch quality (0xBB frame), the rest reserved no-ops;
-	// p[0..251] unchanged, append-only. See docs/PROTOCOL.md section 10.2);
+	// accepts ops 0x37..0x44 -- 0x37..0x39 paddle profiles (0xB6 frame), 0x3B..0x3F binds
+	// (frames 0xB2/0xB3/0xB8/0xB9), 0x40 JC2 pairing command, 0x41 JC2 status request (0xBA
+	// frame), 0x43/0x44 hitch quality (0xBB frame), the rest reserved no-ops;	// p[0..251] unchanged, append-only. See docs/PROTOCOL.md section 10.2);
 	// (30 = +mapping profiles: ops 0x2C..0x34 and the 0xB0 frame (see docs/PROTOCOL.md), Lizard profiles included;
 	// the older paddle / QAM / swap fields and lizard ops keep working and now edit the active profile;
 	// +per-type haptic settings: grip limiter, haptic style, trackpad click strength, movement-tick spacing and strength
@@ -933,6 +969,55 @@ static void webusbSendHitchQuality(void)
 	}
 }
 
+// ---- binds frames (v31, written from the usbd task in webusbSofDrain, drop-on-full like the blob) ----
+//   0xB2 <2+n> <idx> <total> <n data>   binds blob chunk (answers op 0x3B)
+//   0xB3 3 <op> <ok 1/0> <profile>     ack for ops 0x3D / 0x3E / 0x3F
+//   0xB9 25 <bindsLiveBody>            live state (answers op 0x3C [slot|0xFF])
+//   0xB8 <len> <body>                  diagnostics (answers op 0x3C 0xFE)
+static void webusbSendBindsChunk(uint8_t idx)
+{
+	static uint8_t f[4 + BINDS_CHUNK];
+	uint8_t n = bindsFwReadChunk(idx, f + 4);
+	if (!n || !usb_web.connected() || tud_vendor_write_available() < 4u + n)
+		return;
+	f[0] = 0xB2;
+	f[1] = (uint8_t)(2 + n);
+	f[2] = idx;
+	f[3] = BINDS_CHUNKS;
+	usb_web.write(f, (uint16_t)(4 + n));
+	usb_web.flush();
+}
+
+static void webusbSendBindsAck(void)
+{
+	uint8_t f[5] = { 0xB3, 3, g_bindsAckOp, g_bindsAckOk, g_bindsAckLast };
+	if (usb_web.connected() && tud_vendor_write_available() >= sizeof f) {
+		usb_web.write(f, sizeof f);
+		usb_web.flush();
+	}
+}
+
+static void webusbSendBindsLive(uint8_t slot)
+{
+	static uint8_t f[2 + 25];
+	if (!bindsFwLiveFrame(slot, f))
+		return;
+	if (usb_web.connected() && tud_vendor_write_available() >= sizeof f) {
+		usb_web.write(f, sizeof f);
+		usb_web.flush();
+	}
+}
+
+static void webusbSendBindsDiag(void)
+{
+	static uint8_t f[64];
+	size_t n = bindsFwDiagFrame(f, sizeof f);
+	if (!n || !usb_web.connected() || tud_vendor_write_available() < n)
+		return;
+	usb_web.write(f, (uint16_t)n);
+	usb_web.flush();
+}
+
 static void webusbSofDrain(void)
 {
 	// If loop() has stopped beating, it's wedged -- keep pushing the blob (which carries the live stuck stage)
@@ -991,7 +1076,23 @@ static void webusbSofDrain(void)
 	}
 	if (g_paddleDumpRequest && webusbSendPaddleDump())
 		g_paddleDumpRequest = false;
-	if (g_rfStatusRequest && webusbSendRfStatus())
+	if (g_bindsChunkPend != 0xFF) {
+		const uint8_t idx = g_bindsChunkPend;
+		g_bindsChunkPend = 0xFF;
+		webusbSendBindsChunk(idx);
+	}
+	if (g_bindsLivePend != 0xFF) {
+		const uint8_t slot = g_bindsLivePend;
+		g_bindsLivePend = 0xFF;
+		if (slot == 0xFE)
+			webusbSendBindsDiag();
+		else
+			webusbSendBindsLive(slot);
+	}
+	if (g_bindsAckPend) {
+		g_bindsAckPend = false;
+		webusbSendBindsAck();
+	}	if (g_rfStatusRequest && webusbSendRfStatus())
 		g_rfStatusRequest = false;
 }
 // ---- live wedge reporter (0xA9) --------------------------------------------------------------------------
@@ -1230,11 +1331,10 @@ void webusbPoll()
 			// 0x16 = test rumble (v21), 0x17..0x1A = lizard v2 (v21), 0x27 = Switch Pro/shortcut frame
 			// request (v23), 0x28 = save shortcut settings (v23), 0x29 = IMU on (v28), 0x2A = motion sample
 			// (v28), 0x2B = RF channel set (v29), 0x2C..0x34 = mapping profiles (v30), 0x35 = PCM counters,
-			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x37..0x39 paddle profiles,
-			// 0x40/0x41 JC2, 0x43/0x44 hitch quality implemented, the rest reserved no-ops, see
-			// docs/PROTOCOL.md section 10.2); extend this range whenever a new opcode is added, or the
-			// parser drops it as garbage.
-			if ((op < 0x01 || op > 0x1A) &&
+			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x37..0x39 paddle
+			// profiles, 0x3B..0x3F binds, 0x40/0x41 JC2, 0x43/0x44 hitch quality implemented,
+			// the rest reserved no-ops, see docs/PROTOCOL.md section 10.2); extend this
+			// range whenever a new opcode is added, or the parser drops it as garbage.			if ((op < 0x01 || op > 0x1A) &&
 			    (op < 0x20 || op > 0x44)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
 				continue;
@@ -1248,14 +1348,10 @@ void webusbPoll()
 					continue;
 				}
 			}
-			// 0x3D (v31, reserved: Koutasora binds chunk stage) carries its own length at
-			// [2]; same resync-first sanity gate as 0x21 -- the op stays a documented-length
-			// no-op until the mapping port implements it, and its argument bytes must never
-			// run as live commands (audit #2, finding 2).
+			// 0x3D (binds chunk stage) carries its length at [2]; same one-byte-resync gate as 0x21.
 			if (op == 0x3D && n >= 3) {
 				uint8_t dl = buf[2];
-				if (dl == 0 || dl > 128) {
-					memmove(buf, buf + 1, --n);
+				if (dl == 0 || dl > BINDS_CHUNK) {					memmove(buf, buf + 1, --n);
 					continue;
 				}
 			}
@@ -1265,12 +1361,11 @@ void webusbPoll()
 			// payload), 0x22/0x23/0x24 bare. 0x2B = RF channel set [mask: 5 bytes LE]. 0x40 (v31) carries
 			// one command byte. (0x11/0x14/0x15 are bare lizard opcodes -> default 1, as are the bare
 			// v31 ops 0x37/0x3A/0x3E/0x41/0x43/0x44.) Every v31 op takes its DOCUMENTED length
-			// (PROTOCOL 10.2) so argument bytes are always consumed with their op, never parsed as
-			// live commands (audit #2, finding 2): 0x38 paddle replace 7 B, 0x39 paddle activate
-			// 3 B, 0x3B/0x3C binds read 2 B, 0x3D var (3 + [2]), 0x3F binds activate 2 B, 0x42
-			// wake 3 B. 0x38/0x39 are implemented (paddle profiles); the rest stay no-ops until
-			// their port lands.
-			uint8_t need =
+			// (PROTOCOL 10.2) so argument bytes are always consumed with their op, never parsed
+			// as live commands (audit #2, finding 2): 0x38 paddle replace 7 B, 0x39 paddle
+			// activate 3 B, 0x3B/0x3C/0x3F binds 2 B, 0x3D var (3 + [2]), 0x42 wake 3 B.
+			// 0x38/0x39 (paddle profiles) and 0x3B..0x3F (binds) are implemented; the rest stay
+			// no-ops until their port lands.			uint8_t need =
 				(op == 0x0D) ? 27 :
 				(op == 0x12) ? 18 :
 				(op == 0x18) ? 26 :
@@ -1291,8 +1386,7 @@ void webusbPoll()
 				(op == 0x2E || op == 0x2F || op == 0x30) ? 3 :
 				(op == 0x32)				 ? 4 :
 				(op == 0x39 || op == 0x42)		 ? 3 :
-				(op == 0x38)				 ? 7 :
-				(op == 0x21) ? (uint8_t)(6 + (n >= 6 ? buf[5] :
+				(op == 0x38)				 ? 7 :				(op == 0x21) ? (uint8_t)(6 + (n >= 6 ? buf[5] :
 								       0)) :
 				(op == 0x3D) ? (uint8_t)(3 + (n >= 3 ? buf[2] :
 								       0)) :
@@ -1405,6 +1499,31 @@ void webusbPoll()
 					applyActiveType();
 				if (op == 0x37 || buf[1] < ET_COUNT)
 					g_paddleDumpRequest = true;
+			}
+
+			// ---- binds (binds.h / binds_fw.h, v31) ----
+			// 0x3B <idx>: read blob chunk idx -> one 0xB2 frame (sent from the usbd task). 0x3C
+			// <slot|0xFF>: live state -> one 0xB9 frame (0xFE -> the 0xB8 diagnostics frame instead).
+			// 0x3D <idx> <len> <data>: stage one blob chunk (idx 0 restarts staging). 0x3E: validate +
+			// apply + persist the staged blob. 0x3F <profile>: activate the mapping profile of the
+			// running type (+ confirm buzz). 0x3D/0x3E/0x3F are acked with a 0xB3 frame.
+			else if (op == 0x3B) {
+				g_bindsChunkPend = buf[1];
+			} else if (op == 0x3C) {
+				g_bindsLivePend = buf[1];
+			} else if (op == 0x3D) {
+				bindsPostAck(op,
+					     bindsFwStageChunk(buf[1], buf + 3,
+							       buf[2]));
+			} else if (op == 0x3E) {
+				const bool ok = bindsFwStageCommit();
+				bindsPostAck(op, ok);
+				if (ok)
+					g_blobRequest = true;
+			} else if (op == 0x3F) {
+				const bool ok = bindsFwActivateProfile(buf[1]);
+				bindsPostAck(op, ok);
+				g_blobRequest = true;
 			}
 
 			// Enabled RF recovery channels (bit i = channel 4 + 2 * i). The 0xAD reply carries the
@@ -1783,6 +1902,28 @@ void webusbPoll()
 					n -= need;
 					continue;
 				}
+				// fields 164..169 (v31): analog pressure (pressure.h), field = 164 + mode*3 + k,
+				// mode 0 = PS3, 1 = Original Xbox; k 0 on, 1 src (LT/RT), 2 target. Persisted in
+				// /binds.bin (bindsFwSave), NOT in cfg.bin.
+				if (f >= 164 && f < 164 + PRESS_MODES * 3) {
+					const uint8_t m = (uint8_t)((f - 164) /
+								    3),
+						      k = (uint8_t)((f - 164) %
+								    3);
+					if (pressureFieldValid(m, k, v)) {
+						uint8_t *dst[3] = {
+							&g_pressCfg[m].on,
+							&g_pressCfg[m].src,
+							&g_pressCfg[m].target
+						};
+						*dst[k] = v;
+						bindsFwSave();
+					}
+					g_blobRequest = true;
+					memmove(buf, buf + need, n - need);
+					n -= need;
+					continue;
+				}
 				switch (f) {
 				// the Switch-only D-pad click feedback of older panels, now the Switch's per-type entry
 				case 230:
@@ -1850,11 +1991,11 @@ void webusbPoll()
 					g_persistMode = v ? true : false;
 					break;
 
-				// back4+B/X/Y mode assignments
+				// back4+B/X/Y mode assignments (CHORD_NONE = "none" is valid too, binds.h)
 				case 17:
 				case 18:
 				case 19:
-					if (modeValid(v))
+					if (bindsChordValid(v))
 						g_chordBtn[f - 17] = v;
 					break;
 
@@ -1863,7 +2004,7 @@ void webusbPoll()
 				case 35:
 				case 36:
 				case 37:
-					if (modeValid(v))
+					if (bindsChordValid(v))
 						g_chordDpad[f - 34] = v;
 					break;
 

@@ -27,6 +27,8 @@ blob = web[web.index('\tfor (uint8_t et = 0; et < ET_COUNT; et++) {\n\t\tp[212 +
 src = '''#include <cassert>
 #include <cstdint>
 #include <cstring>
+#include "pressure.h"
+void bindsFwSave() {}
 #define ET_XBOX 0
 #define ET_SWITCH 1
 #define ET_DS4 2
@@ -212,6 +214,6 @@ int main()
 with tempfile.TemporaryDirectory() as td:
     f = Path(td)/'test.cpp'
     f.write_text(src)
-    subprocess.run(['g++', '-std=c++11', '-g', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined', str(f), '-o', td+'/test'], check=True)
+    subprocess.run(['g++', '-std=c++11', '-g', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined', '-I' + str(root / 'OpenPuck'), str(f), str(root / 'OpenPuck/pressure.cpp'), '-o', td+'/test'], check=True)
     subprocess.run([td+'/test'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
 print('Per-type haptic settings: defaults, limits, v29 migration, WebUSB fields and status blob tests passed')
