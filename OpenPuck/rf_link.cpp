@@ -4100,7 +4100,8 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 							shortcutHostButtonsParked(
 								(uint8_t)
 									g_curSlot,
-								fbb);						for (uint8_t j = 0; j < 4; j++)
+								fbb);
+						for (uint8_t j = 0; j < 4; j++)
 							((uint8_t *)rep)[2 + j] =
 								(uint8_t)(hostButtons >>
 									  (8 *

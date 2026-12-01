@@ -981,7 +981,8 @@ Device→host frames (v31):
 | `0xB6` | 55 | **paddle-profile dump** (answers `0x37..0x39`): `[0xB6][55][ver=1][BM_PROFILES=3][ET_COUNT=4][active x 4][codes: et-major, then profile, then L4 R4 L5 R5 as legacy-view codes]` — the profiles live in `/btnmap.bin` (btnmap), 57 B total, one drop-on-full write | **implemented (v31)** |
 | `0xB7` | … | reserved — nothing answers it (`0x3A` stayed reserved; link quality is `0xBB`) | reserved |
 | `0xB8` | 45 | **binds/kbm diagnostics** (answers `0x3C 0xFE`): `[0xB8][45][ver=1][mode][etype][profile][hostKind][hostWhy][hostSetting][flags][mountCount][calls u32][lastRaw u32][lastOut u32][nonZero u32][rawSeen u32][outSeen u32][lastKbm: mods, keys[6], buttons, wheel]` | **implemented (v31)** |
-| `0xB9` | 25 | **binds live state** (answers `0x3C [slot\|0xFF]`, 0xFF = the controller in use): `[0xB9][25][raw u32 LE][after-binds u32 LE][lt][rt][sticks s16 LE ×4][active profile][slot][etype][linked][battery %][battery state][host byte (bits 0-1 host, 2-3 setting, 4-7 why)]` | **implemented (v31)** || `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
+| `0xB9` | 25 | **binds live state** (answers `0x3C [slot\|0xFF]`, 0xFF = the controller in use): `[0xB9][25][raw u32 LE][after-binds u32 LE][lt][rt][sticks s16 LE ×4][active profile][slot][etype][linked][battery %][battery state][host byte (bits 0-1 host, 2-3 setting, 4-7 why)]` | **implemented (v31)** |
+| `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
 | `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 24 B][logN][moves 11 B each]` | **implemented (v31)** |
 
 `0x02` fields (v31) — the free range above 159:
