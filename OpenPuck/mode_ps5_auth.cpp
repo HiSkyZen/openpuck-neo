@@ -552,7 +552,7 @@ static void p5Build(int slot, uint8_t r[P5_REPORT_LEN])
 	// Little-endian, as on a DualSense, in the SDL SC2 frame (X <- +x, Y <- +z, Z <- -y) with the SC2's
 	// 16384/g accel halved to the 8192/g P5_DEF_03 declares -- all inside psImuPack. GP2040-CE byte-swaps
 	// here, but big-endian sends motion haywire on a real PS5.
-	psImuPack(r + 16, g_in[slot]);
+	psImuPack(r + 16, g_in[slot], gyroSlotRates(slot));
 
 	// Bytes 28-29 are a 16-bit IMU timestamp the console integrates the gyro over (GP2040-CE leaves it zero,
 	// which kills rotation). Ticks are assumed to be 1 us; the DualSense's 0.33 us ticks spun rotation ~3x
