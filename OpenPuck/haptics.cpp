@@ -1317,12 +1317,15 @@ void rfConnQueueHapticRelay()
 			g_hapticStop--;
 	}
 }
-// rfConnFlushRelay(ch, s1): drain one entry from the current slot's relay queue and TX it. Each slot's queue
-// is independent, so each controller only sees its own commands. With N connected slots the per-slot relay
-// rate is 1/N of the per-cycle rate; sustained buzz streams are still 1 packet/cycle/slot.
-bool rfConnFlushRelay(uint8_t ch, uint8_t s1, bool *requeued)
+// Pop and encode one queued relay frame for slot `cur` into p[0..*outLen-1]: the on-air sub-TLV payload
+// (relay op + framing), without the E3/len/s1 packet header the callers prepend. Shared by
+// rfConnFlushRelay() (native ESB poll path) and the Joy-Con 2 BLE/ESB coex gap TX via hapticPopRelayPayload.
+static bool hapticPopRelayFrame(int cur, uint8_t *p, uint8_t *outLen,
+				uint8_t maxLen, RelayMsg *outMsg,
+				uint8_t *outRl)
 {
-	int cur = (g_curSlot >= 0 && g_curSlot < NSLOT) ? g_curSlot : 0;
+	if (cur < 0 || cur >= NSLOT || !p || !outLen)
+		return false;
 	// Snapshot one entry under a short critical section. relayEnqueue() (the producer) runs on the
 	// high-priority usbd task and, when the ring is full, evicts the oldest by advancing g_rqTail itself --
 	// the same variable this consumer reads/advances. Reading the entry while a producer could overwrite it
@@ -1350,46 +1353,73 @@ bool rfConnFlushRelay(uint8_t ch, uint8_t s1, bool *requeued)
 		}
 	}
 	__set_PRIMASK(pm);
-	if (have) {
-		RelayMsg &m = msg;
-		{
-			uint8_t rl = m.len;
-			if (rl > RELAY_MAXP)
-				rl = RELAY_MAXP;
-			// On-air sub-TLV framing. CONFIRMED from real puck<->controller sniffs: a command LANDS on
-			// the controller only with the type-01 + inner-len form E3 [2+rl][01][rid][innerlen][data];
-			// the form E3 [1+rl][05][rid][data] routes 0x87+ to the OUTPUT haptic sample streams instead.
+	if (!have)
+		return false;
+	uint8_t rl = msg.len;
+	if (rl > RELAY_MAXP)
+		rl = RELAY_MAXP;
+	// On-air sub-TLV framing. CONFIRMED from real puck<->controller sniffs: a command LANDS on
+	// the controller only with the type-01 + inner-len form E3 [2+rl][01][rid][innerlen][data];
+	// the form E3 [1+rl][05][rid][data] routes 0x87+ to the OUTPUT haptic sample streams instead.
 
-			// Same shape as the `[len][tag][value]` TLV grammar the F1 REPLY side
-			// already uses (tags 0x02/0x04/0x06, docs/PROTOCOL.md sec 7.3): read as len=1, tag=3,
-			// value=0. If the caller decides they want an answer, we add the queryTrailer.
-			// Should check later if there's a way to somehow determine which types need the trailer and which ones don't.
-			bool queryTrailer = m.expectReply;
-			uint8_t p[5 + RELAY_MAXP + 3], plen;
-			if (!m.isHaptic) {
-				// Non-haptics use type 01
-				p[0] = g_relayOp;
-				p[1] = (uint8_t)(2 + rl);
-				p[2] = 0x01;
-				p[3] = m.rid;
-				p[4] = rl;
-				memcpy(p + 5, m.data, rl);
-				plen = (uint8_t)(5 + rl);
-				if (queryTrailer && plen + 3 <= sizeof p) {
-					p[plen + 0] = 0x01;
-					p[plen + 1] = 0x03;
-					p[plen + 2] = 0x00;
-					plen = (uint8_t)(plen + 3);
-				}
-			} else {
-				// Haptics use type 05
-				p[0] = g_relayOp;
-				p[1] = (uint8_t)(1 + rl);
-				p[2] = 0x05;
-				p[3] = m.rid;
-				memcpy(p + 4, m.data, rl);
-				plen = (uint8_t)(4 + rl);
-			}
+	// Same shape as the `[len][tag][value]` TLV grammar the F1 REPLY side
+	// already uses (tags 0x02/0x04/0x06, docs/PROTOCOL.md sec 7.3): read as len=1, tag=3,
+	// value=0. If the caller decides they want an answer, we add the queryTrailer.
+	// Should check later if there's a way to somehow determine which types need the trailer and which ones don't.
+	bool queryTrailer = msg.expectReply;
+	uint8_t plen;
+	if (!msg.isHaptic) {
+		// Non-haptics use type 01
+		p[0] = g_relayOp;
+		p[1] = (uint8_t)(2 + rl);
+		p[2] = 0x01;
+		p[3] = msg.rid;
+		p[4] = rl;
+		memcpy(p + 5, msg.data, rl);
+		plen = (uint8_t)(5 + rl);
+		if (queryTrailer && plen + 3 <= maxLen) {
+			p[plen + 0] = 0x01;
+			p[plen + 1] = 0x03;
+			p[plen + 2] = 0x00;
+			plen = (uint8_t)(plen + 3);
+		}
+	} else {
+		// Haptics use type 05
+		p[0] = g_relayOp;
+		p[1] = (uint8_t)(1 + rl);
+		p[2] = 0x05;
+		p[3] = msg.rid;
+		memcpy(p + 4, msg.data, rl);
+		plen = (uint8_t)(4 + rl);
+	}
+	if (plen > maxLen)
+		return false;
+	*outLen = plen;
+	if (outMsg)
+		*outMsg = msg;
+	if (outRl)
+		*outRl = rl;
+	return true;
+}
+
+// Coex-side export (jc2_esb_coex.cpp gap TX): pop + encode one relay frame for an explicit slot, no TX.
+bool hapticPopRelayPayload(int slot, uint8_t *out, uint8_t *outLen,
+			   uint8_t maxLen)
+{
+	return hapticPopRelayFrame(slot, out, outLen, maxLen, nullptr, nullptr);
+}
+
+// rfConnFlushRelay(ch, s1): drain one entry from the current slot's relay queue and TX it. Each slot's queue
+// is independent, so each controller only sees its own commands. With N connected slots the per-slot relay
+// rate is 1/N of the per-cycle rate; sustained buzz streams are still 1 packet/cycle/slot.
+bool rfConnFlushRelay(uint8_t ch, uint8_t s1, bool *requeued)
+{
+	int cur = (g_curSlot >= 0 && g_curSlot < NSLOT) ? g_curSlot : 0;
+	uint8_t p[5 + RELAY_MAXP + 3], plen = 0, rl = 0;
+	RelayMsg m;
+	bool have = hapticPopRelayFrame(cur, p, &plen, sizeof p, &m, &rl);
+	if (have) {
+		{
 			// grip PCM frames have their own counters (0xB1), and at ~130/s they would push everything
 			// else out of the ring
 			if (m.rid != 0x88)
@@ -1724,7 +1754,8 @@ void hapticTask()
 	//    turn the controller's autonomous trackpad haptics OFF, or set to clicks only.
 	if (g_lizKeep) {
 		static unsigned long lastKeep[NSLOT] = { 0 };
-		static bool landedAuto[NSLOT] = { false };
+		// copy counter, not bool: mode 14 paces 3 copies of the id9 land (see below)
+		static uint8_t landedAuto[NSLOT] = { 0 };
 		static bool landedImu[NSLOT] = { false };
 		// 1 = the controller's own ticks and clicks are taken over, 0 = given back, 0xFF = nothing written this connect episode
 		static uint8_t landedTick[NSLOT] = { 0xFF, 0xFF, 0xFF, 0xFF };
@@ -1755,7 +1786,7 @@ void hapticTask()
 				if (!g_slot[s].used || !hapticLinkUp(s)) {
 					// re-land settings on the next (re)connect: a fresh controller defaults to
 					// autonomous, but one carrying our previous session's id9 does not
-					landedAuto[s] = false;
+					landedAuto[s] = 0;
 					landedImu[s] = false;
 					landedTick[s] = 0xFF;
 					lastKeep[s] = 0;
@@ -1777,8 +1808,19 @@ void hapticTask()
 						false, (uint8_t)s);
 				}
 				if (wantAuto) {
-					if (!landedAuto[s]) {
-						landedAuto[s] = true;
+					// Mode 14's BLE/ESB TDMA time-slicing can drop a single unacked relay
+					// frame right after connect; pace 3 copies there (duplicate writes
+					// are silent -- 0x87 is change-guarded in the controller).
+					const uint8_t copies =
+						(g_usbMode == MODE_SW_JC2) ?
+							3u :
+							1u;
+					if (landedAuto[s] < copies &&
+					    (!lastKeep[s] ||
+					     (uint32_t)(millis() -
+							lastKeep[s]) >= 250u)) {
+						landedAuto[s]++;
+						lastKeep[s] = millis();
 						relayEnqueue(
 							IBEX_CMD_SET_SETTINGS_VALUES,
 							DATA_LIZARD_ON,
@@ -1794,7 +1836,7 @@ void hapticTask()
 							(uint8_t)s,
 							due == PAD_CTRL_TAKE);
 				} else {
-					landedAuto[s] = false;
+					landedAuto[s] = 0;
 					landedTick[s] = 0xFF;
 					if (lastKeep[s] &&
 					    (uint32_t)(millis() - lastKeep[s]) <
