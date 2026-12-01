@@ -115,6 +115,16 @@ uint8_t g_chordDpad[4] = { MODE_PS3, MODE_DS4_GAME, MODE_PS5_GAME,
 			   MODE_SW_HORI };
 uint8_t g_padStickCfg[ET_COUNT][2] = {};
 uint8_t g_lizKeep = 1;
+uint8_t g_gyroGateCfg[ET_COUNT] = {};
+uint8_t g_gyroDampBtns = 0;
+uint8_t g_gyroDampPct = GYRO_DAMP_PCT_DEFAULT;
+uint8_t g_gyroDampHold = GYRO_DAMP_HOLD_DEFAULT;
+uint8_t g_lzGyroFlags = LZG_STYLE_YAW;
+uint8_t g_lzGyroDots = 43;
+uint8_t g_lzGyroSens = 10;
+uint8_t g_lzGyroMix = 100;
+uint8_t g_lzGyroDz = 15;
+uint8_t g_lzGyroPrec = 0;
 bool g_isMachineInternal = false;
 uint16_t g_rumbleScale = RUMBLE_SCALE_PCT;
 uint8_t g_suspendOff = 1;
@@ -184,6 +194,16 @@ static void resetAll(const Snapshot &d)
 	g_chordDpad[3] = MODE_SW_HORI;
 	memset(g_padStickCfg, 0, sizeof g_padStickCfg);
 	g_lizKeep = 1;
+	memset(g_gyroGateCfg, 0, sizeof g_gyroGateCfg);
+	g_gyroDampBtns = 0;
+	g_gyroDampPct = GYRO_DAMP_PCT_DEFAULT;
+	g_gyroDampHold = GYRO_DAMP_HOLD_DEFAULT;
+	g_lzGyroFlags = LZG_STYLE_YAW;
+	g_lzGyroDots = 43;
+	g_lzGyroSens = 10;
+	g_lzGyroMix = 100;
+	g_lzGyroDz = 15;
+	g_lzGyroPrec = 0;
 	g_isMachineInternal = false;
 	g_rumbleScale = RUMBLE_SCALE_PCT;
 	g_suspendOff = 1;
@@ -298,6 +318,20 @@ static std::vector<uint8_t> makeFull()
 	c.lizardHaptic[2] = 2; // tick
 	c.lizardHaptic[3] = 28; // tick gain
 	c.audioGain = 42;
+	// gyro tail: one field past its gate so the load has something to reject
+	c.gyroGate[ET_XBOX] = GYRO_GRIP_EITHER;
+	c.gyroGate[ET_SWITCH] = GYRO_GRIP_BOTH;
+	c.gyroGate[ET_DS4] = GYRO_GRIP_LEFT;
+	c.gyroGate[ET_DS5] = GYRO_GATE_MAX + 1; // rejected -> GYRO_ALWAYS
+	c.gyroDampBtns = GYRO_DAMP_TRIGGERS | GYRO_DAMP_BUMPERS;
+	c.gyroDampPct = 40;
+	c.gyroDampHold = 20;
+	c.lzGyroFlags = LZG_STYLE_ROLL;
+	c.lzGyroDots = 60;
+	c.lzGyroSens = 25;
+	c.lzGyroMix = 150;
+	c.lzGyroDz = 51; // past the 50 cap -> the default 15
+	c.lzGyroPrec = 30;
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -432,6 +466,16 @@ int main(int argc, char **argv)
 	assert(g_typeHaptic[HAP_DPAD][ET_XBOX] == 1);
 	assert(g_typeHaptic[HAP_KNEE][ET_XBOX] == 90); // unset -> the live knee
 	assert(g_typeHaptic[HAP_STYLE][ET_SWITCH] == AUDIO_STYLE_WAVE);
+	assert(g_gyroGateCfg[ET_XBOX] == GYRO_GRIP_EITHER &&
+	       g_gyroGateCfg[ET_SWITCH] == GYRO_GRIP_BOTH &&
+	       g_gyroGateCfg[ET_DS4] == GYRO_GRIP_LEFT &&
+	       g_gyroGateCfg[ET_DS5] == GYRO_ALWAYS); // 5 past the gate
+	assert(g_gyroDampBtns == (GYRO_DAMP_TRIGGERS | GYRO_DAMP_BUMPERS) &&
+	       g_gyroDampPct == 40 && g_gyroDampHold == 20);
+	assert(g_lzGyroFlags == LZG_STYLE_ROLL && g_lzGyroDots == 60 &&
+	       g_lzGyroSens == 25 && g_lzGyroMix == 150);
+	assert(g_lzGyroDz == 15); // 51 past the cap -> the default
+	assert(g_lzGyroPrec == 30);
 	assert(!g_debugCdcThisBoot);
 	assert(s_btnmapLoads == 1 && s_applies == 1 && s_saves == 0);
 
@@ -466,6 +510,14 @@ int main(int argc, char **argv)
 	assert(g_createAsTouch == 0);
 	for (int k = 0; k < LZH_COUNT; k++)
 		assert(g_lizardHaptic[k] == d.lizardHaptic[k]);
+	// the gyro tail never reached the file either: compiled defaults
+	for (int i = 0; i < ET_COUNT; i++)
+		assert(g_gyroGateCfg[i] == GYRO_ALWAYS);
+	assert(g_gyroDampBtns == 0 && g_gyroDampPct == GYRO_DAMP_PCT_DEFAULT &&
+	       g_gyroDampHold == GYRO_DAMP_HOLD_DEFAULT);
+	assert(g_lzGyroFlags == LZG_STYLE_YAW && g_lzGyroDots == 43 &&
+	       g_lzGyroSens == 10 && g_lzGyroMix == 100 && g_lzGyroDz == 15 &&
+	       g_lzGyroPrec == 0);
 	assert(!s_ledCalled);
 	// a pre-tail file forces one rewrite (the missing ext region is added)
 	assert(s_saves == 1);
@@ -489,6 +541,11 @@ int main(int argc, char **argv)
 	assert(g_audioHapticGain == 0);
 	assert(g_lizKeep == 1);
 	assert(g_typeHaptic[HAP_KNEE][ET_XBOX] == d.hapticLimitKnee);
+	// all-0xFF is an unset gyro tail too: compiled defaults
+	for (int i = 0; i < ET_COUNT; i++)
+		assert(g_gyroGateCfg[i] == GYRO_ALWAYS);
+	assert(g_gyroDampBtns == 0 && g_gyroDampPct == GYRO_DAMP_PCT_DEFAULT);
+	assert(g_lzGyroFlags == LZG_STYLE_YAW && g_lzGyroDz == 15);
 	assert(g_lizardHaptic[0] == d.lizardHaptic[0] &&
 	       g_lizardHaptic[1] == d.lizardHaptic[1] &&
 	       g_lizardHaptic[2] == d.lizardHaptic[2] &&
