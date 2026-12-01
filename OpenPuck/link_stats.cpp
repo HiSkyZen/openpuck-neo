@@ -39,6 +39,8 @@ static bool s_started = false;
 static uint8_t s_gStut[LS_WINDOW_S], s_gConn[LS_WINDOW_S];
 static LsMove s_log[LS_LOG_MAX];
 static uint8_t s_logN = 0, s_logHead = 0; // s_logHead = next write index
+// Total moves since the last reset; the status blob ships its low byte as a change marker.
+static uint16_t s_moveCount = 0;
 
 static uint16_t sat16(uint32_t v)
 {
@@ -89,6 +91,11 @@ static uint16_t windowStutters(uint8_t *connOut)
 uint16_t linkStatsRecentStutters()
 {
 	return windowStutters(nullptr);
+}
+
+uint8_t linkStatsMoveMarker()
+{
+	return (uint8_t)s_moveCount;
 }
 
 static void closeSecond()
@@ -155,6 +162,7 @@ void linkStatsReset(uint32_t now)
 	memset(s_gStut, 0, sizeof s_gStut);
 	memset(s_gConn, 0, sizeof s_gConn);
 	s_logN = s_logHead = 0;
+	s_moveCount = 0;
 	s_pos = 0;
 	s_secStartMs = s_resetMs = now;
 	s_started = true;
@@ -180,6 +188,8 @@ void linkStatsLogMove(uint8_t from, uint8_t to, uint8_t cause, bool ok,
 	s_logHead = (uint8_t)((s_logHead + 1) % LS_LOG_MAX);
 	if (s_logN < LS_LOG_MAX)
 		s_logN++;
+	if (s_moveCount != 0xFFFFu)
+		s_moveCount++;
 }
 
 static uint8_t *put16(uint8_t *q, uint16_t v)

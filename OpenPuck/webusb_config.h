@@ -11,7 +11,9 @@
 //               0x36                 Switch Pro HD pan test: a tone panned left-right-left twice
 //               0x40 <cmd>           (v31) Joy-Con 2 pairing command: 1 = start pairing, 2 = grip pulse
 //               0x41                 (v31) Joy-Con 2 status detail request -> 0xBA frame (9 bytes)
-//               0x37..0x3F, 0x42..0x44  (v31) reserved: accepted and consumed as no-ops, no reply
+//               0x43                 (v31) hitch/connection-quality detail request -> 0xBB frame
+//               0x44                 (v31) reset the quality counters/move log (acks with a blob)
+//               0x37..0x3F, 0x42     (v31) reserved: accepted and consumed as no-ops, no reply
 //               0x20 <size u32> <crc32 u32>        firmware update: begin staging (disarms any previous)
 //               0x21 <off u32> <len> <data...>     firmware update: sequential chunk (len<=128, %4==0)
 //               0x22                 firmware update: verify staged image + COMMIT (applies on next reboot)
@@ -23,6 +25,7 @@
 //               0xAD <len> <payload>  RF recovery status frame (see RfRecoveryStatus)
 //               0xAB 5 <status> <nextOff u32>  firmware-update ack, one per 0x20/0x21/0x22/0x24 (fw_update.h)
 //               0xBA 9 <payload>      (v31) Joy-Con 2 status detail, answering 0x41
+//               0xBB <len> <payload>  (v31) hitch/connection-quality readout, answering 0x43
 // No setLandingPage() on purpose -- it would pop a Chrome "open <url>?" notification on every plug-in.
 #pragma once
 #include <Adafruit_TinyUSB.h>
