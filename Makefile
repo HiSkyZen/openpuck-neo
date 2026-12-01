@@ -39,7 +39,7 @@ OUTPUT_DIR ?=
 CFG_TUD_TASK_QUEUE_SZ ?= 512
 # Must hold a whole WebUSB status blob (~118 B) so the drop-on-full panel send can fit one; core default 64 is
 # too small and would silently drop every frame (blank panel / stale mappings).
-CFG_TUD_VENDOR_TX_BUFSIZE ?= 256
+CFG_TUD_VENDOR_TX_BUFSIZE ?= 512
 EXTRA_FLAGS ?=
 # TinyUSB dispatches every vendor-type control request through one global callback, which the Adafruit core
 # already defines to serve WebUSB. Original Xbox mode needs the XID requests that arrive on it.
