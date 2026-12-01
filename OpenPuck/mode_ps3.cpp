@@ -305,10 +305,12 @@ static void ds3Build(uint8_t slot, uint8_t out[48])
 	out[30] = 0x10;
 
 	// out[40..47] (rd[41..48]): accel X, accel Z, accel Y, gyro Z -- each 10-bit LE, center 511.
+	// DS3 reports only the yaw axis; it goes through the grip gate / dampening like every other mode.
+	const GyroRates gr = gyroSlotRates(slot);
 	ds3Imu(out + 40, g_in[slot].ax);
 	ds3Imu(out + 42, g_in[slot].az);
 	ds3Imu(out + 44, g_in[slot].ay);
-	ds3Imu(out + 46, g_in[slot].gz);
+	ds3Imu(out + 46, gr.gz);
 }
 
 // Neutral input report: centered sticks + IMU, no buttons. Streamed when no controller is linked so the PS3

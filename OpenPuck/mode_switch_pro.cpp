@@ -530,9 +530,10 @@ static void switchProBuild(uint8_t slot, uint8_t out[63])
 	int16_t aY = (int16_t)((-(int16_t)g_in[bond].ax) / SW_ACCEL_DIV);
 	int16_t aZ = (int16_t)(g_in[bond].az / SW_ACCEL_DIV);
 
-	int16_t groll = (int16_t)g_in[bond].gy;
-	int16_t gpitch = (int16_t)(-(int16_t)g_in[bond].gx);
-	int16_t gyaw = (int16_t)g_in[bond].gz;
+	const GyroRates gr = gyroSlotRates(bond);
+	int16_t groll = gr.gy;
+	int16_t gpitch = (int16_t)(-gr.gx);
+	int16_t gyaw = gr.gz;
 
 	// Sensitivity trim (PR #189), skipped in legacy mode (g_swGyroLegacy, panel-selectable):
 	//  - the physical yaw of the SC made the roll (or yaw, if facing a wall like on the Switch) move too fast in

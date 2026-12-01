@@ -6,6 +6,7 @@
 #include "bonds.h"
 #include "config.h"
 #include "rf_link.h"
+#include "lizard_map.h" // lizardMapHasGyro() -- lizard's gyro mouse needs a landed IMU-on
 #include "usb_tx.h" // usbTxBoost/Unboost -- flood-rate CDC prints share the dcd DMA claim window
 #include "puck_hid.h" // puckNotePowerOff() -- hold a powered-off slot disconnected to Steam
 #include "steam_commands.h"
@@ -1748,7 +1749,8 @@ void hapticTask()
 		if (padHapticsSteered()) {
 			const bool pureLizard = (g_usbMode == MODE_LIZARD);
 			bool wantAuto = (g_padHaptics == PAD_HAPTICS_ON) ||
-					(pureLizard && g_padHaptics != PAD_HAPTICS_CLICK);
+					(pureLizard &&
+					 g_padHaptics != PAD_HAPTICS_CLICK);
 			for (int s = 0; s < NSLOT; s++) {
 				if (!g_slot[s].used || !hapticLinkUp(s)) {
 					// re-land settings on the next (re)connect: a fresh controller defaults to
@@ -1759,8 +1761,15 @@ void hapticTask()
 					lastKeep[s] = 0;
 					continue;
 				}
-				// Lizard keeps whatever IMU mode the controller has (the panel's Turn on IMU sets it)
-				if (!landedImu[s] && g_usbMode != MODE_LIZARD) {
+				// Lizard keeps whatever IMU mode the controller has (the panel's Turn on
+				// IMU sets it) -- EXCEPT when its binding table drives the gyro mouse
+				// (mode_lizard.cpp): the controller keeps its IMU mode across power-off,
+				// so without landing IMU-on here the gyro mouse stays dead after a cold
+				// boot. The default map has no gyro binding, so out of the box nothing
+				// changes.
+				if (!landedImu[s] &&
+				    (g_usbMode != MODE_LIZARD ||
+				     lizardMapHasGyro())) {
 					landedImu[s] = true;
 					relayEnqueue(
 						IBEX_CMD_SET_SETTINGS_VALUES,

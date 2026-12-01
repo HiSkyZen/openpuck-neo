@@ -61,7 +61,8 @@ bool hapticLinkUp(int) { return false; }
 bool haptic82Blocked(int) { return true; }
 bool relayEnqueueFront(uint8_t, const uint8_t *, uint8_t, bool, int) { return false; }
 unsigned long millis() { return 0; }
-void psImuPack(uint8_t *, const PuckInput &) {}
+GyroRates gyroSlotRates(int) { return GyroRates(); }
+void psImuPack(uint8_t *, const PuckInput &, const GyroRates &) {}
 void steamPadsToTouch(uint32_t, uint16_t, int16_t, int16_t, int16_t, int16_t, uint16_t *a, uint16_t *b, uint16_t *c, uint16_t *d) { *a = *b = *c = *d = 0; }
 static bool packLeft, packRight; // the touch contacts a PlayStation builder packs
 void touchPackPadsStateful(uint8_t, uint8_t *, bool l, bool r, uint16_t, uint16_t, uint16_t, uint16_t) { packLeft = l; packRight = r; }

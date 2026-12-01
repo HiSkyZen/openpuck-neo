@@ -241,7 +241,7 @@ static void hidGyroBuild(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 	out[9] = (uint8_t)(ds4ts & 0xFF);
 	out[10] = (uint8_t)((ds4ts >> 8) & 0xFF);
 	// gyro X/Y/Z then accel X/Y/Z, 6 x le16 (hid-sony: rd[13..] / rd[19..])
-	psImuPack(out + 12, g_in[slot]);
+	psImuPack(out + 12, g_in[slot], gyroSlotRates(slot));
 	out[29] = DS4_STATUS_USB;
 	if (lTouch || rTouch) {
 		uint16_t tlx, tly, trx, trry;
