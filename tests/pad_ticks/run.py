@@ -30,6 +30,7 @@ unsigned long millis() { return g_now; }
 bool hapticLinkUp(uint8_t) { return g_linkUp; }
 bool haptic82Blocked(uint8_t) { return g_blocked; }
 uint32_t shortcutHostButtons(uint32_t b) { return b; }
+uint32_t shortcutHostButtonsParked(uint8_t, uint32_t b) { return b; }
 struct Pulse { uint8_t side, cmd, gain; uint8_t slot; };
 std::vector<Pulse> g_pulses;
 bool relayEnqueueFront(uint8_t op, const uint8_t *d, uint8_t n, bool, uint8_t slot)
