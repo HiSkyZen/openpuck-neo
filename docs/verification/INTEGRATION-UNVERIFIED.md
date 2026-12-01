@@ -11,8 +11,8 @@ bottom with the date, firmware commit and procedure used.
 
 | # | Unverified item | How to verify |
 |---|---|---|
-| 1.1 | Modes 13..16 boot as Steam-puck placeholders until their controller ports land; chord entries stored with 13..16 survive save/load round-trips on flash | Boot the device, set chord targets to modes 13..16 via the panel, power-cycle, confirm persistence and boot mode |
-| 1.2 | `PS_MOUSE 6` has no runtime consumer until mode 14 lands; a cfg.bin written by this firmware reads back with the mouse value intact | Save a pad->mouse profile, dump cfg.bin, reload |
+| 1.1 | Modes 13..15 have landed controller ports; mode 16 (wake) is allocated but unported -- the switch is refused (modeSwitchable, 29c4667) while stored chord targets keep loading. Chord entries stored with 13..16 surviving save/load round-trips on flash is host-tested only | Boot the device, set chord targets to modes 13..16 via the panel, power-cycle, confirm persistence and boot mode; try switching to 16 and confirm the refusal |
+| 1.2 | `PS_MOUSE 6` is per-type validated (Switch etype only, padStickAllowed); its runtime consumer is mode 14's pad-mouse. A cfg.bin with a Switch-etype mouse value reading back intact is host-tested only | Save a pad->mouse profile on the Switch type, dump cfg.bin, reload |
 | 1.3 | Panel status blob v30 parsing is byte-identical to before for an old panel build | Load the shipped docs/index.html (pre-v31) against this firmware over WebUSB |
 
 ## 2. silevence gyro port (53fb165 / 3aa52b5)
@@ -43,7 +43,10 @@ bottom with the date, firmware commit and procedure used.
 | 4.2 | Mode 14 Joy-Con 2 BLE (landed 0ca388e): pairing, 200 Hz notification rate (5.0 ms connection interval), BLE/ESB coexistence, supervision-timer survival with the bond-erase deferral | docs/audit/joycon2-ble.md acceptance procedures |
 | 4.3 | Mode 15 Xbox 360: xSM3 auth and console input | docs/XBOX360.md procedure |
 | 4.4 | WebUSB v31 (landed e13f505): v30 panel + v31 firmware and v31 panel + v30 firmware both degrade one-way-safely | Cross-matrix in the design's section 4.3 |
-| 4.5 | v31 TX buffer 512: no RAM ceiling regression under full feature load | Check .map RAM after all wave B merges |
+| 4.5 | v31 TX buffer 512: RAM ceiling checked per build (95,892 B / 40% at the final tip, 141,676 B free) | Keep watching .map RAM as features land |
+| 4.6 | caden paddle port (caae0a0/2dfcd51): on-controller paddle learn flow (modifier+Start-side entry, tap paddle then target, 30 s timeout, input blocked while learning), paddle report behavior on a real controller, 0xB6 panel round-trip | Learn + use a paddle profile on hardware; dump/replace/activate from the panel |
+| 4.7 | Koutasora binds port (da6873a/56ee10e): on-device bind execution (KEY/MOUSE over a real host), macro timing on the wire, host_detect switching + keyboard re-enumeration, pressure behavior on PS3/OG-Xbox, 0xB2/0xB3/0xB8/0xB9 panel round-trip | Bind a paddle to a key and a macro on hardware; check /binds.bin and /host.bin round-trips |
+| 4.8 | The composed host path (binds-filtered word + paddle parking mask, rf_link) behaves correctly when a bound source is held across a profile switch | Hold a bound paddle, switch profiles on-device; no re-emit until release |
 
 ## 5. Standing project-level items
 
