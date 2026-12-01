@@ -383,6 +383,19 @@ void HitchPolicy::externalMove(uint8_t ch, uint32_t now)
 	m_haveReply = false;
 	memset(m_ringHitches, 0, sizeof m_ringHitches);
 	m_failStreak = 0;
+	if (m_judgePending) {
+		// Something bigger (the average-delivery recovery, a manual hop, the journal
+		// builder) yanked the link off the channel we had just moved to, mid-judging: the
+		// move never got its verdict. Treat it as failed, on the same terms as a rolled-
+		// back handoff -- otherwise the departed channel is never marked bad and this
+		// policy re-picks it ~10 s later, and the cycle that evicted it repeats forever
+		// with no futile-hop ever landing.
+		const int idx = idxOf(m_ch);
+		if (idx >= 0)
+			m_chs[idx].avoidUntilMs = now + HP_FAILED_AVOID_MS;
+		m_cooldownUntilMs = now + HP_BASE_COOLDOWN_MS;
+		m_rollbackUntilMs = now + HP_BASE_COOLDOWN_MS;
+	}
 	m_ch = ch;
 	m_arrivedMs = now;
 	m_resSeconds = m_resHitches = 0;
