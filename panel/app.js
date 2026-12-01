@@ -185,6 +185,25 @@ for(const sel of document.querySelectorAll("select.chord")){
 for(const sel of document.querySelectorAll("select.chordD")){
   sel.addEventListener("change", ()=>setField(CHORD_DPAD_FIELD[+sel.dataset.i], +sel.value));
 }
+// Modes 13..16 (the v31 consolidated IDs) have no static buttons in the page: inject them here, hidden.
+// applyBlob (status.js) shows each one only when the connected firmware's WB_CAP byte advertises it, so a
+// v30 puck keeps the exact mode picker it had. The JC2 pill next to the header mode marks WB_CAP2 bit0.
+{
+  const box=document.querySelector("#pgMode .modes");
+  if(box) for(let m=13;m<=16;m++){
+    if(box.querySelector('.modebtn[data-mode="'+m+'"]')) continue;
+    const b=document.createElement("button");
+    b.className="modebtn hide"; b.dataset.mode=m; b.textContent=MODE_NAMES[m];
+    box.appendChild(b);
+  }
+  const hdr=$("#hdrMode");
+  if(hdr && !$("#jc2Cap")){
+    const s=document.createElement("span");
+    s.id="jc2Cap"; s.className="pill hide"; s.textContent="Joy-Con 2";
+    s.title="This puck speaks the Joy-Con 2 USB interface (WB_CAP2 bit0): ops 0x40/0x41 answer";
+    hdr.after(s);
+  }
+}
 for(const b of document.querySelectorAll(".modebtn")){
   b.onclick=()=>{ const m=+b.dataset.mode;
     const clean=(m===7||m===8||m===9);

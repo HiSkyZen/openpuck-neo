@@ -733,6 +733,11 @@ Messages:
     it to the grips as PCM (`0x86`/`0x88`), skipping a controller the DualSense audio stream already feeds.
     Firmware before this change does nothing outside Switch Pro HD mode, and older firmware ignores the op. No
     reply.
+  - `0x40 <cmd>` (status-blob version ≥ 31): Joy-Con 2 pairing command — `1` start pairing, `2` grip pulse.
+    Calls `jc2UsbPairingTrigger()` (a weak no-op until the mode-14 port lands) and is acked with a status
+    blob. See §10.2.
+  - `0x41` (status-blob version ≥ 31): Joy-Con 2 status detail request, replying with a `0xBA` frame
+    (9 bytes filled by `jc2UsbStatusFrame()`). See §10.2.
   - `0x20`–`0x24`: staged firmware update (begin/data/end/reboot/abort), acked with `0xAB` frames
   - `0x25 0x57 0x49 0x50 0x45`: **full board wipe** (`"WIPE"` magic, debug panel only). Erases the app
     region + LittleFS (settings + bonds) + bootloader-settings page and reboots app-less, so the board mounts
@@ -784,6 +789,7 @@ Messages:
     profile and `lizardHaptics` (version ≥ 30) is Lizard mode's trackpad haptics, fields `156..159` below.
     The zero bytes held removed settings (Switch Pro profiles, rumble presets and slot, strength steps and
     slots) and keep the layout stable; storageState 0 unavailable, 1 mounted, 2 initialized blank flash, 3 save failed, 4 a corrupted settings filesystem was erased and initialized at boot (settings and pairings reset).
+  - `0xBA 9 <payload>` (status-blob version ≥ 31): Joy-Con 2 status detail, answering op `0x41` — see §10.2.
 
 Lizard binding wire format (16 bytes), matching `LizardBinding` in `lizard_map.h`:
 
@@ -882,6 +888,85 @@ acked with a status blob so the host's read-after-write keeps the OUT pipe flowi
 reboot regenerates the session addresses from the new UUIDs and the restored puck reproduces both the pairings
 and all settings. Other settings (mouse, chords, per-type button maps, Switch Pro gyro mapping) ride in the
 backup file as plain `0x02` field values, not in the bond commands.
+
+### 10.2 Protocol version 31 — the single consolidated op/offset space (WebUSB v31)
+
+Version 31 is **append-only**: every v30 byte, op and frame keeps its meaning (`p[0..251]`, ops
+`0x01..0x1A` / `0x20..0x36`, frames `0xA5..0xB1`). The v31 additions live past the v30 ends, which is what
+makes the two versions safe to mix in either direction:
+
+- **v31 panel + v30 firmware**: the panel reads the version byte (`p[2]`, payload byte 0) and only uses
+  the new region (`p[252..259]`, ops `0x37..0x44`, frame `0xBA`) when `p[2] >= 31`. A v30 blob is shorter,
+  so the capability bytes read as absent/0 and every v31 feature stays hidden; all v30 ops and fields
+  keep working.
+- **v30 panel + v31 firmware**: the firmware fills only the region it owns (`p[252..259]`), leaves
+  `p[0..251]` byte-identical, and keeps the `0xA5` length byte at the v30 payload length (250), so a panel
+  that trusts the length byte gets exactly the v30 blob. (The real-device cross combinations are
+  unverified — the design's §4.3 cross table.)
+
+Blob framing: the frame length byte is 8-bit and the v31 blob payload (260 bytes) no longer fits it, so
+from version 31 the firmware writes `p[1] = 250` and v31 panels take the true payload length from the
+version byte (`p[2] = 31` → 260 payload bytes, a 262-byte frame). The vendor TX FIFO is sized 512
+(`CFG_TUD_VENDOR_TX_BUFSIZE`) so the whole frame still fits one drop-on-full write.
+
+Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload, byte `p[n] - 2`):
+
+| byte | name | bits / meaning |
+|---|---|---|
+| `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present; bit3 = hitch/quality readout; all other bits reserved 0 |
+| `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
+| `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
+| `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
+| `p[257]` | reserved | mode LED field (field 163) — written 0 |
+| `p[258]` | reserved | hitch channel-move marker — written 0 |
+| `p[259]` | reserved | written 0 |
+
+The caps are live-computed (`webusbCapBits()` / `webusbCap2Bits()` in `webusb_config.cpp`): the wave that
+lands a mode flips its bit there, one line.
+
+Ops (v31) — the parser's accepted range extends to `0x20..0x44`; `len` is the total command size including
+the op byte:
+
+| op | len | meaning | owner / status |
+|---|---|---|---|
+| `0x37` | 1 | caden paddle-profiles dump (reply `0xB6`) | reserved — mapping wave |
+| `0x38` | 7 | caden paddle profile replace `[et][prof][L4][R4][L5][R5]` (reply `0xB6`) | reserved — mapping wave |
+| `0x39` | 3 | caden paddle profile activate `[et][prof]` (reply `0xB6`) | reserved — mapping wave |
+| `0x3A` | 1 | caden link-quality snapshot (reply `0xB7`) | reserved — mapping wave |
+| `0x3B` | 2 | Koutasora binds chunk read `[idx]` (reply `0xB2`) | reserved — mapping wave |
+| `0x3C` | 2 | Koutasora binds live state `[slot\|0xFF]` (reply `0xB9`) | reserved — mapping wave |
+| `0x3D` | var | Koutasora binds chunk stage `[idx][len][data]` (reply `0xB3`) | reserved — mapping wave |
+| `0x3E` | 1 | Koutasora staged binds verify/apply/save (reply `0xB3`) | reserved — mapping wave |
+| `0x3F` | 2 | Koutasora binds profile activate `[profile]` (reply `0xB3`) | reserved — mapping wave |
+| `0x40` | 2 | **JC2 pairing command** `[cmd]`: 1 = start pairing, 2 = grip pulse; calls `jc2UsbPairingTrigger()`, acked with a status blob | **implemented (v31)**; the hook is weak until the mode-14 port lands |
+| `0x41` | 1 | **JC2 status detail request** → one `0xBA` frame, 9 bytes from `jc2UsbStatusFrame(out[9])` | **implemented (v31)**; weak like `0x40` |
+| `0x42` | 3 | wake hotkey `[mod][key]` (blob `p[254..255]`) | reserved — wake mode (mode 16) |
+| `0x43`–`0x44` | 1 | reserved | reserved |
+
+Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
+unassigned ops inside the older ranges are treated. Nothing may be built on them.
+
+Device→host frames (v31):
+
+| frame | payload | meaning | owner / status |
+|---|---|---|---|
+| `0xB6` | … | caden paddle-profile dump (answers `0x37..0x39`) | reserved — mapping wave |
+| `0xB7` | … | caden link quality (answers `0x3A`) | reserved — mapping wave |
+| `0xB8` | … | Koutasora diagnostic frame | reserved — mapping wave |
+| `0xB9` | … | Koutasora live state (answers `0x3C`) | reserved — mapping wave |
+| `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
+| `0xBB` | … | hitch / quality readout | reserved — RF recovery port |
+
+`0x02` fields (v31) — the free range above 159:
+
+| field | meaning | owner / status |
+|---|---|---|
+| `160` | JC2 pairing / grip pulse (1/2), same effect as op `0x40`; moved from #343's field 102 (which v24+ uses for the trigger deadzone) | reserved — mode-14 port |
+| `161` | wake hotkey modifier (blob `p[254]`) | reserved — wake mode |
+| `162` | wake hotkey HID usage (blob `p[255]`) | reserved — wake mode |
+| `163` | mode LED (blob `p[257]`) | reserved |
+| `164..189` | reserved | — |
 
 ## 11. Timing notes
 
