@@ -227,9 +227,10 @@ static void diBuildMotion(uint8_t bond, uint8_t out[DI_REPLEN])
 	le16(out + 2, diInv(p.ly));
 	le16(out + 4, p.rx);
 	le16(out + 6, diInv(p.ry));
-	le16(out + 8, in.gx);
-	le16(out + 10, in.gy);
-	le16(out + 12, in.gz);
+	const GyroRates gr = gyroSlotRates(bond);
+	le16(out + 8, gr.gx);
+	le16(out + 10, gr.gy);
+	le16(out + 12, gr.gz);
 	out[14] = (uint8_t)(((in.buttons & TB_LPADC) ? 0x01 : 0) |
 			    ((in.buttons & TB_RPADC) ? 0x02 : 0) |
 			    ((in.buttons & TB_LPADT) ? 0x04 : 0) |
