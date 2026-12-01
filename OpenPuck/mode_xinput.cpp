@@ -347,7 +347,9 @@ static void rfXboxGamepad(uint8_t slot, const uint8_t *r)
 // one mouse. Slot 0's right-pad drives it; other slots' right-pad input is intentionally ignored here.
 static void rfXboxMouse(const uint8_t *r)
 {
-	uint32_t b = remapButtons(shortcutHostButtons(padDpadApplyRaw(r)));
+	// slot 0 only (see the caller), so the parked mask is slot 0's
+	uint32_t b =
+		remapButtons(shortcutHostButtonsParked(0, padDpadApplyRaw(r)));
 	static int prx = 0, pry = 0;
 	static bool prt = false;
 	static float vx = 0, vy = 0, rmx = 0, rmy = 0;

@@ -100,6 +100,23 @@ static inline uint32_t shortcutHostButtons(uint32_t buttons)
 	return buttons;
 }
 
+// Remappable source bits parked by a profile switch (btnmapGesture sets them; btnmap.cpp owns them).
+// A source still held when the active profile changed must not re-emit under the NEW mapping -- the
+// release-first the profile switch needs -- so its bit is masked from host output until the physical
+// button is let go. Per slot: one controller can switch profiles while another plays. (4 = NSLOT;
+// bonds.h, which defines it, is included at the bottom of this file.)
+extern uint32_t g_paddlePark[4];
+
+static inline uint32_t shortcutHostButtonsParked(uint8_t slot, uint32_t buttons)
+{
+	if (slot < 4) {
+		g_paddlePark[slot] &= buttons; // a released source unparks
+		buttons &=
+			~g_paddlePark[slot]; // a held one emits nothing until let go
+	}
+	return shortcutHostButtons(buttons);
+}
+
 static inline bool qamSelectShortcut(uint8_t slot, uint32_t &buttons)
 {
 	static bool consumed[4] = {};

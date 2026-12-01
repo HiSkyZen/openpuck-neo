@@ -483,6 +483,47 @@ int main()
 		assert(g_lizardActive == 0 && file() == v3);
 	}
 
+	// release-first parking: a source held across a profile switch does not re-emit under the NEW
+	// mapping until it is released (caden's switch leaked the held paddle immediately)
+	{
+		defaults();
+		forget();
+		files.clear();
+		btnmapLoad();
+		assert(btnmapSetGesture(1, RS_LB, RS_RB));
+		g_etype = ET_DS5;
+		g_shortcutFlags = SHORTCUT_QAM; // modifier = QAM, so one paddle can be held alongside
+		btnmapUpdateGestureMask();
+		assert(g_gestureMask == (TB_LB | TB_RB));
+		assert(btnmapSetEntry(ET_DS5, 1, RS_L4, 4)); // profile 1: L4 acts as Y
+		assert(btnmapSelect(ET_DS5, 0) && g_profileActive[ET_DS5] == 0);
+		btnmapActiveMap(ET_DS5, &g_btnMap);
+		assert(g_btnMap.target[RS_L4] == 5); // profile 0 default: L4 -> LB
+		g_paddlePark[0] = 0;
+		assert(btnmapGesture(0, TB_QAM | TB_L4 | TB_RB, 30000, false) == 0);
+		assert(btnmapGesture(0, TB_QAM | TB_L4 | TB_RB, 30040, false) == 2); // switched to profile 1
+		assert(g_profileActive[ET_DS5] == 1);
+		btnmapActiveMap(ET_DS5, &g_btnMap); // the live map is profile 1 now: L4 -> Y
+		assert(g_btnMap.target[RS_L4] == 4);
+		assert((g_paddlePark[0] & TB_L4) != 0); // the held paddle is parked
+		// while L4 is held the host sees nothing from it -- not the new Y
+		assert((remapButtons(shortcutHostButtonsParked(0, TB_QAM | TB_L4 | TB_RB)) & TB_Y) == 0);
+		assert((remapButtons(shortcutHostButtonsParked(0, TB_L4)) & TB_Y) == 0);
+		// release everything: the park clears on the released bits
+		assert(shortcutHostButtonsParked(0, 0) == 0 && (g_paddlePark[0] & TB_L4) == 0);
+		// pressed again, L4 reports under the NEW mapping
+		assert((remapButtons(shortcutHostButtonsParked(0, TB_L4)) & TB_Y) == TB_Y);
+		// the chord buttons themselves are parked too (they are remappable sources), a paddle
+		// that was not held is not
+		g_paddlePark[1] = 0;
+		assert(btnmapGesture(1, TB_QAM | TB_LB, 31000, false) == 0 &&
+		       btnmapGesture(1, TB_QAM | TB_LB, 31040, false) == 1);
+		assert((g_paddlePark[1] & (TB_QAM | TB_LB)) == (TB_QAM | TB_LB) &&
+		       (g_paddlePark[1] & TB_L4) == 0);
+		g_etype = ET_NONE;
+		g_shortcutFlags = SHORTCUT_ENABLED;
+	}
+
 	// without a mounted filesystem the profiles still come up, and nothing is written
 	g_storageState = 0;
 	files.clear();
