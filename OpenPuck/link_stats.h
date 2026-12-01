@@ -34,6 +34,10 @@ void linkStatsLogMove(uint8_t from, uint8_t to, uint8_t cause, bool ok,
 // Stutters across all controllers in the last LS_WINDOW_S seconds.
 uint16_t linkStatsRecentStutters();
 
+// Total channel moves since the last reset, low byte: the status blob ships it as the p[258] change
+// marker so the panel knows when to re-request the quality frame.
+uint8_t linkStatsMoveMarker();
+
 // Policy state shown alongside the counters.
 struct LinkStatsPolicy {
 	uint8_t channel; // current session channel
@@ -47,8 +51,8 @@ struct LinkStatsPolicy {
 #define LSP_PENDING 0x04 // a move it asked for is in flight
 #define LSP_AUTO 0x08 // automatic channel moves are enabled at all
 
-// Payload of the 0xB5 frame (see webusb_config.cpp for the wire layout). Returns bytes written, 0 if cap is
-// too small.
+// Payload of the 0xBB frame (op 0x43, v31; see webusb_config.cpp for the wire layout). Returns bytes
+// written, 0 if cap is too small.
 #define LS_FRAME_LEN (9u + 4u * 25u + 1u + LS_LOG_MAX * 11u)
 size_t linkStatsBuildFrame(uint8_t *out, size_t cap, uint32_t now,
 			   const LinkStatsPolicy &pol);

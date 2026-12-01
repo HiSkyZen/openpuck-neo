@@ -914,12 +914,12 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | byte | name | bits / meaning |
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present; bit3 = hitch/quality readout; all other bits reserved 0 |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present; bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
 | `p[257]` | reserved | mode LED field (field 163) — written 0 |
-| `p[258]` | reserved | hitch channel-move marker — written 0 |
+| `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | reserved | written 0 |
 
 The caps are live-computed (`webusbCapBits()` / `webusbCap2Bits()` in `webusb_config.cpp`): the wave that
@@ -942,7 +942,8 @@ the op byte:
 | `0x40` | 2 | **JC2 pairing command** `[cmd]`: 1 = start pairing, 2 = grip pulse; calls `jc2UsbPairingTrigger()`, acked with a status blob | **implemented (v31)**; the hook is weak until the mode-14 port lands |
 | `0x41` | 1 | **JC2 status detail request** → one `0xBA` frame, 9 bytes from `jc2UsbStatusFrame(out[9])` | **implemented (v31)**; weak like `0x40` |
 | `0x42` | 3 | wake hotkey `[mod][key]` (blob `p[254..255]`) | reserved — wake mode (mode 16) |
-| `0x43`–`0x44` | 1 | reserved | reserved |
+| `0x43` | 1 | **hitch/connection-quality detail request** → one `0xBB` frame from `hitchQualitySnapshot()` (policy state, per-slot stutter/freeze/delivery, move log) | **implemented (v31)** |
+| `0x44` | 1 | **reset the quality counters and the move log** (`hitchStatsReset()`); acked with a status blob | **implemented (v31)** |
 
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
 unassigned ops inside the older ranges are treated. Nothing may be built on them.
@@ -956,7 +957,7 @@ Device→host frames (v31):
 | `0xB8` | … | Koutasora diagnostic frame | reserved — mapping wave |
 | `0xB9` | … | Koutasora live state (answers `0x3C`) | reserved — mapping wave |
 | `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
-| `0xBB` | … | hitch / quality readout | reserved — RF recovery port |
+| `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 24 B][logN][moves 11 B each]` | **implemented (v31)** |
 
 `0x02` fields (v31) — the free range above 159:
 

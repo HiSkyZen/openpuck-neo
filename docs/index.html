@@ -5261,6 +5261,15 @@ function jc2Capable(){ return !!(capsV31().cap2 & CAP2_JC2); }
 async function jc2PairingTrigger(cmd){ if(!jc2Capable()) return false; return send([0x40, cmd&0xff]); }
 // op 0x41: request the JC2 status detail; the puck answers with one 0xBA frame (9-byte payload).
 async function readJc2Status(){ if(!jc2Capable()) return null; await send([0x41]); return readFrame(0xBA, 9, 64); }
+function hitchCapable(){ return !!(capsV31().cap2 & CAP2_HITCH); }
+// Blob payload byte 256 (firmware frame p[258]): channel moves since the last 0x44 reset, low byte.
+// The UI re-requests readHitchQuality() whenever it changes between polls.
+function hitchMoveMarker(){ return S.lastP && S.lastP.length>256 && S.lastP[0]>=V31_MIN_VER ? S.lastP[256] : -1; }
+// op 0x43: request the hitch/connection-quality detail; the puck answers with one 0xBB frame
+// (198-byte payload: policy state, per-slot stutter/freeze/delivery numbers, the move log).
+async function readHitchQuality(){ if(!hitchCapable()) return null; await send([0x43]); return readFrame(0xBB, 198, 64); }
+// op 0x44: reset the quality counters and the move log (the panel's Reset button).
+async function resetHitchStats(){ if(!hitchCapable()) return false; return send([0x44]); }
 // v23+: the Switch Pro / HD rumble / shortcut settings ride a separate 0xAE frame (op 0x27) because
 // the status blob is already at the 255-byte frame limit. Call after applyBlob so lastP is current.
 async function readSw(){

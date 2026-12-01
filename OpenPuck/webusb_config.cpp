@@ -6,6 +6,8 @@
 #include "storage.h"
 #include "bonds.h"
 #include "rf_link.h"
+#include "hitch_policy.h" // hitchQualitySnapshot / hitchStatsReset (op 0x43/0x44, v31)
+#include "link_stats.h" // LS_FRAME_LEN, linkStatsMoveMarker (blob p[258])
 #include "haptics.h"
 #include "puck_hid.h"
 #include "triton.h" // g_in raw IMU (diagnostic readout)
@@ -64,6 +66,8 @@ static volatile bool g_pcmDiagRequest = false;
 static volatile uint8_t g_mapDumpType = 0xFF;
 // JC2 status detail request (op 0x41 -> one 0xBA frame, v31), deferred to the usbd task like the blob.
 static volatile bool g_jc2StatusRequest = false;
+// Hitch/connection-quality detail request (op 0x43 -> one 0xBB frame, v31), same deferral.
+static volatile bool g_hitchQRequest = false;
 
 // JC2 (Joy-Con 2, mode 14) contract hooks. The real implementations live in mode_joycon2_ble.cpp, which
 // lands in a later merge; weak linkage keeps this branch buildable standalone, and the strong definitions
@@ -94,10 +98,10 @@ static uint8_t webusbCapBits(void)
 	return cap;
 }
 // WB_CAP2 (blob p[253]): bit0 = the Joy-Con 2 USB interface speaks ops 0x40/0x41; bit3 = the hitch /
-// quality readout, flipped by the lead when the RF recovery port wires it in. The rest reserved 0.
+// quality readout speaks ops 0x43/0x44 (frame 0xBB). The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
-	return (uint8_t)(1u << 0); // JC2
+	return (uint8_t)((1u << 0) | (1u << 3)); // JC2 + hitch quality
 }
 // Firmware-update ack ([0xAB][5][status][nextOff u32 LE]). Like the blob it is written from the usbd task
 // (webusbSofDrain), but unlike the blob it is NEVER dropped -- the panel's transfer flow-control is strict
@@ -455,7 +459,8 @@ static void webusbSendBlob()
 	p[255] = 0; // reserved: wake hotkey HID usage (field 162)
 	p[256] = 0; // reserved: JC2 status nibble, bits in PROTOCOL.md 10.2
 	p[257] = 0; // reserved: mode LED field (field 163)
-	p[258] = 0; // reserved: hitch channel-move marker
+	// channel moves since reset; the panel re-requests 0x43 on change
+	p[258] = linkStatsMoveMarker();
 	p[259] = 0; // reserved
 	for (uint8_t et = 0; et < ET_COUNT; et++) {
 		p[212 + et] = (uint8_t)(g_typeRumbleScale[et] / 2);
@@ -882,6 +887,24 @@ static void webusbSendJc2Status(void)
 	}
 }
 
+// 0x43: hitch/connection-quality detail (v31), written from the usbd task like the blob:
+//   [0xBB][len][the hitchQualitySnapshot body (linkStatsBuildFrame: policy state, per-slot stutter/
+//   freeze/delivery numbers and the channel-move log)]
+// The panel re-requests whenever the blob's p[258] move marker changes. Drop-on-full like the blob.
+static void webusbSendHitchQuality(void)
+{
+	static uint8_t f[2 + LS_FRAME_LEN];
+	size_t n = hitchQualitySnapshot(f + 2, sizeof f - 2);
+	if (!n)
+		return;
+	f[0] = 0xBB;
+	f[1] = (uint8_t)n;
+	if (tud_vendor_write_available() >= 2u + n) {
+		usb_web.write(f, (uint16_t)(2u + n));
+		usb_web.flush();
+	}
+}
+
 static void webusbSofDrain(void)
 {
 	// If loop() has stopped beating, it's wedged -- keep pushing the blob (which carries the live stuck stage)
@@ -933,6 +956,10 @@ static void webusbSofDrain(void)
 	if (g_jc2StatusRequest) {
 		g_jc2StatusRequest = false;
 		webusbSendJc2Status();
+	}
+	if (g_hitchQRequest) {
+		g_hitchQRequest = false;
+		webusbSendHitchQuality();
 	}
 	if (g_rfStatusRequest && webusbSendRfStatus())
 		g_rfStatusRequest = false;
@@ -1173,9 +1200,9 @@ void webusbPoll()
 			// 0x16 = test rumble (v21), 0x17..0x1A = lizard v2 (v21), 0x27 = Switch Pro/shortcut frame
 			// request (v23), 0x28 = save shortcut settings (v23), 0x29 = IMU on (v28), 0x2A = motion sample
 			// (v28), 0x2B = RF channel set (v29), 0x2C..0x34 = mapping profiles (v30), 0x35 = PCM counters,
-			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x40/0x41 JC2 implemented, the rest
-			// reserved no-ops, see docs/PROTOCOL.md section 10.2); extend this range whenever a new opcode is
-			// added, or the parser drops it as garbage.
+			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x40/0x41 JC2, 0x43/0x44 hitch
+			// quality implemented, the rest reserved no-ops, see docs/PROTOCOL.md section 10.2); extend this
+			// range whenever a new opcode is added, or the parser drops it as garbage.
 			if ((op < 0x01 || op > 0x1A) &&
 			    (op < 0x20 || op > 0x44)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
@@ -1195,7 +1222,7 @@ void webusbPoll()
 			// 3-byte magic. Firmware update: 0x20 begin [size u32][crc32 u32], 0x21 data (6 B header +
 			// payload), 0x22/0x23/0x24 bare. 0x2B = RF channel set [mask: 5 bytes LE]. 0x40 (v31) carries
 			// one command byte. (0x11/0x14/0x15 are bare lizard opcodes -> default 1; so are the reserved
-			// v31 ops 0x37..0x3F and 0x42..0x44: accepted and consumed as no-ops, no reply.)
+			// v31 ops 0x37..0x3F and 0x42, and the bare v31 ops 0x41/0x43/0x44.)
 			uint8_t need =
 				(op == 0x0D) ? 27 :
 				(op == 0x12) ? 18 :
@@ -1292,6 +1319,15 @@ void webusbPoll()
 				// 0x41 (v31): JC2 status detail request -- one 0xBA frame, sent from the usbd task.
 			} else if (op == 0x41) {
 				g_jc2StatusRequest = true;
+				// 0x43 (v31): hitch/connection-quality detail request -- one 0xBB frame from the
+				// usbd task. The panel polls it after every blob whose p[258] move marker changed.
+			} else if (op == 0x43) {
+				g_hitchQRequest = true;
+				// 0x44 (v31): reset the quality counters and the move log (the panel's Reset
+				// button); ack with a status blob so a read-after-write host keeps flowing.
+			} else if (op == 0x44) {
+				hitchStatsReset();
+				g_blobRequest = true;
 			}
 
 			// Enabled RF recovery channels (bit i = channel 4 + 2 * i). The 0xAD reply carries the
