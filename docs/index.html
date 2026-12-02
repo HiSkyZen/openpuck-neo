@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenPuck Config</title>
+<title>OpenPuck-Neo Config</title>
 <style>
   :root{ --bg:#11131a; --card:#1b1f2b; --fg:#e7ecf3; --mut:#8a93a6; --acc:#5bd6a0; --acc2:#5b9bd6; --bad:#d65b6e; --warn:#e3b341; }
   *{box-sizing:border-box}
@@ -17,6 +17,7 @@
   .topbar .brand small{color:var(--mut);font-weight:400;font-size:11px;margin-left:6px}
   .topbar .spacer{flex:1 1 16px}
   .topbar button{padding:7px 12px}
+  .topbar #langSel{width:auto;flex:0 0 auto}
   .hdr-info:not(.hide){display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
   .hdr-item{display:flex;align-items:baseline;gap:6px;font-size:13px;white-space:nowrap}
   .hdr-item .k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
@@ -245,7 +246,7 @@
 </head>
 <body>
 <div class="topbar">
-  <span class="brand">OpenPuck <small>SC2 puck · WebUSB</small></span>
+  <span class="brand">OpenPuck-Neo <small>SC2 puck · WebUSB</small></span>
   <span id="connState" class="pill dn">disconnected</span>
   <button id="connectBtn" class="primary">Connect</button>
   <span id="hdrInfo" class="hdr-info hide">
@@ -255,6 +256,7 @@
   </span>
   <span class="spacer"></span>
   <span id="updAvail" class="pill hide" title="A newer OpenPuck release is available — click to open the Firmware update page">…</span>
+  <select id="langSel" translate="no" title="Language / 언어" aria-label="Language / 언어"></select>
 </div>
 <div class="wrap">
   <p class="sub">First connect uses the Chrome/Edge device picker; reconnects are automatic. If the picker is empty, quit any app holding the device or replug.</p>
@@ -415,7 +417,7 @@
         <button data-mode="12" class="modebtn">SInput</button>
       </div>
       <p class="note mode-desc" id="modeDesc"></p>
-      <p class="note">Switching reboots the puck and re-enumerates USB (~2 s). WebUSB works in every mode except PS3 and the single-HID PlayStation modes; in Steam and Lizard it works even with Steam running (Chrome claims the vendor interface; Steam keeps the HID slots). Switch HORIPAD + WebUSB is PC-only.</p>
+      <p class="note">Switching reboots the puck and re-enumerates USB (~2 s). WebUSB works in every mode except PS3, the single-HID PlayStation modes, the PS5 console mode and the Xbox 360 console mode; in Steam and Lizard it works even with Steam running (Chrome claims the vendor interface; Steam keeps the HID slots). Switch HORIPAD + WebUSB is PC-only.</p>
     </div>
 
     <div class="card">
@@ -813,7 +815,7 @@
       <div class="card fwupcard dongle-ok" id="relCard">
         <h2>Update from a release</h2>
         <div class="row" style="margin-top:0">
-          <span class="note" style="flex:1;margin:0">Official builds from <a href="https://github.com/safijari/openpuck/releases" target="_blank" rel="noopener" style="color:var(--acc2)">github.com/safijari/openpuck/releases</a> &nbsp;·&nbsp; installed: <b id="updInstalled" style="color:var(--acc)">—</b></span>
+          <span class="note" style="flex:1;margin:0">Builds from <a id="relRepoLink" href="https://github.com/HiSkyZen/openpuck-neo/releases" target="_blank" rel="noopener" style="color:var(--acc2)">github.com/HiSkyZen/openpuck-neo/releases</a> &nbsp;·&nbsp; installed: <b id="updInstalled" style="color:var(--acc)">—</b></span>
           <button id="relRefresh">Refresh</button>
         </div>
         <div id="relList" class="note" style="margin:0">loading…</div>
@@ -1285,11 +1287,11 @@ async function pickUf2(f){
 // panel fetches it from raw.githubusercontent.com (which is CORS-clean). Fallbacks: the API asset endpoint
 // (in case GitHub ever fixes its CDN), then a plain new-tab download + the local-file card.
 // releases come from the repo hosting this page (<owner>.github.io/<repo>/ on GitHub Pages); served from
-// anywhere else (localhost, a file) it uses this fork
+// anywhere else (localhost, a file) it uses OpenPuck-Neo
 const REL_REPO=(()=>{
   const h=location.hostname.toLowerCase(), m=/^([a-z0-9-]+)\.github\.io$/.exec(h);
   const repo=location.pathname.split("/").filter(Boolean)[0];
-  return m && repo ? m[1]+"/"+repo : "ripps818/openpuck";
+  return m && repo ? m[1]+"/"+repo : "HiSkyZen/openpuck-neo";
 })();
 let relCache=null;
 // firmware-mirror manifest: asset name -> {panelUpdate}. Written by the release workflow, which scans each
@@ -1459,6 +1461,7 @@ async function loadReleases(force){
 }
 
 function initFirmware(){
+  { const a=$("#relRepoLink"); a.href="https://github.com/"+REL_REPO+"/releases"; a.textContent="github.com/"+REL_REPO+"/releases"; }
   $("#updClose").onclick=()=>$("#updModal").classList.add("hide");
   $("#updAvail").onclick=()=>$("#navUpdate").click();
   $("#uf2File").onchange=async(e)=>{
@@ -5905,6 +5908,957 @@ async function stopCapture(){
   renderCap(); log(`capture stopped — ${capLines.length} entries`);
 }
 
+// ---- panel/i18n_ko.js ----
+// Korean (한국어) panel strings for panel/i18n.js: English source text (whitespace collapsed, child elements
+// as {0}, {1}, ...) -> translation. `python3 tools/i18n_keys.py --missing ko` lists static page text with no entry.
+// Product, mode and button names (Steam, Xbox 360, LB, ...) are left in English on purpose.
+const KO = {
+  text: {
+    "OpenPuck-Neo Config": "OpenPuck-Neo 설정",
+    "SC2 puck · WebUSB": "SC2 퍽 · WebUSB",
+    "disconnected": "연결 안 됨",
+    "Connect": "연결",
+    "Firmware build running on the puck": "퍽에서 실행 중인 펌웨어 빌드",
+    "Firmware": "펌웨어",
+    "Current USB mode": "현재 USB 모드",
+    "Mode": "모드",
+    "A newer OpenPuck release is available — click to open the Firmware update page": "새 OpenPuck 릴리스가 있습니다. 클릭하면 펌웨어 업데이트 페이지가 열립니다",
+    "First connect uses the Chrome/Edge device picker; reconnects are automatic. If the picker is empty, quit any app holding the device or replug.": "처음 연결할 때는 Chrome/Edge 장치 선택 창을 쓰고, 그다음부터는 자동으로 다시 연결됩니다. 선택 창이 비어 있으면 장치를 쓰고 있는 앱을 종료하거나 다시 꽂으세요.",
+    "Clone pairings from an official puck": "공식 퍽에서 페어링 복제",
+    "Paired pucks": "페어링된 퍽",
+    "Status": "상태",
+    "Button mapping": "버튼 매핑",
+    "Inputs & feedback": "입력과 피드백",
+    "Advanced": "고급",
+    "RF channels": "RF 채널",
+    "Device": "장치",
+    "Firmware update {0}": "펌웨어 업데이트 {0}",
+    "beta": "베타",
+    "Debug": "디버그",
+    "Reading paired pucks…": "페어링된 퍽을 읽는 중…",
+    "This is a {0} controller dongle (28DE:1302). It emulates a Steam Controller to whichever puck it's paired with. Pair new pucks with {1}; use the {2} tab to flash a new dongle build.": "이 장치는 {0} 컨트롤러 동글(28DE:1302)입니다. 페어링된 퍽에게 Steam Controller처럼 보입니다. 새 퍽은 {1}로 페어링하고, 새 동글 빌드는 {2} 탭에서 플래시하세요.",
+    "Firmware update": "펌웨어 업데이트",
+    "Version": "버전",
+    "Firmware build": "펌웨어 빌드",
+    "Saved storage": "저장소 상태",
+    "Paired controllers": "페어링된 컨트롤러",
+    "Status protocol": "상태 프로토콜",
+    "Panel update": "패널 업데이트",
+    "This section reflects the connected puck. Reconnect after flashing or changing modes to verify what is currently running.": "이 섹션은 연결된 퍽의 정보입니다. 플래시하거나 모드를 바꾼 뒤에는 다시 연결해서 지금 실행 중인 것을 확인하세요.",
+    "Controller": "컨트롤러",
+    "RF link": "RF 링크",
+    "Battery": "배터리",
+    "Signal": "신호",
+    "Turn off controller": "컨트롤러 끄기",
+    "Fires the controller power-off (0x9F \"off!\", x3) — the same path Steam's \"turn off controller\" and host-suspend use. Watch the link status to see it disconnect.": "컨트롤러 전원 끄기 명령(0x9F \"off!\", 3회)을 보냅니다. Steam의 \"컨트롤러 끄기\"와 호스트 절전이 쓰는 것과 같은 경로입니다. 링크 상태에서 연결이 끊기는 것을 확인하세요.",
+    "Clear stuck buzz": "멈춘 진동 해제",
+    "If the controller's haptics get stuck/buzzing, this re-inits them (same as pressing Steam).": "컨트롤러 햅틱이 멈추거나 계속 울리면 햅틱을 다시 초기화합니다(Steam 버튼을 누른 것과 같음).",
+    "Radio": "무선",
+    "Selected controller": "선택한 컨트롤러",
+    "Polls/s": "폴링/초",
+    "Delivered": "전달률",
+    "Fails/s": "실패/초",
+    "crc · no reply · relay": "CRC · 무응답 · 릴레이",
+    "Fails: CRC errors · no reply · relay drops.": "실패: CRC 오류 · 무응답 · 릴레이 누락.",
+    "Puck": "퍽",
+    "RF channel": "RF 채널",
+    "Relay/s": "릴레이/초",
+    "Link heals/s": "링크 복구/초",
+    "All controllers": "모든 컨트롤러",
+    "New reports": "새 리포트",
+    "Fails/s (crc · no reply)": "실패/초 (CRC · 무응답)",
+    "Puck health": "퍽 상태",
+    "Loop": "루프",
+    "Clock LF / HF": "클럭 LF / HF",
+    "µs per ms (ideal 1000)": "ms당 µs (이상값 1000)",
+    "usbd stack free (words)": "usbd 스택 여유 (워드)",
+    "Loop period": "루프 주기",
+    "Slowest stage": "가장 느린 단계",
+    "Poll period act/want": "폴링 주기 실제/목표",
+    "Polls/s ≈ 250 expected; it's capped by Loop period (≈4000 µs needed). \"Slowest stage\" is the loop section eating the most time per iteration.": "폴링/초는 약 250이 정상이며, 루프 주기에 따라 상한이 정해집니다(약 4000 µs 필요). \"가장 느린 단계\"는 루프 한 바퀴에서 시간을 가장 많이 쓰는 구간입니다.",
+    "Last reset": "마지막 리셋",
+    "Cause": "원인",
+    "Chip reset flags": "칩 리셋 플래그",
+    "Stability test": "안정성 테스트",
+    "Test stability": "안정성 테스트",
+    "Buzzes the controllers every 10 s (keeps them awake) and times how long the puck stays up. On a reset it records the uptime and shows it by {0}; it auto-resumes after the puck reconnects. The count is kept in this tab (a page refresh clears it).": "10초마다 컨트롤러를 진동시켜 깨어 있게 하고, 퍽이 얼마나 오래 버티는지 잽니다. 리셋되면 그때까지의 가동 시간을 기록해 {0} 옆에 표시하고, 퍽이 다시 연결되면 자동으로 이어갑니다. 횟수는 이 탭에만 남습니다(페이지를 새로 고치면 지워짐).",
+    "Preview data (debug)": "미리보기 데이터 (디버그)",
+    "Fake controllers": "가짜 컨트롤러",
+    "Off (real data)": "끄기 (실제 데이터)",
+    "2 controllers": "컨트롤러 2개",
+    "3 controllers": "컨트롤러 3개",
+    "4 controllers": "컨트롤러 4개",
+    "Fake last reset": "가짜 마지막 리셋",
+    "Power-on": "전원 켜짐",
+    "USB power woke it": "USB 전원으로 깨어남",
+    "Pin / replug": "핀 / 다시 꽂음",
+    "Intentional reboot": "의도한 재부팅",
+    "Watchdog hang": "워치독 멈춤",
+    "CPU lockup": "CPU 잠김",
+    "Debugger": "디버거",
+    "Unrecognised flags": "알 수 없는 플래그",
+    "Lays made-up data over the real status so the layout can be checked without a second controller or a crash. Nothing is sent to the puck; turn both off to see the real values again.": "레이아웃을 두 번째 컨트롤러나 크래시 없이 확인할 수 있도록 실제 상태 위에 가짜 데이터를 덮어씁니다. 퍽에는 아무것도 보내지 않습니다. 실제 값을 다시 보려면 둘 다 끄세요.",
+    "USB mode": "USB 모드",
+    "Switching reboots the puck and re-enumerates USB (~2 s). WebUSB works in every mode except PS3, the single-HID PlayStation modes, the PS5 console mode and the Xbox 360 console mode; in Steam and Lizard it works even with Steam running (Chrome claims the vendor interface; Steam keeps the HID slots). Switch HORIPAD + WebUSB is PC-only.": "모드를 바꾸면 퍽이 재부팅되고 USB가 다시 인식됩니다(약 2초). WebUSB는 PS3, 단일 HID PlayStation 모드, PS5 콘솔 모드, Xbox 360 콘솔 모드를 뺀 모든 모드에서 동작합니다. Steam과 Lizard 모드에서는 Steam이 실행 중이어도 동작합니다(Chrome이 벤더 인터페이스를, Steam이 HID 슬롯을 씁니다). Switch HORIPAD에서 WebUSB는 PC에서만 됩니다.",
+    "Startup & identity": "시작과 장치 정체성",
+    "Persist last mode": "마지막 모드 기억",
+    "off": "끔",
+    "Off (default): every restart / fresh reconnect boots into Steam mode. On: remembers the last mode you selected.": "끔(기본값): 다시 시작하거나 새로 연결할 때마다 Steam 모드로 부팅합니다. 켬: 마지막으로 고른 모드를 기억합니다.",
+    "Emulate Steam Machine": "Steam Machine 흉내",
+    "On: OpenPuck presents itself as a Steam Machine's internal receiver (28DE:1305) instead of a Steam Controller Puck (28DE:1304). Takes effect on the next reboot.": "켬: OpenPuck이 Steam Controller 퍽(28DE:1304) 대신 Steam Machine 내장 수신기(28DE:1305)로 자신을 알립니다. 다음 재부팅부터 적용됩니다.",
+    "Mode shortcuts": "모드 단축키",
+    "Hold the selected modifier (Quick Access {0} or all four back paddles {1}) plus a face button or D-pad direction to switch mode without the WebUI. {2} — that is the way back out of any mode. B / X / Y and D-pad directions are configurable (defaults: B=Lizard, X=Xbox, Y=Switch Pro). Modifier + trackpad click toggles the touchpad.": "고른 수정 키(Quick Access {0} 또는 뒷면 패들 4개 {1})를 누른 채 페이스 버튼이나 D-패드 방향을 누르면 WebUI 없이 모드를 바꿉니다. {2}: 어느 모드에서든 이것으로 돌아올 수 있습니다. B / X / Y와 D-패드 방향은 바꿀 수 있습니다(기본값: B=Lizard, X=Xbox, Y=Switch Pro). 수정 키 + 트랙패드 클릭은 터치패드를 켜고 끕니다.",
+    "A is always Steam": "A는 항상 Steam",
+    "Shortcuts enabled": "단축키 사용",
+    "Shortcut modifier": "단축키 수정 키",
+    "Confirmation pulse": "확인 진동",
+    "Face buttons": "페이스 버튼",
+    "D-pad": "D-패드",
+    "This puck's firmware predates the D-pad chords — update it to configure them.": "이 퍽의 펌웨어는 D-패드 단축키보다 오래되었습니다. 설정하려면 펌웨어를 업데이트하세요.",
+    "Button mapping {0}": "버튼 매핑 {0}",
+    "Put every setting of this controller type back to its factory value": "이 컨트롤러 종류의 모든 설정을 공장값으로 되돌립니다",
+    "Reset to defaults": "기본값으로 초기화",
+    "{0} Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "{0} 각 컨트롤러 종류에는 그 컨트롤러에 실제로 있는 버튼만 나옵니다. 탭의 점은 현재 모드의 종류를 표시합니다. Steam 모드는 자체적으로 리매핑하므로 여기에 탭이 없습니다.",
+    "Lizard (desktop) bindings": "Lizard (데스크톱) 바인딩",
+    "Keyboard, mouse & media bindings for {0} mode: each binding maps a controller input to a desktop action, checked top to bottom. Steam-mode seamless lizard (Steam closed) keeps the built-in default behavior and is not affected by this map. Pointer speed and glide are in {1} below. Edits apply after {2}. With current firmware there are three profiles of bindings, chosen below.": "{0} 모드의 키보드, 마우스, 미디어 바인딩입니다. 각 바인딩은 컨트롤러 입력 하나를 데스크톱 동작에 연결하며 위에서 아래로 검사됩니다. Steam 모드의 자동 Lizard(Steam 꺼짐)는 내장 기본 동작을 유지하고 이 매핑의 영향을 받지 않습니다. 포인터 속도와 미끄러짐은 아래 {1}에 있습니다. 수정 사항은 {2} 뒤에 적용됩니다. 현재 펌웨어에는 바인딩 프로필이 세 개 있고, 아래에서 고릅니다.",
+    "Trackpad mouse": "트랙패드 마우스",
+    "Save to device": "장치에 저장",
+    "This puck is in {0}. Its firmware can edit the lizard map only in Lizard mode; update the firmware to edit it from any mode.": "이 퍽은 {0}에 있습니다. 이 펌웨어는 Lizard 모드에서만 Lizard 매핑을 편집할 수 있습니다. 어느 모드에서나 편집하려면 펌웨어를 업데이트하세요.",
+    "Switch to Lizard": "Lizard로 전환",
+    "The puck isn't in Lizard mode right now. Saved changes take effect the next time it is.": "지금 퍽이 Lizard 모드가 아닙니다. 저장한 변경 사항은 다음에 Lizard 모드가 될 때 적용됩니다.",
+    "unsaved changes": "저장하지 않은 변경 사항",
+    "+ Add binding": "+ 바인딩 추가",
+    "Reload": "다시 불러오기",
+    "{0} Trackpad feedback": "{0} 트랙패드 피드백",
+    "This puck's firmware predates the Lizard trackpad haptics — update it to set them.": "이 퍽의 펌웨어는 Lizard 트랙패드 햅틱보다 오래되었습니다. 설정하려면 펌웨어를 업데이트하세요.",
+    "Trackpad haptics": "트랙패드 햅틱",
+    "On": "켬",
+    "Clicks only": "클릭만",
+    "Off": "끔",
+    "Click strength": "클릭 세기",
+    "Tick spacing": "틱 간격",
+    "Tick strength": "틱 세기",
+    "For Lizard mode; Steam mode's lizard (Steam closed) leaves the trackpads to Steam. On plays the controller's own ticks and clicks at a fixed strength; choose a tick spacing and the puck plays both itself, at the Tick and Click strengths. Clicks only has no ticks and the puck pulses each click at the Click strength.": "Lizard 모드용입니다. Steam 모드의 Lizard(Steam 꺼짐)는 트랙패드를 Steam에 맡깁니다. 켬은 컨트롤러 자체의 틱과 클릭을 고정 세기로 냅니다. 틱 간격을 고르면 퍽이 틱 세기와 클릭 세기로 둘 다 직접 냅니다. 클릭만은 틱 없이 클릭마다 클릭 세기로 진동합니다.",
+    "{0} Trackpad mouse": "{0} 트랙패드 마우스",
+    "Sensitivity": "감도",
+    "Glide / friction": "미끄러짐 / 마찰",
+    "Right-pad cursor in Steam-mode lizard (Steam closed) and in Xbox mode. Sensitivity is a divisor — lower = faster pointer. Glide = how long the cursor coasts after a flick. One setting, shared by the Xbox and Lizard profiles.": "Steam 모드의 Lizard(Steam 꺼짐)와 Xbox 모드에서 오른쪽 패드 커서입니다. 감도는 나누는 값이라 낮을수록 포인터가 빨라집니다. 미끄러짐은 튕긴 뒤 커서가 계속 움직이는 시간입니다. Xbox와 Lizard 프로필이 같은 설정을 씁니다.",
+    "Trackpad D-pad click feedback": "트랙패드 D-패드 클릭 피드백",
+    "A short pulse on the clicked pad, once per press, in either trackpad D-pad mode. Independent of Trackpad haptics above.": "어느 트랙패드 D-패드 모드에서든 누를 때마다 클릭한 패드에 짧게 한 번 진동합니다. 위의 트랙패드 햅틱과는 별개입니다.",
+    "Gyro mapping": "자이로 매핑",
+    "Corrected (default) trims the gyro so Switch Pro mode matches a genuine Pro Controller and Steam mode (roll ×0.8, pitch/yaw ×0.9). Legacy sends the raw axes untrimmed — the pre-fix behavior, if you preferred the faster feel or tuned your in-game sensitivity around it.": "보정(기본값)은 Switch Pro 모드가 정품 Pro 컨트롤러 및 Steam 모드와 같도록 자이로를 다듬습니다(롤 ×0.8, 피치/요 ×0.9). 레거시는 다듬지 않은 원래 축을 보냅니다. 수정 전 동작이며, 더 빠른 느낌이 좋았거나 게임 감도를 거기에 맞췄다면 고르세요.",
+    "This puck's firmware predates the gyro-mapping setting — update it to configure it.": "이 퍽의 펌웨어는 자이로 매핑 설정보다 오래되었습니다. 설정하려면 펌웨어를 업데이트하세요.",
+    "HD trackpad strength": "HD 트랙패드 세기",
+    "In Switch Pro mode the game's HD rumble plays at the game's frequencies: both bands as one waveform on each grip, and the high band as tones on the trackpads. Grip rumble strength and HD trackpad strength scale them separately. Trackpad output is capped at −15 dB from 250–300 Hz, with gradual transitions outside that range.": "Switch Pro 모드에서는 게임의 HD 진동이 게임의 주파수 그대로 재생됩니다. 두 대역을 하나의 파형으로 각 그립에, 높은 대역은 트랙패드에 톤으로 냅니다. 그립 진동 세기와 HD 트랙패드 세기가 각각 따로 조절합니다. 트랙패드 출력은 250–300 Hz에서 −15 dB로 제한되고, 그 밖의 범위로 갈수록 완만하게 바뀝니다.",
+    "Triggers": "트리거",
+    "Deadzone": "데드존",
+    "Full press at": "완전히 당김 기준",
+    "Emulated modes only; Steam mode passes the triggers to Steam Input untouched. Travel up to the deadzone reads as released, and travel at or past \"Full press at\" reads as a complete pull. Lower \"Full press at\" if a game made for DualSense resistive triggers doesn't register a full pull (firing while aiming, for example).": "에뮬레이션 모드에만 적용됩니다. Steam 모드는 트리거를 그대로 Steam Input에 넘깁니다. 데드존까지는 놓은 것으로, \"완전히 당김 기준\" 이상은 끝까지 당긴 것으로 읽습니다. DualSense 저항 트리거용 게임이 끝까지 당김을 인식하지 못하면(예: 조준 중 발사) \"완전히 당김 기준\"을 낮추세요.",
+    "Rumble": "진동",
+    "Grip rumble strength": "그립 진동 세기",
+    "Test rumble": "진동 테스트",
+    "Buzzes every connected controller for half a second at the current mode's strength.": "연결된 모든 컨트롤러를 현재 모드의 세기로 0.5초 진동시킵니다.",
+    "Test haptic rumble": "햅틱 진동 테스트",
+    "A tone on the grips that pans left, right and back, twice over 4 seconds. It should feel equally strong all the way across. In Switch Pro mode it plays with the Switch tab's haptic style; in other modes it plays as Wave. A controller already playing DualSense audio haptics is skipped.": "그립에서 톤이 왼쪽, 오른쪽, 다시 왼쪽으로 4초 동안 두 번 이동합니다. 처음부터 끝까지 같은 세기로 느껴져야 합니다. Switch Pro 모드에서는 Switch 탭의 햅틱 방식으로, 다른 모드에서는 Wave로 재생합니다. DualSense 오디오 햅틱을 재생 중인 컨트롤러는 건너뜁니다.",
+    "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "진동은 모드를 따릅니다. Switch Pro 모드에서는 HD 진동, 그 밖에서는 일반 진동입니다. 진동 켜기/끄기와 세기는 버튼 매핑에서 모드별로 정하고, HD 트랙패드 세기는 Switch 탭에 있습니다. 그립 진동 세기는 게임의 진동을 배율로 조절합니다. Switch Pro 모드에서는 HD 진동의 Wave 방식도 포함되는데, Wave는 100%에서 더 세지지 않습니다. 그 이상이면 그립이 찌그러지고 갈리는 소리가 나므로, 더 높은 세기는 Tone, Split, Rumble 방식에만 적용됩니다. DualSense 오디오 햅틱은 이 값을 쓰지 않으며, 세기는 DS5 탭의 햅틱 카드에 있습니다.",
+    "This puck's firmware predates the rumble-shaping settings — update it to configure them.": "이 퍽의 펌웨어는 진동 조절 설정보다 오래되었습니다. 설정하려면 펌웨어를 업데이트하세요.",
+    "Motion sensor (IMU)": "모션 센서 (IMU)",
+    "3D view of the controller following its motion": "컨트롤러의 움직임을 따라가는 3D 화면",
+    "Orientation from": "방향 계산 기준",
+    "Accel x y z": "가속도 x y z",
+    "Gyro x y z": "자이로 x y z",
+    "Controller quaternion w x y z": "컨트롤러 쿼터니언 w x y z",
+    "Recenter": "중앙 맞추기",
+    "Shows the controller selected on the Status page. Recenter turns the model to face forward from how you're holding it now.": "상태 페이지에서 고른 컨트롤러를 보여 줍니다. 중앙 맞추기는 지금 들고 있는 자세를 정면으로 삼습니다.",
+    "Accel (raw):": "가속도 (원시값):",
+    "Turn on IMU": "IMU 켜기",
+    "The controller streams motion data only when asked. Emulated modes turn it on when a controller connects; Steam and Lizard modes don't, so there the reading stays at zero until you turn it on here. Applies to every connected controller.": "컨트롤러는 요청이 있을 때만 모션 데이터를 보냅니다. 에뮬레이션 모드는 컨트롤러가 연결되면 자동으로 켜지만 Steam과 Lizard 모드는 그렇지 않으므로, 여기서 켜기 전까지 값이 0으로 남습니다. 연결된 모든 컨트롤러에 적용됩니다.",
+    "Raw SC2 accel (before scaling). This controller is a ±2 g sensor (~16384 = 1 g); the Switch report divides it by 4 to present the genuine ±8 g (4096 = 1 g) scale so the console's gravity-correction engages and the gyro stops drifting.": "배율 적용 전 SC2 원시 가속도입니다. 이 컨트롤러는 ±2 g 센서(약 16384 = 1 g)이며, Switch 리포트는 이를 4로 나눠 정품과 같은 ±8 g(4096 = 1 g) 배율로 보냅니다. 그래야 콘솔의 중력 보정이 작동해 자이로가 흐르지 않습니다.",
+    "3D controller model from {0} (simplified), licensed {1}. OpenPuck is not affiliated with Valve.": "3D 컨트롤러 모델 출처: {0} (단순화), 라이선스 {1}. OpenPuck은 Valve와 관계가 없습니다.",
+    "Valve's Steam Controller CAD files": "Valve의 Steam Controller CAD 파일",
+    "This puck's firmware predates the advanced settings. Update it to set the grip gyro gate, gyro dampening, Lizard gyro mouse, binds and macros, pressure, Joy-Con 2 pairing and hitch moves here.": "이 퍽의 펌웨어는 고급 설정보다 오래되었습니다. 여기서 그립 자이로 조건, 자이로 감쇠, Lizard 자이로 마우스, 바인딩과 매크로, 압력, Joy-Con 2 페어링, 끊김 기반 채널 이동을 설정하려면 펌웨어를 업데이트하세요.",
+    "Reload from puck": "퍽에서 다시 읽기",
+    "Every change here is sent and saved at once; the puck writes flash about 1.5 s after the last change.": "여기서 바꾼 값은 바로 전송되고 저장됩니다. 퍽은 마지막 변경 후 약 1.5초 뒤에 플래시에 씁니다.",
+    "Gyro: grip activation and dampening": "자이로: 그립 조건과 감쇠",
+    "Gyro active (per controller type)": "자이로 동작 조건 (컨트롤러 종류별)",
+    "While the grip condition isn't met the emulated controller reports zero gyro rates (the accelerometer still passes, so the host keeps gravity). Steam mode forwards the raw controller and uses Steam's own setting; Lizard gates its gyro mouse per binding on the Lizard tab.": "그립 조건이 맞지 않으면 에뮬레이션 컨트롤러가 자이로 회전값을 0으로 보냅니다(가속도는 그대로 보내므로 호스트는 중력 방향을 유지합니다). Steam 모드는 원래 컨트롤러를 그대로 넘기고 Steam 자체 설정을 따릅니다. Lizard는 Lizard 탭에서 바인딩마다 자이로 마우스 조건을 정합니다.",
+    "Gyro dampening": "자이로 감쇠",
+    "Gyro strength while dampened": "감쇠 중 자이로 세기",
+    "Keep dampening after release": "놓은 뒤 감쇠 유지 시간",
+    "While any ticked button group is held (and for the hold time after release) gyro is scaled to the strength above, so a trigger pull or button press doesn't kick the aim. No group ticked = dampening off. Applies to every emulated mode, SInput/DInput and the Lizard gyro mouse; not to Steam mode.": "체크한 버튼 그룹 중 하나라도 누르고 있는 동안(그리고 놓은 뒤 유지 시간 동안) 자이로가 위의 세기로 줄어듭니다. 그래서 트리거를 당기거나 버튼을 눌러도 조준이 튀지 않습니다. 아무 그룹도 체크하지 않으면 감쇠가 꺼집니다. 모든 에뮬레이션 모드, SInput/DInput, Lizard 자이로 마우스에 적용되고 Steam 모드에는 적용되지 않습니다.",
+    "Lizard gyro mouse": "Lizard 자이로 마우스",
+    "Turn style": "회전 방식",
+    "{0} Invert horizontal": "{0} 가로 반전",
+    "{0} Invert vertical": "{0} 세로 반전",
+    "Dots per 360°": "360°당 도트",
+    "Vertical mix": "세로 비율",
+    "Speed deadzone": "속도 데드존",
+    "Precision speed": "정밀 속도",
+    "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "출력이 자이로 마우스인 Lizard 모드 바인딩에서만 쓰입니다. 360°당 도트는 감도를 적용하기 전에 한 바퀴 돌렸을 때 포인터가 움직이는 거리(×100 px)입니다. 세로 비율은 가로 대비 세로 움직임 배율입니다. 데드존보다 느린 회전은 무시합니다. 정밀 속도보다 느리면 섬세한 조준을 위해 움직임을 줄입니다(0 = 끔).",
+    "RF: hitch-aware channel moves": "RF: 끊김 기반 채널 이동",
+    "Move on stutter": "끊길 때 채널 이동",
+    "The puck always moves the 2.4 GHz channel when average delivery drops (its automatic recovery). With this on, it also moves when a single controller's input keeps stalling; this is judged only while exactly one controller is connected and the signal isn't weak. It is off by default because it has no hardware measurement yet: a needless move costs a short handoff. Turn it on if you feel periodic stutter that the RF page's quality numbers confirm. It has no effect on Joy-Con 2 mode, which uses Bluetooth instead of this link.": "퍽은 평균 전달률이 떨어지면 항상 2.4 GHz 채널을 옮깁니다(자동 복구). 이 옵션을 켜면 컨트롤러 하나의 입력이 계속 멈칫할 때도 옮깁니다. 이 판단은 컨트롤러가 정확히 하나만 연결되어 있고 신호가 약하지 않을 때만 합니다. 아직 하드웨어 측정이 없어서 기본값은 꺼짐입니다. 불필요한 이동은 짧은 전환 시간을 만듭니다. 주기적인 끊김이 느껴지고 RF 페이지의 품질 수치로도 확인되면 켜세요. Joy-Con 2 모드는 이 링크 대신 블루투스를 쓰므로 영향이 없습니다.",
+    "Read connection quality": "연결 품질 읽기",
+    "Reset counters": "카운터 초기화",
+    "Pair Joy-Con 2": "Joy-Con 2 페어링",
+    "Grip / order pulse": "그립/순서 버튼 신호",
+    "Read status": "상태 읽기",
+    "Joy-Con 2 mode only. Pair clears the stored Joy-Con 2 bonds and starts a fresh left + right pairing: press it, then hold the sync button on each Joy-Con 2. The grip pulse sends the Switch 2 \"Change Grip/Order\" press for 3 s.": "Joy-Con 2 모드에서만 됩니다. 페어링을 누르면 저장된 Joy-Con 2 본딩을 지우고 왼쪽 + 오른쪽 페어링을 새로 시작합니다. 누른 뒤 각 Joy-Con 2의 싱크 버튼을 길게 누르세요. 그립 신호는 Switch 2의 \"그립/순서 변경\" 입력을 3초 동안 보냅니다.",
+    "Keyboard and mouse host": "키보드·마우스 호스트",
+    "Host": "호스트",
+    "Keyboard-key and mouse binds only reach a PC: the puck adds its keyboard/mouse interface only when it believes the host is a PC, and only in PS5 DualSense and PS4 DualShock modes. Auto-detect usually gets this right; force it when a PC is taken for a console or the other way round. Saved on the puck.": "키보드 키와 마우스 바인딩은 PC에만 전달됩니다. 퍽은 호스트가 PC라고 판단할 때만, 그리고 PS5 DualSense와 PS4 DualShock 모드에서만 키보드/마우스 인터페이스를 추가합니다. 보통은 자동 감지가 맞습니다. PC를 콘솔로(또는 반대로) 잘못 알아보면 직접 지정하세요. 퍽에 저장됩니다.",
+    "Analog pressure (PS3 / Original Xbox)": "아날로그 압력 (PS3 / Original Xbox)",
+    "PS3 DualShock mode": "PS3 DualShock 모드",
+    "Pressure": "압력",
+    "From trigger": "입력 트리거",
+    "Drives button": "적용 버튼",
+    "Original Xbox mode": "Original Xbox 모드",
+    "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "고른 트리거를 압력 감지 페이스/숄더 버튼으로 바꿉니다. 버튼 압력을 읽는 게임용입니다. 그 모드에서 해당 트리거는 더 이상 L2/R2로 동작하지 않습니다.",
+    "Button binds and macros": "버튼 바인딩과 매크로",
+    "Controller type": "컨트롤러 종류",
+    "Save to puck": "퍽에 저장",
+    "Macros": "매크로",
+    "A bind replaces what the button does in every mode of that controller type (Default leaves it to Button mapping). Combos and macro steps are button names joined with +, from: {0}. One macro step per line: buttons and how long to hold them in ms (for example {1}), or {2}; up to 16 steps, played once per press. The back paddles can't be pressed by a combo or macro: holding all four is the mode-switch chord, which always passes through untouched. Keyboard and mouse binds need a PC host (see the card above). Nothing is sent until you press Save.": "바인딩은 해당 컨트롤러 종류의 모든 모드에서 그 버튼의 동작을 바꿉니다(기본값은 버튼 매핑을 따름). 콤보와 매크로 단계는 다음 버튼 이름을 +로 이어 씁니다: {0}. 매크로는 한 줄에 한 단계이며, 버튼과 누르고 있을 시간(ms)을 씁니다(예: {1}). 또는 {2}을 씁니다. 최대 16단계이고 누를 때마다 한 번 재생됩니다. 뒷면 패들은 콤보나 매크로로 누를 수 없습니다. 네 개를 모두 누르는 것은 모드 전환 단축키라 항상 그대로 전달됩니다. 키보드와 마우스 바인딩은 PC 호스트가 필요합니다(위 카드 참고). 저장을 누르기 전에는 아무것도 보내지 않습니다.",
+    "Paddle profiles": "패들 프로필",
+    "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its {0} page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": "뒷면 패들 배정은 매핑 프로필의 일부입니다. 컨트롤러 종류마다 세 개가 있고 {0} 페이지에서 편집하고 활성화하며, 컨트롤러에서는 프로필 전환 동작으로 바꿉니다. 위의 바인딩은 활성 프로필 위에 덧씌워집니다.",
+    "RF recovery & channel journal": "RF 복구와 채널 저널",
+    "Active channel": "현재 채널",
+    "Recovery target": "복구 대상",
+    "Startup channel": "시작 채널",
+    "Ambient survey": "주변 신호 조사",
+    "Journal sequence": "저널 순번",
+    "Journal writes this boot": "이번 부팅 저널 기록 수",
+    "Handoff status": "전환 상태",
+    "Idle": "대기",
+    "Journal builder": "저널 빌더",
+    "Recovery channels": "복구 채널",
+    "Default": "기본값",
+    "All even channels": "모든 짝수 채널",
+    "Custom": "사용자 지정",
+    "Disable poor channels": "품질 나쁜 채널 끄기",
+    "Survey Ambient RF": "주변 RF 조사",
+    "Build RF Journal": "RF 저널 만들기",
+    "Clear RF Journal": "RF 저널 지우기",
+    "Channel": "채널",
+    "Journal": "저널",
+    "Worst": "최저",
+    "Mean": "평균",
+    "Confidence": "신뢰도",
+    "Trials": "시도",
+    "Penalty": "페널티",
+    "Ambient": "주변",
+    "Recent": "최근",
+    "Actions": "동작",
+    "Status LED": "상태 LED",
+    "Pin preset": "핀 프리셋",
+    "Custom GPIO pins…": "사용자 지정 GPIO 핀…",
+    "Behavior": "동작",
+    "Connection status (solid link, blink search)": "연결 상태 (연결 시 켜짐, 검색 시 깜빡임)",
+    "Heartbeat (pulsing heartbeat rhythm)": "하트비트 (맥박처럼 깜빡임)",
+    "Wake only (dark steady, flash on host wake)": "깨우기 전용 (평소 꺼짐, 호스트 깨울 때 깜빡임)",
+    "Always off (disabled / stealth)": "항상 끔 (비활성 / 스텔스)",
+    "Always on": "항상 켬",
+    "Primary LED (Pin A)": "기본 LED (핀 A)",
+    "GPIO Pin": "GPIO 핀",
+    "SuperMini / Nice!Nano: 24, Nordic PCA10059: 11, Feather: 3 or 4 (255 = None)": "SuperMini / Nice!Nano: 24, Nordic PCA10059: 11, Feather: 3 또는 4 (255 = 없음)",
+    "Polarity": "극성",
+    "Active High (HIGH = lit)": "액티브 하이 (HIGH = 켜짐)",
+    "Active Low (LOW = lit)": "액티브 로우 (LOW = 켜짐)",
+    "Secondary LED (Pin B)": "보조 LED (핀 B)",
+    "Optional second LED pin (255 = None)": "선택 사항인 두 번째 LED 핀 (255 = 없음)",
+    "Test LED (2s flash)": "LED 테스트 (2초 깜빡임)",
+    "Flashes the configured pin(s) for 2 seconds to visually identify connected LEDs.": "설정한 핀을 2초 동안 깜빡여 연결된 LED를 눈으로 확인합니다.",
+    "If testing your pin does not light up an LED, note that some boards have an onboard battery charger IC (TP4054) that pulses when no battery is attached and cannot be controlled via GPIO.": "핀을 테스트해도 LED가 켜지지 않는다면, 일부 보드에는 배터리가 없을 때 깜빡이는 충전 IC(TP4054)가 있어 GPIO로 제어할 수 없다는 점을 참고하세요.",
+    "This puck's firmware predates the status LED settings — update it to configure them.": "이 퍽의 펌웨어는 상태 LED 설정보다 오래되었습니다. 설정하려면 펌웨어를 업데이트하세요.",
+    "Backup & clone": "백업과 복제",
+    "Save this puck's controller pairings {0} every setting to a file, then restore them onto another puck. The other puck becomes a clone — any controller paired to this one connects to it with {1}. (Also a plain backup: re-import after a factory erase to get everything back.)": "이 퍽의 컨트롤러 페어링 {0} 모든 설정을 파일로 저장한 뒤 다른 퍽에 복원합니다. 다른 퍽은 복제본이 되어, 이 퍽에 페어링된 컨트롤러가 {1} 그 퍽에 연결됩니다. (일반 백업으로도 쓸 수 있습니다. 공장 초기화 후 다시 가져오면 모두 돌아옵니다.)",
+    "and": "및",
+    "no re-pairing": "다시 페어링하지 않고",
+    "Export to file…": "파일로 내보내기…",
+    "Import from file…": "파일에서 가져오기…",
+    "Import {0} all pairings and settings on the connected puck, then reboots it (~2 s — reconnect after). Tip: pair every controller to one puck, export once, then import onto each spare.": "가져오기는 연결된 퍽의 모든 페어링과 설정을 {0} 재부팅합니다(약 2초, 그 뒤 다시 연결). 팁: 모든 컨트롤러를 퍽 하나에 페어링하고 한 번 내보낸 다음, 예비 퍽마다 가져오세요.",
+    "overwrites": "덮어쓰고",
+    "Clone from an official puck": "공식 퍽에서 복제",
+    "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with {0}. Works with one USB port: {1} plug in the official puck and read it, {2} unplug it, plug in the OpenPuck, Connect, and write. With both plugged in, the browser lists two identical \"Steam Controller Puck\" entries in step 1 — pick either; if it's the OpenPuck, the panel says so and you pick the other. Existing pairings and settings on the OpenPuck are kept.": "Valve 퍽에서 컨트롤러 페어링을 복사해, 그 컨트롤러들이 이 OpenPuck에 {0} 연결되게 합니다. USB 포트 하나로 됩니다: {1} 공식 퍽을 꽂고 읽은 뒤, {2} 뽑고 OpenPuck을 꽂아 연결하고 쓰세요. 둘 다 꽂혀 있으면 1단계에서 브라우저에 똑같은 \"Steam Controller Puck\" 항목이 두 개 보입니다. 아무거나 고르세요. OpenPuck을 골랐으면 패널이 알려 주니 다른 것을 고르면 됩니다. OpenPuck의 기존 페어링과 설정은 그대로 유지됩니다.",
+    "1. Read official puck…": "1. 공식 퍽 읽기…",
+    "2. Write to this OpenPuck": "2. 이 OpenPuck에 쓰기",
+    "Forget": "지우기",
+    "{0} reading the official puck needs Chrome in {1} (restart Chrome after enabling it). The puck's interfaces include a keyboard, so macOS asks for this — the page can only reach the puck's vendor channel, never keystrokes. You can switch it off again afterwards.": "{0} 공식 퍽을 읽으려면 Chrome에 {1} 권한이 필요합니다(켠 뒤 Chrome 재시작). 퍽 인터페이스에 키보드가 있어서 macOS가 묻는 것이며, 이 페이지는 퍽의 벤더 채널에만 접근하고 키 입력은 절대 읽지 않습니다. 끝나면 다시 꺼도 됩니다.",
+    "System Settings → Privacy & Security → Input Monitoring": "시스템 설정 → 개인정보 보호 및 보안 → 입력 모니터링",
+    "Maintenance": "유지 관리",
+    "Reboot ONCE with the CDC serial console enabled (WebUSB goes away for that boot); auto-reverts on the next boot": "CDC 시리얼 콘솔을 켜고 한 번만 재부팅합니다(그 부팅 동안 WebUSB는 사라짐). 다음 부팅에 자동으로 되돌아갑니다",
+    "Debug CDC": "디버그 CDC",
+    "Reboot into serial DFU (adafruit-nrfutil), then replug": "시리얼 DFU(adafruit-nrfutil)로 재부팅한 뒤 다시 꽂으세요",
+    "Serial DFU": "시리얼 DFU",
+    "Reboot into the UF2 mass-storage bootloader; drop a .uf2 on the drive": "UF2 대용량 저장장치 부트로더로 재부팅합니다. 드라이브에 .uf2를 끌어다 놓으세요",
+    "Settings and pairings only: reformats the settings storage and reboots on defaults. The firmware and the RF channel journal stay. Re-pair the controller afterwards. Cannot be undone.": "설정과 페어링만: 설정 저장소를 다시 포맷하고 기본값으로 재부팅합니다. 펌웨어와 RF 채널 저널은 남습니다. 끝나면 컨트롤러를 다시 페어링하세요. 되돌릴 수 없습니다.",
+    "⚠ Factory erase": "⚠ 공장 초기화",
+    "Everything: erases the flash itself, so the firmware, settings, pairings and RF channel journal are all gone. The board then mounts as a blank UF2 drive until you drop an OpenPuck .uf2 on it. Use it when a factory erase doesn't help, such as pairings or settings that won't stay saved. Cannot be undone.": "전부: 플래시 자체를 지우므로 펌웨어, 설정, 페어링, RF 채널 저널이 모두 사라집니다. 그 뒤 보드는 OpenPuck .uf2를 넣을 때까지 빈 UF2 드라이브로 나타납니다. 페어링이나 설정이 저장되지 않는 등 공장 초기화로 해결되지 않을 때 쓰세요. 되돌릴 수 없습니다.",
+    "☢ Wipe board": "☢ 보드 전체 지우기",
+    "Firmware update (beta)": "펌웨어 업데이트 (베타)",
+    "Updating from this page is still being tested and may not work correctly.": "이 페이지에서 업데이트하는 기능은 아직 시험 중이라 제대로 동작하지 않을 수 있습니다.",
+    "A bad image or an interrupted update can leave the puck needing a manual recovery: double-tap reset and drag a .uf2 onto the UF2BOOT drive it mounts.": "잘못된 이미지나 중단된 업데이트 때문에 퍽을 직접 복구해야 할 수 있습니다. 리셋을 두 번 빠르게 누르고 나타나는 UF2BOOT 드라이브에 .uf2를 끌어다 놓으세요.",
+    "A different build can change or reset settings. Export a backup first (Device, Backup & clone) if your puck is paired and configured.": "다른 빌드는 설정을 바꾸거나 초기화할 수 있습니다. 퍽을 페어링하고 설정해 두었다면 먼저 백업을 내보내세요(장치, 백업과 복제).",
+    "The panel and the puck disconnect while the update applies.": "업데이트가 적용되는 동안 패널과 퍽의 연결이 끊깁니다.",
+    "I understand, enable firmware updates": "이해했습니다. 펌웨어 업데이트를 켭니다",
+    "Your choice is remembered in this browser.": "이 선택은 이 브라우저에 기억됩니다.",
+    "Panel updates not supported by this firmware": "이 펌웨어는 패널 업데이트를 지원하지 않습니다",
+    "Update from a local file": "로컬 파일로 업데이트",
+    "{0} — or click to browse": "{0} 또는 클릭해서 고르기",
+    "Drop a .uf2 file here": "여기에 .uf2 파일을 끌어다 놓으세요",
+    "no file selected": "선택한 파일 없음",
+    "Pick a .uf2 file first": "먼저 .uf2 파일을 고르세요",
+    "Flash firmware": "펌웨어 플래시",
+    "The image is streamed over WebUSB into spare flash, verified {0}, and applied on an automatic reboot. Nothing is armed until it verifies — a failed or interrupted transfer leaves the running firmware untouched, and even a power cut during the apply only leaves the puck in its UF2 bootloader for drag-and-drop recovery.": "이미지는 WebUSB로 남는 플래시 공간에 보내지고, {0} 검증된 뒤 자동 재부팅으로 적용됩니다. 검증되기 전에는 아무것도 적용되지 않으므로, 전송이 실패하거나 중단되어도 실행 중인 펌웨어는 그대로입니다. 적용 중에 전원이 끊겨도 퍽은 UF2 부트로더 상태가 되어 끌어다 놓기로 복구할 수 있습니다.",
+    "on the puck": "퍽에서",
+    "Update from a release": "릴리스로 업데이트",
+    "Builds from {0} · installed: {1}": "빌드 출처: {0} · 설치됨: {1}",
+    "Refresh": "새로 고침",
+    "loading…": "불러오는 중…",
+    "{0} flashes the {1} build of that version: on its first boot it wipes ALL settings and the controller pairing (you must re-pair), then behaves like the standard build. Use it to recover from a bad config or stale bond. {2} flashes the {3} build: it keeps your settings and pairing, adds the Capture view and diagnostic counters, and uses about 25 KB more RAM. Flash the standard build to go back.": "{0}는 그 버전의 {1} 빌드를 플래시합니다. 첫 부팅에 모든 설정과 컨트롤러 페어링을 지우고(다시 페어링 필요) 그 뒤로는 표준 빌드처럼 동작합니다. 잘못된 설정이나 오래된 본딩을 복구할 때 쓰세요. {2}는 {3} 빌드를 플래시합니다. 설정과 페어링은 유지하고, 캡처 화면과 진단 카운터를 추가하며 RAM을 약 25 KB 더 씁니다. 되돌리려면 표준 빌드를 플래시하세요.",
+    "Factory reset": "공장 초기화",
+    "Firmware updates are enabled in this browser. {0}": "이 브라우저에서 펌웨어 업데이트가 켜져 있습니다. {0}",
+    "Turn off": "끄기",
+    "Hang log": "멈춤 기록",
+    "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with {0} above for unattended runs.": "리셋마다 한 줄씩: 리셋 전 가동 시간, 원인, 멈춘 루프 단계와 기록된 PC(워치독 ISR이 실행될 수 있었을 때), usbd 스택 여유. 이 탭에서 리셋을 거쳐도 쌓이며, 페이지를 새로 고치면 지워집니다. 자리를 비운 채 돌릴 때는 위의 {0}와 함께 쓰세요.",
+    "no resets logged yet": "아직 기록된 리셋 없음",
+    "Download CSV": "CSV 다운로드",
+    "Clear": "지우기",
+    "Loop-state trail": "루프 상태 기록",
+    "Every change of the {0} pill, timestamped — stall episodes, live wedge reports, heartbeat loss (hard wedge, USB silent), recoveries, disconnects and the reset cause on reconnect — so an unattended hang is recorded even if you weren't watching. Saved in this browser (localStorage): it {1} and device reboots, and clears only with the button.": "{0} 표시가 바뀔 때마다 시간과 함께 기록합니다. 멈춤 구간, 실시간 멈춤 보고, 하트비트 끊김(완전 멈춤, USB 무응답), 복구, 연결 끊김, 다시 연결될 때의 리셋 원인까지 남기므로 보지 않을 때 멈춰도 기록됩니다. 이 브라우저(localStorage)에 저장되어 {1}, 장치 재부팅에도 남고 버튼으로만 지워집니다.",
+    "survives page refreshes": "페이지를 새로 고쳐도",
+    "no events yet": "아직 이벤트 없음",
+    "Flight recorder": "비행 기록기",
+    "The trail of events the firmware recorded in the seconds before its most recent {0} — the ring survives the reset in {1} RAM (like the hang PC), so it's the post-mortem of what wedged the board. Loads automatically after a hang reconnects; click to reload. Same data the console {2} command prints. {3}": "펌웨어가 가장 최근의 {0} 직전 몇 초 동안 기록한 이벤트입니다. 이 링 버퍼는 {1} RAM에 있어 리셋 뒤에도 남으므로(멈춤 PC와 같음), 보드가 왜 멈췄는지 사후 분석할 수 있습니다. 멈춘 뒤 다시 연결되면 자동으로 불러오고, 클릭하면 다시 불러옵니다. 콘솔의 {2} 명령이 출력하는 것과 같은 데이터입니다. {3}",
+    "watchdog hang": "워치독 멈춤",
+    "no trail loaded": "불러온 기록 없음",
+    "Load last-hang trail": "마지막 멈춤 기록 불러오기",
+    "Capture — host → controller commands": "캡처: 호스트 → 컨트롤러 명령",
+    "The firmware logs everything from boot into a big RAM ring: Steam's writes ({0}), the frames we transmit to the controller ({1}), and RF {2} edges. For the reconnect buzz: trigger it (it appears moments after the puck boots / the controller reconnects), then connect here and click {3} — the trigger is still in the ring. (Only present in a logging build, {4}.)": "펌웨어는 부팅 때부터 모든 것을 큰 RAM 링 버퍼에 기록합니다: Steam의 쓰기({0}), 컨트롤러로 보내는 프레임({1}), RF {2} 전환. 다시 연결될 때 울리는 진동을 보려면: 진동을 일으킨 뒤(퍽이 부팅되거나 컨트롤러가 다시 연결된 직후 나타남) 여기서 연결하고 {3}을 클릭하세요. 진동 기록이 아직 링에 남아 있습니다. (로깅 빌드 {4}에만 있습니다.)",
+    "Dump from boot": "부팅부터 덤프",
+    "Stop": "중지",
+    "Download .txt": ".txt 다운로드",
+    "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop. {0} is the command/report byte, then the raw bytes.": "덤프는 링 전체를 오래된 것부터 내보낸 다음, 중지를 누를 때까지 실시간으로 계속 갱신합니다. {0}는 명령/리포트 바이트이고 그 뒤가 원시 바이트입니다.",
+    "Close": "닫기",
+    "While either grip is touched": "아무 그립이나 닿아 있을 때",
+    "While both grips are touched": "두 그립 모두 닿아 있을 때",
+    "While the left grip is touched": "왼쪽 그립이 닿아 있을 때",
+    "Triggers (past ~8%)": "트리거 (~8% 이상)",
+    "Bumpers (LB / RB)": "범퍼 (LB / RB)",
+    "Face buttons (A B X Y)": "페이스 버튼 (A B X Y)",
+    "Back paddles": "뒷면 패들",
+    "Stick clicks": "스틱 클릭",
+    "Trackpad clicks": "트랙패드 클릭",
+    "D-pad up": "D-패드 위",
+    "D-pad down": "D-패드 아래",
+    "D-pad left": "D-패드 왼쪽",
+    "D-pad right": "D-패드 오른쪽",
+    "Left pad click": "왼쪽 패드 클릭",
+    "Right pad click": "오른쪽 패드 클릭",
+    "L2 click": "L2 클릭",
+    "R2 click": "R2 클릭",
+    "Left button": "왼쪽 버튼",
+    "Right button": "오른쪽 버튼",
+    "Middle button": "가운데 버튼",
+    "Back button": "뒤로 버튼",
+    "Forward button": "앞으로 버튼",
+    "Wheel up (one notch)": "휠 위로 (한 칸)",
+    "Wheel down (one notch)": "휠 아래로 (한 칸)",
+    "Wheel up (repeat while held)": "휠 위로 (누르는 동안 반복)",
+    "Wheel down (repeat while held)": "휠 아래로 (누르는 동안 반복)",
+    "No quality frame from the puck.": "퍽에서 품질 프레임이 오지 않았습니다.",
+    "No status (Bluetooth not started yet: press Pair first).": "상태 없음 (블루투스가 아직 시작되지 않음: 먼저 페어링을 누르세요).",
+    "Left": "왼쪽",
+    "Right": "오른쪽",
+    "Couldn't read the binds from the puck.": "퍽에서 바인딩을 읽지 못했습니다.",
+    "Loaded from the puck.": "퍽에서 불러왔습니다.",
+    "Saved to the puck (/binds.bin) and read back.": "퍽에 저장(/binds.bin)하고 다시 읽어 확인했습니다.",
+    "The puck refused the binds (nothing changed). Check the values and try again.": "퍽이 바인딩을 거부했습니다(바뀐 것 없음). 값을 확인하고 다시 시도하세요.",
+    "Default (button mapping decides)": "기본값 (버튼 매핑을 따름)",
+    "Button combo": "버튼 콤보",
+    "Macro": "매크로",
+    "Keyboard key": "키보드 키",
+    "Mouse": "마우스",
+    "Yaw (turn the controller flat)": "요 (컨트롤러를 평평하게 돌림)",
+    "Roll (lean left / right)": "롤 (좌우로 기울임)",
+    "Player space (yaw around real-world vertical)": "플레이어 공간 (실제 수직축 기준 요)",
+    "Off (default): only the average-delivery recovery moves the channel": "끔(기본값): 평균 전달률 기반 복구만 채널을 옮깁니다",
+    "On: also move when one controller's input stutters": "켬: 컨트롤러 하나의 입력이 끊길 때도 옮깁니다",
+    "Auto-detect": "자동 감지",
+    "Always PC": "항상 PC",
+    "Always console": "항상 콘솔",
+    "Start a fresh Joy-Con 2 pairing? This clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK.": "Joy-Con 2 페어링을 새로 시작할까요?\n\n저장된 Joy-Con 2 본딩이 지워집니다. 확인을 누른 뒤 두 Joy-Con 2를 페어링 모드로 만드세요(싱크 버튼 길게 누르기).",
+    "Left trigger": "왼쪽 트리거",
+    "Right trigger": "오른쪽 트리거",
+    "Reboot with the CDC serial console enabled? The puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot. Connect a serial monitor to capture logs, then replug (or reboot) to return to normal WebUSB mode. The debug console auto-reverts after one boot.": "CDC 시리얼 콘솔을 켜고 재부팅할까요?\n\n퍽이 재부팅되면 WebUSB 대신 시리얼 포트(115200 baud)로 나타납니다. 이 패널은 연결이 끊기고 다음 재부팅 전까지 다시 연결되지 않습니다.\n\n시리얼 모니터로 로그를 받은 뒤, 다시 꽂거나 재부팅하면 일반 WebUSB 모드로 돌아갑니다. 디버그 콘솔은 한 번 부팅한 뒤 자동으로 꺼집니다.",
+    "Reboot into serial DFU? The puck will disconnect immediately. Flash with adafruit-nrfutil, then replug.": "시리얼 DFU로 재부팅할까요?\n\n퍽의 연결이 바로 끊깁니다. adafruit-nrfutil로 플래시한 뒤 다시 꽂으세요.",
+    "Reboot into UF2 bootloader? The puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash.": "UF2 부트로더로 재부팅할까요?\n\n퍽의 연결이 끊기고 USB 드라이브로 나타납니다. .uf2 파일을 끌어다 놓으면 플래시됩니다.",
+    "Factory erase? This reformats the settings storage on the copycat: • the paired-controller bond (you'll have to re-pair) • every saved setting (mode, chords, back paddles, mapping profiles, sensitivity) The firmware and the RF channel journal are kept. The copycat reboots to factory defaults. This CANNOT be undone. If pairings or settings still won't save afterwards, use Wipe board instead.": "공장 초기화할까요?\n\n퍽의 설정 저장소를 다시 포맷합니다:\n  • 페어링된 컨트롤러 본딩 (다시 페어링해야 함)\n  • 저장된 모든 설정 (모드, 단축키, 뒷면 패들, 매핑 프로필, 감도)\n\n펌웨어와 RF 채널 저널은 남습니다. 퍽은 공장 기본값으로 재부팅합니다. 되돌릴 수 없습니다.\n\n그 뒤에도 페어링이나 설정이 저장되지 않으면 보드 전체 지우기를 쓰세요.",
+    "Are you absolutely sure? There is no recovery. The controller bond and all settings will be gone.": "정말 확실합니까?\n\n복구할 방법이 없습니다. 컨트롤러 본딩과 모든 설정이 사라집니다.",
+    "Final confirmation — type ERASE (all caps) to wipe everything:": "마지막 확인: 모두 지우려면 ERASE를 (대문자로) 입력하세요:",
+    "WIPE THE ENTIRE BOARD? This is NOT a factory reset. It erases: • the OpenPuck FIRMWARE itself • every setting (mode, chords, back paddles, mapping profiles, sensitivity) • the paired-controller bond • the RF channel journal The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then. This CANNOT be undone from software.": "보드 전체를 지울까요?\n\n이것은 공장 초기화가 아닙니다. 다음을 지웁니다:\n  • OpenPuck 펌웨어 자체\n  • 모든 설정 (모드, 단축키, 뒷면 패들, 매핑 프로필, 감도)\n  • 페어링된 컨트롤러 본딩\n  • RF 채널 저널\n\n보드는 펌웨어 없이 재부팅되어 UF2 부트로더 드라이브로 나타납니다. OpenPuck(.uf2)을 다시 넣을 때까지 매번 그렇습니다. 그때까지 이 패널은 연결이 끊기고 다시 연결되지 않습니다. 소프트웨어로는 되돌릴 수 없습니다.",
+    "Are you absolutely sure? The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "정말 확실합니까?\n\n보드가 비게 됩니다. 되돌리는 방법은 나타나는 UF2 드라이브에 .uf2 펌웨어 파일을 끌어다 놓는 것뿐입니다.",
+    "Final confirmation — type WIPE (all caps) to erase the whole board:": "마지막 확인: 보드 전체를 지우려면 WIPE를 (대문자로) 입력하세요:",
+    "all four back paddles": "뒷면 패들 4개",
+    "The puck is still starting up. Try again once the panel shows its status.": "퍽이 아직 시작 중입니다. 패널에 상태가 표시되면 다시 시도하세요.",
+    "The mode switch didn't reach the puck. Try again.": "모드 전환 명령이 퍽에 닿지 않았습니다. 다시 시도하세요.",
+    "WebUSB not supported — use Chrome or Edge.": "WebUSB를 지원하지 않습니다. Chrome이나 Edge를 쓰세요.",
+    "Restore backup": "백업 복원",
+    "Checking puck firmware": "퍽 펌웨어 확인 중",
+    "Import failed": "가져오기 실패",
+    "Restoring settings": "설정 복원 중",
+    "Restoring mapping profiles": "매핑 프로필 복원 중",
+    "the puck did not send its mapping profiles": "퍽이 매핑 프로필을 보내지 않았습니다",
+    "Restoring Lizard profiles": "Lizard 프로필 복원 중",
+    "Restoring button map": "버튼 매핑 복원 중",
+    "Restoring RF channel set": "RF 채널 세트 복원 중",
+    "Restoring controller pairings": "컨트롤러 페어링 복원 중",
+    "Committing + rebooting": "적용하고 재부팅하는 중",
+    "Backup restored — the puck is cloning and rebooting. Reconnect after it returns.": "백업을 복원했습니다. 퍽이 복제본이 되어 재부팅 중입니다. 돌아오면 다시 연결하세요.",
+    "Nothing read yet.": "아직 읽은 것 없음.",
+    "Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "이 퍽을 쓰는 동안 공식 퍽은 뽑아 두세요. 둘 다 켜져 있으면 같은 컨트롤러를 두고 서로 다툽니다.",
+    "Clone from official puck": "공식 퍽에서 복제",
+    "Pairings copied — the OpenPuck is rebooting. Turn the controller on and it connects here.": "페어링을 복사했습니다. OpenPuck이 재부팅 중입니다. 컨트롤러를 켜면 여기에 연결됩니다.",
+    "Clone failed": "복제 실패",
+    "(nothing captured yet)": "(아직 캡처한 것 없음)",
+    "(dumping ring from boot, then live — press Stop when done)": "(부팅부터 링을 덤프한 뒤 실시간 표시. 끝나면 중지를 누르세요)",
+    "Stop stability test": "안정성 테스트 중지",
+    "reconnecting…": "다시 연결 중…",
+    "no trail — last boot wasn't a hang, or the recorder didn't survive this board's reset": "기록 없음: 마지막 부팅이 멈춤이 아니었거나, 이 보드의 리셋에서 기록기가 살아남지 못했습니다",
+    "heartbeat back — status blobs resumed without a reset": "하트비트 복구: 리셋 없이 상태 전송이 다시 시작되었습니다",
+    "forwarding a Steam Deck": "Steam Deck 전달 중",
+    "RF link up": "RF 링크 연결됨",
+    "no RF link": "RF 링크 없음",
+    "No pucks paired yet. Pair one with {0} (see ReversePuck/README.md), then it appears here.": "아직 페어링된 퍽이 없습니다. {0}로 페어링하면(ReversePuck/README.md 참고) 여기에 나타납니다.",
+    "live": "연결됨",
+    "offline": "오프라인",
+    "Un-bond this puck from the ReversePuck. You'll need to re-pair to use it again.": "이 퍽을 ReversePuck에서 페어링 해제합니다. 다시 쓰려면 다시 페어링해야 합니다.",
+    "not a UF2 (size is not a multiple of 512)": "UF2 파일이 아닙니다(크기가 512의 배수가 아님)",
+    "UF2 contains no flash data": "UF2에 플래시 데이터가 없습니다",
+    "command out of sequence": "명령 순서가 맞지 않습니다",
+    "image too big for this puck's free flash": "이미지가 이 퍽의 남은 플래시보다 큽니다",
+    "offset resync": "오프셋 재동기화",
+    "staged bytes failed CRC verify": "받은 데이터가 CRC 검증에 실패했습니다",
+    "staged image has no valid vector table": "받은 이미지에 올바른 벡터 테이블이 없습니다",
+    "Sending to the puck": "퍽으로 보내는 중",
+    "Verifying on the puck": "퍽에서 검증하는 중",
+    "Rebooting": "재부팅 중",
+    "Preparing…": "준비 중…",
+    "Done": "완료",
+    "Update failed": "업데이트 실패",
+    "Switch to Steam mode to update": "업데이트하려면 Steam 모드로 전환하세요",
+    "an unknown build": "알 수 없는 빌드",
+    "dirty": "수정됨",
+    "clean": "깨끗함",
+    "manual UF2 only": "수동 UF2만",
+    "cancelled — the selected image doesn't support panel updates": "취소됨: 고른 이미지는 패널 업데이트를 지원하지 않습니다",
+    "Applying on the puck": "퍽에 적용하는 중",
+    "the puck goes dark ~5 s while the new firmware is written, then re-enumerates": "새 펌웨어를 쓰는 동안 퍽이 약 5초 꺼졌다가 다시 인식됩니다",
+    "Update applied — the puck is back. Tap Connect to reconnect.": "업데이트를 적용했습니다. 퍽이 돌아왔습니다. 다시 연결하려면 연결을 누르세요.",
+    "factory reset": "공장 초기화",
+    "Flash the -factory-reset build: wipes settings + pairing once on first boot": "-factory-reset 빌드를 플래시합니다: 첫 부팅에 설정과 페어링을 한 번 지웁니다",
+    "this release has no factory-reset build": "이 릴리스에는 공장 초기화 빌드가 없습니다",
+    "Flash the -debug build: adds the Capture view and diagnostic counters, keeps settings and pairing": "-debug 빌드를 플래시합니다: 캡처 화면과 진단 카운터를 추가하고 설정과 페어링은 유지합니다",
+    "this release has no debug build": "이 릴리스에는 디버그 빌드가 없습니다",
+    "no panel updates": "패널 업데이트 불가",
+    "release notes": "릴리스 노트",
+    "no releases with OpenPuck .uf2 assets found": "OpenPuck .uf2 파일이 있는 릴리스를 찾지 못했습니다",
+    "(disabled)": "(사용 안 함)",
+    "Mouse button": "마우스 버튼",
+    "Mouse move": "마우스 이동",
+    "Scroll wheel": "스크롤 휠",
+    "Media key": "미디어 키",
+    "R3 (stick click)": "R3 (스틱 클릭)",
+    "L3 (stick click)": "L3 (스틱 클릭)",
+    "R4 (back upper-right)": "R4 (뒷면 오른쪽 위)",
+    "R5 (back lower-right)": "R5 (뒷면 오른쪽 아래)",
+    "L4 (back upper-left)": "L4 (뒷면 왼쪽 위)",
+    "L5 (back lower-left)": "L5 (뒷면 왼쪽 아래)",
+    "RB (bumper)": "RB (범퍼)",
+    "LB (bumper)": "LB (범퍼)",
+    "R2 (trigger pull)": "R2 (트리거 당김)",
+    "L2 (trigger pull)": "L2 (트리거 당김)",
+    "D-pad Up": "D-패드 위",
+    "D-pad Down": "D-패드 아래",
+    "D-pad Left": "D-패드 왼쪽",
+    "D-pad Right": "D-패드 오른쪽",
+    "Right pad touch": "오른쪽 패드 터치",
+    "Left pad touch": "왼쪽 패드 터치",
+    "L-stick → right": "왼쪽 스틱 → 오른쪽",
+    "L-stick → left": "왼쪽 스틱 → 왼쪽",
+    "L-stick → down": "왼쪽 스틱 → 아래",
+    "L-stick → up": "왼쪽 스틱 → 위",
+    "R-stick → right": "오른쪽 스틱 → 오른쪽",
+    "R-stick → left": "오른쪽 스틱 → 왼쪽",
+    "R-stick → down": "오른쪽 스틱 → 아래",
+    "R-stick → up": "오른쪽 스틱 → 위",
+    "— none —": "— 없음 —",
+    "Arrow Right": "오른쪽 화살표",
+    "Arrow Left": "왼쪽 화살표",
+    "Arrow Down": "아래쪽 화살표",
+    "Arrow Up": "위쪽 화살표",
+    "Left click": "왼쪽 클릭",
+    "Right click": "오른쪽 클릭",
+    "Middle click": "가운데 클릭",
+    "Right trackpad": "오른쪽 트랙패드",
+    "Left trackpad": "왼쪽 트랙패드",
+    "Left stick": "왼쪽 스틱",
+    "Right stick": "오른쪽 스틱",
+    "Gyro": "자이로",
+    "Always": "항상",
+    "While right pad touched": "오른쪽 패드를 만지는 동안",
+    "While left stick deflected": "왼쪽 스틱을 기울이는 동안",
+    "While hold-button held": "유지 버튼을 누르는 동안",
+    "Volume +": "볼륨 +",
+    "Volume −": "볼륨 −",
+    "(no key)": "(키 없음)",
+    "mouse button": "마우스 버튼",
+    "media key": "미디어 키",
+    "Disabled": "사용 안 함",
+    "no input chosen": "입력을 고르지 않음",
+    "Remove": "삭제",
+    "Action": "동작",
+    "When pressed": "누르면",
+    "— pick input —": "— 입력 선택 —",
+    "Hold button": "유지 버튼",
+    "While holding": "누르는 동안",
+    "— nothing —": "— 없음 —",
+    "Modifiers": "수정 키",
+    "Key": "키",
+    "Source": "입력",
+    "Gyro active": "자이로 동작 조건",
+    "No bindings. Add one, or reset to the defaults.": "바인딩이 없습니다. 하나 추가하거나 기본값으로 초기화하세요.",
+    "lizard-map read timed out": "Lizard 매핑 읽기 시간 초과",
+    "R-stick directions require firmware protocol v20+": "R-스틱 방향은 펌웨어 프로토콜 v20 이상이 필요합니다",
+    "Discard your unsaved lizard map changes and reload it from the puck?": "저장하지 않은 Lizard 매핑 변경 사항을 버리고 퍽에서 다시 불러올까요?",
+    "controller not connected": "컨트롤러가 연결되지 않음",
+    "waiting for the controller to start sending motion data": "컨트롤러가 모션 데이터를 보내기 시작하기를 기다리는 중",
+    "no motion data -- turn on the IMU below": "모션 데이터 없음. 아래에서 IMU를 켜세요",
+    "accelerometer + gyro": "가속도계 + 자이로",
+    "none (report 0x45)": "없음 (리포트 0x45)",
+    "Not connected.": "연결되지 않았습니다.",
+    "Left trackpad click": "왼쪽 트랙패드 클릭",
+    "Right trackpad click": "오른쪽 트랙패드 클릭",
+    "Shoulders and triggers": "숄더와 트리거",
+    "Sticks": "스틱",
+    "Menu buttons": "메뉴 버튼",
+    "Back buttons": "뒷면 버튼",
+    "Quick Access is the shortcut modifier, so it can't be mapped. Choose another modifier in Mode shortcuts to map it.": "Quick Access가 단축키 수정 키라서 매핑할 수 없습니다. 매핑하려면 모드 단축키에서 다른 수정 키를 고르세요.",
+    "While Quick Access and Select are held together the game sees this button instead of either.": "Quick Access와 Select를 함께 누르는 동안 게임에는 둘 대신 이 버튼이 전달됩니다.",
+    "Take screenshot": "스크린샷 찍기",
+    "Mapping profile": "매핑 프로필",
+    "Profile": "프로필",
+    "In use": "사용 중",
+    "Use this profile": "이 프로필 사용",
+    "Make this the profile the controller uses now": "컨트롤러가 지금 이 프로필을 쓰게 합니다",
+    "The profile to copy over this one": "이 프로필 위에 복사할 프로필",
+    "Copy over this profile": "이 프로필에 덮어쓰기",
+    "Replace this profile with a copy of the one chosen on the left": "이 프로필을 왼쪽에서 고른 프로필의 사본으로 바꿉니다",
+    "Apply Nintendo layout": "Nintendo 배치 적용",
+    "Create = touchpad click": "Create = 터치패드 클릭",
+    "Reset this profile": "이 프로필 초기화",
+    "Put this profile's mapping back to the factory one": "이 프로필의 매핑을 공장값으로 되돌립니다",
+    "Switch profiles from the controller": "컨트롤러에서 프로필 전환",
+    "Previous profile": "이전 프로필",
+    "Next profile": "다음 프로필",
+    "Hold the shortcut modifier (set in Mode shortcuts) and press one of these buttons; the controller buzzes the new profile's number. The two buttons are hidden from the game while the modifier is held. This works whether or not the mode shortcuts are on, and applies to every controller type.": "단축키 수정 키(모드 단축키에서 설정)를 누른 채 이 버튼 중 하나를 누르면 컨트롤러가 새 프로필 번호만큼 진동합니다. 수정 키를 누르고 있는 동안 두 버튼은 게임에 전달되지 않습니다. 모드 단축키가 켜져 있든 아니든 동작하며, 모든 컨트롤러 종류에 적용됩니다.",
+    "Button map": "버튼 매핑",
+    "Make this the profile Lizard mode uses": "Lizard 모드가 이 프로필을 쓰게 합니다",
+    "Replace this profile's bindings with a copy of the one chosen on the left": "이 프로필의 바인딩을 왼쪽에서 고른 프로필의 사본으로 바꿉니다",
+    "Revert Nintendo layout": "Nintendo 배치 되돌리기",
+    "Put the four face buttons back as themselves. Only their four entries in this profile change.": "네 페이스 버튼을 원래대로 되돌립니다. 이 프로필에서 그 네 항목만 바뀝니다.",
+    "This trackpad is a D-pad, so its click presses the D-pad. Change Touch to use the click for something else.": "이 트랙패드는 D-패드라서 클릭하면 D-패드가 눌립니다. 클릭을 다른 용도로 쓰려면 터치를 바꾸세요.",
+    "Reconnect": "다시 연결",
+    "device disconnected": "장치 연결 끊김",
+    "{0}: the channels automatic recovery, the Journal Builder, Hop and Startup may use. Default is the original 14-channel set; All even channels enables every even channel from 4 to 80. Nothing above Ch 80 (2480 MHz) is offered, so the puck stays inside the 2400–2483.5 MHz band that is licence-exempt in all major regions. Ticking or unticking a channel in the On column switches to Custom.": "{0}: 자동 복구, 저널 빌더, 홉, 시작 채널이 쓸 수 있는 채널입니다. 기본값은 원래의 14채널 세트이고, 모든 짝수 채널은 4부터 80까지의 짝수 채널을 모두 켭니다. 80번(2480 MHz) 위로는 제공하지 않으므로 퍽은 주요 지역 모두에서 면허 없이 쓸 수 있는 2400–2483.5 MHz 대역 안에 머뭅니다. 켬 열에서 채널을 체크하거나 해제하면 사용자 지정으로 바뀝니다.",
+    "{0}: lists the enabled channels the journal rates poor and unticks them once you confirm. The rating comes from the latest Journal Builder run, so passing interference can cause it, and a disabled channel is no longer retested: tick it again in the On column to bring it back.": "{0}: 저널이 나쁘다고 평가한 활성 채널을 보여 주고, 확인하면 체크를 해제합니다. 평가는 마지막 저널 빌더 실행 결과라 일시적인 간섭 때문일 수 있습니다. 끈 채널은 다시 테스트하지 않으므로, 되살리려면 켬 열에서 다시 체크하세요.",
+    "{0}: lets automatic recovery, the Journal Builder, Hop and Startup use this channel. Untick a channel the ambient survey shows is always busy. The last enabled channel can't be switched off.": "{0}: 자동 복구, 저널 빌더, 홉, 시작 채널이 이 채널을 쓰게 합니다. 주변 조사에서 항상 붐비는 채널은 체크를 해제하세요. 마지막 남은 활성 채널은 끌 수 없습니다.",
+    "{0}: samples background RF interference across every channel in the table, enabled or not, and updates the Ambient measurements.": "{0}: 표에 있는 모든 채널(켜져 있든 아니든)의 배경 RF 간섭을 측정하고 주변 값을 갱신합니다.",
+    "{0}: tests every enabled channel for about a minute to build the RF journal ahead of time, then saves the winning channel as Startup. While a build runs the button cancels it: the puck finishes its current safe step, returns to the channel it started on and keeps the existing journal.": "{0}: 활성 채널마다 약 1분씩 테스트해 RF 저널을 미리 만든 뒤, 가장 좋은 채널을 시작 채널로 저장합니다. 실행 중에 버튼을 누르면 취소되며, 퍽은 현재의 안전한 단계를 마치고 시작했던 채널로 돌아가 기존 저널을 유지합니다.",
+    "{0}: erases the saved journal and forgets every channel's learned quality (the Startup channel is kept). It runs once no controller has been connected for a second, so turn the controllers off for a couple of seconds after clicking.": "{0}: 저장된 저널을 지우고 모든 채널의 학습된 품질을 잊습니다(시작 채널은 유지). 1초 동안 연결된 컨트롤러가 없을 때 실행되므로, 클릭한 뒤 컨트롤러를 몇 초 동안 끄세요.",
+    "Hop": "홉",
+    "{0}: moves to this channel with the same neutral-gated coordinated channel migration that automatic RF recovery uses. Only enabled channels can be hopped to.": "{0}: 자동 RF 복구와 같은, 중립 입력을 기다리는 협조형 채널 이동으로 이 채널로 옮깁니다. 활성 채널로만 홉할 수 있습니다.",
+    "Startup": "시작 채널",
+    "{0}: saves this channel as the starting channel for subsequent boots. It doesn't mark the channel good, and automatic RF learning may replace it later.": "{0}: 이 채널을 다음 부팅부터 쓸 시작 채널로 저장합니다. 채널을 좋은 채널로 표시하지는 않으며, 자동 RF 학습이 나중에 바꿀 수 있습니다.",
+    "Point at a control to see what it does.": "컨트롤에 마우스를 올리면 설명이 나옵니다.",
+    "Waiting for neutral": "중립 입력 대기 중",
+    "Authorizing": "승인 중",
+    "Switching": "전환 중",
+    "Acquiring": "확보 중",
+    "Reconciling": "맞추는 중",
+    "Rolling back": "되돌리는 중",
+    "Reacquiring": "다시 확보 중",
+    "Starting hop · awaiting fresh controller reports": "홉 시작 · 새 컨트롤러 리포트 기다리는 중",
+    "Input detected · waiting for neutral": "입력 감지됨 · 중립 입력 대기 중",
+    "no live controller": "연결된 컨트롤러 없음",
+    "RF workflow busy": "RF 작업 진행 중",
+    "journal storage full: turn the controller off for 2 s to free space, then on, and retry": "저널 저장 공간이 가득 참: 컨트롤러를 2초 동안 껐다 켜서 공간을 비운 뒤 다시 시도하세요",
+    "no valid channel": "유효한 채널 없음",
+    "final hop failed": "마지막 홉 실패",
+    "journal save failed": "저널 저장 실패",
+    "journal write could not be completed": "저널 쓰기를 마치지 못했습니다",
+    "could not read controller idle timeout": "컨트롤러 대기 시간 제한을 읽지 못했습니다",
+    "startup save failed": "시작 채널 저장 실패",
+    "ambient survey failed": "주변 조사 실패",
+    "Preparing controllers / ambient survey": "컨트롤러 준비 / 주변 조사 중",
+    "Selecting best channel": "가장 좋은 채널 고르는 중",
+    "Canceled": "취소됨",
+    "Cancel Journal Build": "저널 빌드 취소",
+    "Starting…": "시작 중…",
+    "sample timeout": "샘플 시간 초과",
+    "incomplete scan": "스캔 미완료",
+    "queued for handoff": "전환 대기열에 있음",
+    "starting survey": "조사 시작 중",
+    "not sampled": "측정 안 됨",
+    "Active": "활성",
+    "Enable this channel to hop to it.": "홉하려면 이 채널을 켜세요.",
+    "Startup ✓": "시작 채널 ✓",
+    "Use this channel on the next boot. This does not mark the channel good.": "다음 부팅에 이 채널을 씁니다. 채널을 좋은 채널로 표시하지는 않습니다.",
+    "Enable this channel to use it on boot.": "부팅 때 쓰려면 이 채널을 켜세요.",
+    "No enabled channel is rated poor.": "나쁘다고 평가된 활성 채널이 없습니다.",
+    "Let automatic recovery, the Journal Builder, Hop and Startup use this channel. Untick a channel that the ambient survey shows is always busy.": "자동 복구, 저널 빌더, 홉, 시작 채널이 이 채널을 쓰게 합니다. 주변 조사에서 항상 붐비는 채널은 체크를 해제하세요.",
+    "Clear pending · turn controllers off": "지우기 대기 중 · 컨트롤러를 끄세요",
+    "Cancel the RF Journal Builder? The current safe RF operation will finish, the puck will return to the channel that was active before the build, and the existing saved journal will be preserved.": "RF 저널 빌더를 취소할까요? 현재의 안전한 RF 작업은 끝까지 진행되고, 퍽은 빌드 전 채널로 돌아가며, 기존에 저장된 저널은 유지됩니다.",
+    "Start outcome unknown · waiting for RF status": "시작 결과 모름 · RF 상태 기다리는 중",
+    "Start status unavailable": "시작 상태를 알 수 없음",
+    "Clear the RF journal? This erases the saved journal and forgets every channel's learned quality. The Startup channel is kept. The puck clears it once no controller has been connected for a second: turn your controllers off for a couple of seconds, then back on.": "RF 저널을 지울까요?\n\n저장된 저널을 지우고 모든 채널의 학습된 품질을 잊습니다. 시작 채널은 유지됩니다.\n\n퍽은 1초 동안 연결된 컨트롤러가 없을 때 지웁니다. 컨트롤러를 몇 초 동안 껐다가 다시 켜세요.",
+    "requesting…": "요청 중…",
+    "Survey not started · RF workflow busy": "조사 시작 안 됨 · RF 작업 진행 중",
+    "Survey still active": "조사가 아직 진행 중",
+    "Survey queued": "조사 대기 중",
+    "Survey status unavailable": "조사 상태를 알 수 없음",
+    "Survey error": "조사 오류",
+    "connected": "연결됨",
+    "idle / asleep": "대기 / 절전",
+    "% (saved)": "% (저장됨)",
+    "0 /s (idle)": "0 /초 (대기)",
+    "no controller paired": "페어링된 컨트롤러 없음",
+    "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "Steam Controller 퍽: Steam Input이 정품 Steam Controller로 인식합니다. Steam이 실행 중이 아니면 키보드와 마우스로 동작합니다.",
+    "Xbox 360 controller (XInput), the most widely supported. Back buttons and trackpads follow the Xbox mapping tab.": "Xbox 360 컨트롤러(XInput)로, 가장 널리 지원됩니다. 뒷면 버튼과 트랙패드는 Xbox 매핑 탭을 따릅니다.",
+    "Basic Switch pad: buttons and sticks, no gyro or rumble.": "기본 Switch 패드: 버튼과 스틱만 있고 자이로나 진동은 없습니다.",
+    "Keyboard and mouse only, even while Steam is running. Bindings are on the Lizard mapping tab.": "키보드와 마우스만, Steam이 실행 중이어도 동작합니다. 바인딩은 Lizard 매핑 탭에 있습니다.",
+    "Switch Pro Controller with gyro and HD rumble, for a Switch console or PC.": "자이로와 HD 진동이 있는 Switch Pro 컨트롤러. Switch 콘솔이나 PC용입니다.",
+    "DualSense with gyro, touchpad and 4-channel audio haptics (PC).": "자이로, 터치패드, 4채널 오디오 햅틱이 있는 DualSense (PC).",
+    "DualShock 4 with gyro and touchpad (PC).": "자이로와 터치패드가 있는 DualShock 4 (PC).",
+    "The DualSense as a bare single-HID device, for PC games that refuse composite devices (e.g. Fortnite). One controller; the panel can't connect in this mode.": "복합 장치를 거부하는 PC 게임(예: Fortnite)을 위한 단일 HID DualSense. 컨트롤러 하나만 되며, 이 모드에서는 패널이 연결할 수 없습니다.",
+    "The DualShock 4 as a bare single-HID device. One controller; the panel can't connect in this mode.": "단일 HID DualShock 4. 컨트롤러 하나만 되며, 이 모드에서는 패널이 연결할 수 없습니다.",
+    "DualShock 3 / Sixaxis with motion and rumble, for a real PS3. The panel can't connect in this mode.": "실제 PS3용 DualShock 3 / Sixaxis(모션과 진동 포함). 이 모드에서는 패널이 연결할 수 없습니다.",
+    "Controller S for a real Original Xbox console (a PC needs a driver for it). Uses the Xbox mapping tab; LB/RB become White/Black.": "실제 Original Xbox 콘솔용 Controller S(PC에서는 드라이버 필요). Xbox 매핑 탭을 쓰며, LB/RB는 White/Black이 됩니다.",
+    "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.": "비행·우주 시뮬레이션용: 모든 아날로그 입력을 동시에 두 개의 조이스틱으로 나눠 보냅니다(스틱·트리거·버튼, 트랙패드·자이로). 트랙패드 축은 패드를 클릭해 중앙으로 되돌릴 때까지 위치를 유지합니다.",
+    "The open SDL-native protocol: SDL3 and Steam Input read sticks, analog triggers, gyro, both trackpads and battery, with rumble back from the host.": "SDL 기본 지원 개방형 프로토콜: SDL3와 Steam Input이 스틱, 아날로그 트리거, 자이로, 양쪽 트랙패드, 배터리를 읽고 호스트에서 진동을 보냅니다.",
+    "A real PS5 console, via the P5General authentication handshake over a MAX3421E host adapter. The panel can't connect in this mode.": "P5General 인증 핸드셰이크와 MAX3421E 호스트 어댑터를 거친 실제 PS5 콘솔용. 이 모드에서는 패널이 연결할 수 없습니다.",
+    "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the Joy-Con 2 card on the Advanced page.": "블루투스 LE로 연결하는 Joy-Con 2이며, 패드는 마우스로 동작합니다. 이 모드에서도 패널이 동작합니다. 고급 페이지의 Joy-Con 2 카드에서 페어링하세요.",
+    "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.": "xSM3 인증 핸드셰이크를 쓰는 실제 Xbox 360 콘솔용. 이 모드에서는 패널이 연결할 수 없습니다.",
+    "Keyboard only: sends a wake hotkey to bring a sleeping PC back (lands with the wake-mode port).": "키보드 전용: 깨우기 단축키를 보내 절전 중인 PC를 깨웁니다(깨우기 모드 포팅 후 추가 예정).",
+    "running": "실행 중",
+    "pin/replug": "핀/다시 꽂음",
+    "watchdog (hang)": "워치독 (멈춤)",
+    "soft reset": "소프트 리셋",
+    "The firmware doesn't classify this reset.": "펌웨어가 이 리셋을 분류하지 않습니다.",
+    "A normal start: the puck was powered on, or its supply dipped.": "정상 시작: 퍽 전원이 켜졌거나 전원이 잠깐 떨어졌습니다.",
+    "A normal start: the reset pin was pressed or the puck was replugged.": "정상 시작: 리셋 핀이 눌렸거나 퍽을 다시 꽂았습니다.",
+    "The firmware hung and the watchdog restarted it. This is a bug: the stage and PC/LR below show where it was stuck, so please report them.": "펌웨어가 멈춰 워치독이 다시 시작했습니다. 버그입니다. 아래의 단계와 PC/LR이 멈춘 위치를 알려 주니 제보해 주세요.",
+    "The CPU locked up (a fault while handling a fault) and restarted. This is a bug worth reporting.": "CPU가 잠겨(오류 처리 중 다시 오류) 다시 시작했습니다. 제보할 만한 버그입니다.",
+    "The firmware crashed (HardFault) and restarted itself. This is a bug worth reporting.": "펌웨어가 크래시(HardFault)하고 스스로 다시 시작했습니다. 제보할 만한 버그입니다.",
+    "An intentional restart: a mode switch, a setting that needs one, or a firmware update.": "의도한 재시작: 모드 전환, 재시작이 필요한 설정, 펌웨어 업데이트.",
+    "A software reset the firmware didn't mark as intentional or as a crash.": "펌웨어가 의도한 재시작이나 크래시로 표시하지 않은 소프트웨어 리셋입니다.",
+    "A normal start: it woke from power-off.": "정상 시작: 전원이 꺼진 상태에서 깨어났습니다.",
+    "reset pin": "리셋 핀",
+    "the reset pin was pressed or the puck was replugged": "리셋 핀이 눌렸거나 퍽을 다시 꽂았습니다",
+    "the watchdog restarted a hung firmware": "워치독이 멈춘 펌웨어를 다시 시작했습니다",
+    "the firmware restarted itself": "펌웨어가 스스로 다시 시작했습니다",
+    "the CPU locked up": "CPU가 잠겼습니다",
+    "wake from off": "꺼진 상태에서 깨어남",
+    "it woke from power-off": "전원이 꺼진 상태에서 깨어났습니다",
+    "wake (LPCOMP)": "깨어남 (LPCOMP)",
+    "it woke from power-off on the comparator": "전원이 꺼진 상태에서 비교기로 깨어났습니다",
+    "a debugger reset it": "디버거가 리셋했습니다",
+    "wake (NFC)": "깨어남 (NFC)",
+    "it woke from power-off on an NFC field": "전원이 꺼진 상태에서 NFC 신호로 깨어났습니다",
+    "wake (USB power)": "깨어남 (USB 전원)",
+    "it woke from power-off when USB power came on, a normal plug-in": "USB 전원이 들어와 깨어났습니다(일반적인 연결)",
+    "none (power-on)": "없음 (전원 켜짐)",
+    "Auto": "자동",
+    "Touchpad Click": "터치패드 클릭",
+    "Touchpad click, left half": "터치패드 클릭, 왼쪽 절반",
+    "Touchpad click, right half": "터치패드 클릭, 오른쪽 절반",
+    "Mouse right click": "마우스 오른쪽 클릭",
+    "Mouse left click": "마우스 왼쪽 클릭",
+    "Controller's own": "컨트롤러 자체",
+    "Sparse": "드물게",
+    "Normal": "보통",
+    "Dense": "촘촘하게",
+    "Densest": "가장 촘촘하게",
+    "D-pad on touch": "터치 시 D-패드",
+    "D-pad on click": "클릭 시 D-패드",
+    "Default (per-mode)": "기본값 (모드별)",
+    "Unavailable": "사용할 수 없음",
+    "Ready": "준비됨",
+    "Initialized": "초기화됨",
+    "Save failed": "저장 실패",
+    "Unknown": "알 수 없음",
+    "Not reported": "보고되지 않음",
+    "Saved storage needs attention. Export a backup of your current setup. Failed saves retain the previous saved files; automatic erasing is disabled for nonblank storage.": "저장소에 확인이 필요합니다. 현재 설정을 백업으로 내보내세요. 저장에 실패하면 이전에 저장된 파일이 유지되며, 비어 있지 않은 저장소는 자동으로 지우지 않습니다.",
+    "All three mapping profiles, and the trackpad, rumble and light settings": "매핑 프로필 3개 모두와 트랙패드, 진동, 조명 설정",
+    "The button mapping, trackpad, rumble and light settings": "버튼 매핑, 트랙패드, 진동, 조명 설정",
+    "Controller type of the current mode": "현재 모드의 컨트롤러 종류",
+    "Buttons": "버튼",
+    "Touch": "터치",
+    "In Xbox 360 mode the right trackpad moves a mouse pointer while its Touch is Mouse, and a click acts as set here: by default the right pad is the left mouse button and the left pad the right one. Disabled stops the pointer; the click is separate. The Original Xbox has no mouse.": "Xbox 360 모드에서는 오른쪽 트랙패드의 터치가 마우스일 때 마우스 포인터를 움직이고, 클릭은 여기서 정한 대로 동작합니다. 기본값은 오른쪽 패드가 마우스 왼쪽 버튼, 왼쪽 패드가 오른쪽 버튼입니다. 사용 안 함은 포인터를 멈추며 클릭은 별개입니다. Original Xbox에는 마우스가 없습니다.",
+    "A click does nothing in the Switch modes unless you map it to a button here. The D-pad modes read the trackpad themselves, so they work whatever Click is set to.": "Switch 모드에서는 여기서 버튼에 매핑하지 않으면 클릭이 아무 동작도 하지 않습니다. D-패드 모드는 트랙패드를 직접 읽으므로 클릭 설정과 상관없이 동작합니다.",
+    "A trackpad that is disabled, drives a stick or acts as a D-pad no longer reports as a touchpad, but its click still presses the touchpad unless you map Click to something else.": "사용 안 함이거나 스틱을 움직이거나 D-패드로 동작하는 트랙패드는 더 이상 터치패드로 보고되지 않지만, 클릭을 다른 것에 매핑하지 않으면 클릭은 여전히 터치패드를 누릅니다.",
+    "Trackpad feedback": "트랙패드 피드백",
+    "On (default)": "켬 (기본값)",
+    "A short pulse on a trackpad that is a D-pad each time its direction changes, so sliding from down to down-right is felt without lifting your finger, and on each click while Trackpad haptics is Off (with it on, every click already pulses).": "D-패드로 쓰는 트랙패드에서 방향이 바뀔 때마다 짧게 진동해, 아래에서 오른쪽 아래로 미끄러질 때도 손가락을 떼지 않고 느낄 수 있습니다. 트랙패드 햅틱이 꺼져 있을 때는 클릭할 때도 진동합니다(켜져 있으면 모든 클릭이 이미 진동함).",
+    "Click strength applies to the clicks the puck sends itself: Clicks only, the PlayStation modes and the Switch D-pad click feedback. Movement ticks only play with Trackpad haptics On. The controller plays its own ticks and clicks at a fixed strength; choose a spacing and the puck plays both instead, ticks at the Tick strength and clicks at the Click strength, pausing the ticks around a click. Back on Controller's own they return at once. Clicks only has no ticks. Tick spacing and strength are untested on the Steam Controller 2.": "클릭 세기는 퍽이 직접 보내는 클릭에 적용됩니다: 클릭만, PlayStation 모드, Switch D-패드 클릭 피드백. 움직임 틱은 트랙패드 햅틱이 켜져 있을 때만 납니다. 컨트롤러는 자체 틱과 클릭을 고정 세기로 냅니다. 간격을 고르면 퍽이 대신 둘 다 내며, 틱은 틱 세기로, 클릭은 클릭 세기로 내고 클릭 앞뒤로는 틱을 잠시 멈춥니다. 컨트롤러 자체로 돌리면 바로 원래대로 돌아옵니다. 클릭만에는 틱이 없습니다. 틱 간격과 세기는 Steam Controller 2에서 시험되지 않았습니다.",
+    "Haptics": "햅틱",
+    "How the grips play HD rumble. Wave streams both bands as a waveform. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. The trackpads always play the high band as tones.": "그립이 HD 진동을 재생하는 방식입니다. Wave는 두 대역을 파형으로 그대로 보냅니다. Tone은 양쪽에서 더 강한 대역을 부드러운 톤으로 냅니다. Split은 낮은 대역을 진동으로, 높은 대역을 톤으로 냅니다. Rumble은 더 강한 대역을 일반 모터 진동으로 냅니다. 트랙패드는 항상 높은 대역을 톤으로 냅니다.",
+    "How the grips play the game's haptics audio. Wave streams it as sent, like a real DualSense. Tone plays each side as a smooth tone. Split plays the lows as rumble and the rest as tones. Rumble plays it as plain motor rumble.": "그립이 게임의 햅틱 오디오를 재생하는 방식입니다. Wave는 실제 DualSense처럼 받은 그대로 보냅니다. Tone은 양쪽을 부드러운 톤으로 냅니다. Split은 낮은 음을 진동으로, 나머지를 톤으로 냅니다. Rumble은 일반 모터 진동으로 냅니다.",
+    "Style": "방식",
+    "Strength": "세기",
+    "Switch games send all their vibration as HD rumble, so this is also the rumble strength. Wave stops getting stronger at 100%: past that a full-strength effect overdrives the grips and they grind. Higher strengths still apply to the Tone, Split and Rumble styles.": "Switch 게임은 모든 진동을 HD 진동으로 보내므로 이것이 곧 진동 세기입니다. Wave는 100%에서 더 세지지 않습니다. 그 이상에서는 최대 세기 효과가 그립을 과구동해 갈리는 소리가 납니다. 더 높은 세기는 Tone, Split, Rumble 방식에는 계속 적용됩니다.",
+    "The game's motor rumble. The haptics below have their own strength.": "게임의 모터 진동입니다. 아래 햅틱은 세기가 따로 있습니다.",
+    "Auto (25%)": "자동 (25%)",
+    "100% is the strongest each style plays. Wave plays the game's haptic track as sent, scaled up to 2× at 100%. Auto, 25%, shakes the grips about as hard as a real DualSense; past about 2× the grips can't get stronger. The Grip limiter rounds off a loud track before it clips. In the Tone, Split and Rumble styles Auto evens out each game's level.": "100%는 각 방식이 낼 수 있는 가장 센 값입니다. Wave는 게임의 햅틱 트랙을 받은 그대로 재생하며 100%에서 최대 2배까지 키웁니다. 자동(25%)은 실제 DualSense와 비슷한 세기로 그립을 흔듭니다. 약 2배를 넘으면 그립이 더 세지지 않습니다. 그립 리미터는 큰 트랙이 잘리기 전에 둥글게 다듬습니다. Tone, Split, Rumble 방식에서 자동은 게임마다 다른 크기를 고르게 맞춥니다.",
+    "Off (hard clip)": "끔 (하드 클립)",
+    "Grip vibration above this level is rounded off toward full strength instead of clipping, which plays as a pop. Lower is smoother on the strongest hits, higher keeps more of their punch. It shapes the waveform streamed to the grips (the Wave style, and the DualSense speaker). Each controller type has its own.": "이 수준을 넘는 그립 진동은 잘리지 않고 최대 세기 쪽으로 둥글게 다듬어집니다(잘리면 '퍽' 하는 소리가 남). 낮을수록 가장 센 타격이 부드러워지고, 높을수록 타격감이 더 남습니다. 그립으로 보내는 파형(Wave 방식과 DualSense 스피커)에 적용됩니다. 컨트롤러 종류마다 따로 있습니다.",
+    "Gentle (up to 1.5×)": "약하게 (최대 1.5배)",
+    "Low (up to 2×)": "낮음 (최대 2배)",
+    "Medium (up to 3×)": "중간 (최대 3배)",
+    "High (up to 4×)": "높음 (최대 4배)",
+    "Raises quiet haptics, like soft footsteps, so you can feel them. Strong hits are left as they are. The grips play even very soft vibration, but a hand barely notices it below a few percent of full strength. Applies to the Wave style.": "부드러운 발소리 같은 약한 햅틱을 키워서 느낄 수 있게 합니다. 강한 타격은 그대로 둡니다. 그립은 아주 약한 진동도 내지만, 손은 최대 세기의 몇 퍼센트 아래는 거의 느끼지 못합니다. Wave 방식에 적용됩니다.",
+    "Trackpads": "트랙패드",
+    "Grips": "그립",
+    "Trackpads and grips": "트랙패드와 그립",
+    "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "Steam Controller에는 트리거 모터가 없어서 게임의 적응형 트리거 효과를 여기서 재생합니다. 트리거가 저항 구간으로 들어갈 때마다 틱, 무기 트리거가 끊어질 때 날카로운 클릭, 트리거 진동은 윙 하는 진동으로 냅니다. R2는 오른쪽, L2는 왼쪽에서 납니다. 트리거를 가만히 잡고 있으면 조용합니다.",
+    "Trigger haptics": "트리거 햅틱",
+    "Lights": "조명",
+    "LED brightness": "LED 밝기",
+    "Off (default)": "끔 (기본값)",
+    "Plays what a game sends to the DualSense speaker (the first two channels of its audio device) through the grips, up to about 1.6 kHz, like a small speaker. Quiet audio is raised automatically, and bass is cut so it sounds rather than rumbles. 100% is full volume with the system volume at 100%; above that it gets louder but more compressed. The grips are vibration actuators, not a speaker: voices come through but sound buzzy and thin, and most other sounds just play as vibration. Off by default for that reason.": "게임이 DualSense 스피커로 보내는 소리(오디오 장치의 처음 두 채널)를 그립으로 약 1.6 kHz까지 작은 스피커처럼 재생합니다. 작은 소리는 자동으로 키우고, 저음은 잘라서 울림 대신 소리가 나게 합니다. 100%는 시스템 볼륨 100%에서 최대 음량이고, 그 이상은 더 커지지만 더 압축됩니다. 그립은 스피커가 아니라 진동 장치라서 목소리는 들리지만 지글거리고 얇게 들리며, 다른 소리는 대부분 진동으로만 느껴집니다. 그래서 기본값은 꺼짐입니다.",
+    "Lizard (desktop)": "Lizard (데스크톱)",
+    "Corrected (default)": "보정 (기본값)",
+    "Legacy (untrimmed)": "레거시 (보정 없음)",
+    "While the right grip is touched": "오른쪽 그립이 닿아 있을 때",
+    "on": "켬",
+  },
+  // text the panel builds with numbers or names in it; tried in order on the whole (collapsed) text
+  patterns: [
+    [/^Controller (\d+)$/, "컨트롤러 $1"],
+    [/^Controller (\d+) \(last known\)$/, "컨트롤러 $1 (마지막 상태)"],
+    [/^Waiting for motion data\.\.\. (\d+) s$/, "모션 데이터 기다리는 중... $1초"],
+    [/^No motion data after (\d+) s\. Press again to keep trying\.$/, "$1초 동안 모션 데이터가 없습니다. 계속 시도하려면 다시 누르세요."],
+    [/^Motion data arriving \(after (\d+) s\)\.$/, "모션 데이터 수신 중 ($1초 후)."],
+    [/^Switch to (.+)\? The copycat will reboot\. NOTE: .* hold Quick Access \+ A to return to Steam mode\. .*$/, "$1 모드로 전환할까요? 퍽이 재부팅됩니다.\n\n참고: 단일 HID PlayStation 모드(및 PS3), PS5 인증 콘솔 모드, Xbox 360 콘솔 모드는 WebUSB와 호스트 깨우기를 끄므로 이 패널의 연결이 끊기고, 그 모드에 있는 동안에는 장치에 접근할 수 없습니다. 돌아오려면 컨트롤러에서 Quick Access + A를 눌러 Steam 모드로 돌아가세요. 패널 없이 이 모드로 다시 들어가는 방법은 수정 키 + D-패드 단축키이니, 먼저 단축키 카드에서 배정을 확인하세요."],
+    [/^Switch to (.+)\? The copycat will reboot\. NOTE: .* hold all four back paddles \+ A to return to Steam mode\. .*$/, "$1 모드로 전환할까요? 퍽이 재부팅됩니다.\n\n참고: 단일 HID PlayStation 모드(및 PS3), PS5 인증 콘솔 모드, Xbox 360 콘솔 모드는 WebUSB와 호스트 깨우기를 끄므로 이 패널의 연결이 끊기고, 그 모드에 있는 동안에는 장치에 접근할 수 없습니다. 돌아오려면 컨트롤러에서 뒷면 패들 4개 + A를 눌러 Steam 모드로 돌아가세요. 패널 없이 이 모드로 다시 들어가는 방법은 뒷면 패들 4개 + D-패드 단축키이니, 먼저 단축키 카드에서 배정을 확인하세요."],
+    [/^Switch to (.+)\? The copycat will reboot\.$/, "$1 모드로 전환할까요? 퍽이 재부팅됩니다."],
+    [/^All even channels \((\d+): Ch 4–(\d+)\)$/, "모든 짝수 채널 ($1개: 4–$2번)"],
+    [/^(\d+) of (\d+) channels enabled\. .*\(about (\d+) minutes in all\)\.$/, "채널 $2개 중 $1개 켜짐. 주변 조사는 모든 채널을 측정하고, 자동 복구·저널 빌더·홉·시작 채널은 켜진 채널만 씁니다. 빌더는 켜진 채널마다 약 1분씩 테스트합니다(전체 약 $3분)."],
+    [/^Rated poor: (.+)$/, "나쁨으로 평가됨: $1"],
+    [/^Requesting Ch (\d+)$/, "$1번 채널 요청 중"],
+    [/^Hop not started · Ch (\d+)$/, "홉 시작 안 됨 · $1번 채널"],
+    [/^Hop error · Ch (\d+)$/, "홉 오류 · $1번 채널"],
+    [/^surveying Ch (\d+)$/, "$1번 채널 조사 중"],
+    [/^retrying Ch (\d+) · (\d+)\/5$/, "$1번 채널 재시도 · $2/5"],
+    [/^Preparing Ch (\d+) · configuring RF$/, "$1번 채널 준비 · RF 설정 중"],
+    [/^Testing (\d+)\/(\d+) · between channels$/, "테스트 $1/$2 · 채널 전환 중"],
+    [/^Final hop · Ch (\d+)$/, "마지막 홉 · $1번 채널"],
+    [/^Macro (\d+): at most (\d+) steps$/, "매크로 $1: 최대 $2단계"],
+    [/^Macro (\d+): each line is "buttons ms", e\.g\. "A\+B 80" or "pause 120"$/, "매크로 $1: 한 줄은 \"버튼 ms\" 형식입니다. 예: \"A+B 80\" 또는 \"pause 120\""],
+    [/^Macro (\d+): step length is 1\.\.65535 ms$/, "매크로 $1: 단계 길이는 1..65535 ms입니다"],
+    [/^Macro (\d+): unknown button in "(.*)"$/, "매크로 $1: \"$2\"에 알 수 없는 버튼이 있습니다"],
+    [/^Macro (\d+): the back paddles can't be pressed by a macro$/, "매크로 $1: 뒷면 패들은 매크로로 누를 수 없습니다"],
+    [/^(.+): the back paddles can't be part of a combo$/, "$1: 뒷면 패들은 콤보에 넣을 수 없습니다"],
+    [/^(.+): write the combo as button names joined with \+, from: (.+)$/, "$1: 콤보는 다음 버튼 이름을 +로 이어 쓰세요: $2"],
+    [/^Ch (\d+): no ambient sample$/, "$1번 채널: 주변 측정값 없음"],
+    [/^Ch (\d+): ambient peak -(\d+) dBm$/, "$1번 채널: 주변 최대 -$2 dBm"],
+  ],
+};
+
+// ---- panel/i18n.js ----
+// Panel translation. The English text in docs/index.html and panel/*.js stays the source; a dictionary per language
+// (panel/i18n_*.js) maps that text to its translation, and this module rewrites the page in place:
+//   - an element's direct text is looked up as one key, with each child element standing in as {0}, {1}, ...
+//     ("Hold {0} for 2 s"), so a translation can move the child elements without recreating them (their ids and
+//     event handlers stay intact), then the children are translated the same way;
+//   - title / placeholder / aria-label attributes, and the confirm() / alert() / prompt() texts;
+//   - a MutationObserver translates whatever the panel code writes later (status lines, lists, dialogs).
+// Keys are whitespace-collapsed English; text with numbers in it goes through the dictionary's regex patterns.
+// Text that has no entry stays English. Switching back to English restores the stored originals.
+
+const I18N_DICTS = { ko: KO };
+const I18N_LANGS = [["en", "English"], ["ko", "한국어"]];
+const I18N_KEY = "openpuck.lang";
+const I18N_ATTRS = ["title", "placeholder", "aria-label"];
+// never translated: code, logs, user input, and anything marked translate="no"
+const I18N_SKIP = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "TEXTAREA", "KBD", "SAMP", "svg", "SVG"]);
+
+let i18nLang = "en";
+// element -> its original child list ([text string | element node, ...]) while it shows a translation
+const i18nOrig = new WeakMap();
+// element -> {attr: original value}
+const i18nAttrOrig = new WeakMap();
+
+const i18nNorm = s => s.replace(/\s+/g, " ").trim();
+
+// Look a key up in the current language: the exact table first, then the patterns ([regex, replacement]).
+function i18nLookup(key) {
+  const d = I18N_DICTS[i18nLang];
+  if (!d || !key) return null;
+  const v = d.text[key];
+  if (v != null) return v;
+  for (const [re, rep] of d.patterns) {
+    re.lastIndex = 0;
+    if (re.test(key)) { re.lastIndex = 0; return key.replace(re, rep); }
+  }
+  return null;
+}
+
+// Translate a string the code builds itself (falls back to the English text).
+function tr(s) {
+  if (i18nLang === "en" || s == null) return s;
+  const v = i18nLookup(i18nNorm(String(s)));
+  return v == null ? s : v;
+}
+
+function i18nSkipped(el) {
+  for (let e = el; e && e.nodeType === 1; e = e.parentElement)
+    if (I18N_SKIP.has(e.tagName) || e.getAttribute("translate") === "no" || e.id === "log") return true;
+  return false;
+}
+
+// The element's own content as a key: text nodes as they are, element children as {i}.
+function i18nParts(el) {
+  const parts = [];
+  for (const n of el.childNodes) {
+    if (n.nodeType === 3) parts.push(n.data);
+    else if (n.nodeType === 1) parts.push(n);
+  }
+  return parts;
+}
+function i18nKeyOf(parts) {
+  let k = "", i = 0, text = false;
+  for (const p of parts) {
+    if (typeof p === "string") { k += p; if (/\S/.test(p)) text = true; } else k += "{" + (i++) + "}";
+  }
+  return text ? i18nNorm(k) : null;
+}
+function i18nSetParts(el, parts) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+  for (const p of parts) el.appendChild(typeof p === "string" ? document.createTextNode(p) : p);
+}
+
+function i18nElement(el) {
+  if (el.nodeType !== 1 || i18nSkipped(el)) return;
+  for (const a of I18N_ATTRS) {
+    if (!el.hasAttribute(a)) continue;
+    const store = i18nAttrOrig.get(el) || {};
+    const src = a in store ? store[a] : el.getAttribute(a);
+    const v = i18nLang === "en" ? null : i18nLookup(i18nNorm(src));
+    if (v != null) { store[a] = src; i18nAttrOrig.set(el, store); el.setAttribute(a, v); }
+    else if (a in store) { el.setAttribute(a, store[a]); delete store[a]; }
+  }
+  // the original content (if this element is showing a translation) is what gets looked up
+  const orig = i18nOrig.get(el);
+  const parts = orig || i18nParts(el);
+  const kids = parts.filter(p => typeof p !== "string");
+  const key = i18nKeyOf(parts);
+  const v = key && i18nLang !== "en" ? i18nLookup(key) : null;
+  if (v != null) {
+    if (!orig) i18nOrig.set(el, parts);
+    const out = [];
+    let last = 0;
+    v.replace(/\{(\d+)\}/g, (m, i, at) => { out.push(v.slice(last, at)); if (kids[+i]) out.push(kids[+i]); last = at + m.length; return m; });
+    out.push(v.slice(last));
+    // a child the translation leaves out still has to stay in the page (handlers, ids)
+    for (const k of kids) if (!out.includes(k)) out.push(k);
+    // keep the original's edge whitespace, so inline text doesn't run into its neighbours
+    const lead = /^\s/.test(typeof parts[0] === "string" ? parts[0] : "") ? " " : "";
+    const trail = /\s$/.test(typeof parts[parts.length - 1] === "string" ? parts[parts.length - 1] : "") ? " " : "";
+    if (lead && typeof out[0] === "string") out[0] = lead + out[0];
+    if (trail && typeof out[out.length - 1] === "string") out[out.length - 1] += trail;
+    i18nSetParts(el, out.filter(p => p !== ""));
+  } else if (orig) {
+    i18nOrig.delete(el);
+    i18nSetParts(el, orig);
+  }
+  for (const k of kids) i18nElement(k);
+}
+
+function i18nDialogs() {
+  for (const name of ["alert", "confirm", "prompt"]) {
+    const f = window[name].bind(window);
+    window[name] = (msg, ...rest) => {
+      if (typeof msg !== "string" || i18nLang === "en") return f(msg, ...rest);
+      const v = i18nLookup(i18nNorm(msg));
+      return f(v == null ? msg : v, ...rest);
+    };
+  }
+}
+
+let i18nObs = null;
+// Page code changed these records' targets: what it wrote is the new original, translate that.
+function i18nHandle(muts) {
+  const todo = new Set();
+  for (const m of muts) {
+    if (m.type === "attributes") {
+      const store = i18nAttrOrig.get(m.target);
+      if (store) delete store[m.attributeName];
+      todo.add(m.target);
+    } else if (m.type === "characterData") {
+      const el = m.target.parentElement;
+      if (el) { i18nOrig.delete(el); todo.add(el); }
+    } else {
+      i18nOrig.delete(m.target);
+      todo.add(m.target);
+      for (const n of m.addedNodes) if (n.nodeType === 1) todo.add(n);
+    }
+  }
+  for (const el of todo) if (el.nodeType === 1 && el.isConnected) i18nElement(el);
+}
+// Run fn with the page's pending mutations handled first and this module's own writes dropped afterwards
+// (observer callbacks arrive after the writes, so a flag can't tell them apart).
+function i18nRun(fn) {
+  if (i18nObs) i18nHandle(i18nObs.takeRecords());
+  fn();
+  if (i18nObs) i18nObs.takeRecords();
+}
+function i18nObserve() {
+  i18nObs = new MutationObserver(muts => i18nRun(() => i18nHandle(muts)));
+  i18nObs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
+}
+
+function setLang(lang) {
+  i18nLang = I18N_DICTS[lang] ? lang : "en";
+  try { localStorage.setItem(I18N_KEY, i18nLang); } catch (e) { /* storage blocked: the choice lasts this visit */ }
+  document.documentElement.lang = i18nLang;
+  const sel = document.getElementById("langSel");
+  if (sel) sel.value = i18nLang;
+  i18nRun(() => {
+    const t = document.querySelector("title");
+    if (t) i18nElement(t);
+    i18nElement(document.body);
+  });
+}
+
+function initI18n() {
+  let lang = null;
+  try { lang = localStorage.getItem(I18N_KEY); } catch (e) { /* no storage: fall back to the browser language */ }
+  if (!lang) lang = (navigator.languages || [navigator.language || "en"]).some(l => /^ko\b/i.test(l)) ? "ko" : "en";
+  const sel = document.getElementById("langSel");
+  if (sel) {
+    for (const [code, name] of I18N_LANGS) {
+      const o = document.createElement("option");
+      o.value = code; o.textContent = name;
+      sel.appendChild(o);
+    }
+    sel.onchange = () => setLang(sel.value);
+  }
+  i18nDialogs();
+  setLang(lang);
+  i18nObserve();
+}
+
 // ---- panel/app.js ----
 initDiag();
 initIcons();
@@ -5919,6 +6873,7 @@ initNav();
 initProtocol();
 initMotion();
 initAdvanced();
+initI18n();
 
 // UI wiring
 $("#connectBtn").onclick=connect;
