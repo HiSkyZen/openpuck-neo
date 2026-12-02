@@ -748,9 +748,22 @@ void jc2_proto_build_report05(uint8_t side, uint8_t seq, const jc2_input_t *in,
 		out64[JC2_OFF05_BTN_L_2] = b6;
 		jc2_pack_stick(&out64[JC2_OFF05_LEFT_STICK], in->lx, in->ly);
 		jc2_pack_stick(&out64[JC2_OFF05_RIGHT_STICK], 0, 0);
-		out64[JC2_OFF05_MOUSE_LIFT] = JC2_SURFACE_LIFT_AIR;
-		write_imu05(out64, in->accel_x, in->accel_y, in->accel_z,
-			    in->gyro_x, in->gyro_y, in->gyro_z);
+		/* OpenPuck-Neo local patch: the left Joy-Con's own mouse */
+		if (in->mouse_l_on_surface) {
+			jc2_write_s16_le(&out64[JC2_OFF05_MOUSE_X],
+					 in->mouse_l_dx);
+			jc2_write_s16_le(&out64[JC2_OFF05_MOUSE_Y],
+					 in->mouse_l_dy);
+			out64[JC2_OFF05_MOUSE_SURFACE] = 0x16u;
+			out64[JC2_OFF05_MOUSE_STATUS] = 0x02u;
+			out64[JC2_OFF05_MOUSE_LIFT] = JC2_SURFACE_LIFT_ON;
+			write_imu05(out64, 0, 0, JC2_ACCEL_1G, 0, 0, 0);
+		} else {
+			out64[JC2_OFF05_MOUSE_LIFT] = JC2_SURFACE_LIFT_AIR;
+			write_imu05(out64, in->accel_x, in->accel_y,
+				    in->accel_z, in->gyro_x, in->gyro_y,
+				    in->gyro_z);
+		}
 		out64[JC2_OFF05_TRIGGER_L] = in->left_trigger;
 		return;
 	}
@@ -927,11 +940,17 @@ void jc2_proto_build_report0708(jc2_proto_state_t *st, uint8_t side,
 	out63[1] = 0x1Cu;
 	pack_buttons_0708(s, in, out63);
 
-	mouse_on_surface = (s == JC2_SIDE_RIGHT) && in->mouse_on_surface;
+	/* OpenPuck-Neo local patch: each side reports its own mouse */
+	mouse_on_surface = (s == JC2_SIDE_RIGHT) ? in->mouse_on_surface :
+						   in->mouse_l_on_surface;
 	out63[8] = 0x38u;
 	if (mouse_on_surface) {
-		jc2_write_s16_le(&out63[9], in->mouse_dx);
-		jc2_write_s16_le(&out63[11], in->mouse_dy);
+		jc2_write_s16_le(&out63[9], (s == JC2_SIDE_RIGHT) ?
+						    in->mouse_dx :
+						    in->mouse_l_dx);
+		jc2_write_s16_le(&out63[11], (s == JC2_SIDE_RIGHT) ?
+						     in->mouse_dy :
+						     in->mouse_l_dy);
 	}
 	out63[13] = mouse_on_surface ? 0x16u : 0xFFu;
 
@@ -968,7 +987,7 @@ void jc2_proto_build_report0708(jc2_proto_state_t *st, uint8_t side,
 	}
 
 	/*
-	 * Keep Right mouse-on-surface pinned to the quiet 0x0C (26 B) rail-down
+	 * Keep mouse-on-surface pinned to the quiet 0x0C (26 B) rail-down
 	 * sample even when a TDMA overlap widens delta_ticks past 6; flipping
 	 * to a separate 36 B capture creates a cumulative-gyro discontinuity
 	 * and rotation spike that kicks Horizon OS out of mouse mode.

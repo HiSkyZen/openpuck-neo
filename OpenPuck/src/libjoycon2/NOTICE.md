@@ -39,6 +39,10 @@ Protocol notes and Switch 2 Joy-Con 2 BLE / GATT / report documentation live in
 - `jc2_proto.c` `jc2_proto_build_report0708`: with `motion_live` set, the
   motion block always uses the 30-byte type-0x0C layout and copies
   `motion0c[side]` into bytes 4..29 instead of the captured blobs.
+- `jc2_types.h`: `jc2_input_t` gains `mouse_l_dx`, `mouse_l_dy` and
+  `mouse_l_on_surface` (Joy-Con 2 L's own optical mouse); `jc2_proto.c`
+  reports them on the left side in `jc2_proto_build_report0708` (bytes 9..13,
+  upstream reports a mouse only on the right) and `jc2_proto_build_report05`.
 
 OpenPuck fills them from `OpenPuck/jc2_motion.cpp` (live gyro/accel and the
 mouse pose lock, docs/JOYCON2_BLE_MODE.md).

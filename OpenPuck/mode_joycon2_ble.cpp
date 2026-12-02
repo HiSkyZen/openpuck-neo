@@ -32,7 +32,9 @@ JoyCon2BleController g_joycon2Ble;
 #if !defined(OPK_HOST_TEST)
 static jc2_device_t s_jc2;
 static bool s_jc2_inited = false;
-static Jc2PadMouseState s_pad_mouse[NSLOT] = {};
+// one optical-mouse filter per Joy-Con 2 (JC2_SIDE_*): each SC2 trackpad set
+// to Mouse drives the Joy-Con on its own side
+static Jc2PadMouseState s_pad_mouse[NSLOT][2] = {};
 static unsigned long s_last_stream_ms = 0u;
 static unsigned long s_lr_hold_start_ms = 0u;
 static unsigned long s_pair_chord_start_ms = 0u;
@@ -189,8 +191,10 @@ static bool load_bond_fs(jc2_bond_t *out, void *ctx)
 
 static void on_slot_drop(int slot)
 {
-	if (slot >= 0 && slot < NSLOT)
-		jc2PadMouseReset(&s_pad_mouse[slot]);
+	if (slot >= 0 && slot < NSLOT) {
+		jc2PadMouseReset(&s_pad_mouse[slot][JC2_SIDE_RIGHT]);
+		jc2PadMouseReset(&s_pad_mouse[slot][JC2_SIDE_LEFT]);
+	}
 }
 
 static void ensure_ble_started(unsigned long now_ms)
@@ -517,7 +521,8 @@ bool jc2HandleConsoleCmd(const char *line)
 		return true;
 	}
 	// JC2_IMU prints the per-side axis signs; JC2_IMU R +-- (or L) sets
-	// them for this session, for checking the IMU directions on a console
+	// them for this session, for checking the IMU directions on a console.
+	// An optional fourth sign sets that side's mouse-pose gravity on X.
 	if (!strncmp(line, "JC2_IMU", 7)) {
 		const char *a = line + 7;
 		while (*a == ' ')
@@ -525,15 +530,22 @@ bool jc2HandleConsoleCmd(const char *line)
 		if ((a[0] == 'R' || a[0] == 'L') && a[1] == ' ') {
 			uint8_t side = a[0] == 'R' ? JC2_MOTION_RIGHT :
 						     JC2_MOTION_LEFT;
-			for (uint8_t i = 0; i < 3 && a[2 + i]; i++)
+			uint8_t i = 0;
+			for (; i < 3 && a[2 + i]; i++)
 				g_jc2ImuSign[side][i] = a[2 + i] == '-' ? -1 :
 									  1;
+			if (i == 3 && (a[5] == '+' || a[5] == '-'))
+				g_jc2MousePoseX[side] = a[5] == '-' ? -1 : 1;
 		}
 		for (uint8_t s = 0; s < JC2_MOTION_SIDES; s++)
-			Serial.printf("# JC2_IMU %c %c%c%c\n", s ? 'L' : 'R',
-				      g_jc2ImuSign[s][0] < 0 ? '-' : '+',
-				      g_jc2ImuSign[s][1] < 0 ? '-' : '+',
-				      g_jc2ImuSign[s][2] < 0 ? '-' : '+');
+			Serial.printf(
+				"# JC2_IMU %c %c%c%c%c (mouse pose %cX)\n",
+				s ? 'L' : 'R',
+				g_jc2ImuSign[s][0] < 0 ? '-' : '+',
+				g_jc2ImuSign[s][1] < 0 ? '-' : '+',
+				g_jc2ImuSign[s][2] < 0 ? '-' : '+',
+				g_jc2MousePoseX[s] < 0 ? '-' : '+',
+				g_jc2MousePoseX[s] < 0 ? '-' : '+');
 		return true;
 	}
 	if (!strcmp(line, "JC2_PAIR")) {
@@ -614,15 +626,12 @@ void JoyCon2BleController::task()
 		s_pair_chord_fired = false;
 	}
 
-	// Route whichever trackpad is configured as PS_MOUSE into optical mouse.
+	// Each trackpad set to Mouse drives the optical mouse of the Joy-Con
+	// on its own side: right pad -> Joy-Con 2 R, left pad -> Joy-Con 2 L.
 	bool r_pad_m = (g_padStick[1] == PS_MOUSE) &&
 		       ((raw_in.buttons & (TB_RPADT | TB_RPADC)) != 0u);
 	bool l_pad_m = (g_padStick[0] == PS_MOUSE) &&
 		       ((raw_in.buttons & (TB_LPADT | TB_LPADC)) != 0u);
-	bool pad_touch = r_pad_m || l_pad_m;
-	uint8_t pad_id = r_pad_m ? 1u : 0u;
-	int16_t pad_rx = r_pad_m ? raw_in.rpx : raw_in.lpx;
-	int16_t pad_ry = r_pad_m ? raw_in.rpy : raw_in.lpy;
 
 	// Suppress minor right-stick thumb brushes while using right pad mouse.
 	if (r_pad_m && abs((int)in.rx) < 10000 && abs((int)in.ry) < 10000) {
@@ -630,35 +639,46 @@ void JoyCon2BleController::task()
 		in.ry = 0;
 	}
 
-	bool pad_click = (raw_in.buttons & (TB_RPADC | TB_LPADC | TB_A | TB_B |
-					    TB_RB | TB_R2)) != 0u ||
-			 raw_in.rt >= SW_TRIG_ON;
+	// Clicks damp the pointer on the side whose buttons they are.
+	bool r_click = (raw_in.buttons &
+			(TB_RPADC | TB_A | TB_B | TB_RB | TB_R2)) != 0u ||
+		       raw_in.rt >= SW_TRIG_ON;
+	bool l_click = (raw_in.buttons & (TB_LPADC | TB_LB | TB_L2)) != 0u ||
+		       raw_in.lt >= SW_TRIG_ON;
 
-	// Keep Left Stick and D-pad free for movement/hotbar while aiming;
-	// cancel surface linger only on deliberate camera stick deflection.
-	bool stick_cancel =
-		(g_padStick[1] == PS_MOUSE) ?
-			(abs((int)in.rx) > 9000 || abs((int)in.ry) > 9000) :
-			(abs((int)in.lx) > 9000 || abs((int)in.ly) > 9000);
+	// Cancel surface linger only on deliberate deflection of that side's
+	// stick, so the other stick stays free for movement while aiming.
+	bool r_cancel = abs((int)in.rx) > 9000 || abs((int)in.ry) > 9000;
+	bool l_cancel = abs((int)in.lx) > 9000 || abs((int)in.ly) > 9000;
 
-	if (g_padStick[0] == PS_MOUSE || g_padStick[1] == PS_MOUSE) {
+	uint32_t pad_seq = jc2EsbCoexPadSampleSeq(slot);
+	if (g_padStick[1] == PS_MOUSE)
 		in.mouse_on_surface = jc2PadMouseStep(
-			&s_pad_mouse[slot], pad_touch, pad_id, pad_rx, pad_ry,
-			jc2EsbCoexPadSampleSeq(slot), pad_click, stick_cancel,
+			&s_pad_mouse[slot][JC2_SIDE_RIGHT], r_pad_m, 1u,
+			raw_in.rpx, raw_in.rpy, pad_seq, r_click, r_cancel,
 			(uint32_t)now, g_mDiv, g_mFric, &in.mouse_dx,
 			&in.mouse_dy);
-	} else {
-		jc2PadMouseReset(&s_pad_mouse[slot]);
-	}
+	else
+		jc2PadMouseReset(&s_pad_mouse[slot][JC2_SIDE_RIGHT]);
+	if (g_padStick[0] == PS_MOUSE)
+		in.mouse_l_on_surface = jc2PadMouseStep(
+			&s_pad_mouse[slot][JC2_SIDE_LEFT], l_pad_m, 0u,
+			raw_in.lpx, raw_in.lpy, pad_seq, l_click, l_cancel,
+			(uint32_t)now, g_mDiv, g_mFric, &in.mouse_l_dx,
+			&in.mouse_l_dy);
+	else
+		jc2PadMouseReset(&s_pad_mouse[slot][JC2_SIDE_LEFT]);
 
-	// Live IMU in the console report. The right Joy-Con is the mouse, and
-	// the console accepts mouse input only while it lies on its side, so
-	// while the pad drives the mouse that side reports the lying-on-its-side
-	// pose (jc2_motion.cpp). All-zero accel = the controller is not
+	// Live IMU in the console report. The console accepts mouse input only
+	// while a Joy-Con lies on its side, so while a pad drives a side's mouse
+	// that side reports the lying-on-its-side pose (jc2_motion.cpp). All-zero accel = the controller is not
 	// streaming IMU yet: keep libjoycon2's captured samples.
 	const int16_t gyr[3] = { raw_in.gx, raw_in.gy, raw_in.gz };
 	const int16_t acc[3] = { raw_in.ax, raw_in.ay, raw_in.az };
-	jc2MotionStep(&s_motion, gyr, in.mouse_on_surface, (uint32_t)micros());
+	bool mouse_lock[JC2_MOTION_SIDES];
+	mouse_lock[JC2_MOTION_RIGHT] = in.mouse_on_surface;
+	mouse_lock[JC2_MOTION_LEFT] = in.mouse_l_on_surface;
+	jc2MotionStep(&s_motion, gyr, mouse_lock, (uint32_t)micros());
 	in.motion_live = raw_in.ax || raw_in.ay || raw_in.az;
 	if (in.motion_live) {
 		jc2MotionEncode(&s_motion, JC2_SIDE_RIGHT, acc,

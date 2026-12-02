@@ -474,6 +474,10 @@ static void test_motion_format_and_roundtrip(void)
 	assert(blk[24] == 0x00 && blk[25] == 0x04);
 }
 
+static const bool NONE[JC2_MOTION_SIDES] = { false, false };
+static const bool R_ONLY[JC2_MOTION_SIDES] = { true, false };
+static const bool L_ONLY[JC2_MOTION_SIDES] = { false, true };
+
 static void test_motion_integration_and_sides(void)
 {
 	// 90 deg/s about the SC2 z axis for 1 s, in 1 ms steps
@@ -482,7 +486,7 @@ static void test_motion_integration_and_sides(void)
 	const int16_t gyr[3] = { 0, 0, (int16_t)(90 * 16.384f) };
 	uint32_t t = 1000u;
 	for (int i = 0; i <= 1000; i++, t += 1000u)
-		jc2MotionStep(&m, gyr, false, t);
+		jc2MotionStep(&m, gyr, NONE, t);
 	const float id[4] = { 1, 0, 0, 0 };
 	float r = quat_angle_deg(m.q[JC2_MOTION_RIGHT], id);
 	assert(fabsf(r - 90.0f) < 1.0f);
@@ -493,12 +497,15 @@ static void test_motion_integration_and_sides(void)
 	// a stall is not integrated as motion
 	float before[4];
 	memcpy(before, m.q[0], sizeof(before));
-	jc2MotionStep(&m, gyr, false, t + 500000u);
+	jc2MotionStep(&m, gyr, NONE, t + 500000u);
 	assert(quat_angle_deg(before, m.q[0]) < 0.01f);
 }
 
-static void test_motion_mouse_pose_lock(void)
+// One side's mouse lock: hold, ease gravity to the pose, release cleanly,
+// while the other side keeps reporting live motion.
+static void check_side_lock(uint8_t side, const bool *lock)
 {
+	uint8_t other = side ^ 1u;
 	Jc2Motion m;
 	jc2MotionReset(&m);
 	const int16_t still[3] = { 0, 0, 0 };
@@ -506,50 +513,148 @@ static void test_motion_mouse_pose_lock(void)
 	// held flat, face up: gravity on SC2 +z
 	const int16_t flat[3] = { 0, 0, 16384 };
 	uint32_t t = 1000u;
-	jc2MotionStep(&m, still, false, t);
+	jc2MotionStep(&m, still, NONE, t);
+
+	// the right side's pose is the captured mouse-rail sample; the left
+	// side's is the same gravity on the opposite X
+	float q[4], a[3], aFirst[3], aMouse[3], qm[4];
+	jc2MotionDecode(CAPTURED_MOUSE_26, qm, aMouse);
+	if (side == JC2_MOTION_LEFT)
+		aMouse[0] = -aMouse[0];
+	float sideZ = side == JC2_MOTION_LEFT ? -1.0f : 1.0f;
+	float otherZ = -sideZ;
 
 	// touch: orientation holds while the controller still turns, and the
 	// reported gravity eases to the lying-on-its-side pose within 32 ms
-	float held[4];
-	memcpy(held, m.q[JC2_MOTION_RIGHT], sizeof(held));
-	float q[4], a[3], aFirst[3], aMouse[3], qm[4];
+	float held[4], otherStart[4];
+	memcpy(held, m.q[side], sizeof(held));
+	memcpy(otherStart, m.q[other], sizeof(otherStart));
 	uint8_t blk[JC2_MOTION_LEN];
 	t += 1000u;
-	jc2MotionStep(&m, spin, true, t);
-	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionStep(&m, spin, lock, t);
+	jc2MotionEncode(&m, side, flat, blk);
 	jc2MotionDecode(blk, q, aFirst);
-	assert(aFirst[2] > 0.9f); // first frame: still mostly the live pose
+	// first frame: still mostly the live pose
+	assert(aFirst[2] * sideZ > 0.9f);
 	for (int i = 0; i < 40; i++) {
 		t += 1000u;
-		jc2MotionStep(&m, spin, true, t);
+		jc2MotionStep(&m, spin, lock, t);
 	}
-	assert(quat_angle_deg(held, m.q[JC2_MOTION_RIGHT]) < 1e-3f);
-	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	assert(quat_angle_deg(held, m.q[side]) < 1e-3f);
+	jc2MotionEncode(&m, side, flat, blk);
 	jc2MotionDecode(blk, q, a);
-	jc2MotionDecode(CAPTURED_MOUSE_26, qm, aMouse);
 	for (int i = 0; i < 3; i++)
 		assert(fabsf(a[i] - aMouse[i]) < 1e-3f);
-	// the left Joy-Con is not the mouse: it keeps moving and reports live
-	assert(quat_angle_deg(held, m.q[JC2_MOTION_LEFT]) > 1.0f);
-	jc2MotionEncode(&m, JC2_MOTION_LEFT, flat, blk);
+	// the other Joy-Con is not touched: it keeps moving and reports live
+	assert(quat_angle_deg(otherStart, m.q[other]) > 1.0f);
+	jc2MotionEncode(&m, other, flat, blk);
 	jc2MotionDecode(blk, q, a);
-	assert(a[2] < -0.99f); // left default Z sign is -1
+	assert(a[2] * otherZ > 0.99f);
 
 	// release: rotation resumes from the held orientation (no jump) and
 	// gravity eases back
 	t += 1000u;
-	jc2MotionStep(&m, still, false, t);
-	assert(quat_angle_deg(held, m.q[JC2_MOTION_RIGHT]) < 1e-3f);
-	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionStep(&m, still, NONE, t);
+	assert(quat_angle_deg(held, m.q[side]) < 1e-3f);
+	jc2MotionEncode(&m, side, flat, blk);
 	jc2MotionDecode(blk, q, a);
-	assert(a[0] > 0.8f); // still close to the mouse pose one frame later
+	// still close to the mouse pose one frame later
+	assert(a[0] * aMouse[0] > 0.8f);
 	for (int i = 0; i < 40; i++) {
 		t += 1000u;
-		jc2MotionStep(&m, still, false, t);
+		jc2MotionStep(&m, still, NONE, t);
 	}
-	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionEncode(&m, side, flat, blk);
 	jc2MotionDecode(blk, q, a);
-	assert(fabsf(a[2] - 1.0f) < 1e-3f && fabsf(a[0]) < 1e-3f);
+	assert(fabsf(a[2] - sideZ) < 1e-3f && fabsf(a[0]) < 1e-3f);
+}
+
+static void test_motion_mouse_pose_lock(void)
+{
+	check_side_lock(JC2_MOTION_RIGHT, R_ONLY);
+	check_side_lock(JC2_MOTION_LEFT, L_ONLY);
+
+	// both pads as mice: both hold, each at its own pose
+	Jc2Motion m;
+	jc2MotionReset(&m);
+	const int16_t spin[3] = { 3000, -2000, 1500 };
+	const int16_t flat[3] = { 0, 0, 16384 };
+	const bool both[JC2_MOTION_SIDES] = { true, true };
+	uint32_t t = 1000u;
+	jc2MotionStep(&m, spin, both, t);
+	for (int i = 0; i < 40; i++) {
+		t += 1000u;
+		jc2MotionStep(&m, spin, both, t);
+	}
+	float q[4], aR[3], aL[3];
+	uint8_t blk[JC2_MOTION_LEN];
+	assert(m.q[JC2_MOTION_RIGHT][0] == 1.0f &&
+	       m.q[JC2_MOTION_LEFT][0] == 1.0f);
+	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionDecode(blk, q, aR);
+	jc2MotionEncode(&m, JC2_MOTION_LEFT, flat, blk);
+	jc2MotionDecode(blk, q, aL);
+	assert(aR[0] > 0.95f && aL[0] < -0.95f);
+}
+
+// Right trackpad -> Joy-Con 2 R's optical mouse fields, left trackpad ->
+// Joy-Con 2 L's, in both report 0x07/0x08 and report 0x05.
+static void test_mouse_routed_per_side(void)
+{
+	jc2_proto_state_t st;
+	memset(&st, 0, sizeof(st));
+	jc2_input_t in;
+	memset(&in, 0, sizeof(in));
+	uint8_t rep[JC2_REPORT0708_SIZE];
+	uint8_t r05[JC2_REPORT05_SIZE];
+
+	// left pad only
+	in.mouse_l_on_surface = true;
+	in.mouse_l_dx = -21;
+	in.mouse_l_dy = 34;
+	jc2_proto_build_report0708(&st, JC2_SIDE_LEFT, 0, &in, 1000u, true,
+				   rep);
+	jc2_proto_build_report0708(&st, JC2_SIDE_LEFT, 1, &in, 2250u, true,
+				   rep);
+	assert(rep[4] == 0x08u);
+	assert(jc2_read_s16_le(&rep[9]) == -21);
+	assert(jc2_read_s16_le(&rep[11]) == 34);
+	assert(rep[13] == 0x16u);
+	// without live motion the mouse capture stays on the quiet 0x0C rail
+	assert(rep[14] == 0x1Eu && rep[15 + 3] == 0x0Cu);
+	assert(memcmp(&rep[15 + 4], CAPTURED_MOUSE_26, 26) == 0);
+	jc2_proto_build_report0708(&st, JC2_SIDE_RIGHT, 0, &in, 1000u, true,
+				   rep);
+	jc2_proto_build_report0708(&st, JC2_SIDE_RIGHT, 1, &in, 2250u, true,
+				   rep);
+	assert(jc2_read_s16_le(&rep[9]) == 0 && jc2_read_s16_le(&rep[11]) == 0);
+	assert(rep[13] == 0xFFu);
+	jc2_proto_build_report05(JC2_SIDE_LEFT, 1, &in, r05);
+	assert(jc2_read_s16_le(&r05[JC2_OFF05_MOUSE_X]) == -21);
+	assert(jc2_read_s16_le(&r05[JC2_OFF05_MOUSE_Y]) == 34);
+	assert(r05[JC2_OFF05_MOUSE_SURFACE] == 0x16u);
+	assert(r05[JC2_OFF05_MOUSE_LIFT] == JC2_SURFACE_LIFT_ON);
+	jc2_proto_build_report05(JC2_SIDE_RIGHT, 1, &in, r05);
+	assert(r05[JC2_OFF05_MOUSE_SURFACE] == 0x00u);
+	assert(r05[JC2_OFF05_MOUSE_LIFT] == JC2_SURFACE_LIFT_AIR);
+
+	// both pads at once, each with its own motion
+	in.mouse_on_surface = true;
+	in.mouse_dx = 7;
+	in.mouse_dy = -3;
+	jc2_proto_build_report0708(&st, JC2_SIDE_RIGHT, 2, &in, 3500u, true,
+				   rep);
+	assert(jc2_read_s16_le(&rep[9]) == 7 &&
+	       jc2_read_s16_le(&rep[11]) == -3);
+	assert(rep[13] == 0x16u);
+	jc2_proto_build_report0708(&st, JC2_SIDE_LEFT, 2, &in, 3500u, true,
+				   rep);
+	assert(jc2_read_s16_le(&rep[9]) == -21 &&
+	       jc2_read_s16_le(&rep[11]) == 34);
+	jc2_proto_build_report05(JC2_SIDE_RIGHT, 2, &in, r05);
+	assert(jc2_read_s16_le(&r05[JC2_OFF05_MOUSE_X]) == 7);
+	jc2_proto_build_report05(JC2_SIDE_LEFT, 2, &in, r05);
+	assert(jc2_read_s16_le(&r05[JC2_OFF05_MOUSE_X]) == -21);
 }
 
 static void test_report0708_carries_live_motion(void)
@@ -660,8 +765,9 @@ int main(void)
 	test_motion_format_and_roundtrip();
 	test_motion_integration_and_sides();
 	test_motion_mouse_pose_lock();
+	test_mouse_routed_per_side();
 	test_report0708_carries_live_motion();
 	test_rumble_decode();
-	printf("PASS: OpenPuck Joy-Con 2 host tests (11/11 suites)\n");
+	printf("PASS: OpenPuck Joy-Con 2 host tests (12/12 suites)\n");
 	return 0;
 }

@@ -162,6 +162,14 @@ typedef struct {
 	 */
 	bool motion_live;
 	uint8_t motion0c[JC2_MAX_LINKS][26];
+	/*
+	 * OpenPuck-Neo local patch: Joy-Con 2 L has its own optical mouse.
+	 * mouse_dx / mouse_dy / mouse_on_surface above are the right Joy-Con's;
+	 * these are the left one's (report 0x05 and 0x07 mouse fields).
+	 */
+	int16_t mouse_l_dx;
+	int16_t mouse_l_dy;
+	bool mouse_l_on_surface;
 } jc2_input_t;
 
 typedef struct {
