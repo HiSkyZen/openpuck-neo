@@ -590,6 +590,13 @@
       <p class="note">While any ticked button group is held (and for the hold time after release) gyro is scaled to the strength above, so a trigger pull or button press doesn't kick the aim. No group ticked = dampening off. Applies to every emulated mode, SInput/DInput and the Lizard gyro mouse; not to Steam mode.</p>
     </div>
 
+    <div class="card hide" id="advStickCard">
+      <h2>Stick deadzone</h2>
+      <div class="row"><label>Left stick</label><input type="range" id="advStickDz0" min="0" max="50"><span class="val" id="advStickDz0V"></span></div>
+      <div class="row"><label>Right stick</label><input type="range" id="advStickDz1" min="0" max="50"><span class="val" id="advStickDz1V"></span></div>
+      <p class="note">Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.</p>
+    </div>
+
     <div class="card hide" id="advLzCard">
       <h2>Lizard gyro mouse</h2>
       <div class="row"><label>Turn style</label><select id="advLzStyle"></select></div>
@@ -2355,7 +2362,9 @@ const i18nEn = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?",
   "⚠ Factory erase": "⚠ Factory erase",
   "⬆ update": "⬆ update",
-  "⬆ update {0} available": "⬆ update {0} available"
+  "⬆ update {0} available": "⬆ update {0} available",
+  "Stick deadzone": "Stick deadzone",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3816,7 +3825,9 @@ const i18nKo = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ 다운그레이드 경고: 이 이미지는 패널 업데이트 도입 이전 버전입니다(0.9.6 이하 릴리스). 플래시는 가능하지만 이후 이 패널에서 업데이트할 수 없으며, 다른 버전으로 바꾸려면 UF2 DFU 모드에서 파일을 끌어다 놓아야 합니다. 그래도 플래시하시겠습니까?",
   "⚠ Factory erase": "⚠ 공장 초기화",
   "⬆ update": "⬆ 업데이트",
-  "⬆ update {0} available": "⬆ {0} 업데이트 사용 가능"
+  "⬆ update {0} available": "⬆ {0} 업데이트 사용 가능",
+  "Stick deadzone": "스틱 데드존",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "에뮬레이션 컨트롤러 모드(Xbox, Switch, Joy-Con 2, PlayStation)에서 실제 스틱에 적용되는 원형 데드존입니다. 원 안에서는 스틱이 중앙으로 읽히고, 원 밖의 이동 범위는 다시 늘려서 끝까지 밀면 여전히 최대값에 도달합니다. 0% = 끔. Steam, Lizard, DInput, SInput 모드는 스틱 값을 그대로 보냅니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5277,7 +5288,9 @@ const i18nJa = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ ダウングレード警告: このイメージはパネル更新対応前のバージョンです（0.9.6までのリリース）。問題なく書き込めますが、このビルドを入れたレシーバーはこのパネルから再更新できなくなり、元に戻すにはUF2 DFUとドラッグ＆ドロップが必要になります。それでも書き込みますか？",
   "⚠ Factory erase": "⚠ 工場出荷時消去",
   "⬆ update": "⬆ 更新",
-  "⬆ update {0} available": "⬆ 更新 {0} が利用可能"
+  "⬆ update {0} available": "⬆ 更新 {0} が利用可能",
+  "Stick deadzone": "スティックのデッドゾーン",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "エミュレートするコントローラーモード（Xbox、Switch、Joy-Con 2、PlayStation）で実スティックにかかる円形のデッドゾーンです。円の内側ではスティックは中央として読まれ、外側の移動量は引き伸ばされるので、最大まで倒せば最大値に届きます。0% = オフ。Steam、Lizard、DInput、SInput モードではスティックをそのまま送ります。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -6738,7 +6751,9 @@ const i18nZhHans = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ 降级警告：此镜像早于面板更新支持（0.9.6 及更早版本均不支持）。它虽然可以正常刷写，但刷入后该接收器将无法再通过本面板更新——如需切换回新版本，需要通过 UF2 DFU 拖放刷写。仍要继续刷写吗？",
   "⚠ Factory erase": "⚠ 出厂擦除",
   "⬆ update": "⬆ 更新",
-  "⬆ update {0} available": "⬆ 有新版本 {0} 可用"
+  "⬆ update {0} available": "⬆ 有新版本 {0} 可用",
+  "Stick deadzone": "摇杆死区",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "模拟手柄模式（Xbox、Switch、Joy-Con 2、PlayStation）中作用于实体摇杆的圆形死区。在圆内摇杆读作居中；圆外的行程会被重新拉伸，因此推到底仍能达到满量程。0% = 关闭。Steam、Lizard、DInput 和 SInput 模式按原样发送摇杆。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -8199,7 +8214,9 @@ const i18nEs = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ ADVERTENCIA DE VERSIÓN ANTERIOR Esta imagen es anterior a las actualizaciones desde el panel (como las versiones hasta 0.9.6). Se flasheará bien, pero el receptor que deje NO PODRÁ actualizarse desde este panel — salir de ella de nuevo requiere UF2 DFU + arrastrar y soltar. ¿Flashearlo de todos modos?",
   "⚠ Factory erase": "⚠ Borrado de fábrica",
   "⬆ update": "⬆ actualización",
-  "⬆ update {0} available": "⬆ actualización {0} disponible"
+  "⬆ update {0} available": "⬆ actualización {0} disponible",
+  "Stick deadzone": "Zona muerta del stick",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Zona muerta radial para los sticks físicos en los modos de mando emulado (Xbox, Switch, Joy-Con 2, PlayStation). Dentro del círculo el stick se lee centrado; fuera, el recorrido se reescala, así que la inclinación completa sigue llegando al máximo. 0% = desactivada. Los modos Steam, Lizard, DInput y SInput envían el stick tal cual."
 };
 
 // ---- panel/i18n-de.js ----
@@ -9660,7 +9677,9 @@ const i18nDe = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ Downgrade-Warnung: Dieses Firmware-Image stammt aus der Zeit vor Panel-Updates (alle Releases bis 0.9.6). Es lässt sich problemlos flashen, aber der Empfänger kann danach nicht mehr über dieses Panel aktualisiert werden – für den Rückweg ist UF2 DFU + Drag-and-Drop erforderlich. Trotzdem flashen?",
   "⚠ Factory erase": "⚠ Werkslöschung",
   "⬆ update": "⬆ Update",
-  "⬆ update {0} available": "⬆ Update {0} verfügbar"
+  "⬆ update {0} available": "⬆ Update {0} verfügbar",
+  "Stick deadzone": "Stick-Totzone",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Radiale Totzone für die physischen Sticks in den emulierten Controller-Modi (Xbox, Switch, Joy-Con 2, PlayStation). Innerhalb des Kreises gilt der Stick als zentriert; außerhalb wird der Weg wieder gestreckt, sodass voller Ausschlag weiterhin den Höchstwert erreicht. 0% = aus. Die Modi Steam, Lizard, DInput und SInput senden den Stick unverändert."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -11121,7 +11140,9 @@ const i18nFr = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ AVERTISSEMENT DE RÉTROGRADATION Cette image est antérieure aux mises à jour depuis le panneau (comme les versions jusqu'à 0.9.6). Elle se flashera sans problème, mais le récepteur obtenu ne POURRA PAS être mis à jour depuis ce panneau — en sortir nécessitera UF2 DFU + glisser-déposer. Le flasher quand même ?",
   "⚠ Factory erase": "⚠ Effacement d'usine",
   "⬆ update": "⬆ mise à jour",
-  "⬆ update {0} available": "⬆ mise à jour {0} disponible"
+  "⬆ update {0} available": "⬆ mise à jour {0} disponible",
+  "Stick deadzone": "Zone morte du stick",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Zone morte radiale pour les sticks physiques dans les modes de manette émulée (Xbox, Switch, Joy-Con 2, PlayStation). Dans le cercle, le stick est lu au centre ; au-delà, la course est réétalée, donc une inclinaison complète atteint toujours le maximum. 0% = désactivée. Les modes Steam, Lizard, DInput et SInput envoient le stick tel quel."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -12582,7 +12603,9 @@ const i18nPtBR = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ AVISO DE DOWNGRADE — Esta imagem é anterior às atualizações pelo painel (versões até a 0.9.6). Ela vai gravar normalmente, mas o receptor resultante NÃO PODERÁ ser atualizado por este painel — para sair dela novamente será preciso usar UF2 DFU + arrastar e soltar. Gravar mesmo assim?",
   "⚠ Factory erase": "⚠ Limpeza de fábrica",
   "⬆ update": "⬆ atualização",
-  "⬆ update {0} available": "⬆ atualização {0} disponível"
+  "⬆ update {0} available": "⬆ atualização {0} disponível",
+  "Stick deadzone": "Zona morta do analógico",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Zona morta radial para os analógicos físicos nos modos de controle emulado (Xbox, Switch, Joy-Con 2, PlayStation). Dentro do círculo o analógico é lido como centralizado; fora dele, o curso é reescalado, então a inclinação total ainda chega ao máximo. 0% = desligada. Os modos Steam, Lizard, DInput e SInput enviam o analógico como está."
 };
 
 // ---- panel/i18n.js ----
@@ -16011,7 +16034,8 @@ function syncMotionCap(p){
 // ---- panel/advanced.js ----
 // ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
 // Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
-// mouse, hitch-aware channel moves, the keyboard host setting (fields 170..184, read back with op 0x45 -> 0xBC),
+// mouse, hitch-aware channel moves, the keyboard host setting, the stick deadzones (fields 170..188, read back
+// with op 0x45 -> 0xBC),
 // analog pressure (fields 164..169), button binds + macros (/binds.bin, ops 0x3B/0x3D/0x3E), Joy-Con 2 pairing
 // (ops 0x40/0x41, mode 14 only) and the hitch quality readout (ops 0x43/0x44).
 //
@@ -16094,7 +16118,9 @@ async function readAdvRaw() {
   if (!p || p[0] !== 1) return null;
   // bytes 16/17 (wake hotkey) arrived with mode 16; older firmware sends a 16-byte frame
   const wake = p.length >= 18 ? { mod: p[16], key: p[17] } : null;
-  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake };
+  // bytes 18/19: left / right stick deadzone % (fields 187/188); absent on older firmware
+  const stickDz = p.length >= 20 ? [p[18], p[19]] : null;
+  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake, stickDz };
 }
 
 // ---- settings (fields 170..186) ----
@@ -16125,6 +16151,8 @@ function renderAdv() {
   setVal($("#advLzPrec"), a.lzPrec); $("#advLzPrecV").textContent = a.lzPrec ? (a.lzPrec / 10).toFixed(1) + "°/s" : "off";
   setVal($("#advHitch"), a.hitch);
   setVal($("#advHost"), a.host);
+  $("#advStickCard").classList.toggle("hide", !a.stickDz);
+  if (a.stickDz) for (const i of [0, 1]) { setVal($("#advStickDz" + i), a.stickDz[i]); $("#advStickDz" + i + "V").textContent = a.stickDz[i] + "%"; }
   $("#advWakeCard").classList.toggle("hide", !a.wake);
   if (a.wake) {
     for (const [bit] of MODS) $("#advWakeMod" + bit).checked = !!(a.wake.mod & bit);
@@ -16403,6 +16431,8 @@ function initAdvanced() {
   opt($("#advLzStyle"), ["Yaw (turn the controller flat)", "Roll (lean left / right)", "Player space (yaw around real-world vertical)"]);
   const lzFlags = () => (+$("#advLzStyle").value) | ($("#advLzInvX").checked ? 4 : 0) | ($("#advLzInvY").checked ? 8 : 0);
   for (const id of ["advLzStyle", "advLzInvX", "advLzInvY"]) $("#" + id).onchange = () => setAdv(177, lzFlags());
+  slider("advStickDz0", 187, v => v + "%");
+  slider("advStickDz1", 188, v => v + "%");
   slider("advLzDots", 178, v => (v * 100) + "");
   slider("advLzSens", 179, v => (v / 10).toFixed(1) + "x");
   slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");

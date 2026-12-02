@@ -608,3 +608,9 @@ extern uint8_t
 // hitch policy may also move the channel when a single controller's input stutters. Opt-in because it has no
 // hardware measurement yet; it never runs in mode 14 (Joy-Con 2), where rfLinkTask is not stepped at all.
 extern uint8_t g_hitchEnable;
+
+// Radial deadzone of the left / right physical stick in the emulated gamepad modes, percent of full deflection
+// (0..STICK_DZ_MAX; 0 = off, the default; stickDeadzone() in gamepad_util.h). Applied in slotSticks(), so every mode that sends
+// sticks through it gets it; Steam / Lizard (raw relay) and DInput / SInput (the PC maps them) do not.
+#define STICK_DZ_MAX 50
+extern uint8_t g_stickDz[2];

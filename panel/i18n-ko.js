@@ -1455,5 +1455,7 @@ export const i18nKo = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ 다운그레이드 경고: 이 이미지는 패널 업데이트 도입 이전 버전입니다(0.9.6 이하 릴리스). 플래시는 가능하지만 이후 이 패널에서 업데이트할 수 없으며, 다른 버전으로 바꾸려면 UF2 DFU 모드에서 파일을 끌어다 놓아야 합니다. 그래도 플래시하시겠습니까?",
   "⚠ Factory erase": "⚠ 공장 초기화",
   "⬆ update": "⬆ 업데이트",
-  "⬆ update {0} available": "⬆ {0} 업데이트 사용 가능"
+  "⬆ update {0} available": "⬆ {0} 업데이트 사용 가능",
+  "Stick deadzone": "스틱 데드존",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "에뮬레이션 컨트롤러 모드(Xbox, Switch, Joy-Con 2, PlayStation)에서 실제 스틱에 적용되는 원형 데드존입니다. 원 안에서는 스틱이 중앙으로 읽히고, 원 밖의 이동 범위는 다시 늘려서 끝까지 밀면 여전히 최대값에 도달합니다. 0% = 끔. Steam, Lizard, DInput, SInput 모드는 스틱 값을 그대로 보냅니다."
 };

@@ -1455,5 +1455,7 @@ export const i18nEs = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ ADVERTENCIA DE VERSIÓN ANTERIOR Esta imagen es anterior a las actualizaciones desde el panel (como las versiones hasta 0.9.6). Se flasheará bien, pero el receptor que deje NO PODRÁ actualizarse desde este panel — salir de ella de nuevo requiere UF2 DFU + arrastrar y soltar. ¿Flashearlo de todos modos?",
   "⚠ Factory erase": "⚠ Borrado de fábrica",
   "⬆ update": "⬆ actualización",
-  "⬆ update {0} available": "⬆ actualización {0} disponible"
+  "⬆ update {0} available": "⬆ actualización {0} disponible",
+  "Stick deadzone": "Zona muerta del stick",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Zona muerta radial para los sticks físicos en los modos de mando emulado (Xbox, Switch, Joy-Con 2, PlayStation). Dentro del círculo el stick se lee centrado; fuera, el recorrido se reescala, así que la inclinación completa sigue llegando al máximo. 0% = desactivada. Los modos Steam, Lizard, DInput y SInput envían el stick tal cual."
 };

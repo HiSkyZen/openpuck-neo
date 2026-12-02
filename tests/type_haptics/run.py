@@ -17,7 +17,7 @@ lzh = cfg_c[cfg_c.index('uint8_t g_lizardHaptic[LZH_COUNT]'):cfg_c.index('bool l
 lzh_set = cfg_c[cfg_c.index('bool lizardHapticSet('):]
 lzh += lzh_set[:lzh_set.index('\n}\n') + 3]
 lzh_load = cfg_c[cfg_c.index('\tfor (uint8_t k = 0; k < LZH_COUNT; k++)'):cfg_c.index('\t// per-type haptic settings; one missing')]
-lzh_field = web[web.index('\t\t\t\tif (f >= 156 && f < 156 + LZH_COUNT) {'):web.index('\t\t\t\t// fields 170..186: advanced settings')]
+lzh_field = web[web.index('\t\t\t\tif (f >= 156 && f < 156 + LZH_COUNT) {'):web.index('\t\t\t\t// fields 170..188: advanced settings')]
 lzh_frame = web[web.index('\tmemcpy(p + 50, g_lizardHaptic'):web.index('\t// drop-on-full, same anti-hang rule as the status blob')]
 load = cfg_c[cfg_c.index('\t// per-type haptic settings; one missing'):cfg_c.index('\tif (c.hdPadScale2 <= 250)')]
 load += cfg_c[cfg_c.index('\tfor (uint8_t et = 0; et < ET_COUNT; et++) {\n\t\tif (c.typeQamSelect'):cfg_c.index('\t// bits 1 and 2 were')]

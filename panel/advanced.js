@@ -7,7 +7,8 @@ import { syncNav } from './nav.js';
 
 // ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
 // Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
-// mouse, hitch-aware channel moves, the keyboard host setting (fields 170..184, read back with op 0x45 -> 0xBC),
+// mouse, hitch-aware channel moves, the keyboard host setting, the stick deadzones (fields 170..188, read back
+// with op 0x45 -> 0xBC),
 // analog pressure (fields 164..169), button binds + macros (/binds.bin, ops 0x3B/0x3D/0x3E), Joy-Con 2 pairing
 // (ops 0x40/0x41, mode 14 only) and the hitch quality readout (ops 0x43/0x44).
 //
@@ -90,7 +91,9 @@ async function readAdvRaw() {
   if (!p || p[0] !== 1) return null;
   // bytes 16/17 (wake hotkey) arrived with mode 16; older firmware sends a 16-byte frame
   const wake = p.length >= 18 ? { mod: p[16], key: p[17] } : null;
-  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake };
+  // bytes 18/19: left / right stick deadzone % (fields 187/188); absent on older firmware
+  const stickDz = p.length >= 20 ? [p[18], p[19]] : null;
+  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake, stickDz };
 }
 
 // ---- settings (fields 170..186) ----
@@ -121,6 +124,8 @@ function renderAdv() {
   setVal($("#advLzPrec"), a.lzPrec); $("#advLzPrecV").textContent = a.lzPrec ? (a.lzPrec / 10).toFixed(1) + "°/s" : "off";
   setVal($("#advHitch"), a.hitch);
   setVal($("#advHost"), a.host);
+  $("#advStickCard").classList.toggle("hide", !a.stickDz);
+  if (a.stickDz) for (const i of [0, 1]) { setVal($("#advStickDz" + i), a.stickDz[i]); $("#advStickDz" + i + "V").textContent = a.stickDz[i] + "%"; }
   $("#advWakeCard").classList.toggle("hide", !a.wake);
   if (a.wake) {
     for (const [bit] of MODS) $("#advWakeMod" + bit).checked = !!(a.wake.mod & bit);
@@ -399,6 +404,8 @@ export function initAdvanced() {
   opt($("#advLzStyle"), ["Yaw (turn the controller flat)", "Roll (lean left / right)", "Player space (yaw around real-world vertical)"]);
   const lzFlags = () => (+$("#advLzStyle").value) | ($("#advLzInvX").checked ? 4 : 0) | ($("#advLzInvY").checked ? 8 : 0);
   for (const id of ["advLzStyle", "advLzInvX", "advLzInvY"]) $("#" + id).onchange = () => setAdv(177, lzFlags());
+  slider("advStickDz0", 187, v => v + "%");
+  slider("advStickDz1", 188, v => v + "%");
   slider("advLzDots", 178, v => (v * 100) + "");
   slider("advLzSens", 179, v => (v / 10).toFixed(1) + "x");
   slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");

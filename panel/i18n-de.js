@@ -1455,5 +1455,7 @@ export const i18nDe = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ Downgrade-Warnung: Dieses Firmware-Image stammt aus der Zeit vor Panel-Updates (alle Releases bis 0.9.6). Es lässt sich problemlos flashen, aber der Empfänger kann danach nicht mehr über dieses Panel aktualisiert werden – für den Rückweg ist UF2 DFU + Drag-and-Drop erforderlich. Trotzdem flashen?",
   "⚠ Factory erase": "⚠ Werkslöschung",
   "⬆ update": "⬆ Update",
-  "⬆ update {0} available": "⬆ Update {0} verfügbar"
+  "⬆ update {0} available": "⬆ Update {0} verfügbar",
+  "Stick deadzone": "Stick-Totzone",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Radiale Totzone für die physischen Sticks in den emulierten Controller-Modi (Xbox, Switch, Joy-Con 2, PlayStation). Innerhalb des Kreises gilt der Stick als zentriert; außerhalb wird der Weg wieder gestreckt, sodass voller Ausschlag weiterhin den Höchstwert erreicht. 0% = aus. Die Modi Steam, Lizard, DInput und SInput senden den Stick unverändert."
 };

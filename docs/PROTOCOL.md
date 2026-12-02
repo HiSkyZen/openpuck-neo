@@ -997,8 +997,8 @@ Device→host frames (v31):
 | `162` | wake hotkey HID usage (blob `p[255]`) | reserved — wake mode |
 | `163` | mode LED (blob `p[257]`) | reserved |
 | `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (LT/RT), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks. The flash write is deferred like `saveCfgSoon` (one write ~1.5 s after the last change, flushed before a reboot); the blob copy updates at once | **implemented (v31)** |
-| `170..186` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
-| `187..189` | reserved | — |
+| `170..188` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
+| `189` | reserved | — |
 
 ### 10.3 Advanced settings (WB_CAP2 bit1)
 
@@ -1008,7 +1008,7 @@ answered. All but field 184 live in the `cfg.bin` tail (append-only bytes; an ol
 and keeps the compiled default) and are saved by the deferred `saveCfgSoon()` path. Read the current values
 back with op `0x45`, which the puck answers with one frame:
 
-`[0xBC][18][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting][wakeModifier][wakeKey]`
+`[0xBC][20][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting][wakeModifier][wakeKey][stickDzLeft][stickDzRight]`
 
 | field | value | meaning |
 |---|---|---|
@@ -1025,10 +1025,12 @@ back with op `0x45`, which the puck answers with one frame:
 | `183` | 0/1 | **hitch-aware channel moves** (`g_hitchEnable`, default 0). 0: the hitch policy keeps judging the link and the `0x43` readout stays live, but only the average-delivery recovery (`g_qos`) and manual hops move the channel. 1: the policy may also move the channel when one controller's input stutters. Not used by Joy-Con 2 (mode 14 never steps `rfLinkTask`). `0xBB` flags bit3 (`LSP_AUTO`) = `g_qos && g_hitchEnable` |
 | `184` | 0..2 | keyboard/mouse host setting (`HOSTSET_*`: auto, PC, console) via `kbmFwSetHostSetting`, saved in `/host.bin` |
 | `185` | 0..254 | Wake Keyboard modifier bitmask: bits 0..7 are left Ctrl, Shift, Alt, GUI, right Ctrl, Shift, Alt, GUI; 0 = bare key, `0xFF` refused; default `0x04` (left Alt) |
+| `187` / `188` | 0..50 | **stick deadzone**, left / right physical stick, % of full deflection (`g_stickDz`, default 0 = off). Radial, with the travel past it rescaled to the full range; applied in `slotSticks()`, so every emulated controller mode (Xbox, Switch incl. Joy-Con 2, PlayStation) gets it, not Steam, Lizard, DInput or SInput |
 | `186` | valid HID usage | Wake Keyboard key: `0x04..0xE7`; default `0x13` (P). Other values refused by `wakeKeyValid()` |
 
-The payload is 18 bytes (20 bytes including frame tag and length), still
-version 1. Payload bytes 0..15 retain the earlier layout; bytes 16/17 append
+The payload is 20 bytes (22 bytes including frame tag and length), still
+version 1. Bytes 18/19 append the stick deadzones (fields 187/188); a panel
+that reads 18 bytes ignores them. Payload bytes 0..15 retain the earlier layout; bytes 16/17 append
 the wake modifier/key. Older panels reading only the first 16 remain
 compatible. Fields 185/186 persist in `cfg.bin` and are edited on **Advanced >
 Wake keyboard (mode 16)**; they are not the reserved fields 161/162 or op
