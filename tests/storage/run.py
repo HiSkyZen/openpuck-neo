@@ -130,6 +130,7 @@ uint8_t g_lzGyroDz = 15;
 uint8_t g_lzGyroPrec = 0;
 uint8_t g_hitchEnable = 0;
 uint8_t g_stickDz[2] = {};
+uint8_t g_stickDzOuter[2] = {};
 uint8_t g_wakeHandoffArm = 0;
 bool g_wakeHandoffBoot = false, g_wakeRearmBoot = false;
 uint8_t g_wakeMod = WAKE_MOD_DEFAULT, g_wakeKey = WAKE_KEY_DEFAULT;
@@ -216,6 +217,8 @@ static void resetAll(const Snapshot &d)
 	g_hitchEnable = 0;
 	// not the default, so a load that skipped the field would show
 	g_stickDz[0] = g_stickDz[1] = 7;
+	g_stickDzOuter[0] = g_stickDzOuter[1] = 7;
+	g_audioSpeakerOut = 0xEE;
 	g_wakeHandoffArm = 0;
 	g_wakeHandoffBoot = g_wakeRearmBoot = false;
 	g_wakeMod = WAKE_MOD_DEFAULT;
@@ -356,6 +359,9 @@ static std::vector<uint8_t> makeFull()
 	c.wakeKey = 0x3A; // F1
 	c.stickDz[0] = 20;
 	c.stickDz[1] = 51; // past the 50 cap -> off
+	c.spkOut = SPK_OUT_BOTH;
+	c.stickDzOuter[0] = 10;
+	c.stickDzOuter[1] = 31; // past the 30 cap -> off
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -503,6 +509,8 @@ int main(int argc, char **argv)
 	assert(g_hitchEnable == 1);
 	assert(g_wakeMod == 0x01 && g_wakeKey == 0x3A);
 	assert(g_stickDz[0] == 20 && g_stickDz[1] == 0);
+	assert(g_stickDzOuter[0] == 10 && g_stickDzOuter[1] == 0);
+	assert(g_audioSpeakerOut == SPK_OUT_BOTH);
 	assert(!g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!g_debugCdcThisBoot);
 	assert(s_btnmapLoads == 1 && s_applies == 1 && s_saves == 0);
@@ -580,6 +588,10 @@ int main(int argc, char **argv)
 	assert(g_hitchEnable == 0); // hitch moves stay opt-in on an older file
 	// no stick deadzone on an older file: sticks behave as before
 	assert(g_stickDz[0] == 0 && g_stickDz[1] == 0);
+	assert(g_stickDzOuter[0] == 0 && g_stickDzOuter[1] == 0);
+	// an older file: the speaker stays on the grips if it was on, else the trackpad default
+	assert(g_audioSpeakerOut ==
+	       (g_audioSpeaker ? SPK_OUT_GRIPS : SPK_OUT_PADS));
 	assert(g_wakeMod == WAKE_MOD_DEFAULT && g_wakeKey == WAKE_KEY_DEFAULT &&
 	       !g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!s_ledCalled);

@@ -326,8 +326,16 @@ extern uint16_t g_audioHapticGain;
 // the haptic channels themselves, streamed to the grip actuators as PCM (0x88)
 #define AUDIO_STYLE_WAVE 3
 extern uint8_t g_audioHapticStyle;
-// DualSense speaker channels played on the grip actuators: volume percent, 0 = off (default), 100 = full, up to 200
+// DualSense speaker channels played on the controller: volume percent, 0 = off (default), 100 = full, up to 200
 extern uint16_t g_audioSpeaker;
+// Where the speaker plays (bit 0 trackpads, bit 1 grips): SPK_OUT_*. The trackpads take a mono stream with the
+// volume capped at 100%. Default trackpads; a config file from before this setting keeps the grips if the
+// speaker was on (it only played there).
+#define SPK_OUT_OFF 0
+#define SPK_OUT_PADS 1
+#define SPK_OUT_GRIPS 2
+#define SPK_OUT_BOTH 3
+extern uint8_t g_audioSpeakerOut;
 // Per-type haptic settings, kept as one table: g_typeHaptic[setting][type]. Not every type has every setting
 // (typeHapticSet refuses the rest), and each has its own range. On the wire setting k of type et is WebUSB field
 // 120 + 4 * k + et and status blob byte p[216 + 4 * k + et]; the config file keeps the same grid in its tail.
@@ -614,3 +622,8 @@ extern uint8_t g_hitchEnable;
 // sticks through it gets it; Steam / Lizard (raw relay) and DInput / SInput (the PC maps them) do not.
 #define STICK_DZ_MAX 50
 extern uint8_t g_stickDz[2];
+// Outer stick deadzone, left / right, percent (0..STICK_DZ_OUTER_MAX, 0 = off, the default): past (100 - this)%
+// of full deflection the stick reads full, and the travel from the inner deadzone up to there is rescaled.
+// The cap keeps the outer edge (>= 70%) well clear of the largest inner deadzone (50%).
+#define STICK_DZ_OUTER_MAX 30
+extern uint8_t g_stickDzOuter[2];

@@ -1457,5 +1457,14 @@ export const i18nKo = {
   "⬆ update": "⬆ 업데이트",
   "⬆ update {0} available": "⬆ {0} 업데이트 사용 가능",
   "Stick deadzone": "스틱 데드존",
-  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "에뮬레이션 컨트롤러 모드(Xbox, Switch, Joy-Con 2, PlayStation)에서 실제 스틱에 적용되는 원형 데드존입니다. 원 안에서는 스틱이 중앙으로 읽히고, 원 밖의 이동 범위는 다시 늘려서 끝까지 밀면 여전히 최대값에 도달합니다. 0% = 끔. Steam, Lizard, DInput, SInput 모드는 스틱 값을 그대로 보냅니다."
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "에뮬레이션 컨트롤러 모드(Xbox, Switch, Joy-Con 2, PlayStation)에서 실제 스틱에 적용되는 원형 데드존입니다. 원 안에서는 스틱이 중앙으로 읽히고, 원 밖의 이동 범위는 다시 늘려서 끝까지 밀면 여전히 최대값에 도달합니다. 0% = 끔. Steam, Lizard, DInput, SInput 모드는 스틱 값을 그대로 보냅니다.",
+  "Left inner (minimum cut-off)": "왼쪽 안쪽 (최소 컷오프)",
+  "Left outer (reach max early)": "왼쪽 바깥쪽 (최대값 조기 도달)",
+  "Right inner (minimum cut-off)": "오른쪽 안쪽 (최소 컷오프)",
+  "Right outer (reach max early)": "오른쪽 바깥쪽 (최대값 조기 도달)",
+  "Inner is the minimum cut-off: below it the stick reads centered, which hides drift. Outer reaches the maximum early: the last part of the travel already reads full, for a stick that never quite gets there. Between the two the travel is stretched over the whole range. Outer goes up to 30%.": "안쪽은 최소 컷오프입니다. 그 아래에서는 스틱이 중앙으로 읽혀서 드리프트가 가려집니다. 바깥쪽은 최대값에 일찍 도달하게 합니다. 이동 범위의 마지막 부분이 이미 최대로 읽혀서, 끝까지 닿지 않는 스틱에 씁니다. 두 값 사이의 이동 범위는 전체 범위로 늘어납니다. 바깥쪽은 최대 30%입니다.",
+  "Speaker output": "스피커 출력",
+  "Trackpads (default)": "트랙패드 (기본값)",
+  "Trackpads + grips": "트랙패드 + 그립",
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "스피커가 재생될 곳입니다. 트랙패드: 양쪽 트랙패드에 모노 스트림 하나를 보내고(오른쪽만 따로는 지정할 수 없음), 볼륨은 100%로 제한되며, 그립은 햅틱 전용으로 남습니다. 그립: 이전처럼 그립 스트림에 섞어 보냅니다. 트랙패드 + 그립: 둘 다 동시에 재생하며 무선 트래픽이 두 배가 됩니다. 이 옵션이 생기기 전에 저장된 설정은 스피커가 켜져 있었다면 그립을 유지합니다. 트랙패드 스트림은 실기기에서 아직 테스트되지 않았습니다."
 };

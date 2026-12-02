@@ -87,6 +87,7 @@ uint8_t g_lzGyroPrec = 0;
 
 uint8_t g_hitchEnable = 0;
 uint8_t g_stickDz[2] = { 0, 0 };
+uint8_t g_stickDzOuter[2] = { 0, 0 };
 
 // Live mirrors of the active type (puck modes use the harmless defaults below).
 uint8_t g_abSwap = 0;
@@ -98,6 +99,7 @@ uint8_t g_audioHaptics = 1;
 uint16_t g_audioHapticGain = 0;
 uint8_t g_audioHapticStyle = AUDIO_STYLE_WAVE;
 uint16_t g_audioSpeaker = 0;
+uint8_t g_audioSpeakerOut = SPK_OUT_PADS;
 uint8_t g_hapticLimitKnee = HAPTIC_LIMIT_KNEE_DEFAULT;
 uint8_t g_hapticLift = HAPTIC_LIFT_DEFAULT;
 uint8_t g_trigHaptics = TRIG_HAPTICS_DEFAULT;
@@ -379,6 +381,11 @@ struct Cfg {
 	uint8_t wakeMod, wakeKey;
 	// left / right stick deadzone, percent (g_stickDz); 0xFF (older file) or out of range -> 0 (off)
 	uint8_t stickDz[2];
+	// DualSense speaker output (g_audioSpeakerOut, SPK_OUT_*); 0xFF (older file) -> grips if the speaker was
+	// on (the only place it played then), else trackpads
+	uint8_t spkOut;
+	// left / right outer stick deadzone, percent (g_stickDzOuter); 0xFF (older file) or out of range -> 0 (off)
+	uint8_t stickDzOuter[2];
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 
 // Shortest cfg.bin we still accept: the layout as of CFG_MAGIC 0xCF, i.e. everything before the appended tail.
@@ -509,6 +516,9 @@ void saveCfg()
 	c.wakeKey = g_wakeKey;
 	c.stickDz[0] = g_stickDz[0];
 	c.stickDz[1] = g_stickDz[1];
+	c.spkOut = g_audioSpeakerOut;
+	c.stickDzOuter[0] = g_stickDzOuter[0];
+	c.stickDzOuter[1] = g_stickDzOuter[1];
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -767,8 +777,18 @@ void loadCfg()
 		g_wakeMod = c.wakeMod;
 	if (wakeKeyValid(c.wakeKey))
 		g_wakeKey = c.wakeKey;
-	for (int i = 0; i < 2; i++)
+	for (int i = 0; i < 2; i++) {
 		g_stickDz[i] = c.stickDz[i] <= STICK_DZ_MAX ? c.stickDz[i] : 0;
+		g_stickDzOuter[i] = c.stickDzOuter[i] <= STICK_DZ_OUTER_MAX ?
+					    c.stickDzOuter[i] :
+					    0;
+	}
+	// after the ext bytes set g_audioSpeaker: an older file had the speaker on the grips only
+	if (c.spkOut <= SPK_OUT_BOTH)
+		g_audioSpeakerOut = c.spkOut;
+	else
+		g_audioSpeakerOut = g_audioSpeaker ? SPK_OUT_GRIPS :
+						     SPK_OUT_PADS;
 	// resolve the active emulated type's settings into the live mirrors the mode builders read, after the
 	// stored mapping profiles (built from the settings above on the first boot) are loaded
 	btnmapLoad();
