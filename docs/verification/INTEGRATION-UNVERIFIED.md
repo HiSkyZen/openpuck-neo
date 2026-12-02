@@ -33,7 +33,7 @@ bottom with the date, firmware commit and procedure used.
 | 3.2 | Mode 14 (BLE) with `pollRadioCoex()` skipping `rfLinkTask()`: hitch stats are not collected during BLE sessions (acceptance gap, not a bug) — confirm the gap is benign | Enter mode 14, connect a Joy-Con 2, return to a radio mode, confirm stats resume and no stale-channel move fires on resume |
 | 3.3 | Two-controller cohort: per-slot stats and the sole-controller gate behave with both slots active | Pair two pucks; check per-slot quality numbers against single-controller baselines |
 | 3.4 | hitch-sim numbers (README CSV) reflect the model, not real RF; treat them as sanity, not evidence | On-device 3.1 covers this |
-| 3.5 | WebUSB readout wired (8bd1bb4: ops 0x43/0x44, frame 0xBB, blob p[258], WB_CAP2 bit 3) but never exercised against hardware; the consuming panel page is still a follow-up (protocol.js API live) | Panel/protocol-level test against this firmware; then the quality page iteration |
+| 3.5 | WebUSB readout wired (8bd1bb4: ops 0x43/0x44, frame 0xBB, blob p[258], WB_CAP2 bit 3) but never exercised against hardware; consumed by the panel's Advanced page (Read connection quality / Reset counters), mock-tested only | Panel/protocol-level test against this firmware; then the quality page iteration |
 
 ## 4. Wave B ports (in flight while this file was written; update rows when merged)
 
@@ -50,12 +50,22 @@ bottom with the date, firmware commit and procedure used.
 
 ## 5. Standing project-level items
 
-- `hd_rumble`, `pad_ticks` host suites fail to compile by baseline design
-  (clang++ -Werror, unused functions); they are pinned as known failures,
-  not fixed. Revisit only with an explicit decision.
-- No CI in this fork yet ("CI verified" must never be claimed).
-- Sanitizers: host suites run without ASan/UBSan on this toolchain;
-  memory-safety claims are from review + simulators only.
+- All `tests/*/run.py` suites pass with g++ (ASan/UBSan enabled in the suites that request it), including
+  `hd_rumble` and `pad_ticks`; `.github/workflows/fork-tests.yml` runs them on pushes to main and on pull requests once the fork is on
+  GitHub. Host results are not hardware evidence.
+- The firmware image is built locally only (no CI build job); `make build` on the real-use fixes: flash 268,840 B (32%), RAM 95,892 B.
+
+## 6. Real-use fixes (2026-12-02, after the independent audit)
+
+| # | Change | Host evidence | Unverified on hardware / how to verify |
+|---|---|---|---|
+| 6.1 | `cfgSaveTask()` was merged into a `//` comment in both loop paths of `OpenPuck.ino`, so no panel setting ever reached flash; restored | `tests/loop_tasks` fails on the old file, passes now | Change a setting in the panel, wait 2 s, power-cycle, confirm it stuck. Also in mode 14 |
+| 6.2 | Gyro/Lizard-gyro cfg tail is loaded before `applyActiveType()`, so the stored grip gate is live from boot | `tests/storage` order check + golden fixtures | Set a grip gate, reboot, confirm gyro gating without touching the panel |
+| 6.3 | Hitch-aware moves are opt-in (`g_hitchEnable`, field 183, default off); stats/readout keep running | build + `tests/rf_hitch`, `tests/advanced_fields` | 3.1 with the option on; with it off confirm `0xBB` shows "automatic moves off" and no `LS_CAUSE_HITCH` moves are logged |
+| 6.4 | Fields 170..184 + op `0x45`/frame `0xBC` (gyro gate, dampening, Lizard gyro, hitch, host setting) | `tests/advanced_fields`; panel exercised against a scripted mock WebUSB device in headless Chromium | Each control on the Advanced page against a real puck, then power-cycle and re-read |
+| 6.5 | Pressure fields 164..169: flash write deferred (`bindsFwSaveSoon`), blob copy updated at once | `tests/type_haptics` | PS3 / OG Xbox: set pressure, reboot within 1 s of the change (flush path) and after 2 s |
+| 6.6 | Panel binds/macro editor (ops `0x3B/0x3D/0x3E`) | mock-device round trip (key+modifier, combo, macro, pressure tail) | Bind a key in mode 5 on a PC, a combo and a macro in any emulated mode; confirm `/binds.bin` survives a reboot |
+| 6.7 | Panel Joy-Con 2 card (ops `0x40/0x41`) | mock only | Mode 14: Pair, pair both Joy-Con 2, Read status, grip pulse on a Switch 2 |
 
 ## Verified on hardware
 
