@@ -1479,12 +1479,12 @@ export const i18nKo = {
   "SR (right Joy-Con)": "SR (오른쪽 Joy-Con)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "왼쪽 마우스 클릭 (L, 마우스가 아니면 L-Stick)",
-  "Right mouse click (R)": "오른쪽 마우스 클릭 (R)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "마우스로 설정하면 트랙패드가 그쪽 Joy-Con 2 마우스가 되고, 클릭은 그 마우스의 버튼이 됩니다. 오른쪽은 R, 왼쪽은 왼쪽 패드가 마우스일 때 L이고 아니면 L-Stick입니다. 바꾸려면 클릭을 매핑하세요. 백 버튼은 레일 버튼(L4는 왼쪽 SL, L5는 왼쪽 SR, R4는 오른쪽 SR, R5는 오른쪽 SL)으로, Quick Access는 GameChat으로 시작하며, 어떤 버튼에든 이 버튼들을 지정할 수 있습니다. Joy-Con 2 모드의 햅틱, 자이로 등 나머지 설정은 Switch 탭에 있습니다.",
   "Reset the Joy-Con 2 button mapping to its defaults?": "Joy-Con 2 버튼 매핑을 기본값으로 초기화하시겠습니까?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "매핑 프로필 3개와 각 프로필의 트랙패드 설정이 공장 기본값으로 돌아가고 프로필 1이 사용됩니다. Switch 컨트롤러 유형의 설정은 그대로 유지됩니다.",
   "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Joy-Con 2 모드는 Joy-Con 2 탭에 자체 버튼 맵과 트랙패드 설정이 있으며, 햅틱과 자이로 설정은 여기 것을 사용합니다.",
   "Decrease": "줄이기",
   "Increase": "늘리기",
-  "Default: {0}%": "기본값: {0}%"
+  "Default: {0}%": "기본값: {0}%",
+  "Right mouse click (R, or R-Stick without the mouse)": "오른쪽 마우스 클릭 (R, 마우스가 아니면 R-Stick)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "마우스로 설정하면 트랙패드가 그쪽 Joy-Con 2 마우스가 되고, 클릭은 그 마우스의 버튼(R, L)이 됩니다. 다른 설정에서는 클릭이 그쪽 스틱 클릭(R-Stick, L-Stick)입니다. 바꾸려면 클릭을 매핑하세요. 백 버튼은 레일 버튼(L4는 왼쪽 SL, L5는 왼쪽 SR, R4는 오른쪽 SR, R5는 오른쪽 SL)으로, Quick Access는 GameChat으로 시작하며, 어떤 버튼에든 이 버튼들을 지정할 수 있습니다. Joy-Con 2 모드의 햅틱, 자이로 등 나머지 설정은 Switch 탭에 있습니다."
 };

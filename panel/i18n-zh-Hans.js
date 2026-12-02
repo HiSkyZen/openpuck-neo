@@ -1479,12 +1479,12 @@ export const i18nZhHans = {
   "SR (right Joy-Con)": "SR（右 Joy-Con）",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "鼠标左键（L；不是鼠标时为 L-Stick）",
-  "Right mouse click (R)": "鼠标右键（R）",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "选择鼠标后，触控板成为该侧的 Joy-Con 2 鼠标，其按下即该鼠标的按键：右侧为 R；左侧在左触控板为鼠标时为 L，否则为 L-Stick。要更改，请映射“按下”。背键默认对应侧轨按键（L4 为左 SL，L5 为左 SR，R4 为右 SR，R5 为右 SL），Quick Access 默认为 GameChat，任何按键都可映射到它们。Joy-Con 2 模式的触觉、陀螺仪等其他设置在 Switch 选项卡中。",
   "Reset the Joy-Con 2 button mapping to its defaults?": "将 Joy-Con 2 按键映射恢复为默认值？",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "其三个映射配置及各自的触控板设置恢复为出厂设置，并启用配置 1。Switch 控制器类型的设置保持不变。",
   "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Joy-Con 2 模式在 Joy-Con 2 选项卡中有自己的按键映射和触控板设置，触觉和陀螺仪则使用这里的设置。",
   "Decrease": "减少",
   "Increase": "增加",
-  "Default: {0}%": "默认：{0}%"
+  "Default: {0}%": "默认：{0}%",
+  "Right mouse click (R, or R-Stick without the mouse)": "鼠标右键（R；不是鼠标时为 R-Stick）",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "选择鼠标后，触控板成为该侧的 Joy-Con 2 鼠标，其按下即该鼠标的按键（R、L）；其他设置下按下为该侧摇杆按下（R-Stick、L-Stick）。要更改，请映射“按下”。背键默认对应侧轨按键（L4 为左 SL，L5 为左 SR，R4 为右 SR，R5 为右 SL），Quick Access 默认为 GameChat，任何按键都可映射到它们。Joy-Con 2 模式的触觉、陀螺仪等其他设置在 Switch 选项卡中。"
 };

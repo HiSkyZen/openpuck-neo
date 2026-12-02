@@ -145,11 +145,12 @@ static void test_input_mapping_buttons_and_chords(void)
 	assert(out.left_trigger == SW_TRIG_ON);
 	assert(out.right_trigger == SW_TRIG_ON - 1);
 
-	// Pad clicks: right pad click -> R; left pad click -> L3, or L when the
-	// left pad is Joy-Con 2 L's mouse (PS_MOUSE).
+	// Pad clicks: each side's mouse button while that pad is its Joy-Con 2's
+	// mouse (PS_MOUSE), that side's stick click otherwise.
 	reset_globals();
 	g_in[0].buttons = TB_RPADC | TB_LPADC;
 	g_padStick[0] = PS_OFF;
+	g_padStick[1] = PS_MOUSE;
 	out = jc2InputFromSlot(0);
 	assert((out.buttons & JC2_BTN_R) != 0u);
 	assert((out.buttons & JC2_BTN_L3) != 0u);
@@ -158,6 +159,15 @@ static void test_input_mapping_buttons_and_chords(void)
 	g_padStick[0] = PS_MOUSE;
 	out = jc2InputFromSlot(0);
 	assert(out.buttons == JC2_BTN_L);
+
+	// the right pad mirrors it: R as the mouse, R-Stick otherwise
+	g_in[0].buttons = TB_RPADC;
+	g_padStick[1] = PS_OFF;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == JC2_BTN_R3);
+	g_padStick[1] = PS_MOUSE;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == JC2_BTN_R);
 }
 
 static void test_back_buttons_to_rail_sl_sr(void)
