@@ -51,6 +51,11 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   right pose is the captured mouse-rail sample (+X ≈ 1 g); the left pose is
   gravity on -X, since its rail is on the opposite edge (an assumption under
   the default axis signs: `JC2_IMU L +--+` switches it to +X).
+- **Back buttons on the rail SL/SR.** R4 -> Joy-Con 2 R SR, R5 -> R SL, L4 ->
+  L SL, L5 -> L SR, in reports 0x07/0x08 and 0x05. Mode 14 shares the Switch
+  type's back codes with Switch Pro, so this applies while a back code is at
+  the Switch default (L, R, L3, R3); any other code is a remap and is used as
+  is. Before this the back buttons sent L, R, L3, R3 as on a Pro Controller.
 - **libjoycon2 local patch** (see `OpenPuck/src/libjoycon2/NOTICE.md`):
   `jc2_input_t.motion_live` + `motion0c[2][26]`, used by
   `jc2_proto_build_report0708`, which then always emits the 0x0C layout;

@@ -151,6 +151,52 @@ static void test_input_mapping_buttons_and_chords(void)
 	assert((out.buttons & JC2_BTN_L3) == 0u);
 }
 
+static void test_back_buttons_to_rail_sl_sr(void)
+{
+	reset_globals();
+	// Switch type defaults (L, R, L3, R3) -> the Joy-Con 2 rail buttons
+	const uint8_t def[4] = { 5, 6, 7, 8 };
+	memcpy(g_back, def, sizeof(g_back));
+	const struct {
+		uint32_t tb, jc2;
+	} rail[4] = { { TB_R4, JC2_BTN_R_SR },
+		      { TB_R5, JC2_BTN_R_SL },
+		      { TB_L4, JC2_BTN_L_SL },
+		      { TB_L5, JC2_BTN_L_SR } };
+	for (int i = 0; i < 4; i++) {
+		g_in[0].buttons = rail[i].tb;
+		jc2_input_t out = jc2InputFromSlot(0);
+		assert(out.buttons == rail[i].jc2);
+	}
+
+	// each bit lands on its own side's SL/SR in report 0x07/0x08 and 0x05
+	g_in[0].buttons = TB_R4 | TB_R5 | TB_L4 | TB_L5;
+	jc2_input_t out = jc2InputFromSlot(0);
+	jc2_proto_state_t st;
+	memset(&st, 0, sizeof(st));
+	uint8_t rep[JC2_REPORT0708_SIZE];
+	uint8_t r05[JC2_REPORT05_SIZE];
+	jc2_proto_build_report0708(&st, JC2_SIDE_RIGHT, 0, &out, 1000u, true,
+				   rep);
+	assert(rep[3] == (0x80u | 0x40u));
+	jc2_proto_build_report0708(&st, JC2_SIDE_LEFT, 0, &out, 1000u, true,
+				   rep);
+	assert(rep[3] == (0x80u | 0x40u));
+	jc2_proto_build_report05(JC2_SIDE_RIGHT, 1, &out, r05);
+	assert(r05[JC2_OFF05_BTN_R_1] == (0x10u | 0x20u));
+	jc2_proto_build_report05(JC2_SIDE_LEFT, 1, &out, r05);
+	assert(r05[JC2_OFF05_BTN_L_2] == (0x10u | 0x20u));
+
+	// a remapped back code is the user's choice and wins
+	g_back[1] = 1;
+	g_in[0].buttons = TB_R4;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == JC2_BTN_A);
+	g_back[1] = 0;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == 0u);
+}
+
 static void test_input_mapping_imu_sticks_and_battery(void)
 {
 	reset_globals();
@@ -758,6 +804,7 @@ int main(void)
 {
 	test_mode_constants();
 	test_input_mapping_buttons_and_chords();
+	test_back_buttons_to_rail_sl_sr();
 	test_input_mapping_imu_sticks_and_battery();
 	test_pad_mouse_settle_deadband_and_scale();
 	test_pad_mouse_click_damp_linger_and_coast();
@@ -768,6 +815,6 @@ int main(void)
 	test_mouse_routed_per_side();
 	test_report0708_carries_live_motion();
 	test_rumble_decode();
-	printf("PASS: OpenPuck Joy-Con 2 host tests (12/12 suites)\n");
+	printf("PASS: OpenPuck Joy-Con 2 host tests (13/13 suites)\n");
 	return 0;
 }
