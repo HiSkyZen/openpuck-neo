@@ -684,10 +684,8 @@ void loadCfg()
 		g_shortcutFlags = c.shortcutFlags & ~6u;
 	else
 		g_shortcutFlags = SHORTCUT_ENABLED;
-	// resolve the active emulated type's settings into the live mirrors the mode builders read, after the
-	// stored mapping profiles (built from the settings above on the first boot) are loaded
-	btnmapLoad();
-	applyActiveType();
+	// The gyro tail is loaded BEFORE applyActiveType(): that call copies g_gyroGateCfg[g_etype] into the live
+	// g_gyroGate, so loading it afterwards left the stored grip gate unused until the next type refresh.
 	// Grip-sense gyro activation: 0xFF (a file predating this tail field) or an out-of-range value keeps
 	// the compiled default (GYRO_ALWAYS).
 	for (int i = 0; i < ET_COUNT; i++)
@@ -714,6 +712,10 @@ void loadCfg()
 		g_lzGyroDz = c.lzGyroDz;
 	if (c.lzGyroPrec <= 100)
 		g_lzGyroPrec = c.lzGyroPrec;
+	// resolve the active emulated type's settings into the live mirrors the mode builders read, after the
+	// stored mapping profiles (built from the settings above on the first boot) are loaded
+	btnmapLoad();
+	applyActiveType();
 	// clear the one-shot so the NEXT cold boot reverts to the default/persist policy
 	if (consume) {
 		g_bootMode = 0xFF;

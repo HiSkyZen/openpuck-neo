@@ -45,7 +45,7 @@ bool relayEnqueueFront(uint8_t rid,const uint8_t *p,uint8_t n,bool haptic,uint8_
  ++pulses;emittedSide=p[0];emittedBond=slot;return true;
 }
 '''
-ta=s.index('\tif (c.hdPadScale2 <= 250)');tb=s.index('\t// resolve the active emulated type',ta)
+ta=s.index('\tif (c.hdPadScale2 <= 250)');tb=s.index('\t// The gyro tail is loaded BEFORE applyActiveType()',ta)
 head += 'struct Tail {uint8_t hdPadScale2,reservedRumbleStyles[2],reservedWaveform,reservedWavePresets[2],reservedWaveThird,reservedWaveSlot,swQamSelect,shortcutFlags,reservedShortcutRumble[12],reservedTypeRumbleStyle[4],typeRumbleScale2[4],typeQamSelect[4];};\nvoid loadTail(Tail c){\n'+s[ta:tb]+'}\n'
 body='''int main(){
  Tail old;memset(&old,255,sizeof old);loadTail(old);assert(g_shortcutFlags==SHORTCUT_ENABLED); // fork default: back-4 modifier
