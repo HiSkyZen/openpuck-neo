@@ -549,8 +549,7 @@ export const i18nFr = {
   "On: also move when one controller's input stutters": "Activé : changer également de canal lorsque les entrées d'une manette saccadent",
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "Une ligne par réinitialisation : durée de fonctionnement avant la réinitialisation, raison, étape de boucle bloquée et PC capturé (lorsque l'ISR du watchdog a pu s'exécuter), et pile usbd libre. S'accumule au fil des réinitialisations dans cet onglet — actualiser la page l'efface. À utiliser avec",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Utilisé uniquement par les assignations du mode Lizard dont la sortie est la souris gyroscopique. Points par 360° indique le déplacement du pointeur pour un tour complet (×100 px) avant sensibilité ; le mixage vertical ajuste le mouvement vertical par rapport à l'horizontal ; les rotations plus lentes que la zone morte sont ignorées ; en dessous de la vitesse de précision, le mouvement est réduit pour une visée fine (0 = désactivé).",
-  "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "Configuration OpenPuck",
+  "OpenPuck": "OpenPuck",
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "build OpenPuck (le même que celui ayant produit l'export), reconnectez-le, puis importez de nouveau.",
   "Optional second LED pin (255 = None)": "Seconde broche LED optionnelle (255 = Aucune)",
   "Options": "Options",
@@ -1466,5 +1465,12 @@ export const i18nFr = {
   "Speaker output": "Sortie du haut-parleur",
   "Trackpads (default)": "Pavés tactiles (par défaut)",
   "Trackpads + grips": "Pavés tactiles + poignées",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Où joue le haut-parleur. Pavés tactiles : un seul flux mono vers les deux pavés (le droit seul n'est pas adressable), volume plafonné à 100 %, ce qui laisse les poignées libres pour l'haptique. Poignées : comme avant, mélangé au flux des poignées. Pavés tactiles + poignées : les deux à la fois, ce qui double le trafic radio. Les réglages enregistrés avant cette option gardent les poignées si le haut-parleur était activé. Le flux des pavés tactiles n'a pas encore été testé sur le matériel."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Où joue le haut-parleur. Pavés tactiles : un seul flux mono vers les deux pavés (le droit seul n'est pas adressable), volume plafonné à 100 %, ce qui laisse les poignées libres pour l'haptique. Poignées : comme avant, mélangé au flux des poignées. Pavés tactiles + poignées : les deux à la fois, ce qui double le trafic radio. Les réglages enregistrés avant cette option gardent les poignées si le haut-parleur était activé. Le flux des pavés tactiles n'a pas encore été testé sur le matériel.",
+  "OpenPuck-Neo Config": "Configuration OpenPuck-Neo",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Installez Configuration OpenPuck-Neo comme application : elle a sa propre fenêtre et une icône dans la barre des tâches, le menu Démarrer ou l'écran d'accueil, et s'ouvre même sans internet. La connexion au puck fonctionne de la même façon.",
+  "Install app": "Installer l'application",
+  "Install this panel as an app": "Installer ce panneau comme application",
+  "Install": "Installer",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Panneau de réglages du firmware du puck OpenPuck-Neo, via WebUSB.",
+  "Not now": "Plus tard"
 };

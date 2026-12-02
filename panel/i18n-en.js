@@ -549,8 +549,7 @@ export const i18nEn = {
   "On: also move when one controller's input stutters": "On: also move when one controller's input stutters",
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).",
-  "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck Config",
+  "OpenPuck": "OpenPuck",
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck build (the same one that produced the export), reconnect, then import again.",
   "Optional second LED pin (255 = None)": "Optional second LED pin (255 = None)",
   "Options": "Options",
@@ -1466,5 +1465,12 @@ export const i18nEn = {
   "Speaker output": "Speaker output",
   "Trackpads (default)": "Trackpads (default)",
   "Trackpads + grips": "Trackpads + grips",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.",
+  "OpenPuck-Neo Config": "OpenPuck-Neo Config",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.",
+  "Install app": "Install app",
+  "Install this panel as an app": "Install this panel as an app",
+  "Install": "Install",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.",
+  "Not now": "Not now"
 };

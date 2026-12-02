@@ -549,8 +549,7 @@ export const i18nPtBR = {
   "On: also move when one controller's input stutters": "Ativado: também troca de canal quando a entrada de um controle engasga",
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "Uma linha por reinicialização: tempo de atividade anterior, motivo, estágio do loop travado, PC capturado (quando a ISR do watchdog pôde rodar) e espaço livre da pilha usbd. Acumula entre reinicializações nesta aba — recarregar a página limpa a lista. Combine com",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Usado apenas por atribuições do modo Lizard cuja saída é o mouse por giroscópio. Pontos por 360° define o quanto o ponteiro se move em uma volta completa (×100 px) antes da sensibilidade; Proporção vertical ajusta o movimento vertical em relação ao horizontal; rotações mais lentas que a zona morta são ignoradas; abaixo da velocidade de precisão, o movimento é reduzido para mira fina (0 = desativado).",
-  "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "Configuração OpenPuck",
+  "OpenPuck": "OpenPuck",
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "compilação do OpenPuck (a mesma que gerou a exportação), reconecte e importe novamente.",
   "Optional second LED pin (255 = None)": "Segundo pino de LED opcional (255 = Nenhum)",
   "Options": "Options",
@@ -1466,5 +1465,12 @@ export const i18nPtBR = {
   "Speaker output": "Saída do alto-falante",
   "Trackpads (default)": "Trackpads (padrão)",
   "Trackpads + grips": "Trackpads + empunhaduras",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Onde o alto-falante toca. Trackpads: um único fluxo mono para os dois trackpads (o direito sozinho não pode ser escolhido), volume limitado a 100%, deixando as empunhaduras livres para a háptica. Empunhaduras: como antes, misturado ao fluxo das empunhaduras. Trackpads + empunhaduras: os dois ao mesmo tempo, o que dobra o tráfego de rádio. Configurações salvas antes desta opção mantêm as empunhaduras se o alto-falante estava ligado. O fluxo dos trackpads ainda não foi testado no hardware."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Onde o alto-falante toca. Trackpads: um único fluxo mono para os dois trackpads (o direito sozinho não pode ser escolhido), volume limitado a 100%, deixando as empunhaduras livres para a háptica. Empunhaduras: como antes, misturado ao fluxo das empunhaduras. Trackpads + empunhaduras: os dois ao mesmo tempo, o que dobra o tráfego de rádio. Configurações salvas antes desta opção mantêm as empunhaduras se o alto-falante estava ligado. O fluxo dos trackpads ainda não foi testado no hardware.",
+  "OpenPuck-Neo Config": "Configuração OpenPuck-Neo",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Instale a Configuração OpenPuck-Neo como aplicativo: ela ganha uma janela própria e um ícone na barra de tarefas, no menu Iniciar ou na tela inicial, e abre mesmo sem internet. A conexão com o puck funciona do mesmo jeito.",
+  "Install app": "Instalar aplicativo",
+  "Install this panel as an app": "Instalar este painel como aplicativo",
+  "Install": "Instalar",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Painel de configurações do firmware do puck OpenPuck-Neo, via WebUSB.",
+  "Not now": "Agora não"
 };

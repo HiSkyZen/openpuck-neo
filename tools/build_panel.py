@@ -7,10 +7,14 @@ file (it opens from disk, where browsers refuse to load modules, and GitHub Page
     python3 tools/build_panel.py           rewrite the bundle in docs/index.html
     python3 tools/build_panel.py --check   exit 1 if docs/index.html is out of date
 
+It also writes the web app manifests docs/pwa/manifest-<lang>.webmanifest, one per panel language, with the app
+name and description taken from panel/i18n-<lang>.js (panel/pwa.js links the one for the current language).
+
 Every top-level name is unique across the modules and imports never rename, so bundling is: drop the import
 lines and `export` keywords and concatenate the modules into one strict function scope, in the order the browser
 evaluates them (depth-first post-order of the imports, starting at app.js).
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -78,7 +82,55 @@ def bundle():
     return f"<script>\n{HEADER}\n(()=>{{\n\"use strict\";\n\n" + "\n\n".join(parts) + "\n})();\n</script>"
 
 
+PWA = ROOT / "docs" / "pwa"
+PWA_LANGS = ["en", "ko", "ja", "zh-Hans", "es", "de", "fr", "pt-BR"]
+PWA_NAME = "OpenPuck-Neo Config"
+PWA_DESC = "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB."
+
+
+def i18n_value(lang, key):
+    text = (SRC / f"i18n-{lang}.js").read_text(encoding="utf-8")
+    m = re.search(r"\n  " + re.escape(json.dumps(key, ensure_ascii=False)) + r': ("(?:[^"\\]|\\.)*")', text)
+    if not m:
+        fail(f"panel/i18n-{lang}.js has no {key!r}")
+    return json.loads(m.group(1))
+
+
+def manifests():
+    # Paths are relative to the manifest (docs/pwa/), so "../" is the panel. Every language shares one id, so a
+    # browser treats them as the same app whichever manifest it saw.
+    out = {}
+    for lang in PWA_LANGS:
+        m = {
+            "id": "../",
+            "name": i18n_value(lang, PWA_NAME),
+            "short_name": "OpenPuck-Neo",
+            "description": i18n_value(lang, PWA_DESC),
+            "lang": lang,
+            "start_url": "../",
+            "scope": "../",
+            "display": "standalone",
+            "background_color": "#11131a",
+            "theme_color": "#11131a",
+            "icons": [
+                {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+                {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+                {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            ],
+        }
+        out[PWA / f"manifest-{lang}.webmanifest"] = json.dumps(m, ensure_ascii=False, indent=2) + "\n"
+    return out
+
+
 def main():
+    check = "--check" in sys.argv[1:]
+    for path, text in manifests().items():
+        if path.is_file() and path.read_text(encoding="utf-8") == text:
+            continue
+        if check:
+            fail(f"{path.relative_to(ROOT)} is out of date -- run `make panel`")
+        path.write_text(text, encoding="utf-8", newline="\n")
+        print(f"{path.relative_to(ROOT)} written")
     html = HTML.read_text()
     m = re.search(r"<script>\n" + re.escape(HEADER) + r"\n.*?</script>", html, re.S) or re.search(
         r'<script type="module" src="js/app.js"></script>', html

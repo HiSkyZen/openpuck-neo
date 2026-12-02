@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-TITLE = "<title>OpenPuck Config</title>"
+TITLE = "<title>OpenPuck-Neo Config</title>"
 BANNER_CSS = (
     "<style>\n"
     "  #channelBanner{padding:6px 18px;background:#2a2412;border-bottom:1px solid #4a3f1a;color:var(--warn);"
@@ -45,13 +45,13 @@ def nightly_page(html, build):
     # Plain string edits rather than parsing: the stamp only needs the title and the opening <body>, and fails
     # loudly if the page ever stops having them
     if TITLE not in html or "<body>\n" not in html or "</head>" not in html:
-        fail("docs/index.html has no <title>OpenPuck Config</title>, </head> or <body> to stamp")
+        fail("docs/index.html has no <title>OpenPuck-Neo Config</title>, </head> or <body> to stamp")
     banner = (
         '<div id="channelBanner"><b>NIGHTLY</b> panel built from <code>' + build + "</code> (main). It can "
         'expect firmware newer than the last release; for a promoted build use the <a href="index.html">stable '
         "panel</a>.</div>\n"
     )
-    html = html.replace(TITLE, "<title>OpenPuck Config (nightly)</title>", 1)
+    html = html.replace(TITLE, "<title>OpenPuck-Neo Config (nightly)</title>", 1)
     html = html.replace("</head>", BANNER_CSS + "</head>", 1)
     return html.replace("<body>\n", "<body>\n" + banner, 1)
 
