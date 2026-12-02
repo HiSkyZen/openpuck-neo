@@ -16,6 +16,7 @@ import { initIcons } from './icons.js';
 import { buildLizardProfiles } from './profiles.js';
 import { initAdvanced } from './advanced.js';
 import { initPwa } from './pwa.js';
+import { initLangMenu } from './langmenu.js';
 
 initDiag();
 initIcons();
@@ -234,6 +235,7 @@ updateFwGate(); // start gated: stays inert until the first status blob proves t
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
 window.addEventListener("focus", ()=>{ if(S.dev && !S.inflight) refresh(); });
 initI18n();
+initLangMenu();
 initPwa();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)

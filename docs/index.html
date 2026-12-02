@@ -21,6 +21,16 @@
   .topbar .brand small{color:var(--mut);font-weight:400;font-size:11px;margin-left:6px}
   .topbar .spacer{flex:1 1 16px}
   .topbar button{padding:7px 12px}
+  /* language picker: translate icon + current language, opens a list */
+  .lang-menu{position:relative}
+  .lang-btn{display:inline-flex;align-items:center;gap:7px}
+  .lang-btn svg{flex-shrink:0;color:var(--acc2)}
+  .lang-list:not(.hide){position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:flex;flex-direction:column;min-width:190px;
+    padding:6px;background:var(--card);border:1px solid #36405a;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+  .lang-opt{background:none;border:0;border-radius:6px;text-align:left;padding:7px 10px;color:var(--fg);font-size:13px}
+  .lang-opt:hover,.lang-opt:focus-visible{background:#111c2e;outline:none}
+  .lang-opt[aria-checked="true"]{color:var(--acc);font-weight:600}
+  .lang-opt[aria-checked="true"]::after{content:" ✓"}
   .hdr-info:not(.hide){display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
   .hdr-item{display:flex;align-items:baseline;gap:6px;font-size:13px;white-space:nowrap}
   .hdr-item .k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
@@ -269,17 +279,20 @@
 <div class="topbar">
   <span class="brand">OpenPuck-Neo Config <small>Puck · WebUSB</small></span>
   <span id="connState" class="pill dn">disconnected</span>
-  <button id="connectBtn" class="primary">Connect</button>
   <span id="hdrInfo" class="hdr-info hide">
     <span class="hdr-item puck-only" title="Firmware build running on the puck"><span class="k">Firmware</span><span id="hdrFw">—</span></span>
     <span class="hdr-item puck-only" title="Current USB mode"><span class="k">Mode</span><span id="hdrModeIc" class="hide"></span><span id="hdrMode">—</span></span>
     <span id="hdrCtlrs" class="hdr-ctlrs puck-only"></span>
   </span>
   <span class="spacer"></span>
-  <label for="languageSelect">Language</label>
-  <select id="languageSelect" aria-label="Language"></select>
-  <button id="pwaInstallBtn" class="hide" title="Install this panel as an app">Install app</button>
   <span id="updAvail" class="pill hide" title="A newer OpenPuck release is available — click to open the Firmware update page">…</span>
+  <button id="pwaInstallBtn" class="hide" title="Install this panel as an app">Install app</button>
+  <select id="languageSelect" class="hide" aria-hidden="true" tabindex="-1"></select>
+  <div class="lang-menu">
+    <button id="langBtn" type="button" class="lang-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Language" title="Language"><span class="lang-cur" data-i18n-skip></span></button>
+    <div id="langList" class="lang-list hide" role="menu" aria-label="Language"></div>
+  </div>
+  <button id="connectBtn" class="primary">Connect</button>
 </div>
 <div class="wrap">
   <div id="pwaBanner" class="pwa-banner hide" role="region" aria-label="Install app">
@@ -18741,6 +18754,47 @@ function initPwa() {
   pwaShow();
 }
 
+// ---- panel/langmenu.js ----
+// The language picker in the top bar: a button with the translate icon that opens a list. The native
+// <select id="languageSelect"> stays (hidden) as the single source of truth, which i18n.js fills and listens to.
+// Icon: Lucide "languages", ISC license (https://lucide.dev/license).
+const LANG_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>';
+
+function initLangMenu(){
+  const sel = $("#languageSelect"), btn = $("#langBtn"), list = $("#langList");
+  btn.insertAdjacentHTML("afterbegin", LANG_ICON);
+  const label = btn.querySelector(".lang-cur");
+  const close = () => { list.classList.add("hide"); btn.setAttribute("aria-expanded", "false"); };
+  const render = () => {
+    list.textContent = "";
+    for(const o of sel.options){
+      const it = document.createElement("button");
+      it.type = "button"; it.className = "lang-opt"; it.setAttribute("role", "menuitemradio");
+      it.setAttribute("aria-checked", o.value === sel.value ? "true" : "false");
+      it.dataset.i18nSkip = ""; it.textContent = o.textContent; it.lang = o.value;
+      it.onclick = () => { close(); if(sel.value !== o.value){ sel.value = o.value; sel.dispatchEvent(new Event("change")); } btn.focus(); };
+      list.appendChild(it);
+    }
+    const cur = sel.options[sel.selectedIndex];
+    label.textContent = cur ? cur.textContent : "";
+  };
+  btn.onclick = e => {
+    e.stopPropagation();
+    if(!list.classList.contains("hide")) return close();
+    render(); list.classList.remove("hide"); btn.setAttribute("aria-expanded", "true");
+    const on = list.querySelector('[aria-checked="true"]') || list.firstChild; if(on) on.focus();
+  };
+  list.addEventListener("keydown", e => {
+    const items = [...list.children], i = items.indexOf(document.activeElement);
+    if(e.key === "Escape"){ close(); btn.focus(); e.preventDefault(); }
+    else if(e.key === "ArrowDown"){ items[(i + 1) % items.length].focus(); e.preventDefault(); }
+    else if(e.key === "ArrowUp"){ items[(i - 1 + items.length) % items.length].focus(); e.preventDefault(); }
+  });
+  document.addEventListener("click", e => { if(!list.contains(e.target)) close(); });
+  document.addEventListener("languagechange", render);
+  render();
+}
+
 // ---- panel/app.js ----
 initDiag();
 initIcons();
@@ -18959,6 +19013,7 @@ updateFwGate(); // start gated: stays inert until the first status blob proves t
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
 window.addEventListener("focus", ()=>{ if(S.dev && !S.inflight) refresh(); });
 initI18n();
+initLangMenu();
 initPwa();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)
