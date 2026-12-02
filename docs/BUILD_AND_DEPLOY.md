@@ -41,7 +41,7 @@ Run once on any platform:
 pip install adafruit-nrfutil         # DFU packaging helper (required by the Adafruit nRF52 build recipe)
 arduino-cli config init
 arduino-cli core update-index
-arduino-cli core install adafruit:nrf52 --additional-urls https://adafruit.github.io/arduino-board-index/package_adafruit_index.json
+arduino-cli core install adafruit:nrf52@1.7.0 --additional-urls https://adafruit.github.io/arduino-board-index/package_adafruit_index.json
 ```
 
 ## 4. Build the firmware
@@ -54,9 +54,9 @@ make build
 
 That's the whole command — the USB flags the firmware needs are baked in, so you don't pass them yourself:
 
-- `CFG_TUD_HID=6` — Steam mode exposes four HID interfaces (the Adafruit nRF core defaults to 2); one extra for mouse and one for WebUSB brings the total to 6.
+- `CFG_TUD_HID=6` — capacity for the HID interfaces used by the supported personalities; the Adafruit nRF52 core defaults to 2.
 - `CFG_TUD_TASK_QUEUE_SZ=512` — a deeper TinyUSB device event queue; the default of 16 can deadlock the firmware's loop under heavy USB traffic and trip the watchdog.
-- `CFG_TUD_VENDOR_TX_BUFSIZE=256` — the WebUSB status blob (~118 B) must fit the vendor TX FIFO in one write; the default 64 is too small and the panel (which drops frames rather than block the loop) would send nothing — a blank dashboard.
+- `CFG_TUD_VENDOR_TX_BUFSIZE=512` — the WebUSB v31 status frame (262 B) must fit the vendor TX FIFO in one write; the default 64 is too small and the panel (which drops frames rather than block the loop) would send nothing — a blank dashboard.
 
 **Overriding the defaults** (only if you need to) — pass them as `make` variables:
 
@@ -66,12 +66,10 @@ make build EXTRA_FLAGS="-DOPK_DIAG_PCM=1"             # add your own defines; di
 make build FQBN=adafruit:nrf52:somethingelse          # a different nRF52840 board
 ```
 
-**Calling `arduino-cli` directly** instead of `make`? Then you must supply the flags yourself — the build
-`#error`s without them (so a forgotten flag fails loudly instead of shipping a broken/deadlock-prone image):
-
-```bash
-arduino-cli compile -b adafruit:nrf52:feather52840 --build-property "build.extra_flags=-DNRF52840_XXAA {build.flags.usb} -DCFG_TUD_HID=6 -DCFG_TUD_TASK_QUEUE_SZ=512 -DCFG_TUD_VENDOR_TX_BUFSIZE=256" --build-property "compiler.c.elf.extra_flags=-Wl,--wrap=tud_vendor_control_xfer_cb" OpenPuck
-```
+**Calling `arduino-cli` directly** requires the same USB configuration,
+optimization flags and linker wrappers as the Makefile. Use `make build` to
+keep those settings together; a command containing only the USB defines is
+not equivalent to the supported build.
 
 ### 4a. Raytac MDBT50Q-CX-40
 
@@ -230,8 +228,8 @@ Replace the port (`/dev/ttyACM0` / `COM5`) with the actual board port.
 
 ### Flashing from the WebUSB panel (no tools, no drag-and-drop)
 
-A board already running OpenPuck (status protocol v15+) can be updated entirely from the
-[WebUSB configurator](https://ripps818.github.io/openpuck/)'s **Firmware update** page: drag-and-drop a
+A board already running OpenPuck (status protocol v15+, in Steam mode) can be updated entirely from the
+[WebUSB configurator](https://hiskyzen.github.io/openpuck-neo/)'s **Firmware update** page: drag-and-drop a
 `.uf2` (or click to browse), or pick a version from the built-in **releases list** — each release offers the
 standard build or, via its checkbox, the `-factory-reset` build (wipes settings + pairing once on first
 boot). Each entry shows the release's GitHub notes under a collapsible **release notes** toggle and, when
@@ -249,22 +247,6 @@ reboot copies staged→app from RAM (~5 s dark) and comes back up on the new fir
 > `raw.githubusercontent.com/<owner>/<repo>/firmware/<asset>` (which is CORS-clean). If a release is
 > missing from the mirror, the panel falls back to opening the asset in a new tab for manual drag-and-drop.
 
-> **Release notes and the pre-release flag are owned by GitHub, not the workflow:** the release job uploads
-> its artifacts onto an existing release (`gh release upload --clobber`) and only authors a title/body when
-> it creates the release itself from a bare tag push. Notes written in the GitHub UI, a custom release
-> title, and the pre-release checkbox therefore survive the artifact build that follows publishing.
-
-> **Fork builds (ripps818/openpuck):** `.github/workflows/nightly.yml` builds every push to `main` with the
-> version `ripps-<8-digit commit hash>` and replaces the single `nightly` pre-release with it (standard and
-> factory-reset `.uf2` / `.hex`). To keep a nightly, run **Promote nightly** (`promote-nightly.yml`) from the
-> Actions tab: it publishes the nightly's files unchanged as a release tagged with their version, with the
-> commits since the previous release as notes unless you type your own. The panel's **Firmware build** field shows the first 12 characters
-> (`ripps-` plus 6 hash digits). The nightly workflow also mirrors the `.uf2`s of the newest 15 releases (nightly included) onto the `firmware`
-> branch (one force-pushed commit), so the panel's release list can flash them in-page. The panel reads releases
-> from the repo whose GitHub Pages site serves it (`<owner>.github.io/<repo>/`), and from this fork when served
-> from anywhere else; this fork's panel is at https://ripps818.github.io/openpuck/ (Pages source: GitHub Actions). That is the **stable** panel: `docs/index.html` as of the newest promoted release. The **nightly** panel, `docs/index.html` as of `main` under a banner naming its commit, is at https://ripps818.github.io/openpuck/nightly.html. `pages.yml` builds both with `tools/build_site.py` and is called by `nightly.yml` after a build that changed the firmware or the panel and by `promote-nightly.yml` after publishing a release; a deploy replaces the whole site, so each call rebuilds both pages. Run it by hand from the Actions tab after changing it. The upstream workflows (`build.yml`, `format.yml`, `release.yml`) run only in
-> `safijari/openpuck`; in the fork their jobs show as skipped. Instead, `pr-check.yml` runs `make check` and a
-> firmware compile on every pull request that changes code (documentation-only PRs skip it).
 
 Failure safety: **nothing is armed until the staged image verifies in flash**, so a disconnect, error, or
 power cut during the transfer leaves the current firmware untouched. The apply step erases the app's vector
@@ -286,7 +268,7 @@ Re-flashing firmware does **not** erase the board's internal LittleFS. The paire
   (`make build-recovery` is just `make build` plus `-DOPK_FACTORY_RESET=1`; the usual USB flags are still baked in.)
 
   It is **not** a wipe-every-boot image: after the one-time reset it stamps a tag file with the build's git hash, so subsequent boots skip the wipe and persist normally. Flashing this same image again won't re-wipe (the tag matches); flashing a **different** build (different git hash) re-triggers the one-time reset. For an on-demand wipe at any time, use the WebUSB button or serial `ERASE-ALL` below. Re-pair the controller after a reset.
-- **WebUSB panel (any mode):** open the panel (§8), and on the **Device** page's Maintenance card click **⚠ Factory erase**. Confirm the two warning dialogs and type `ERASE` when prompted. The board reformats its filesystem and reboots to factory defaults. This works in every USB mode.
+- **WebUSB panel (a mode exposing WebUSB):** open the panel (§8), and on the **Device** page's Maintenance card click **⚠ Factory erase**. Confirm the two warning dialogs and type `ERASE` when prompted. The board reformats its filesystem and reboots to factory defaults. Modes 7, 8, 9, 13, 15 and 16 have no WebUSB; return to Steam with the shortcut modifier + A first.
 - **Serial console (CDC):** connect to the board's serial port at 115200 baud and send the line `ERASE-ALL` (exact, all caps). Same effect: reformat + reboot.
 
 Both reformat the entire internal filesystem (`cfg.bin` + `bonds.bin` and anything else), so the action is irreversible and the controller must be **re-paired afterwards** (see §7).
@@ -298,7 +280,7 @@ filesystem region, the RF journal and the staging area, then the board mounts as
 boot until you drop an OpenPuck `.uf2` on it. Re-pair afterwards. It needs the Adafruit UF2 bootloader; other
 boards refuse it.
 
-Note on the serial method: puck (Steam/Lizard) mode drops the CDC console by default to free a USB endpoint for the wake-mouse interface, so the serial port may not be present in that mode. Either arm the one-shot debug CDC first (panel debug-CDC toggle / `D` console command, which keeps the console for the next boot), or just use the WebUSB **Factory erase** button, which is available in all modes.
+Note on the serial method: puck (Steam/Lizard) mode drops the CDC console by default to free a USB endpoint for the wake-mouse interface, so the serial port may not be present in that mode. Either arm the one-shot debug CDC first (panel debug-CDC toggle / `D` console command, which keeps the console for the next boot), or just use the WebUSB **Factory erase** button, after returning to a mode exposing WebUSB.
 
 ## 6b. Debug build (for bug reports)
 
@@ -365,3 +347,83 @@ http://localhost:8008
 - The board re-enumerates on USB mode switches.
 - Poll interval tuning in the WebUSB app is session-only by design.
 - Bonds persist in the board's internal filesystem.
+
+## 10. OpenPuck-Neo CI and publishing
+
+These workflows belong to this fork. The inherited `release.yml`, `build.yml`,
+`nightly.yml`, `promote-nightly.yml` and `pages.yml` are guarded to their own
+repositories; Neo does not use them for publishing.
+
+| Workflow | Purpose |
+|---|---|
+| `fork-tests.yml` | Host suites (`tests/*/run.py`), generated panel bundle check and translation catalog check on PRs, pushes to `main`, or manual runs |
+| `fork-pages.yml` | Publish `docs/index.html` when the panel changes on `main`, or on a manual run |
+| `fork-release.yml` | Build and publish firmware using `tools/ci_build_firmware.sh` |
+
+Enable Actions on a new fork. For Pages, set **Settings > Pages > Source >
+GitHub Actions** once. Neo's configurator is at
+https://hiskyzen.github.io/openpuck-neo/. It reads releases from the repository
+whose GitHub Pages site serves it; local and other hosting use
+`HiSkyZen/openpuck-neo`.
+
+A push to `main` that touches firmware or its build inputs replaces the
+experimental pre-release tagged `nightly`, with version `neo-<8hex>`.
+Documentation-only changes do not trigger a nightly firmware build. A nightly
+is not a claim of hardware validation.
+
+To cut a versioned release, push a tag in the form `x.y.z`, or run **Firmware
+releases (this fork)** manually with `channel=release` and `version=x.y.z`
+(optional notes). The workflow validates the version, refuses an existing
+release, builds the selected commit and publishes the assets. This is a new
+build, not a promotion of a previously tested nightly image.
+
+Each publish contains Feather nRF52840 standard, factory-reset and debug
+UF2/HEX images; a Raytac MDBT50Q-CX-40 application HEX; and ReversePuck Feather
+UF2/HEX images. `SHA256SUMS.txt` records asset hashes. `BUILDINFO.txt` records
+the commit, upstream base (best effort), dirty state, toolchain and board/image
+mapping. CI uses `arduino-cli` and Adafruit nRF52 core **1.7.0**.
+
+The workflow mirrors puck UF2s from the newest 15 releases to the orphan
+`firmware` branch. The browser updater downloads these through
+`raw.githubusercontent.com` because GitHub's release-asset CDN lacks the CORS
+headers it needs. ReversePuck and Raytac images are not puck updater images.
+
+For local firmware work, run `make build`. Formatting requires **clang-format
+18 exactly**: `make format` applies it and `make format-check` checks it.
+Other major versions produce different output. Host suites use `g++` with
+ASan/UBSan; that compiler setup is not available on this Windows machine.
+Panel/documentation changes can be checked without a firmware build:
+
+```bash
+python tools/build_panel.py
+python tools/build_panel.py --check
+python tools/i18n_check.py --report
+```
+
+## 11. Configurator translations
+
+`panel/i18n.js` imports eight `panel/i18n-<language>.js` tables. Each table is
+a JSON object exported with a unique name, so `tools/build_panel.py` can
+concatenate it into the self-contained page. Keys are English source text
+with whitespace normalized to single spaces. Values use numbered placeholders
+such as `{0}` and `{1}` for changing values, retaining the same placeholders
+and occurrence counts as English.
+
+The language layer keeps each text node's source separately from its rendered
+text. A DOM observer translates new status text, option labels, tooltips and
+placeholders; switching language also updates existing nodes without replacing
+controls or their values. Dialogs use `i18nDialog()` to preserve line breaks.
+Logs, code blocks, filenames and protocol identifiers keep their original text.
+There are no translation-service requests at runtime.
+
+To add a string, add its normalized English key/value to `i18n-en.js` and a
+translation under that same key in every other table. For a dynamic message,
+use a template key with numbered placeholders matching the rendered English
+text; translated placeholders may change order. Wrap a new alert, confirmation
+or prompt with `i18nDialog()`. Rebuild the panel and run the catalog check.
+
+To add a language, create a table exporting a unique name, import and register
+it in `i18n.js` (`i18nTables`, `i18nNames`, and language matching), and add its
+code to `LANGUAGES` in `tools/i18n_check.py`. Keep the selector's language name
+in that language. The checker rejects missing, obsolete or duplicate keys,
+empty values and placeholder mismatches; `--report` prints key coverage.

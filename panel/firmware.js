@@ -1,3 +1,4 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, fwupEnabled, log, setFwupEnabled } from './util.js';
 import { USB_FILTERS, startPolling } from './protocol.js';
@@ -273,7 +274,7 @@ async function runUpdate(title, confirmText, getImage){
     return;
   }
   if(modeBlocksUpdate()){ log(modeBlockMsg()); return; }
-  if(!confirm(confirmText)) return;
+  if(!confirm(i18nDialog(confirmText))) return;
   dfuBusy=true; updateUf2UI(); modalOpen(title);
   S.polling=false;        // the IN pipe belongs to the update acks now
   await dfuSleep(800);  // let an in-flight status poll finish its read first
@@ -281,9 +282,9 @@ async function runUpdate(title, confirmText, getImage){
   try{
     const image=await getImage();
     if(!imagePanelUpdatable(image) &&
-       !confirm("⚠ DOWNGRADE WARNING\n\nThis image predates panel updates (releases up to 0.9.6 do). It will "
+       !confirm(i18nDialog("⚠ DOWNGRADE WARNING\n\nThis image predates panel updates (releases up to 0.9.6 do). It will "
         +"flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again "
-        +"means UF2 DFU + drag-and-drop.\n\nFlash it anyway?"))
+        +"means UF2 DFU + drag-and-drop.\n\nFlash it anyway?")))
       throw new Error("cancelled — the selected image doesn't support panel updates");
     await fwupRun(image);
     modalStage("Applying on the puck",null);

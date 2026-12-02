@@ -1,3 +1,4 @@
+import { initI18n, i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, DEBUG_UI, fmtSlider, log } from './util.js';
 import { autoConnect, connect, initProtocol, refresh, send, setField } from './protocol.js';
@@ -70,24 +71,24 @@ $("#ctlrOff").onclick=async()=>{ if(S.dev){ await send([0x08]); log("controller 
   trailAdd("power-off sent to controller (panel button) — stress action, correlate with what follows"); } };
 $("#debugCdc").onclick=async()=>{
   if(!S.dev){ log("not connected"); return; }
-  if(!confirm("Reboot with the CDC serial console enabled?\n\nThe puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot.\n\nConnect a serial monitor to capture logs, then replug (or reboot) to return to normal WebUSB mode. The debug console auto-reverts after one boot.")) return;
+  if(!confirm(i18nDialog("Reboot with the CDC serial console enabled?\n\nThe puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot.\n\nConnect a serial monitor to capture logs, then replug (or reboot) to return to normal WebUSB mode. The debug console auto-reverts after one boot."))) return;
   await send([0x02,20,1]); log("debug-CDC reboot sent — device disconnecting; reconnect a serial monitor at 115200 baud");
 };
 $("#dfuSerial").onclick=async()=>{
   if(!S.dev){ log("not connected"); return; }
-  if(!confirm("Reboot into serial DFU?\n\nThe puck will disconnect immediately. Flash with adafruit-nrfutil, then replug.")) return;
+  if(!confirm(i18nDialog("Reboot into serial DFU?\n\nThe puck will disconnect immediately. Flash with adafruit-nrfutil, then replug."))) return;
   await send([0x0B]); log("serial DFU reboot sent — device disconnecting");
 };
 $("#dfuUf2").onclick=async()=>{
   if(!S.dev){ log("not connected"); return; }
-  if(!confirm("Reboot into UF2 bootloader?\n\nThe puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash.")) return;
+  if(!confirm(i18nDialog("Reboot into UF2 bootloader?\n\nThe puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash."))) return;
   await send([0x0C]); log("UF2 bootloader reboot sent — device disconnecting");
 };
 $("#factoryErase").onclick=async()=>{
   if(!S.dev){ log("not connected"); return; }
-  if(!confirm("Factory erase?\n\nThis reformats the settings storage on the copycat:\n  • the paired-controller bond (you'll have to re-pair)\n  • every saved setting (mode, chords, back paddles, mapping profiles, sensitivity)\n\nThe firmware and the RF channel journal are kept. The copycat reboots to factory defaults. This CANNOT be undone.\n\nIf pairings or settings still won't save afterwards, use Wipe board instead.")) return;
-  if(!confirm("Are you absolutely sure?\n\nThere is no recovery. The controller bond and all settings will be gone.")) return;
-  const typed=prompt('Final confirmation — type  ERASE  (all caps) to wipe everything:');
+  if(!confirm(i18nDialog("Factory erase?\n\nThis reformats the settings storage on the copycat:\n  • the paired-controller bond (you'll have to re-pair)\n  • every saved setting (mode, chords, back paddles, mapping profiles, sensitivity)\n\nThe firmware and the RF channel journal are kept. The copycat reboots to factory defaults. This CANNOT be undone.\n\nIf pairings or settings still won't save afterwards, use Wipe board instead."))) return;
+  if(!confirm(i18nDialog("Are you absolutely sure?\n\nThere is no recovery. The controller bond and all settings will be gone."))) return;
+  const typed=prompt(i18nDialog('Final confirmation — type  ERASE  (all caps) to wipe everything:'));
   if(typed!=="ERASE"){ log("factory erase cancelled (confirmation text did not match)"); return; }
   await send([0x0A,0x45,0x52,0x53]);
   log("FACTORY ERASE sent — copycat is reformatting and rebooting to defaults. Re-pair the controller, then reconnect.");
@@ -97,9 +98,9 @@ $("#factoryErase").onclick=async()=>{
 // on every boot until OpenPuck is flashed again. Sends 0x25 + "WIPE".
 $("#wipeBoard").onclick=async()=>{
   if(!S.dev){ log("not connected"); return; }
-  if(!confirm("WIPE THE ENTIRE BOARD?\n\nThis is NOT a factory reset. It erases:\n  • the OpenPuck FIRMWARE itself\n  • every setting (mode, chords, back paddles, mapping profiles, sensitivity)\n  • the paired-controller bond\n  • the RF channel journal\n\nThe board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.\n\nThis CANNOT be undone from software.")) return;
-  if(!confirm("Are you absolutely sure?\n\nThe board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.")) return;
-  const typed=prompt('Final confirmation — type  WIPE  (all caps) to erase the whole board:');
+  if(!confirm(i18nDialog("WIPE THE ENTIRE BOARD?\n\nThis is NOT a factory reset. It erases:\n  • the OpenPuck FIRMWARE itself\n  • every setting (mode, chords, back paddles, mapping profiles, sensitivity)\n  • the paired-controller bond\n  • the RF channel journal\n\nThe board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.\n\nThis CANNOT be undone from software."))) return;
+  if(!confirm(i18nDialog("Are you absolutely sure?\n\nThe board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as."))) return;
+  const typed=prompt(i18nDialog('Final confirmation — type  WIPE  (all caps) to erase the whole board:'));
   if(typed!=="WIPE"){ log("board wipe cancelled (confirmation text did not match)"); return; }
   await send([0x25,0x57,0x49,0x50,0x45]);
   log("FULL BOARD WIPE sent — the board is erasing firmware + all data (~15–20 s), then reboots as a blank UF2 drive. Flash OpenPuck (.uf2) to restore it.");
@@ -213,13 +214,13 @@ for(const b of document.querySelectorAll(".modebtn")){
     // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
     // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
     // second, so a link still up after a few seconds means it did not.
-    if(!S.dev || !S.blobSeen){ alert("The puck is still starting up. Try again once the panel shows its status."); return; }
-    if(!confirm(msg)) return;
+    if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
+    if(!confirm(i18nDialog(msg))) return;
     const dev=S.dev;
     send([0x03, m]).then(ok=>{
-      if(!ok){ alert("The mode switch didn't reach the puck. Try again."); return; }
+      if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
       log("mode switch requested — device will reboot");
-      setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot"); alert("The puck didn't switch modes. Try again."); } }, 4000);
+      setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot"); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
     }); };
   const back=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
   b.onmouseenter=b.onfocus=()=>showModeDesc(+b.dataset.mode);
@@ -229,5 +230,6 @@ updateUf2UI();
 updateFwGate(); // start gated: stays inert until the first status blob proves the firmware speaks v15+
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
 window.addEventListener("focus", ()=>{ if(S.dev && !S.inflight) refresh(); });
+initI18n();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)

@@ -1,3 +1,4 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, held, log } from './util.js';
 import { setField } from './protocol.js';
@@ -137,7 +138,7 @@ export async function resetTypeDefaults(et){
   const shared=key==="XBOX" ? "\n\nThe Trackpad mouse settings are shared with Lizard mode and stay as they are."
     : ((key==="SWITCH"||key==="DS5") && !(S.lastP && S.lastP[0]>=30)) ? "\n\nThe grip limiter is one setting shared by the Switch and DS5 controller types on this firmware, so it resets for both." : "";
   const what=prof ? "All three mapping profiles, and the trackpad, rumble and light settings" : "The button mapping, trackpad, rumble and light settings";
-  if(!confirm("Reset the "+name+" controller type to its defaults?\n\n"+what+" go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost."+shared)) return;
+  if(!confirm(i18nDialog("Reset the "+name+" controller type to its defaults?\n\n"+what+" go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost."+shared))) return;
   mapResetBusy=true; $("#mapReset").disabled=true;
   try{
     const ver=S.lastP?S.lastP[0]:0;

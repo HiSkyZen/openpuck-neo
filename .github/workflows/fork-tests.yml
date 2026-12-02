@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Panel bundle up to date
         run: python3 tools/build_panel.py --check
+      - name: Translation catalogs
+        run: python3 tools/i18n_check.py --report
       - name: Host test suites
         run: |
           set -eu

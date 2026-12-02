@@ -1,24 +1,50 @@
-# OpenPuck
+# OpenPuck-Neo
 
-[![BuyMeACoffee](https://raw.githubusercontent.com/pachadotdev/buymeacoffee-badges/main/bmc-yellow.svg)](https://github.com/safijari/openpuck/discussions/211)
+OpenPuck-Neo is firmware for nRF52840 boards that impersonates the Steam
+Controller 2 USB puck and presents the controller as other USB devices. It
+integrates [safijari/openpuck](https://github.com/safijari/openpuck),
+[ripps818/openpuck](https://github.com/ripps818/openpuck), other forks, and Neo
+fixes. Protocol discovery and the original firmware are upstream work; Neo
+keeps credit with those contributors.
 
-OpenPuck is an opensource firmware for NRF52840 Pro Micro that copycats the Steam Controller 2 Puck and allows emulation of Xbox, Original Xbox, Switch, and PS3/4/5 controllers and also includes an independant lizard mode (which can work on UAC prompts/task manager/etc). The Switch, PS3, and Original Xbox modes have been verified to work on real consoles and Switch, PS4/5 modes have gyro (and touchpad where available) hooked in. Back 4 buttons are mappable for all emulated modes.
+- [Configurator](https://hiskyzen.github.io/openpuck-neo/) (Chrome or Edge)
+- [Releases](https://github.com/HiSkyZen/openpuck-neo/releases)
+- [Build and deployment](docs/BUILD_AND_DEPLOY.md)
+- [Roadmap](docs/FUTURE_PLAN.md)
 
-> [!WARNING]
-> Every part of this project _HEAVILY_ used LLMs*
+## Install a release
 
-This is ripps818's fork of [safijari/openpuck](https://github.com/safijari/openpuck). Its builds are on [this fork's releases page](https://github.com/ripps818/openpuck/releases), and it has two configurators:
+Choose an image for your board from Releases. The `nightly` pre-release is
+experimental, is replaced after firmware pushes to `main`, and uses a
+`neo-<8hex>` firmware version. A versioned `x.y.z` release is a separate build.
 
-- **Stable:** [ripps818.github.io/openpuck](https://ripps818.github.io/openpuck/), matching the latest release.
-- **Nightly:** [ripps818.github.io/openpuck/nightly.html](https://ripps818.github.io/openpuck/nightly.html), matching the `nightly` pre-release built from `main`. It has the newest settings, which need nightly firmware.
+| Board / purpose | Asset (`<version>` is the firmware version) |
+|---|---|
+| Feather nRF52840 and compatible Adafruit UF2-bootloader boards | `OpenPuck-<version>-standard.uf2` |
+| Same board, one-time settings and pairing reset | `OpenPuck-<version>-factory-reset.uf2` |
+| Same board, diagnostics for bug reports | `OpenPuck-<version>-debug.uf2` |
+| Raytac MDBT50Q-CX-40 | `OpenPuck-<version>-mdbt50q-cx-40.hex`; application image, package for Nordic Open DFU as described in the build guide |
+| ReversePuck controller-side Feather dongle | `ReversePuckFirmware-<version>-feather52840.uf2` or `.hex` |
 
-Upstream's configurator doesn't have the settings below.
+The Feather images also have `.hex` versions for direct flashing. Check
+`SHA256SUMS.txt` for file hashes and `BUILDINFO.txt` for the source commit,
+upstream base and toolchain. Double-tap reset on a board with an Adafruit UF2
+bootloader, then copy its `.uf2` to the mounted drive. Boards already running
+compatible firmware can use the configurator's **Firmware update** page.
+Raytac boards keep their Nordic bootloader and use the separate Open DFU path.
 
-## What this fork adds
+## Languages
+
+The configurator supports English, Korean, Japanese, Simplified Chinese,
+Spanish, German, French and Brazilian Portuguese. Its header language selector
+applies immediately; an explicit choice is remembered when browser storage is
+available. Otherwise it follows the browser's preferred supported language.
+
+## What Neo includes
 - **DualSense 4-channel USB audio & voice-coil haptics:** DualSense mode presents the same USB audio function as a real DualSense (4-channel output, silent 2-channel mic). Channels 3 & 4 (the haptic tracks) are turned into Steam Controller haptic commands in real time and sent over the 2.4GHz RF link. The default **wave** style streams the haptic waveform itself to the grip actuators as PCM; rumble, tone and split (low frequencies as rumble, the rest as tones) remain as options. Linux/Proton setup: [DualSense mode & audio haptics on Linux / Proton](#dualsense-mode--audio-haptics-on-linux--proton).
 - **Controller speaker:** in DualSense mode, what a game sends to the DualSense speaker can play through the grips, up to about 1.6 kHz with the bass cut. The grips are vibration actuators, so it is more a vibration trick than a speaker: voices come through but sound buzzy and thin. Off by default; turn it on in the DualSense tab.
 - **HD rumble in Switch Pro mode:** each grip plays the game's HD rumble as a waveform at the game's frequencies (both bands, streamed as PCM), and each trackpad plays the high band as tones. Effects keep their texture, closer to a real Pro Controller than motor-style rumble. In the Eden emulator, enable "Direct Pro Controller driver (experimental)" to get the game's real HD rumble data.
-- **Grip limiter:** strong grip vibration above a set level (70% by default) is rounded off instead of clipping into a pop. On the Switch and DS5 tabs, with a separate setting for Switch HD rumble and DualSense audio haptics, as is the Haptics style.
+- **Grip limiter:** strong grip vibration above a set level (85% by default) is rounded off instead of clipping into a pop. On the Switch and DS5 tabs, with a separate setting for Switch HD rumble and DualSense audio haptics, as is the Haptics style.
 - **Trackpad haptic strength:** each mode's tab has click strength, tick spacing and tick strength sliders. With a tick spacing chosen the puck plays the movement ticks and the clicks itself, so both have a strength you set. This is experimental. Details: [docs/CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md).
 - **Per-mode rumble:** each mode keeps its own rumble switch and grip strength, and the rumble style follows the mode. See [Rumble](#rumble) below.
 - **Trackpad D-pad and Quick Access + Select:** in every emulated mode, trackpads can act as a D-pad on touch or on click (diagonals included), and Quick Access + Select can act as a button of your choice (a screenshot on the Switch). Details: [docs/CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md).
@@ -27,30 +53,18 @@ Upstream's configurator doesn't have the settings below.
 - **Shortcut modifier choice:** mode shortcuts can use Quick Access as the modifier instead of all four back buttons. Shortcuts can also play a confirmation pulse or be turned off entirely. See [Mode shortcuts](#mode-shortcuts).
 - **Touchpad toggle:** modifier + either trackpad click turns touchpad reporting on or off (high buzz = on, low buzz = off). Useful to stop accidental trackpad touches when you only use the sticks.
 - **Enhanced PlayStation HID & feature reports:** a byte-for-byte copy of a real DualSense's report descriptor, and Feature Reports `0x03`, `0x08`, `0x09` (pairing & MAC), `0x0A`, `0x20` (accurate hardware revision and firmware version fields), `0x21`, and `0x22`, plus `GET_REPORT(0x01)` support for DirectInput game polling.
-- **Nightly builds:** every push to `main` is built and can be flashed in-page from this fork's configurator. See [How to install/use it](#how-to-installuse-it).
+- **Additional USB modes:** PS5 console authentication through a MAX3421E adapter (mode 13, upstream #342), Joy-Con 2 over BLE with pads as mouse (14), Xbox 360 console xSM3 authentication (15), and the one-shot Wake Keyboard (16).
+- **Advanced controls:** per-type grip-sense gyro gates, gyro dampening, Lizard gyro mouse, keyboard host setting, analog pressure, button binds and macros, Joy-Con 2 pairing, and a configurable wake hotkey. Hitch-aware channel moves are opt-in and default off.
+- **IMU keepalive:** emulated gyro modes re-send IMU-on every 5 seconds, following upstream #308's approach. Upstream #270's Lizard right-stick directions and 64-bit masks are already included, extended with three profiles and grip gyro gates.
+- **Wake Keyboard:** [mode 16](docs/WAKE_MODE.md), ported from Saffsanity's upstream PR #235 (which called it mode 10), types a BIOS power-on hotkey and returns to the normal mode. This port has not yet been verified on hardware in Neo.
+- **Fork CI:** host tests and panel checks, Pages deployment, and nightly/versioned firmware releases with board-specific images, hashes and build provenance.
 
-# The Steam Controller 2
-Released in 2026, the Steam Controller 2 represents the peak (IMO) of controller design. Trackpads, gyro, 4 back buttons, all with the flexibility of Steam Input brings the amazing flexiblity of the Steam Deck's controls to gaming PCs in general.
+## Controller and receiver
 
-The "puck" is what the controller uses for wireless communication with the host device. It can handle 4 controllers paired to it at the same time and can run at a very low latency with all 4 connected. While the controller has a bluetooth mode too it has over twice the latency so the puck is truly where it's at.
-
-# The Problem
-There are two fundamental problems with the controller:
-
-1. The puck is not (yet) available for purchase separately from the controller so if you want a replacement or a second one (a single controller can pair to two) you're out of luck. Given Valve's track record I predict it'll never be available to buy as a separate accessory.
-
-2. Steam Input isn't just a nicety, it's a requirement. This means that the controller is basically useless unless you have Steam running (outside of certain contexts that I personally consider niche). If, for example, you have gamepass and want to play FH6 through Gamepass you're gonna be in for a bad time and you'll probalby need specialized software running on your computer in order to make the controller work with it.
-
-# What this project does
-**Video Intro**
-
-[![OpenPuck Intro](https://img.youtube.com/vi/gSaqO9oqq9s/0.jpg)](https://www.youtube.com/watch?v=gSaqO9oqq9s)
-
-OpenPuck uses a [Pro Micro NRF52840](https://www.amazon.com/dp/B0GSZ7FD6T) ($8 on Amazon, possibly cheaper elsewhere) which uses a radio similar to the one being used by the controller and the puck. Once the arduino sketch is uploaded it emulates the puck over USB to Steam by default and allows pairing the controller normally (almost, the lizard mode for when Steam is off might not be 1:1). Latency [has been measured to be within 1ms of the official puck](https://www.reddit.com/r/SteamController/comments/1u754ze/complete_latency_testing_of_openpuck_project/).
-
-At any point you can hold the shortcut modifier (all four back buttons by default) and press X to switch over to **Xbox mode** which maps all canonical inputs to their expected counterparts (plus L4 -> LB, L5 -> L3, etc which are configurable). In this mode the right trackpad acts as a mouse but at present this only works in Android and SteamOS.
-
-Similarly you can hold the modifier and press Y to switch (teehee) over to a **Switch mode**. This emulates a pro controller full with gyro and haptics. There's other modes as well.
+The Steam Controller 2 has trackpads, gyro and four back buttons. OpenPuck
+receives its 2.4 GHz RF reports and can relay the Steam protocol or translate
+them into another device personality. The receiver supports four bond slots.
+Emulated modes provide input without requiring Steam Input.
 
 ### Mode shortcuts
 Hold the modifier and press a button. The modifier is all four back buttons by default; the configurator's **Mode shortcuts** card can change it to Quick Access, reassign every shortcut except A, add a confirmation pulse, or turn shortcuts off.
@@ -69,30 +83,37 @@ Hold the modifier and press a button. The modifier is all four back buttons by d
 
 Also in every mode: **Steam + Y held for 2 seconds** turns the controller off. **Quick Access + Select** can act as any button you pick for each mode (a screenshot on the Switch, for example); it does nothing until you choose one in the Button map card.
 
-### Modes
-| Mode (configurator name) | What it is |
-|---|---|
-| Steam | Steam Controller mode |
-| Lizard | Lizard mode, even if Steam is open |
-| Xbox 360 | Xbox 360 controller |
-| Original Xbox | Original Xbox Controller S; enumerates on a real Original Xbox |
-| Switch Pro | Switch Pro Controller + gyro + HD rumble |
-| Switch HORIPAD | Switch mode with no gyro or haptics |
-| PS3 DualShock | DualShock 3 / Sixaxis; enumerates on a real PS3 (+ gyro/haptics) |
-| PS4 DualShock | DS4 + gyro + trackpad (PC) |
-| PS4 DualShock (single HID) | Same DS4 as a bare single-HID device; one controller |
-| PS5 DualSense | DualSense + gyro + trackpad + 4-channel audio haptics (PC) |
-| PS5 DualSense (single HID) | Same DualSense as a bare single-HID device, for PC games that refuse composite devices (e.g. Fortnite); one controller |
-| DirectInput | Every axis at once, as two DirectInput joysticks |
-| SInput | Sticks + analog triggers + gyro + both trackpads + battery |
-| PS5 console (auth adapter) | Real PS5 console via a P5General auth adapter on a MAX3421E USB host; extra hardware, see [docs/PS5_AUTH.md](docs/PS5_AUTH.md) |
-| Joy-Con 2 | Joy-Con 2 pair over Bluetooth LE (the 2.4 GHz Steam Controller link is paused), pads as a mouse; pair from the configurator's **Advanced** page, see [docs/JOYCON2_BLE_MODE.md](docs/JOYCON2_BLE_MODE.md) |
-| Xbox 360 (console) | Xbox 360 controller identity for a real Xbox 360 console, see [docs/XBOX360.md](docs/XBOX360.md) |
+### USB modes
 
-The two single-HID modes, PS3, the PS5 console mode and the Xbox 360 console mode drop the configurator's WebUSB connection; use modifier + A to get back to Steam.
+IDs match `OpenPuck/config.h`. Numbers are never reused; 17 is reserved for
+Switch 2 Pro and is not implemented.
+
+| ID | Mode | Description |
+|---|---|---|
+| 0 | Steam | Puck protocol for Steam Input; keyboard/mouse fallback without Steam |
+| 1 | Xbox 360 | PC XInput controller with right-trackpad mouse |
+| 2 | Switch HORIPAD | Basic Switch buttons and sticks; no gyro or rumble |
+| 3 | Lizard | Keyboard and mouse even while Steam runs |
+| 4 | Switch Pro | Switch Pro Controller with gyro and HD rumble |
+| 5 | PS5 DualSense | PC DualSense with gyro, touchpad and four-channel audio haptics |
+| 6 | PS4 DualShock | PC DualShock 4 with gyro and touchpad |
+| 7 | PS5 DualSense (single HID) | Bare single-HID PC personality; one controller |
+| 8 | PS4 DualShock (single HID) | Bare single-HID PC personality; one controller |
+| 9 | PS3 DualShock | DualShock 3 / Sixaxis for PS3, with motion and rumble |
+| 10 | Original Xbox | Controller S for Original Xbox |
+| 11 | DirectInput | Analog inputs split over two joysticks; input only |
+| 12 | SInput | Open SDL-native protocol with both trackpads, gyro, triggers and battery |
+| 13 | PS5 console auth | P5General authentication over a MAX3421E adapter; [hardware guide](docs/PS5_AUTH.md) |
+| 14 | Joy-Con 2 | Bluetooth LE pair with pads as mouse; [pairing and limitations](docs/JOYCON2_BLE_MODE.md) |
+| 15 | Xbox 360 console | Console identity with xSM3 authentication; [setup](docs/XBOX360.md) |
+| 16 | Wake Keyboard | One-shot boot keyboard for a BIOS power-on hotkey; [guide](docs/WAKE_MODE.md) |
+
+Modes 7, 8, 9, 13, 15 and 16 have no WebUSB connection. Use the configured
+shortcut modifier + A to return to Steam. Mode 16 also returns automatically
+after its hotkey sequence and does not overwrite the persisted mode.
 
 ### Advanced settings (configurator)
-The **Advanced** page (firmware with WebUSB v31 advanced settings) sets: grip-sense gyro activation per controller type, gyro dampening, the Lizard gyro mouse, hitch-aware RF channel moves (off by default), the keyboard/mouse host, analog pressure for PS3 / Original Xbox, per-button binds (combos, macros, keyboard keys, mouse) with 8 macros of up to 16 steps, and Joy-Con 2 pairing. Paddle profiles stay on the Button mapping page. Protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md) section 10.3.
+The **Advanced** page (firmware with WebUSB v31 advanced settings) sets: grip-sense gyro activation per controller type, gyro dampening, the Lizard gyro mouse, hitch-aware RF channel moves (off by default), the keyboard/mouse host, analog pressure for PS3 / Original Xbox, per-button binds (combos, macros, keyboard keys, mouse) with 8 macros of up to 16 steps, Joy-Con 2 pairing, and the wake hotkey (fields 185/186). Paddle profiles stay on the Button mapping page. Protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md) section 10.3.
 
 ### Hosting the configurator from your fork
 `.github/workflows/fork-pages.yml` publishes `docs/index.html` to GitHub Pages on every push to `main` that changes the panel. On a fork, first enable workflows in the **Actions** tab (GitHub disables them on new forks), then set **Settings → Pages → Source: GitHub Actions** once; the panel then opens at `https://<owner>.github.io/<repo>/` in Chrome or Edge, and its firmware-update page reads releases from that same repository.
@@ -120,8 +141,6 @@ battery level are all reported natively and simultaneously, with rumble coming b
 SDL build that ships the SInput driver (SDL 3.4+ / a current Steam client); older hosts fall back to seeing a
 plain HID gamepad.
 
-I'm also adding various QOL items as I go as well. For example having to hold the Steam button for like 6 seconds feels like an eternity. If Steam is open you can do Steam + Y for a shutdown. I'm adding Steam + Y for 2 seconds as a shutdown chord in ALL modes now.
-
 Note: to use the Switch mode on a real Switch you'll need to [enable the pro controller wired communication option](https://www.nintendo.com/en-gb/Support/Troubleshooting/How-to-Enable-Disable-Pro-Controller-Wired-Communication-1516284.html).
 
 ### Rumble
@@ -143,16 +162,21 @@ The Lizard mode behaves similarly to how the controller behaves when Steam is cl
 the biggest one being that you can use inputs when a high privilege application is in the foreground (like the Task Manager, when using Steam if you wanna be able to do that Steam must be run as admin).
 
 Additionally it has some shortcuts that might be useful: Steam + L5/R5 will do volume control, RB is Alt so you can RB + Select to move through windows, LB is Ctrl 
-and Steam + L4 ls Ctrl + Alt + Delete.
+and Steam + L4 is Ctrl + Alt + Delete.
 
 # How to install/use it
 ### Video demo
 
 [![OpenPuck Installation](https://img.youtube.com/vi/1YyDq-KX3dc/0.jpg)](https://www.youtube.com/watch?v=1YyDq-KX3dc)
 
-The easiest way to install is to grab a uf2 file from the GitHub releases and drag and drop it onto the folder that the microcontroller mounts when in DFU mode. Fresh microcontrollers should already be in DFU mode and present like a flash drive. If they are not in DFU mode you'll need to short the RST and GND pints twice in quick succession. If you've already flashed openpuck you can update it straight from the [webusb configurator](https://ripps818.github.io/openpuck/)'s **Firmware update** tab: pick a version from the built-in releases list (with an optional factory-reset variant), or drag and drop a `.uf2` — the firmware is sent to the puck over the same WebUSB connection, verified on-device, and applied automatically on a reboot. A failed or interrupted transfer leaves the running firmware untouched, and even a power cut during the apply just leaves the puck in its UF2 bootloader (drag-and-drop recovery) — it can't end up half-flashed. The `UF2 DFU` button still reboots into the mass-storage bootloader for manual drag-and-drop.
+The easiest way to install is to grab a uf2 file from the GitHub releases and drag and drop it onto the folder that the microcontroller mounts when in DFU mode. Fresh microcontrollers should already be in DFU mode and present like a flash drive. If they are not in DFU mode you'll need to short the RST and GND pints twice in quick succession. If you've already flashed openpuck you can update it straight from the [webusb configurator](https://hiskyzen.github.io/openpuck-neo/)'s **Firmware update** tab: pick a version from the built-in releases list (with an optional factory-reset variant), or drag and drop a `.uf2` — the firmware is sent to the puck over the same WebUSB connection, verified on-device, and applied automatically on a reboot. A failed or interrupted transfer leaves the running firmware untouched, and even a power cut during the apply just leaves the puck in its UF2 bootloader (drag-and-drop recovery) — it can't end up half-flashed. The `UF2 DFU` button still reboots into the mass-storage bootloader for manual drag-and-drop.
 
-**This fork's builds:** every push to `main` replaces the **nightly** pre-release on [this fork's releases page](https://github.com/ripps818/openpuck/releases). Builds that prove themselves are promoted to permanent releases tagged `ripps-<commit hash>`. Both come with standard and factory-reset `.uf2` files. The [configurator](https://ripps818.github.io/openpuck/)'s built-in releases list shows these builds and flashes them in-page; drag and drop works too. That page is the stable panel, matching the newest promoted release; [nightly.html](https://ripps818.github.io/openpuck/nightly.html) is the panel as of `main`, for trying the nightly firmware.
+**Neo builds:** firmware pushes to `main` replace the experimental `nightly`
+pre-release. Push an `x.y.z` tag, or manually run **Firmware releases (this
+fork)** with `channel=release` and a version, to publish a versioned release.
+The configurator is the page published from `main`; its release list reads
+the repository serving the GitHub Pages site, or `HiSkyZen/openpuck-neo` when
+served elsewhere.
 
 See [build instructions document](./docs/BUILD_AND_DEPLOY.md) for  details on how to flash the MCU during development.
 
@@ -171,10 +195,10 @@ The onboard user LED (P0.15 / Pin 24 on the SuperMini) indicates connection and 
 - **Slow blink (1 Hz)**: Idle / disconnected.
 - **Off**: Host PC asleep (flashes 500 ms when waking the PC).
 
-LED behavior can be customized in the [WebUSB configurator](https://ripps818.github.io/openpuck/) under the **Status LED** card. You can choose different behaviors (Connection status, Heartbeat pulse, Wake-only flash, Always on, or Always off / stealth mode), select pin presets (SuperMini / Nice!Nano, Nordic Dongle PCA10059, Feather), configure custom GPIO pins with independent behaviors per LED, invert polarity, and trigger a test flash.
+LED behavior can be customized in the [WebUSB configurator](https://hiskyzen.github.io/openpuck-neo/) under the **Status LED** card. You can choose different behaviors (Connection status, Heartbeat pulse, Wake-only flash, Always on, or Always off / stealth mode), select pin presets (SuperMini / Nice!Nano, Nordic Dongle PCA10059, Feather), configure custom GPIO pins with independent behaviors per LED, invert polarity, and trigger a test flash.
 
 # Configuration
-A webusb based configuration UI is available [here](https://ripps818.github.io/openpuck/). It allows switching the mode manually, remapping buttons with three mapping profiles per controller type and for Lizard mode (switchable from the controller with the shortcut modifier + LB/RB; see [CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md#mapping-profiles)), adjusting rumble strength (each **Button mapping** tab has a **Reset to defaults** button), configuring status LED behavior, and more. This will likely only work in Chrome and Edge and needs the pro micro to be connected via USB to the same computer for it to function. Note that it might not work in all modes on all machines but should always work in the Steam Controller mode (which you can revert to with modifier + A). Note that in some modes the webusb connection might not work. If you're encountering that try going back to the Steam Controller mode and unplugging and replugging the dongle.
+A webusb based configuration UI is available [here](https://hiskyzen.github.io/openpuck-neo/). It allows switching the mode manually, remapping buttons with three mapping profiles per controller type and for Lizard mode (switchable from the controller with the shortcut modifier + LB/RB; see [CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md#mapping-profiles)), adjusting rumble strength (each **Button mapping** tab has a **Reset to defaults** button), configuring status LED behavior, and more. This will likely only work in Chrome and Edge and needs the pro micro to be connected via USB to the same computer for it to function. Note that it might not work in all modes on all machines but should always work in the Steam Controller mode (which you can revert to with modifier + A). Note that in some modes the webusb connection might not work. If you're encountering that try going back to the Steam Controller mode and unplugging and replugging the dongle.
 
 This is this fork's configurator, with its settings (triggers, per-mode rumble, grip limiter, DualSense haptics and speaker, shortcut modifier). Upstream's configurator at safijari.github.io doesn't have them.
 
@@ -201,18 +225,21 @@ This needs a little extra wiring (one resistor, one transistor, two wires to the
 
 Bill of materials, schematic, and step-by-step wiring instructions: [How to wire up an NRF52 board for cold boot](https://github.com/safijari/openpuck/wiki/How-to-wire-up-an-NRF52-board-for-cold-boot).
 
-# Future work
-- Find a way to make Xinput mode and mouse work together on all platforms
-- Design the charging portion (and make it short proof)
-- Make ReversePuck into a system that you can plug into most controllers and allow them to talk to OpenPuck
-- A BLE version of OpenPuck that can allow Steam Controllers and other BLE controllers to coexist
+# Roadmap
+
+See [docs/FUTURE_PLAN.md](docs/FUTURE_PLAN.md). NFC and the Joy-Con 2 HD Rumble 2
+back-channel are planned there and are not implemented. Mode 17 (Switch 2 Pro)
+is reserved, not an available USB mode.
 
 # Contributions
 The firmware is split into small, single-responsibility modules under `OpenPuck/` (one file per emulated controller, plus the RF, config, and host-interface layers). Start with [ARCHITECTURE.md](./ARCHITECTURE.md) for the map of how it all fits together and how to add a new USB personality.
 
-I have tested this software fairly extensively but I have limited resources. Please submit issues with any issues you find. PRs also welcome of course.
+Report the board, firmware version, mode and reproduction steps with an issue. Hardware coverage varies; a successful build or host test does not establish console compatibility.
 
 # Acknowledgements
+- [safijari](https://github.com/safijari) for the original firmware and protocol work, and [ripps818](https://github.com/ripps818) for the fork this integration builds on
+- [Koutasora](https://github.com/Koutasora), [silevence](https://github.com/silevence), [cadenabelcannon-ctrl](https://github.com/cadenabelcannon-ctrl), [bmmund](https://github.com/bmmund), and the other fork and upstream contributors whose work is integrated here
+- [Saffsanity](https://github.com/Saffsanity) for the Wake Keyboard implementation in upstream PR #235
 - Valve for putting out the amazing controller
 - Whoever wrote the drivers for SDL / Linux
 - Alan for not scalping and selling me this controller for $120

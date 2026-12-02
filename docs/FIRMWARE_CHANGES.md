@@ -80,11 +80,10 @@ OpenPuck lands IMU mode on at every link-up in the emulated modes (`DATA_IMU_ON`
   so `0x07` is the value that stays set.
 - **Mode switch:** every mode change goes through `modeSwitchReboot`, so the puck reboots and the
   link comes up again as a fresh connect. There is no live mode switch with the link held.
-- **Keepalive:** none. Steam's `0x30` writes are filtered in the puck modes, and a controller reboot
-  drops the link, so nothing known clears the IMU mode mid-session.
+- **Keepalive:** emulated gyro modes re-send IMU-on every 5 seconds to recover from a mid-session IMU disable.
 
 Upstream safijari/openpuck #308 ("Enable raw IMU in every emulated gyro mode": reconnect, mode switch
-and a 5 s keepalive) is not merged here.
+and a 5 s keepalive) is now represented by Neo's reconnect path and 5-second keepalive.
 
 ## `6AC686B3` / `6AC6869B` (publicbeta, 2026-10-07)
 
