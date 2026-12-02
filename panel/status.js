@@ -7,6 +7,7 @@ import { renderHangLog, trailAdd } from './diag.js';
 import { checkUpdateNotice, updateFwGate, updateVersionUI } from './firmware.js';
 import { syncMapNav, syncNav } from './nav.js';
 import { syncMotionCap } from './motion.js';
+import { advApplyCaps } from './advanced.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
 import { QAM_SELECT_INDEX0, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility } from './profiles.js';
@@ -32,7 +33,7 @@ const MODE_DESC = [
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.",
   "The open SDL-native protocol: SDL3 and Steam Input read sticks, analog triggers, gyro, both trackpads and battery, with rumble back from the host.",
   "A real PS5 console, via the P5General authentication handshake over a MAX3421E host adapter. The panel can't connect in this mode.",
-  "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the connection card.",
+  "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the Joy-Con 2 card on the Advanced page.",
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   "Keyboard only: sends a wake hotkey to bring a sleeping PC back (lands with the wake-mode port).",
 ];
@@ -120,6 +121,7 @@ export function applyBlob(p){
   S.cap2 = v31cap ? p[251] : 0;
   for(const b of document.querySelectorAll(".modebtn")){ const m=+b.dataset.mode; if(m>=13) b.classList.toggle("hide", !(S.cap & (1<<(m-9)))); }
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
+  advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
   if(!document.querySelector(".modebtn:hover, .modebtn:focus-visible")) showModeDesc(mode);
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);

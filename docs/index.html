@@ -109,6 +109,20 @@
   .lz-mods{display:flex;gap:4px 10px;flex-wrap:wrap;color:var(--fg);font-size:13px;padding-top:4px}
   .lz-mods label{display:flex;align-items:center;gap:4px}
   #maintCard .row button{flex:0 0 150px}
+  /* Advanced page (panel/advanced.js) */
+  .adv-checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}
+  .adv-checks label{display:flex;align-items:center;gap:5px;font-size:13px}
+  .adv-bind{margin:6px 0}
+  .adv-bind > label{flex:0 0 130px}
+  .adv-bind > select.bt{flex:0 0 220px;min-width:0}
+  .adv-bind .barg{flex:1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:200px}
+  .adv-bind .barg input:not([type=checkbox]), .adv-bind .barg select{flex:1;min-width:140px}
+  .adv-bind .barg .bmod{flex:0 0 auto;display:flex;align-items:center;gap:3px;font-size:12px;color:var(--mut)}
+  .adv-bind .barg .bmod input{flex:0 0 auto;margin:0}
+  input.bmask, #pgAdv textarea{background:#0e1017;color:var(--fg);border:1px solid #313a4f;border-radius:8px;padding:6px 8px;font:13px ui-monospace,Menlo,monospace}
+  #pgAdv textarea{width:100%;resize:vertical}
+  .adv-out{font:12px ui-monospace,Menlo,monospace;white-space:pre-wrap;color:var(--fg);background:#0e1017;border:1px solid #232a3a;border-radius:8px;padding:8px 10px;min-height:2.5em}
+  .adv-press{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 24px}
   /* motion view: canvas left, readouts right; stacks on a narrow card */
   .mode-desc{min-height:3em;padding:8px 10px;border:1px solid #232a3a;border-radius:8px;color:var(--fg)}
   .mode-desc:empty{display:none}
@@ -255,6 +269,7 @@
       <button class="nav-item" data-page="pgMode">Mode</button>
       <button class="nav-item" data-page="pgMap">Button mapping</button>
       <button class="nav-item" data-page="pgInput">Inputs &amp; feedback</button>
+      <button class="nav-item" data-page="pgAdv">Advanced</button>
       <button class="nav-item" data-page="pgRf">RF channels</button>
       <button class="nav-item" data-page="pgDevice">Device</button>
       <button class="nav-item" data-page="pgUpdate" id="navUpdate">Firmware update <span class="pill pre">beta</span></button>
@@ -553,6 +568,90 @@
       <p class="note">Raw SC2 accel (before scaling). This controller is a ±2 g sensor (~16384 = 1 g); the Switch report divides it by 4 to present the genuine ±8 g (4096 = 1 g) scale so the console's gravity-correction engages and the gyro stops drifting.</p>
     </div>
     <p class="note credit" style="font-size:11px;text-align:center">3D controller model from <a href="https://gitlab.steamos.cloud/SteamHardware/SteamController" target="_blank" rel="noopener">Valve's Steam Controller CAD files</a> (simplified), licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. OpenPuck is not affiliated with Valve.</p>
+    </section>
+    <section class="page hide" id="pgAdv">
+    <p class="note hide" id="advOld" style="margin-top:0">This puck's firmware predates the advanced settings. Update it to set the grip gyro gate, gyro dampening, Lizard gyro mouse, binds and macros, pressure, Joy-Con 2 pairing and hitch moves here.</p>
+    <div class="row" style="margin-top:0"><button id="advReload">Reload from puck</button><span class="note" style="flex:1;margin:0">Every change here is sent and saved at once; the puck writes flash about 1.5 s after the last change.</span></div>
+
+    <div class="card hide" id="advGyroCard">
+      <h2>Gyro: grip activation and dampening</h2>
+      <h3 class="sub">Gyro active (per controller type)</h3>
+      <div class="row"><label>Xbox</label><select id="advGate0"></select></div>
+      <div class="row"><label>Switch</label><select id="advGate1"></select></div>
+      <div class="row"><label>PS4 (DualShock 4)</label><select id="advGate2"></select></div>
+      <div class="row"><label>PS5 (DualSense)</label><select id="advGate3"></select></div>
+      <p class="note">While the grip condition isn't met the emulated controller reports zero gyro rates (the accelerometer still passes, so the host keeps gravity). Steam mode forwards the raw controller and uses Steam's own setting; Lizard gates its gyro mouse per binding on the Lizard tab.</p>
+      <h3 class="sub">Gyro dampening</h3>
+      <div class="adv-checks" id="advDampGroups"></div>
+      <div class="row"><label>Gyro strength while dampened</label><input type="range" id="advDampPct" min="0" max="100"><span class="val" id="advDampPctV"></span></div>
+      <div class="row"><label>Keep dampening after release</label><input type="range" id="advDampHold" min="0" max="50"><span class="val" id="advDampHoldV"></span></div>
+      <p class="note">While any ticked button group is held (and for the hold time after release) gyro is scaled to the strength above, so a trigger pull or button press doesn't kick the aim. No group ticked = dampening off. Applies to every emulated mode, SInput/DInput and the Lizard gyro mouse; not to Steam mode.</p>
+    </div>
+
+    <div class="card hide" id="advLzCard">
+      <h2>Lizard gyro mouse</h2>
+      <div class="row"><label>Turn style</label><select id="advLzStyle"></select></div>
+      <div class="adv-checks"><label><input type="checkbox" id="advLzInvX"> Invert horizontal</label><label><input type="checkbox" id="advLzInvY"> Invert vertical</label></div>
+      <div class="row"><label>Dots per 360°</label><input type="range" id="advLzDots" min="4" max="200"><span class="val" id="advLzDotsV"></span></div>
+      <div class="row"><label>Sensitivity</label><input type="range" id="advLzSens" min="1" max="100"><span class="val" id="advLzSensV"></span></div>
+      <div class="row"><label>Vertical mix</label><input type="range" id="advLzMix" min="0" max="200"><span class="val" id="advLzMixV"></span></div>
+      <div class="row"><label>Speed deadzone</label><input type="range" id="advLzDz" min="0" max="50"><span class="val" id="advLzDzV"></span></div>
+      <div class="row"><label>Precision speed</label><input type="range" id="advLzPrec" min="0" max="100"><span class="val" id="advLzPrecV"></span></div>
+      <p class="note">Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).</p>
+    </div>
+
+    <div class="card hide" id="advHitchCard">
+      <h2>RF: hitch-aware channel moves</h2>
+      <div id="advHitchSet">
+        <div class="row"><label>Move on stutter</label><select id="advHitch"></select></div>
+        <p class="note">The puck always moves the 2.4 GHz channel when average delivery drops (its automatic recovery). With this on, it also moves when a single controller's input keeps stalling; this is judged only while exactly one controller is connected and the signal isn't weak. It is off by default because it has no hardware measurement yet: a needless move costs a short handoff. Turn it on if you feel periodic stutter that the RF page's quality numbers confirm. It has no effect on Joy-Con 2 mode, which uses Bluetooth instead of this link.</p>
+      </div>
+      <div class="row"><button id="advHitchRead">Read connection quality</button><button id="advHitchReset">Reset counters</button></div>
+      <div class="adv-out" id="advHitchQ">—</div>
+    </div>
+
+    <div class="card hide" id="advJc2Card">
+      <h2>Joy-Con 2</h2>
+      <div class="row"><button id="advJc2Pair" class="primary">Pair Joy-Con 2</button><button id="advJc2Grip">Grip / order pulse</button><button id="advJc2Read">Read status</button></div>
+      <div class="adv-out" id="advJc2State">—</div>
+      <p class="note">Joy-Con 2 mode only. Pair clears the stored Joy-Con 2 bonds and starts a fresh left + right pairing: press it, then hold the sync button on each Joy-Con 2. The grip pulse sends the Switch 2 "Change Grip/Order" press for 3 s.</p>
+    </div>
+
+    <div class="card hide" id="advHostCard">
+      <h2>Keyboard and mouse host</h2>
+      <div class="row"><label>Host</label><select id="advHost"></select></div>
+      <p class="note">Keyboard-key and mouse binds only reach a PC: the puck adds its keyboard/mouse interface only when it believes the host is a PC, and only in PS5 DualSense and PS4 DualShock modes. Auto-detect usually gets this right; force it when a PC is taken for a console or the other way round. Saved on the puck.</p>
+    </div>
+
+    <div class="card hide" id="advPressCard">
+      <h2>Analog pressure (PS3 / Original Xbox)</h2>
+      <div class="adv-press">
+        <div><h3 class="sub">PS3 DualShock mode</h3>
+          <div class="row"><label>Pressure</label><select id="advPress0on"></select></div>
+          <div class="row"><label>From trigger</label><select id="advPress0src"></select></div>
+          <div class="row"><label>Drives button</label><select id="advPress0tgt"></select></div></div>
+        <div><h3 class="sub">Original Xbox mode</h3>
+          <div class="row"><label>Pressure</label><select id="advPress1on"></select></div>
+          <div class="row"><label>From trigger</label><select id="advPress1src"></select></div>
+          <div class="row"><label>Drives button</label><select id="advPress1tgt"></select></div></div>
+      </div>
+      <p class="note">Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.</p>
+    </div>
+
+    <div class="card hide" id="advBindsCard">
+      <h2>Button binds and macros</h2>
+      <div class="row"><label>Controller type</label><select id="advBindsType"></select><button id="advBindsLoad">Reload</button><button id="advBindsSave" class="primary">Save to puck</button></div>
+      <p class="note" id="advBindsState"></p>
+      <div id="advBindsRows"></div>
+      <h3 class="sub">Macros</h3>
+      <div class="lz-fields" id="advMacros"></div>
+      <p class="note">A bind replaces what the button does in every mode of that controller type (Default leaves it to Button mapping). Combos and macro steps are button names joined with +, from: <span id="advTbNames" style="font-family:ui-monospace,Menlo,monospace"></span>. One macro step per line: buttons and how long to hold them in ms (for example <code>A+B 80</code>), or <code>pause 40</code>; up to 16 steps, played once per press. The back paddles can't be pressed by a combo or macro: holding all four is the mode-switch chord, which always passes through untouched. Keyboard and mouse binds need a PC host (see the card above). Nothing is sent until you press Save.</p>
+    </div>
+
+    <div class="card hide" id="advPaddleCard">
+      <h2>Paddle profiles</h2>
+      <p class="note" style="margin-top:0">The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its <button class="linkbtn" id="advGoMap">Button mapping</button> page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.</p>
+    </div>
     </section>
     <section class="page hide" id="pgRf">
     <div class="card wide hide" id="rfRecoveryCard">
@@ -4029,6 +4128,421 @@ function syncMotionCap(p){
   if(p[0] < 28) needRecenter = true;
 }
 
+// ---- panel/advanced.js ----
+// ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
+// Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
+// mouse, hitch-aware channel moves, the keyboard host setting (fields 170..184, read back with op 0x45 -> 0xBC),
+// analog pressure (fields 164..169), button binds + macros (/binds.bin, ops 0x3B/0x3D/0x3E), Joy-Con 2 pairing
+// (ops 0x40/0x41, mode 14 only) and the hitch quality readout (ops 0x43/0x44).
+//
+// Every exchange here owns the bulk pipe for its whole request/reply sequence (S.fieldBusy pauses the status poll),
+// and only accepts a reply whose FIRST byte is the expected marker: a frame for something else is skipped whole,
+// never searched for the marker byte, so a payload byte can't pass for a frame header.
+
+const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
+const TYPE_NAMES = ["Xbox", "Switch", "PS4 (DualShock 4)", "PS5 (DualSense)"];
+const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
+const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
+// RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
+const adv_SOURCES = ["A", "B", "X", "Y", "LB", "RB", "L3", "R3", "Select", "Start", "Steam", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "L4", "R4", "L5", "R5", "Quick Access", "Left pad click", "Right pad click", "L2 click", "R2 click"];
+// output button names for combos and macro steps (triton.h TB_*). The four paddles are refused by the firmware:
+// they feed the mode chord. The grip-touch bits are inputs only.
+const TB = { A: 0x1, B: 0x2, X: 0x4, Y: 0x8, QAM: 0x10, R3: 0x20, SELECT: 0x40, RB: 0x200, DDOWN: 0x400, DRIGHT: 0x800, DLEFT: 0x1000, DUP: 0x2000, START: 0x4000, L3: 0x8000, STEAM: 0x10000, LB: 0x80000, RPADTOUCH: 0x200000, RPAD: 0x400000, R2: 0x800000, LPADTOUCH: 0x2000000, LPAD: 0x4000000, L2: 0x8000000, TOUCHPAD: 0x40000000, MUTE: 0x80000000 };
+const PADDLES = 0x20000 | 0x40000 | 0x80 | 0x100;
+const MOUSE_NAMES = ["", "Left button", "Right button", "Middle button", "Back button", "Forward button", "Wheel up (one notch)", "Wheel down (one notch)", "Wheel up (repeat while held)", "Wheel down (repeat while held)"];
+const MODS = [[0x01, "LCtrl"], [0x02, "LShift"], [0x04, "LAlt"], [0x08, "LWin"], [0x10, "RCtrl"], [0x20, "RShift"], [0x40, "RAlt"], [0x80, "RWin"]];
+const PRESS_TARGETS = [["Square", "Triangle", "Circle", "Cross", "L1", "R1", "D-pad up", "D-pad right", "D-pad down", "D-pad left"], ["A", "B", "X", "Y", "White", "Black"]];
+
+// binds blob (binds.h): [0xB1][3][payload len u16 LE][payload][sum16 LE]
+const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16;
+const ACT_BYTES = 6, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
+const PAYLOAD = ET_COUNT * RS_COUNT * ACT_BYTES + MACROS * MACRO_BYTES + 2 * 3;
+const BLOB = 4 + PAYLOAD + 2, CHUNK = 96, CHUNKS = Math.ceil(BLOB / CHUNK);
+const MACRO_BASE = 128;
+
+let binds = null; // {act[et][s]: {type,arg,mask}, macro[m]: {count, step[]: {mask,ms}}, pressure[2][3]}
+let bindsType = 0;
+let advVals = null;
+
+const adv_sleep = ms => new Promise(r => setTimeout(r, ms));
+const cap2 = () => S.cap2 | 0;
+const advCapable = () => !!(cap2() & CAP2_ADV);
+
+// Run fn with the bulk pipe to ourselves: wait for the poll and any other owner to finish, then hold fieldBusy.
+async function withPipe(fn) {
+  if (!S.dev) { log("not connected"); return null; }
+  for (let i = 0; i < 800 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy || S.flightBusy || S.capturing); i++) await adv_sleep(5);
+  if (S.fieldBusy) { log("the puck is busy, try again"); return null; }
+  S.fieldBusy = true;
+  try { return await fn(); }
+  catch (e) { log("advanced: " + e.message); return null; }
+  finally { S.fieldBusy = false; }
+}
+// One frame that starts with `marker`; other frames are skipped whole. Payload (header stripped) or null.
+async function readExact(marker, minLen, timeoutMs = 1500) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const left = deadline - Date.now();
+    if (left <= 0) return null;
+    const d = await readIn(384, left);
+    if (!d) return null;
+    if (d.length < 2 || d[0] !== marker) continue;
+    const len = (marker === 0xA5 && d.length > 2 && d[2] >= 31) ? 260 : d[1];
+    if (d.length < 2 + len) continue;
+    const p = d.slice(2, 2 + len);
+    if (p.length >= minLen) return p;
+  }
+}
+async function fieldRaw(f, v) {
+  if (!(await send([0x02, f, v & 0xff]))) return false;
+  const p = await readExact(0xA5, 12);
+  if (p) applyBlob(p);
+  return true;
+}
+async function readAdvRaw() {
+  if (!(await send([0x45]))) return null;
+  const p = await readExact(0xBC, 16);
+  if (!p || p[0] !== 1) return null;
+  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15] };
+}
+
+// ---- settings (fields 170..184) ----
+async function setAdv(f, v) {
+  const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
+  if (r) { advVals = r; renderAdv(); }
+  else log("advanced setting: no readback from the puck");
+}
+async function advLoad() {
+  if (!advCapable()) return;
+  const r = await withPipe(readAdvRaw);
+  if (r) { advVals = r; renderAdv(); }
+}
+function opt(sel, items) { sel.innerHTML = ""; items.forEach((t, i) => { const o = document.createElement("option"); o.value = i; o.textContent = t; sel.appendChild(o); }); }
+function setVal(el, v) { if (document.activeElement !== el) el.value = v; }
+function renderAdv() {
+  const a = advVals; if (!a) return;
+  for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
+  for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
+  setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
+  setVal($("#advDampHold"), a.dampHold); $("#advDampHoldV").textContent = (a.dampHold * 10) + " ms";
+  setVal($("#advLzStyle"), a.lzFlags & 3);
+  $("#advLzInvX").checked = !!(a.lzFlags & 4); $("#advLzInvY").checked = !!(a.lzFlags & 8);
+  setVal($("#advLzDots"), a.lzDots); $("#advLzDotsV").textContent = (a.lzDots * 100) + "";
+  setVal($("#advLzSens"), a.lzSens); $("#advLzSensV").textContent = (a.lzSens / 10).toFixed(1) + "x";
+  setVal($("#advLzMix"), a.lzMix); $("#advLzMixV").textContent = (a.lzMix - 100 > 0 ? "+" : "") + (a.lzMix - 100) + "%";
+  setVal($("#advLzDz"), a.lzDz); $("#advLzDzV").textContent = (a.lzDz / 10).toFixed(1) + "°/s";
+  setVal($("#advLzPrec"), a.lzPrec); $("#advLzPrecV").textContent = a.lzPrec ? (a.lzPrec / 10).toFixed(1) + "°/s" : "off";
+  setVal($("#advHitch"), a.hitch);
+  setVal($("#advHost"), a.host);
+}
+function slider(id, f, fmt) {
+  const el = $("#" + id);
+  el.addEventListener("input", () => { $("#" + id + "V").textContent = fmt(+el.value); });
+  el.addEventListener("change", () => setAdv(f, +el.value));
+}
+
+// ---- hitch quality readout (ops 0x43 / 0x44, frame 0xBB) ----
+const u16 = (p, o) => p[o] | (p[o + 1] << 8);
+const u32 = (p, o) => (p[o] | (p[o + 1] << 8) | (p[o + 2] << 16) | (p[o + 3] << 24)) >>> 0;
+async function hitchRead() {
+  const p = await withPipe(async () => { if (!(await send([0x43]))) return null; return readExact(0xBB, 198); });
+  if (!p || p[0] !== 1) { $("#advHitchQ").textContent = "No quality frame from the puck."; return; }
+  const fl = p[2], lines = [];
+  lines.push(`Channel ${p[1]}  ·  automatic moves ${fl & 8 ? "ON" : "off"}${fl & 1 ? "  ·  judging the link" : ""}${fl & 2 ? "  ·  weak signal, holding" : ""}${fl & 4 ? "  ·  move in flight" : ""}`);
+  lines.push(`Hitches in the last 20 s: ${p[4]}  ·  futile-move streak: ${p[3]}  ·  counting for ${u32(p, 5)} s`);
+  for (let k = 0; k < 4; k++) {
+    const o = 9 + k * 25; if (!(p[o] & 1)) continue;
+    const dl = u16(p, o + 9);
+    lines.push(`Controller ${k + 1}${p[o] & 2 ? "" : " (not connected)"}: last 60 s ${u16(p, o + 3)} stutters, ${u16(p, o + 5)} freezes, worst gap ${u16(p, o + 7)} ms, delivery ${dl === 0xFFFF ? "—" : (dl / 10).toFixed(1) + "%"}  ·  total ${u32(p, o + 11)} stutters / ${u32(p, o + 15)} freezes in ${u32(p, o + 19)} s connected`);
+  }
+  const n = p[109];
+  for (let i = 0; i < n && i < 8; i++) {
+    const o = 110 + i * 11, cause = p[o + 4];
+    lines.push(`move ${u16(p, o)} s ago: ch ${p[o + 2]} → ${p[o + 3]} by ${(cause & 0x7f) === 1 ? "hitch policy" : "recovery/manual"}, ${cause & 0x80 ? "landed" : "rolled back"}`);
+  }
+  $("#advHitchQ").textContent = lines.join("\n");
+}
+
+// ---- Joy-Con 2 (ops 0x40 / 0x41, mode 14 only) ----
+async function jc2Status() {
+  const p = await withPipe(async () => { if (!(await send([0x41]))) return null; return readExact(0xBA, 9); });
+  if (!p) { $("#advJc2State").textContent = "No status (Bluetooth not started yet: press Pair first)."; return; }
+  const side = (i, n) => `${n}: ${p[1 + i] ? "connected" : "not connected"}${p[3 + i] ? ", encrypted" : ""}${p[5 + i] ? ", bonded" : ""}${p[7 + i] ? `, interval ${(p[7 + i] * 1.25).toFixed(2)} ms` : ""}`;
+  $("#advJc2State").textContent = side(0, "Left") + "\n" + side(1, "Right");
+}
+async function jc2Cmd(cmd) {
+  await withPipe(async () => { await send([0x40, cmd]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; });
+}
+
+// ---- binds blob ----
+function emptyBinds() {
+  return {
+    act: Array.from({ length: ET_COUNT }, () => Array.from({ length: RS_COUNT }, () => ({ type: 0, arg: 0, mask: 0 }))),
+    macro: Array.from({ length: MACROS }, () => ({ count: 0, step: Array.from({ length: STEPS }, () => ({ mask: 0, ms: 0 })) })),
+    pressure: [[0, 0, 0], [0, 0, 0]],
+  };
+}
+function parseBinds(b) {
+  if (b.length !== BLOB || b[0] !== 0xB1 || b[1] !== 3 || u16(b, 2) !== PAYLOAD) return null;
+  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
+  if (s !== u16(b, 4 + PAYLOAD)) return null;
+  const c = emptyBinds(); let o = 4;
+  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { c.act[e][k] = { type: b[o], arg: b[o + 1], mask: u32(b, o + 2) }; o += ACT_BYTES; }
+  for (let m = 0; m < MACROS; m++) {
+    c.macro[m].count = b[o + 1]; o += 2;
+    for (let k = 0; k < STEPS; k++) { c.macro[m].step[k] = { mask: u32(b, o), ms: u16(b, o + 4) }; o += STEP_BYTES; }
+  }
+  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) c.pressure[m][k] = b[o++];
+  return c;
+}
+function buildBinds(c) {
+  const b = new Uint8Array(BLOB); b[0] = 0xB1; b[1] = 3; b[2] = PAYLOAD & 0xff; b[3] = PAYLOAD >> 8;
+  let o = 4;
+  const p32 = v => { b[o++] = v & 0xff; b[o++] = (v >>> 8) & 0xff; b[o++] = (v >>> 16) & 0xff; b[o++] = (v >>> 24) & 0xff; };
+  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { const a = c.act[e][k]; b[o++] = a.type; b[o++] = a.arg; p32(a.mask >>> 0); }
+  for (let m = 0; m < MACROS; m++) {
+    b[o++] = 0; b[o++] = c.macro[m].count;
+    for (let k = 0; k < STEPS; k++) { const st = c.macro[m].step[k]; p32(st.mask >>> 0); b[o++] = st.ms & 0xff; b[o++] = st.ms >> 8; }
+  }
+  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) b[o++] = c.pressure[m][k];
+  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
+  b[o++] = s & 0xff; b[o++] = s >> 8;
+  return b;
+}
+async function bindsReadRaw() {
+  const blob = new Uint8Array(BLOB);
+  for (let i = 0; i < CHUNKS; i++) {
+    if (!(await send([0x3B, i]))) return null;
+    const p = await readExact(0xB2, 2);
+    if (!p || p[0] !== i || p[1] !== CHUNKS) return null;
+    blob.set(p.slice(2), i * CHUNK);
+  }
+  return parseBinds(blob);
+}
+async function bindsLoad() {
+  const c = await withPipe(bindsReadRaw);
+  if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
+  binds = c; renderBinds(); renderPressure();
+  $("#advBindsState").textContent = "Loaded from the puck.";
+  return true;
+}
+async function bindsWrite() {
+  if (!binds) return;
+  const err = collectBinds();
+  if (err) { $("#advBindsState").textContent = err; return; }
+  const blob = buildBinds(binds);
+  const ok = await withPipe(async () => {
+    for (let i = 0; i < CHUNKS; i++) {
+      const part = blob.slice(i * CHUNK, Math.min(BLOB, (i + 1) * CHUNK));
+      if (!(await send([0x3D, i, part.length, ...part]))) return false;
+      const a = await readExact(0xB3, 3);
+      if (!a || a[0] !== 0x3D || !a[1]) return false;
+    }
+    if (!(await send([0x3E]))) return false;
+    const a = await readExact(0xB3, 3);
+    if (!a || a[0] !== 0x3E || !a[1]) return false;
+    const st = await readExact(0xA5, 12, 600); if (st) applyBlob(st);
+    // read back what the puck now holds
+    const c = await bindsReadRaw(); if (c) binds = c;
+    return true;
+  });
+  renderBinds(); renderPressure();
+  $("#advBindsState").textContent = ok ? "Saved to the puck (/binds.bin) and read back." : "The puck refused the binds (nothing changed). Check the values and try again.";
+  log(ok ? "binds saved" : "binds save refused");
+}
+
+// "A+LB" <-> TB mask
+function maskToText(m) { return Object.entries(TB).filter(([, b]) => (m >>> 0) & b).map(([n]) => n).join("+"); }
+function textToMask(t) {
+  let m = 0;
+  for (const raw of t.split("+").map(x => x.trim().toUpperCase()).filter(Boolean)) {
+    if (["L4", "R4", "L5", "R5"].includes(raw)) return PADDLES; // refused by the caller, with its own message
+    if (!(raw in TB)) return null;
+    m = (m | TB[raw]) >>> 0;
+  }
+  return m;
+}
+const KEY_NAMES = (() => {
+  const n = {};
+  for (let i = 0; i < 26; i++) n[0x04 + i] = String.fromCharCode(65 + i);
+  for (let i = 1; i <= 9; i++) n[0x1D + i] = "" + i;
+  n[0x27] = "0";
+  Object.assign(n, { 0x28: "Enter", 0x29: "Esc", 0x2A: "Backspace", 0x2B: "Tab", 0x2C: "Space", 0x2D: "- _", 0x2E: "= +", 0x2F: "[ {", 0x30: "] }", 0x31: "\\ |", 0x33: "; :", 0x34: "' \"", 0x35: "` ~", 0x36: ", <", 0x37: ". >", 0x38: "/ ?", 0x39: "Caps Lock",
+    0x46: "Print Screen", 0x47: "Scroll Lock", 0x48: "Pause", 0x49: "Insert", 0x4A: "Home", 0x4B: "Page Up", 0x4C: "Delete", 0x4D: "End", 0x4E: "Page Down", 0x4F: "Right", 0x50: "Left", 0x51: "Down", 0x52: "Up", 0x53: "Num Lock",
+    0x54: "Keypad /", 0x55: "Keypad *", 0x56: "Keypad -", 0x57: "Keypad +", 0x58: "Keypad Enter", 0x63: "Keypad .", 0x65: "Menu",
+    0xE0: "Left Ctrl", 0xE1: "Left Shift", 0xE2: "Left Alt", 0xE3: "Left Win", 0xE4: "Right Ctrl", 0xE5: "Right Shift", 0xE6: "Right Alt", 0xE7: "Right Win" });
+  for (let i = 0; i < 12; i++) n[0x3A + i] = "F" + (i + 1);
+  for (let i = 0; i < 12; i++) n[0x68 + i] = "F" + (i + 13);
+  for (let i = 1; i <= 9; i++) n[0x58 + i] = "Keypad " + i;
+  n[0x62] = "Keypad 0";
+  return n;
+})();
+
+function renderBinds() {
+  const box = $("#advBindsRows"); box.innerHTML = "";
+  if (!binds) return;
+  const acts = binds.act[bindsType];
+  adv_SOURCES.forEach((name, s) => {
+    const a = acts[s];
+    const row = document.createElement("div"); row.className = "row adv-bind"; row.dataset.s = s;
+    const lab = document.createElement("label"); lab.textContent = name; row.appendChild(lab);
+    const type = document.createElement("select"); type.className = "bt";
+    opt(type, ["Default (button mapping decides)", "Button combo", "Macro", "Keyboard key", "Mouse"]);
+    type.value = a.type; row.appendChild(type);
+    const arg = document.createElement("span"); arg.className = "barg"; row.appendChild(arg);
+    const draw = () => {
+      arg.innerHTML = "";
+      const t = +type.value;
+      if (t === 1) { const i = document.createElement("input"); i.className = "bmask"; i.placeholder = "e.g. A+LB"; i.value = a.type === 1 ? maskToText(a.mask) : ""; arg.appendChild(i); }
+      else if (t === 2) { const m = document.createElement("select"); m.className = "bmac"; opt(m, Array.from({ length: MACROS }, (_, i) => "Macro " + (i + 1))); m.value = a.type === 2 ? a.arg - MACRO_BASE : 0; arg.appendChild(m); }
+      else if (t === 3) {
+        const k = document.createElement("select"); k.className = "bkey";
+        for (let u = 0x04; u <= 0xE7; u++) { const o = document.createElement("option"); o.value = u; o.textContent = KEY_NAMES[u] || ("Usage 0x" + u.toString(16).toUpperCase()); k.appendChild(o); }
+        k.value = a.type === 3 ? a.arg : 0x04; arg.appendChild(k);
+        for (const [bit, n] of MODS) { const l = document.createElement("label"); l.className = "bmod"; const c = document.createElement("input"); c.type = "checkbox"; c.dataset.bit = bit; c.checked = a.type === 3 && !!(a.mask & bit); l.append(c, " " + n); arg.appendChild(l); }
+      } else if (t === 4) { const m = document.createElement("select"); m.className = "bmouse"; opt(m, MOUSE_NAMES); m.remove(0); m.value = a.type === 4 ? a.arg : 1; arg.appendChild(m); }
+    };
+    type.onchange = draw; draw();
+    box.appendChild(row);
+  });
+  binds.macro.forEach((m, i) => {
+    const ta = $("#advMacro" + i);
+    ta.value = m.step.slice(0, m.count).map(st => (st.mask ? maskToText(st.mask) : "pause") + " " + st.ms).join("\n");
+  });
+}
+// read the editors back into `binds` (the shown type + all macros); returns an error string or ""
+function collectBinds() {
+  const acts = binds.act[bindsType];
+  for (const row of document.querySelectorAll("#advBindsRows .adv-bind")) {
+    const s = +row.dataset.s, t = +row.querySelector(".bt").value, name = adv_SOURCES[s];
+    if (t === 0) acts[s] = { type: 0, arg: 0, mask: 0 };
+    else if (t === 1) {
+      const m = textToMask(row.querySelector(".bmask").value);
+      if (m === null || !m) return `${name}: write the combo as button names joined with +, from: ${Object.keys(TB).join(" ")}`;
+      if (m & PADDLES) return `${name}: the back paddles can't be part of a combo`;
+      acts[s] = { type: 1, arg: 0, mask: m };
+    } else if (t === 2) acts[s] = { type: 2, arg: MACRO_BASE + +row.querySelector(".bmac").value, mask: 0 };
+    else if (t === 3) {
+      let mods = 0; for (const c of row.querySelectorAll(".bmod input")) if (c.checked) mods |= +c.dataset.bit;
+      acts[s] = { type: 3, arg: +row.querySelector(".bkey").value, mask: mods };
+    } else if (t === 4) acts[s] = { type: 4, arg: +row.querySelector(".bmouse").value, mask: 0 };
+  }
+  for (let i = 0; i < MACROS; i++) {
+    const lines = $("#advMacro" + i).value.split("\n").map(l => l.trim()).filter(Boolean);
+    if (lines.length > STEPS) return `Macro ${i + 1}: at most ${STEPS} steps`;
+    const steps = [];
+    for (const l of lines) {
+      const mm = l.match(/^(.+?)\s+(\d+)$/);
+      if (!mm) return `Macro ${i + 1}: each line is "buttons ms", e.g. "A+B 80" or "pause 120"`;
+      const ms = +mm[2]; if (ms < 1 || ms > 65535) return `Macro ${i + 1}: step length is 1..65535 ms`;
+      const m = mm[1].toLowerCase() === "pause" ? 0 : textToMask(mm[1]);
+      if (m === null) return `Macro ${i + 1}: unknown button in "${l}"`;
+      if (m & PADDLES) return `Macro ${i + 1}: the back paddles can't be pressed by a macro`;
+      steps.push({ mask: m, ms });
+    }
+    binds.macro[i].count = steps.length;
+    for (let k = 0; k < STEPS; k++) binds.macro[i].step[k] = steps[k] || { mask: 0, ms: 0 };
+  }
+  return "";
+}
+
+// ---- pressure (fields 164..169; the values live in /binds.bin, so the readback is the binds blob tail) ----
+function renderPressure() {
+  if (!binds) return;
+  for (let m = 0; m < 2; m++) {
+    setVal($("#advPress" + m + "on"), binds.pressure[m][0]);
+    setVal($("#advPress" + m + "src"), binds.pressure[m][1]);
+    setVal($("#advPress" + m + "tgt"), binds.pressure[m][2]);
+  }
+}
+async function setPressure(m, k, v) {
+  const c = await withPipe(async () => { await fieldRaw(164 + m * 3 + k, v); return bindsReadRaw(); });
+  if (c) {
+    // keep unsaved bind edits: only the pressure tail comes from the puck
+    if (binds) binds.pressure = c.pressure; else binds = c;
+    renderPressure();
+  }
+}
+
+// ---- visibility: called from applyBlob after every status blob ----
+let lastCap2 = -1, lastDev = null, showing = false;
+function advApplyCaps() {
+  const c2 = cap2();
+  if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
+  const adv = !!(c2 & CAP2_ADV);
+  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard", "advPaddleCard"]) $("#" + id).classList.toggle("hide", !adv);
+  $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
+  $("#advHitchSet").classList.toggle("hide", !adv);
+  $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
+  $("#advOld").classList.toggle("hide", adv || !S.dev);
+  if (c2 !== lastCap2) { lastCap2 = c2; advVals = null; binds = null; }
+  // the page was opened from the URL (no nav click): load once the puck has said what it supports
+  const pg = $("#pgAdv");
+  if (adv && pg && !pg.classList.contains("hide") && (!advVals || !binds)) setTimeout(advOnShow, 0);
+}
+// first visit of the page on this connection: read everything once
+async function advOnShow() {
+  if (!advCapable() || showing) return;
+  showing = true;
+  try {
+    if (!advVals) await advLoad();
+    if (!binds) await bindsLoad();
+  } finally { showing = false; }
+}
+
+function initAdvanced() {
+  for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
+  const dg = $("#advDampGroups");
+  for (const [bit, n] of DAMP_GROUPS) {
+    const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;
+    c.onchange = () => { let m = 0; for (const [b] of DAMP_GROUPS) if ($("#advDamp" + b).checked) m |= b; setAdv(174, m); };
+    l.append(c, " " + n); dg.appendChild(l);
+  }
+  slider("advDampPct", 175, v => v + "%");
+  slider("advDampHold", 176, v => (v * 10) + " ms");
+  opt($("#advLzStyle"), ["Yaw (turn the controller flat)", "Roll (lean left / right)", "Player space (yaw around real-world vertical)"]);
+  const lzFlags = () => (+$("#advLzStyle").value) | ($("#advLzInvX").checked ? 4 : 0) | ($("#advLzInvY").checked ? 8 : 0);
+  for (const id of ["advLzStyle", "advLzInvX", "advLzInvY"]) $("#" + id).onchange = () => setAdv(177, lzFlags());
+  slider("advLzDots", 178, v => (v * 100) + "");
+  slider("advLzSens", 179, v => (v / 10).toFixed(1) + "x");
+  slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");
+  slider("advLzDz", 181, v => (v / 10).toFixed(1) + "°/s");
+  slider("advLzPrec", 182, v => v ? (v / 10).toFixed(1) + "°/s" : "off");
+  opt($("#advHitch"), ["Off (default): only the average-delivery recovery moves the channel", "On: also move when one controller's input stutters"]);
+  $("#advHitch").onchange = () => setAdv(183, +$("#advHitch").value);
+  $("#advHitchRead").onclick = hitchRead;
+  $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };
+  opt($("#advHost"), ["Auto-detect", "Always PC", "Always console"]);
+  $("#advHost").onchange = () => setAdv(184, +$("#advHost").value);
+  $("#advJc2Pair").onclick = () => { if (confirm("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK.")) jc2Cmd(1); };
+  $("#advJc2Grip").onclick = () => jc2Cmd(2);
+  $("#advJc2Read").onclick = jc2Status;
+  for (let m = 0; m < 2; m++) {
+    opt($("#advPress" + m + "on"), ["Off", "On"]);
+    opt($("#advPress" + m + "src"), ["Left trigger", "Right trigger"]);
+    opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
+    [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
+  }
+  const bt = $("#advBindsType"); opt(bt, TYPE_NAMES);
+  bt.onchange = () => { if (binds) { const e = collectBinds(); if (e) { bt.value = bindsType; $("#advBindsState").textContent = e; return; } } bindsType = +bt.value; renderBinds(); };
+  const mb = $("#advMacros");
+  for (let i = 0; i < MACROS; i++) {
+    const w = document.createElement("div"); w.className = "lz-f";
+    const l = document.createElement("span"); l.textContent = "Macro " + (i + 1);
+    const ta = document.createElement("textarea"); ta.id = "advMacro" + i; ta.rows = 4; ta.spellcheck = false; ta.placeholder = "A 60\npause 40\nA+B 80";
+    w.append(l, ta); mb.appendChild(w);
+  }
+  $("#advBindsLoad").onclick = bindsLoad;
+  $("#advBindsSave").onclick = bindsWrite;
+  $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
+  $("#advGoMap").onclick = () => { const b = document.querySelector('#nav [data-page="pgMap"]'); if (b) b.click(); };
+  $("#advTbNames").textContent = Object.keys(TB).join("  ");
+  const nav = document.querySelector('#nav [data-page="pgAdv"]');
+  if (nav) nav.addEventListener("click", () => { advOnShow(); });
+  advApplyCaps();
+  syncNav();
+}
+
 // ---- panel/status.js ----
 const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","PS4 DualShock","PS5 DualSense (single HID)","PS4 DualShock (single HID)","PS3 DualShock","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
@@ -4051,7 +4565,7 @@ const MODE_DESC = [
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.",
   "The open SDL-native protocol: SDL3 and Steam Input read sticks, analog triggers, gyro, both trackpads and battery, with rumble back from the host.",
   "A real PS5 console, via the P5General authentication handshake over a MAX3421E host adapter. The panel can't connect in this mode.",
-  "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the connection card.",
+  "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the Joy-Con 2 card on the Advanced page.",
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   "Keyboard only: sends a wake hotkey to bring a sleeping PC back (lands with the wake-mode port).",
 ];
@@ -4139,6 +4653,7 @@ function applyBlob(p){
   S.cap2 = v31cap ? p[251] : 0;
   for(const b of document.querySelectorAll(".modebtn")){ const m=+b.dataset.mode; if(m>=13) b.classList.toggle("hide", !(S.cap & (1<<(m-9)))); }
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
+  advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
   if(!document.querySelector(".modebtn:hover, .modebtn:focus-visible")) showModeDesc(mode);
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);
@@ -5403,6 +5918,7 @@ initRfHelp();
 initNav();
 initProtocol();
 initMotion();
+initAdvanced();
 
 // UI wiring
 $("#connectBtn").onclick=connect;
