@@ -1,3 +1,4 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
 import { send } from './protocol.js';
@@ -40,7 +41,7 @@ function renderPaired(bonds, flags){
     const rm=document.createElement("button"); rm.textContent="Remove"; rm.className="danger"; rm.style.flex="0 0 auto";
     rm.title="Un-bond this puck from the ReversePuck. You'll need to re-pair to use it again.";
     rm.onclick=async()=>{
-      if(!confirm(`Remove paired puck "${b.serial||"slot "+b.slot}"?\n\nThe ReversePuck forgets this pairing; re-pair with scpair.py to use it again.`)) return;
+      if(!confirm(i18nDialog(`Remove paired puck "${b.serial||"slot "+b.slot}"?\n\nThe ReversePuck forgets this pairing; re-pair with scpair.py to use it again.`))) return;
       await send([0x30, b.slot & 0xff]); log("removed paired puck slot "+b.slot);
       // the firmware replies with a fresh 0xAC after the remove; the next poll (or this read) refreshes the list
     };

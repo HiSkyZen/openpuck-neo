@@ -1,3 +1,4 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
 import { readBlob, readFrame, send, waitIdle } from './protocol.js';
@@ -144,7 +145,7 @@ export async function importBackup(file){
     log("import: invalid RF channel data");return;
   }
   const bondedN=obj.bonds.filter(b=>b.used).length;
-  if(!confirm("Restore this backup onto the CONNECTED puck (serial "+(S.dev.serialNumber||"?")+")?\n\nMake sure this is the TARGET puck, not the one you exported from — the panel only talks to the puck you last connected.\n\nThis OVERWRITES its "+bondedN+" controller pairing(s) and ALL settings, then reboots it.\n\nResult: any controller paired to the original puck will connect to this one with no re-pairing.")) return;
+  if(!confirm(i18nDialog("Restore this backup onto the CONNECTED puck (serial "+(S.dev.serialNumber||"?")+")?\n\nMake sure this is the TARGET puck, not the one you exported from — the panel only talks to the puck you last connected.\n\nThis OVERWRITES its "+bondedN+" controller pairing(s) and ALL settings, then reboots it.\n\nResult: any controller paired to the original puck will connect to this one with no re-pairing."))) return;
   log("importing onto puck "+(S.dev.serialNumber||"?"));
   S.backupBusy=true; await waitIdle();
   // Blocking progress modal (same surface the firmware updater uses): covers the page so nothing else can be
@@ -420,9 +421,9 @@ export async function cloneWrite(){
       log("clone: needs "+todo.length+" free slot(s) but this OpenPuck has "+free.length+" — remove a pairing first");
       return;
     }
-    if(!confirm("Copy "+todo.length+" controller pairing(s) onto the CONNECTED OpenPuck (serial "+(S.dev.serialNumber||"?")
+    if(!confirm(i18nDialog("Copy "+todo.length+" controller pairing(s) onto the CONNECTED OpenPuck (serial "+(S.dev.serialNumber||"?")
       +")?\n\nExisting pairings and settings are kept. The OpenPuck reboots afterwards.\n\n"
-      +"Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.")) return;
+      +"Keep the official puck unplugged while using this one: with both powered, they compete for the same controller."))) return;
     modalOpen("Clone from official puck");
     try{
       for(let i=0;i<todo.length;i++){

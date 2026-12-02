@@ -918,8 +918,8 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 
 | byte | name | bits / meaning |
 |---|---|---|
-| `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15 advertised by this build) |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..184`, op `0x45`, frame `0xBC`, section 10.3); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
+| `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
@@ -986,7 +986,7 @@ Device→host frames (v31):
 | `0xB9` | 25 | **binds live state** (answers `0x3C [slot\|0xFF]`, 0xFF = the controller in use): `[0xB9][25][raw u32 LE][after-binds u32 LE][lt][rt][sticks s16 LE ×4][active profile][slot][etype][linked][battery %][battery state][host byte (bits 0-1 host, 2-3 setting, 4-7 why)]` | **implemented (v31)** |
 | `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
 | `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 25 B ×4: flags (bit0 bonded, bit1 up), rssi, connected s, stutters u16, freezes u16, worst gap ms u16, delivery ‰ u16 (0xFFFF = no polls), total stutters u32, total freezes u32, connected s u32, worst gap u16][logN][moves 11 B ×8: age s u16, from, to, cause (bit7 = landed; 1 hitch, 2 other), before u16, beforeConn, after u16, afterConn]` | **implemented (v31)** |
-| `0xBC` | 16 | **advanced settings** (answers `0x45`), section 10.3 | **implemented (v31)** |
+| `0xBC` | 18 | **advanced settings** (answers `0x45`), section 10.3 | **implemented (v31)** |
 
 `0x02` fields (v31) — the free range above 159:
 
@@ -997,8 +997,8 @@ Device→host frames (v31):
 | `162` | wake hotkey HID usage (blob `p[255]`) | reserved — wake mode |
 | `163` | mode LED (blob `p[257]`) | reserved |
 | `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (LT/RT), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks. The flash write is deferred like `saveCfgSoon` (one write ~1.5 s after the last change, flushed before a reboot); the blob copy updates at once | **implemented (v31)** |
-| `170..184` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
-| `185..189` | reserved | — |
+| `170..186` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
+| `187..189` | reserved | — |
 
 ### 10.3 Advanced settings (WB_CAP2 bit1)
 
@@ -1008,7 +1008,7 @@ answered. All but field 184 live in the `cfg.bin` tail (append-only bytes; an ol
 and keeps the compiled default) and are saved by the deferred `saveCfgSoon()` path. Read the current values
 back with op `0x45`, which the puck answers with one frame:
 
-`[0xBC][16][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting]`
+`[0xBC][18][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting][wakeModifier][wakeKey]`
 
 | field | value | meaning |
 |---|---|---|
@@ -1024,6 +1024,16 @@ back with op `0x45`, which the puck answers with one frame:
 | `182` | 0..100 | Lizard gyro precision speed, tenths of °/s (0 = off) |
 | `183` | 0/1 | **hitch-aware channel moves** (`g_hitchEnable`, default 0). 0: the hitch policy keeps judging the link and the `0x43` readout stays live, but only the average-delivery recovery (`g_qos`) and manual hops move the channel. 1: the policy may also move the channel when one controller's input stutters. Not used by Joy-Con 2 (mode 14 never steps `rfLinkTask`). `0xBB` flags bit3 (`LSP_AUTO`) = `g_qos && g_hitchEnable` |
 | `184` | 0..2 | keyboard/mouse host setting (`HOSTSET_*`: auto, PC, console) via `kbmFwSetHostSetting`, saved in `/host.bin` |
+| `185` | 0..254 | Wake Keyboard modifier bitmask: bits 0..7 are left Ctrl, Shift, Alt, GUI, right Ctrl, Shift, Alt, GUI; 0 = bare key, `0xFF` refused; default `0x04` (left Alt) |
+| `186` | valid HID usage | Wake Keyboard key: `0x04..0xE7`; default `0x13` (P). Other values refused by `wakeKeyValid()` |
+
+The payload is 18 bytes (20 bytes including frame tag and length), still
+version 1. Payload bytes 0..15 retain the earlier layout; bytes 16/17 append
+the wake modifier/key. Older panels reading only the first 16 remain
+compatible. Fields 185/186 persist in `cfg.bin` and are edited on **Advanced >
+Wake keyboard (mode 16)**; they are not the reserved fields 161/162 or op
+`0x42`. `WB_CAP` bit7 advertises mode 16, while `WB_CAP2` bit1 advertises this
+advanced-settings path. See [WAKE_MODE.md](WAKE_MODE.md).
 
 The panel's Advanced page uses these, plus fields `164..169`, ops `0x3B/0x3D/0x3E` (binds and macros), `0x40/0x41`
 (Joy-Con 2) and `0x43/0x44` (quality readout).

@@ -1,3 +1,4 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { held, log } from './util.js';
 import { readFrame, send, setField } from './protocol.js';
@@ -211,7 +212,7 @@ export function buildProfileCards(sec, et, def){
   acts.appendChild(copySel); rec.copyFrom = copySel;
   rec.copy = btn("Copy over this profile", "Replace this profile with a copy of the one chosen on the left", () => {
     const from = +copySel.value, to = sel0(et);
-    if(from === to || !confirm("Replace profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?")) return;
+    if(from === to || !confirm(i18nDialog("Replace profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?"))) return;
     return profileOp([0x32, et, from, to]);
   });
   // Reverting writes the four entries rather than sending op 0x2E again, which only reverts on firmware that
@@ -232,7 +233,7 @@ export function buildProfileCards(sec, et, def){
     });
   }
   rec.reset = btn("Reset this profile", "Put this profile's mapping back to the factory one", () => {
-    if(!confirm("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory mapping?\n\nIts button map and trackpad settings are replaced. The other profiles stay as they are.")) return;
+    if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory mapping?\n\nIts button map and trackpad settings are replaced. The other profiles stay as they are."))) return;
     return profileOp([0x2F, et, sel0(et)]);
   });
   const note = document.createElement("p"); note.className = "note"; note.textContent = "A dot marks the profile in use. Hold the shortcut modifier and press the switch buttons set below on the controller to step through them; it buzzes the profile's number.";
@@ -317,7 +318,7 @@ export function buildLizardProfiles(){
   lz.copyFrom = document.createElement("select"); lz.copyFrom.title = "The profile to copy over this one"; acts.appendChild(lz.copyFrom);
   lz.copy = btn("Copy over this profile", "Replace this profile's bindings with a copy of the one chosen on the left", async () => {
     const from = +lz.copyFrom.value, to = sel0(LZ_TYPE);
-    if(from === to || !confirm("Replace Lizard profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?" + (lzIsDirty() ? "\n\nYour unsaved changes to it are lost." : ""))) return;
+    if(from === to || !confirm(i18nDialog("Replace Lizard profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?" + (lzIsDirty() ? "\n\nYour unsaved changes to it are lost." : "")))) return;
     if(await profileOp([0x32, LZ_TYPE, from, to])) await lzV2Load();
   });
   lz.title = document.createElement("p"); lz.title.className = "note"; box.appendChild(lz.title);
@@ -326,7 +327,7 @@ export function buildLizardProfiles(){
 // show another profile's bindings: point the puck's lizard editor at it, then read them
 async function lzOpen(i){
   if(i === sel0(LZ_TYPE)) return;
-  if(lzIsDirty() && !confirm("Discard your unsaved changes to Lizard profile " + (sel0(LZ_TYPE) + 1) + "?")) return;
+  if(lzIsDirty() && !confirm(i18nDialog("Discard your unsaved changes to Lizard profile " + (sel0(LZ_TYPE) + 1) + "?"))) return;
   const prev = sel0(LZ_TYPE);
   S.profileSel[LZ_TYPE] = i;
   if(await profileOp([0x34, i])) await lzV2Load();

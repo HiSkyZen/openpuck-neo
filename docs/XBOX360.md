@@ -24,8 +24,9 @@ touched by this one.
    before unplugging.
 3. Unplug from the PC and connect to the console. With persistence enabled,
    the puck boots into Xbox 360 console mode. Alternatively, leave persistence
-   off and select mode 15 from the panel after connecting to the console (the
-   panel is reachable from any mode that still exposes WebUSB).
+   off and assign mode 15 to a configurable controller chord while on the
+   PC, then use that chord after connecting to the console. The console
+   cannot open the browser panel.
 4. To configure mappings/rumble or update firmware, connect OpenPuck to a PC
    and use **back-4 + A** for Steam mode, then open the WebUSB panel and select
    mode 15 again. A is a fixed recovery chord; B/X/Y are configurable and

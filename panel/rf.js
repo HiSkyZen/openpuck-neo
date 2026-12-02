@@ -1,3 +1,4 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
 import { readFrame, send, waitIdle } from './protocol.js';
@@ -318,10 +319,10 @@ export function disablePoorRfChannels(){
   if(!poor.length) return;
   const list=poor.map(i=>rfChLabel(rfRows[i][0])).join("\n");
   if(poor.length===rfEnabledCount()){
-    alert(`Every enabled channel is rated poor:\n\n${list}\n\nAt least one channel must stay enabled, so none were disabled. Enable more channels, or run the Journal Builder again to retest these.`);
+    alert(i18nDialog(`Every enabled channel is rated poor:\n\n${list}\n\nAt least one channel must stay enabled, so none were disabled. Enable more channels, or run the Journal Builder again to retest these.`));
     return;
   }
-  if(!confirm(`Disable ${poor.length} poor channel${poor.length>1?"s":""}?\n\n${list}\n\nThe poor rating comes from the latest Journal Builder run and smoothed history, so a temporary interference source can cause it. Disabled channels are no longer retested by the Builder or used by recovery; you can re-enable any of them from the On column.`)) return;
+  if(!confirm(i18nDialog(`Disable ${poor.length} poor channel${poor.length>1?"s":""}?\n\n${list}\n\nThe poor rating comes from the latest Journal Builder run and smoothed history, so a temporary interference source can cause it. Disabled channels are no longer retested by the Builder or used by recovery; you can re-enable any of them from the On column.`))) return;
   const bits=rfEnabled.slice();
   for(const i of poor) bits[i]=false;
   rfChannelSetCustom=true;
@@ -435,7 +436,7 @@ async function manualStartupRf(ch){
 export async function manualJournalBuilderRf(){
   if(!S.dev||S.isDongle||!S.rfCapable||rfSurveyLockActive||rfBuilderSaving||rfBuilderStartPending) return;
   if(S.rfBuilderActive){
-    if(!confirm("Cancel the RF Journal Builder? The current safe RF operation will finish, the puck will return to the channel that was active before the build, and the existing saved journal will be preserved.")) return;
+    if(!confirm(i18nDialog("Cancel the RF Journal Builder? The current safe RF operation will finish, the puck will return to the channel that was active before the build, and the existing saved journal will be preserved."))) return;
     if(!(await waitRfUiIdle())) return;
     S.rfBusy=true;
     try{
@@ -448,7 +449,7 @@ export async function manualJournalBuilderRf(){
     return;
   }
   const n=rfEnabledCount();
-  const ok=confirm(`RF Journal Builder\n\nPlace all connected controllers at approximately the farthest distance from the puck at which you normally use them, and leave them in their normal operating location during the test.\n\nThe puck will survey ambient RF, test the ${n} enabled recovery channels for about 60 seconds each, select the best channel, and save one completed RF journal record. The test takes roughly ${n+1} minutes.\n\nStart the journal build?`);
+  const ok=confirm(i18nDialog(`RF Journal Builder\n\nPlace all connected controllers at approximately the farthest distance from the puck at which you normally use them, and leave them in their normal operating location during the test.\n\nThe puck will survey ambient RF, test the ${n} enabled recovery channels for about 60 seconds each, select the best channel, and save one completed RF journal record. The test takes roughly ${n+1} minutes.\n\nStart the journal build?`));
   if(!ok) return;
   rfBuilderStartPending=true;
   $("#rfBuilderStatus").textContent="Starting…";
@@ -492,7 +493,7 @@ export async function manualJournalBuilderRf(){
 }
 export async function clearJournalRf(){
   if(!S.dev||S.isDongle||!S.rfCapable||S.rfBuilderActive||rfBuilderStartPending||rfJournalClearPending) return;
-  if(!confirm("Clear the RF journal?\n\nThis erases the saved journal and forgets every channel's learned quality. The Startup channel is kept.\n\nThe puck clears it once no controller has been connected for a second: turn your controllers off for a couple of seconds, then back on.")) return;
+  if(!confirm(i18nDialog("Clear the RF journal?\n\nThis erases the saved journal and forgets every channel's learned quality. The Startup channel is kept.\n\nThe puck clears it once no controller has been connected for a second: turn your controllers off for a couple of seconds, then back on."))) return;
   if(!(await waitRfUiIdle())) return;
   S.rfBusy=true;
   try{

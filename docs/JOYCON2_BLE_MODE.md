@@ -31,8 +31,8 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   extraction was re-done against the evolved ripps relay ring (PCM retries,
   `requeued` out-param); framing bytes are unchanged.
 - WebUSB field 102 from #343 is NOT used (ripps v30 occupies field 102);
-  the v31 agent wires op 0x40/0x41/field 160 to the `jc2Usb*` contract
-  exported from `mode_joycon2_ble.cpp`.
+  Neo uses ops `0x40`/`0x41` for the `jc2Usb*` contract exported from
+  `mode_joycon2_ble.cpp`, only in mode 14. Field 160 remains reserved.
 - `tools/test-joycon2.py` falls back to `clang`/`clang++` on Windows and
   drops `-fsanitize=*` there (same local policy as the g++ shim); CI keeps
   UBSan.

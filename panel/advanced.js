@@ -1,3 +1,4 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
 import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
@@ -418,7 +419,7 @@ export function initAdvanced() {
   const wk = $("#advWakeKey");
   for (const [u, n] of WAKE_KEYS) { const o = document.createElement("option"); o.value = u; o.textContent = n; wk.appendChild(o); }
   wk.onchange = () => setAdv(186, +wk.value);
-  $("#advJc2Pair").onclick = () => { if (confirm("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK.")) jc2Cmd(1); };
+  $("#advJc2Pair").onclick = () => { if (confirm(i18nDialog("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK."))) jc2Cmd(1); };
   $("#advJc2Grip").onclick = () => jc2Cmd(2);
   $("#advJc2Read").onclick = jc2Status;
   for (let m = 0; m < 2; m++) {
