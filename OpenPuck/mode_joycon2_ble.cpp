@@ -275,6 +275,24 @@ static uint32_t code_to_jc2_btn(uint8_t c, uint32_t fA, uint32_t fB,
 	}
 }
 
+// Back buttons: L4, R4, L5, R5 (g_back order). Joy-Con 2 has its own buttons
+// in those spots, the SL/SR on each rail: R4 -> R's SR, R5 -> R's SL,
+// L4 -> L's SL, L5 -> L's SR. Mode 14 shares the Switch type's back codes
+// with Switch Pro, whose defaults (L, R, L3, R3 = g_typeDefault[ET_SWITCH])
+// suit a Pro Controller; so a back code still at that default means SL/SR
+// here, and any other code is the user's remap and is used as is.
+static const uint8_t JC2_BACK_DEFAULT_CODE[4] = { 5, 6, 7, 8 };
+static const uint32_t JC2_BACK_RAIL_BTN[4] = { JC2_BTN_L_SL, JC2_BTN_R_SR,
+					       JC2_BTN_L_SR, JC2_BTN_R_SL };
+
+static uint32_t back_to_jc2_btn(uint8_t i, uint32_t fA, uint32_t fB,
+				uint32_t fX, uint32_t fY)
+{
+	if (g_back[i] == JC2_BACK_DEFAULT_CODE[i])
+		return JC2_BACK_RAIL_BTN[i];
+	return code_to_jc2_btn(g_back[i], fA, fB, fX, fY);
+}
+
 jc2_input_t jc2InputFromSlot(uint8_t slot)
 {
 	if (slot >= NSLOT)
@@ -337,13 +355,13 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 		b |= (g_padStick[0] == PS_MOUSE) ? JC2_BTN_R : JC2_BTN_L3;
 
 	if (raw_b & TB_L4)
-		b |= code_to_jc2_btn(g_back[0], fA, fB, fX, fY);
+		b |= back_to_jc2_btn(0, fA, fB, fX, fY);
 	if (raw_b & TB_R4)
-		b |= code_to_jc2_btn(g_back[1], fA, fB, fX, fY);
+		b |= back_to_jc2_btn(1, fA, fB, fX, fY);
 	if (raw_b & TB_L5)
-		b |= code_to_jc2_btn(g_back[2], fA, fB, fX, fY);
+		b |= back_to_jc2_btn(2, fA, fB, fX, fY);
 	if (raw_b & TB_R5)
-		b |= code_to_jc2_btn(g_back[3], fA, fB, fX, fY);
+		b |= back_to_jc2_btn(3, fA, fB, fX, fY);
 	if (qam_mapped)
 		b |= code_to_jc2_btn(g_qamMap, fA, fB, fX, fY);
 	out.buttons = b;
