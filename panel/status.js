@@ -2,7 +2,7 @@ import { S } from './state.js';
 import { $, fmtDur, held, log, setSlider } from './util.js';
 import { HAP, hapIndex, LIZARD_TAB, PAD_TICK_LABELS, TYPE_DEFS, currentType, etypeForMode, hapValue, jc2El, setTab, swStatusApply, typeEls } from './types.js';
 import { refreshRfStatus } from './rf.js';
-import { renderCtlrChips, renderSlotTabs } from './slots.js';
+import { renderSingleCtlr, renderSlotTabs } from './slots.js';
 import { renderHangLog, trailAdd } from './diag.js';
 import { checkUpdateNotice, updateFwGate, updateVersionUI } from './firmware.js';
 import { syncMapNav, syncNav } from './nav.js';
@@ -217,11 +217,7 @@ export function applyBlob(p){
     renderSlotTabs(bondedN);
   } else {
     // old firmware: single-slot display
-    $("#slotTabs").style.display="none";
-    $("#stLink").innerHTML = up? '<span class="pill up">connected</span>' : '<span class="pill dn">idle / asleep</span>';
-    $("#stBatt").textContent = (up && battery)? battery+"%" : (battery ? battery+"% (saved)" : "—");
-    $("#stRssi").textContent = (up && rssi)? ("-"+rssi+" dBm") : "offline";
-    renderCtlrChips([{slot:0, up:!!up, battery, rssi}]);
+    renderSingleCtlr(up, battery, rssi);
   }
 
   // puck-wide totals: with one controller they repeat the Controller card, so they show only with more

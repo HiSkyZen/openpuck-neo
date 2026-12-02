@@ -17,6 +17,7 @@ import { buildLizardProfiles } from './profiles.js';
 import { initAdvanced } from './advanced.js';
 import { initPwa } from './pwa.js';
 import { initLangMenu } from './langmenu.js';
+import { renderSlotTabs } from './slots.js';
 
 initDiag();
 initIcons();
@@ -239,3 +240,5 @@ initLangMenu();
 initPwa();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)
+// ?preview: layout checks without a puck (screenshots); exposes the state, nothing is sent
+if(new URLSearchParams(location.search).has("preview")) window.__opk = { S, applyBlob, renderSlotTabs };

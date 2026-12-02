@@ -188,7 +188,6 @@ export const i18nZhHans = {
   "Controller type of the current mode": "当前模式对应的控制器类型",
   "Controller {0}{1}": "控制器 {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "控制器 {0}{1}：最近 60 秒卡顿 {2} 次、冻结 {3} 次，最大间隔 {4} ms，送达率 {5} · 已连接 {8} 秒内累计卡顿 {6} 次 / 冻结 {7} 次",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "控制器 {0}{1}：{2} · 电池 {3}{4} · 信号 {5}",
   "Controller's own": "控制器自带",
   "Copy": "复制",
   "Copy from profile": "复制自配置文件",
@@ -757,7 +756,6 @@ export const i18nZhHans = {
   "Scroll wheel": "滚轮",
   "Secondary LED (Pin B)": "辅助 LED（引脚 B）",
   "Select": "选择",
-  "Selected controller": "当前选定控制器",
   "Selecting best channel": "正在选择最佳信道",
   "Send": "发送",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "通过 WebUSB 将 {0} 发送到接收器，完成校验并在重启时应用",
@@ -924,7 +922,6 @@ export const i18nZhHans = {
   "Triggers": "扳机",
   "Triggers (past ~8%)": "扳机（超过约 8%）",
   "Turn off": "关闭",
-  "Turn off controller": "关闭控制器",
   "Turn on IMU": "开启 IMU",
   "Turn style": "转向方式",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "将所选扳机转换为支持压感的正面/肩部按键，适用于读取按键压力的游戏；该扳机在此模式下将不再作为 L2/R2 使用。",
@@ -1498,5 +1495,9 @@ export const i18nZhHans = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main 的最新构建，每次固件改动都会替换。实验性：未经实机测试。可像其他版本一样刷入，更新提示不会指向它。",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "每种控制器类型仅提供该控制器实际拥有的按键，标签页上的圆点标记当前模式对应的类型。",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };

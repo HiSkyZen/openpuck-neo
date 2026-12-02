@@ -188,7 +188,6 @@ export const i18nEn = {
   "Controller type of the current mode": "Controller type of the current mode",
   "Controller {0}{1}": "Controller {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Controller {0}{1}: {2} · battery {3}{4} · signal {5}",
   "Controller's own": "Controller's own",
   "Copy": "Copy",
   "Copy from profile": "Copy from profile",
@@ -757,7 +756,6 @@ export const i18nEn = {
   "Scroll wheel": "Scroll wheel",
   "Secondary LED (Pin B)": "Secondary LED (Pin B)",
   "Select": "Select",
-  "Selected controller": "Selected controller",
   "Selecting best channel": "Selecting best channel",
   "Send": "Send",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Send {0} to the puck over WebUSB, verify it, and apply it on reboot",
@@ -924,7 +922,6 @@ export const i18nEn = {
   "Triggers": "Triggers",
   "Triggers (past ~8%)": "Triggers (past ~8%)",
   "Turn off": "Turn off",
-  "Turn off controller": "Turn off controller",
   "Turn on IMU": "Turn on IMU",
   "Turn style": "Turn style",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.",
@@ -1498,5 +1495,9 @@ export const i18nEn = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
