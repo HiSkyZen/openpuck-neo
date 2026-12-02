@@ -51,8 +51,15 @@ export function applySw(s){
   profilesNoteSw(s);
   $("#shortcutToggles").classList.toggle("hide",!s);
   $("#hdPadBlock").classList.toggle("hide",!s);
+  if(!s) $("#swDigTrigBlock").classList.add("hide");
   if(!s) return;
   if(!held($("#hdPadScale"))) $("#hdPadScale").value=s[40]*2;
+  // the digital ZL/ZR: byte 1 is 0 on firmware without them
+  $("#swDigTrigBlock").classList.toggle("hide",!s[1]);
+  if(s[1]){
+    if(!held($("#swDigTrigClick"))) $("#swDigTrigClick").value=s[1]-1;
+    if(!held($("#swDigTrigPct"))) $("#swDigTrigPct").value=s[2];
+  }
   const flags=s[46],enabled=!!(flags&32);
   // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off
   for(const [id,bit] of SC_BITS){const el=$("#"+id);if(id!=="scQam")el.textContent=(flags&bit)?"on":"off";el.classList.toggle("active",!!(flags&bit));}

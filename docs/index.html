@@ -545,6 +545,11 @@
         <p class="note">Corrected (default) trims the gyro so Switch Pro mode matches a genuine Pro Controller and Steam mode (roll ×0.8, pitch/yaw ×0.9). Legacy sends the raw axes untrimmed — the pre-fix behavior, if you preferred the faster feel or tuned your in-game sensitivity around it.</p>
       </div>
       <p id="swGyroOld" class="note hide">This puck's firmware predates the gyro-mapping setting — update it to configure it.</p>
+      <div id="swDigTrigBlock" class="hide">
+        <div class="row"><label for="swDigTrigClick">Trigger click</label><select id="swDigTrigClick"><option value="1">On (default)</option><option value="0">Off</option></select></div>
+        <div class="row"><label for="swDigTrigPct">ZL/ZR press at</label><input id="swDigTrigPct"></div>
+        <p class="note">ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.</p>
+      </div>
       <div id="hdPadBlock" class="hide">
         <div class="row"><label for="hdPadScale">HD trackpad strength</label><input id="hdPadScale"></div>
         <p class="note">In Switch Pro mode the game's HD rumble plays at the game's frequencies: both bands as one waveform on each grip, and the high band as tones on the trackpads. Grip rumble strength and HD trackpad strength scale them separately. Trackpad output is capped at −15 dB from 250–300 Hz, with gradual transitions outside that range.</p>
@@ -2428,7 +2433,10 @@ const i18nEn = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too."
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.",
+  "Trigger click": "Trigger click",
+  "ZL/ZR press at": "ZL/ZR press at",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3925,7 +3933,10 @@ const i18nKo = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2 모드는 버튼 맵, 트랙패드, 햅틱, 조명, 자이로를 Joy-Con 2 탭에서 따로 설정합니다.",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Switch 탭과 같은 트랙패드 설정이며, Joy-Con 2 모드에만 적용됩니다. HD 트랙패드 강도는 게임의 HD 진동 중 트랙패드에서 톤으로 재생되는 고음역대의 세기를 조절합니다.",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "그립이 게임의 HD 진동을 재생하는 방식입니다. 톤은 각 쪽의 더 강한 대역을 부드러운 톤으로 재생합니다. 분할은 저음역을 진동으로, 고음역을 톤으로 재생합니다. 진동은 더 강한 대역을 일반 모터 진동으로 재생합니다. Joy-Con 2 모드에는 웨이브 방식이 없습니다. Bluetooth가 남겨 주는 무선 시간에 스트림을 보낼 여유가 없어서, 웨이브는 이 모드에서 톤으로 재생됩니다.",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "선택한 그립을 잡고 있지 않으면 Joy-Con 2가 움직이지 않은 것으로 보고되어, 손이 느슨해도 조준이 흔들리지 않습니다. 고급 설정의 자이로 감쇠도 여기에 적용됩니다."
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "선택한 그립을 잡고 있지 않으면 Joy-Con 2가 움직이지 않은 것으로 보고되어, 손이 느슨해도 조준이 흔들리지 않습니다. 고급 설정의 자이로 감쇠도 여기에 적용됩니다.",
+  "Trigger click": "트리거 클릭",
+  "ZL/ZR press at": "ZL/ZR 눌림 지점",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch 컨트롤러의 ZL과 ZR은 단순한 버튼입니다. 아날로그 트리거는 이 지점까지 당기면 버튼을 누르고, 그보다 조금 앞에서 뗍니다. 트리거 클릭을 켜면 트리거가 눌리고 떨어질 때마다 같은 쪽 트랙패드가 짧게 딸깍거려 실제 ZL/ZR 같은 느낌을 줍니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5422,7 +5433,10 @@ const i18nJa = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2モードのボタン配置、トラックパッド、ハプティクス、ライト、ジャイロはJoy-Con 2タブで別に設定します。",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Switchタブと同じトラックパッド設定で、Joy-Con 2モードだけに適用されます。HDトラックパッド強度は、ゲームのHD振動のうちトラックパッドでトーンとして鳴る高域の強さを調整します。",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "グリップがゲームのHD振動を再生する方法です。トーンは各側の強い方の帯域を滑らかなトーンで再生します。スプリットは低域を振動、高域をトーンで再生します。振動は強い方の帯域を通常のモーター振動で再生します。Joy-Con 2モードにはウェーブ方式がありません。Bluetoothが残す無線時間にストリームを送る余裕がないため、ここではウェーブはトーンとして再生されます。",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "選んだグリップに触れていない間、Joy-Con 2は静止しているものとして報告されるので、手がゆるんでも照準が動きません。詳細設定のジャイロ減衰もここに適用されます。"
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "選んだグリップに触れていない間、Joy-Con 2は静止しているものとして報告されるので、手がゆるんでも照準が動きません。詳細設定のジャイロ減衰もここに適用されます。",
+  "Trigger click": "トリガークリック",
+  "ZL/ZR press at": "ZL/ZR の押下位置",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch コントローラーの ZL と ZR は単なるボタンです。アナログトリガーはこの位置まで引くと押され、少し手前で離されます。トリガークリックをオンにすると、押したときと離したときに同じ側のトラックパッドが短くクリックし、本物の ZL/ZR のような感触になります。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -6919,7 +6933,10 @@ const i18nZhHans = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2 模式的按键映射、触控板、触觉、灯光和陀螺仪在 Joy-Con 2 选项卡中单独设置。",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "与 Switch 选项卡相同的触控板设置，仅用于 Joy-Con 2 模式。HD 触控板强度调节游戏 HD 震动中在触控板上以音调播放的高频段。",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "握把播放游戏 HD 震动的方式。音调将每侧较强的频段作为平滑音调播放。分频将低频段作为震动、高频段作为音调播放。震动将较强的频段作为普通马达震动播放。Joy-Con 2 模式没有波形样式：蓝牙留下的无线时间不足以传输该流，因此在此模式下波形按音调播放。",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "未触摸所选握把时，Joy-Con 2 报告为静止，手松开也不会移动准星。高级设置中的陀螺仪减弱也适用于此。"
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "未触摸所选握把时，Joy-Con 2 报告为静止，手松开也不会移动准星。高级设置中的陀螺仪减弱也适用于此。",
+  "Trigger click": "扳机点击感",
+  "ZL/ZR press at": "ZL/ZR 按下位置",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch 手柄的 ZL 和 ZR 是普通按键。模拟扳机扣到这个位置时按下，略早于该位置时松开。开启扳机点击感后，每次按下和松开时同侧触控板都会短促点击一下，手感如同真正的 ZL/ZR。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -8416,7 +8433,10 @@ const i18nEs = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "El modo Joy-Con 2 tiene su propio mapa de botones, trackpads, vibración háptica, luces y giroscopio en la pestaña Joy-Con 2.",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Los mismos ajustes de trackpad que en la pestaña Switch, solo para el modo Joy-Con 2. La intensidad HD del trackpad escala la banda alta de la vibración HD del juego, que suena en los trackpads como tonos.",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Cómo reproducen las empuñaduras la vibración HD del juego. Tono reproduce la banda más fuerte de cada lado como un tono suave. Dividido reproduce la banda baja como vibración y la alta como tono. Vibración reproduce la banda más fuerte como vibración de motor simple. El modo Joy-Con 2 no tiene el estilo Onda: el tiempo de radio que deja Bluetooth no alcanza para el flujo, así que allí Onda suena como Tono.",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Mientras no se toque la empuñadura elegida, los Joy-Con 2 se quedan quietos, así que una mano suelta no mueve la mira. La amortiguación del giroscopio (Avanzado) también se aplica aquí."
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Mientras no se toque la empuñadura elegida, los Joy-Con 2 se quedan quietos, así que una mano suelta no mueve la mira. La amortiguación del giroscopio (Avanzado) también se aplica aquí.",
+  "Trigger click": "Clic de gatillo",
+  "ZL/ZR press at": "ZL/ZR se pulsa al",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL y ZR son botones simples en un mando de Switch. Los gatillos analógicos los pulsan en este punto de su recorrido y los sueltan un poco antes. Clic de gatillo hace que el trackpad de ese lado dé un clic corto al pulsar y al soltar cada uno, como un ZL/ZR real."
 };
 
 // ---- panel/i18n-de.js ----
@@ -9913,7 +9933,10 @@ const i18nDe = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Der Joy-Con-2-Modus hat eigene Tastenbelegung, Trackpads, Haptik, Beleuchtung und Gyro im Joy-Con-2-Tab.",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Dieselben Trackpad-Einstellungen wie im Switch-Tab, nur für den Joy-Con-2-Modus. Die HD-Trackpad-Stärke skaliert das hohe Band des HD-Rumble des Spiels, das auf den Trackpads als Töne spielt.",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Wie die Griffe das HD-Rumble des Spiels spielen. Ton spielt das stärkere Band jeder Seite als weichen Ton. Geteilt spielt das tiefe Band als Rumble und das hohe als Ton. Rumble spielt das stärkere Band als einfaches Motor-Rumble. Der Joy-Con-2-Modus hat keinen Wellen-Stil: Die Funkzeit, die Bluetooth übrig lässt, reicht nicht für den Stream, daher spielt Welle dort als Ton.",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Solange der gewählte Griff nicht berührt wird, halten die Joy-Con 2 still, sodass eine lockere Hand das Zielen nicht bewegt. Die Gyro-Dämpfung (Erweitert) gilt auch hier."
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Solange der gewählte Griff nicht berührt wird, halten die Joy-Con 2 still, sodass eine lockere Hand das Zielen nicht bewegt. Die Gyro-Dämpfung (Erweitert) gilt auch hier.",
+  "Trigger click": "Trigger-Klick",
+  "ZL/ZR press at": "ZL/ZR drückt bei",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL und ZR sind bei einem Switch-Controller einfache Tasten. Die analogen Trigger drücken sie an diesem Punkt ihres Wegs und lassen sie kurz davor wieder los. Trigger-Klick lässt das Trackpad auf dieser Seite beim Drücken und Loslassen kurz klicken, wie bei einem echten ZL/ZR."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -11410,7 +11433,10 @@ const i18nFr = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Le mode Joy-Con 2 a ses propres boutons, pavés tactiles, retour haptique, lumières et gyroscope dans l'onglet Joy-Con 2.",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Les mêmes réglages de pavé tactile que dans l'onglet Switch, pour le mode Joy-Con 2 seulement. L'intensité HD des pavés règle la bande haute de la vibration HD du jeu, jouée en tons sur les pavés.",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Comment les poignées jouent la vibration HD du jeu. Tonalité joue la bande la plus forte de chaque côté en tonalité douce. Partagé joue la bande basse en vibration et la haute en tonalité. Vibration joue la bande la plus forte en simple vibration moteur. Le mode Joy-Con 2 n'a pas le style Onde : le temps radio que laisse le Bluetooth ne suffit pas au flux, donc Onde y joue comme Tonalité.",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Tant que la poignée choisie n'est pas touchée, les Joy-Con 2 restent immobiles, donc une main relâchée ne bouge pas la visée. L'amortissement du gyroscope (Avancé) s'applique aussi ici."
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Tant que la poignée choisie n'est pas touchée, les Joy-Con 2 restent immobiles, donc une main relâchée ne bouge pas la visée. L'amortissement du gyroscope (Avancé) s'applique aussi ici.",
+  "Trigger click": "Clic de gâchette",
+  "ZL/ZR press at": "ZL/ZR s'enfonce à",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL et ZR sont de simples boutons sur une manette Switch. Les gâchettes analogiques les enfoncent à ce point de leur course et les relâchent un peu avant. Clic de gâchette fait cliquer brièvement le pavé tactile du même côté à chaque appui et relâchement, comme un vrai ZL/ZR."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -12907,7 +12933,10 @@ const i18nPtBR = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "O modo Joy-Con 2 tem mapa de botões, trackpads, hápticos, luzes e giroscópio próprios na aba Joy-Con 2.",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "As mesmas configurações de trackpad da aba Switch, só para o modo Joy-Con 2. A intensidade HD do trackpad ajusta a banda alta da vibração HD do jogo, que toca nos trackpads como tons.",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Como as empunhaduras tocam a vibração HD do jogo. Tom toca a banda mais forte de cada lado como um tom suave. Dividido toca a banda baixa como vibração e a alta como tom. Vibração toca a banda mais forte como vibração de motor simples. O modo Joy-Con 2 não tem o estilo Onda: o tempo de rádio que o Bluetooth deixa não comporta o fluxo, então lá Onda toca como Tom.",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Enquanto a empunhadura escolhida não é tocada, os Joy-Con 2 ficam parados, então uma mão solta não move a mira. O amortecimento do giroscópio (Avançado) também se aplica aqui."
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Enquanto a empunhadura escolhida não é tocada, os Joy-Con 2 ficam parados, então uma mão solta não move a mira. O amortecimento do giroscópio (Avançado) também se aplica aqui.",
+  "Trigger click": "Clique do gatilho",
+  "ZL/ZR press at": "ZL/ZR pressiona em",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL e ZR são botões simples em um controle de Switch. Os gatilhos analógicos os pressionam neste ponto do curso e os soltam um pouco antes. Clique do gatilho faz o trackpad do mesmo lado dar um clique curto a cada pressão e soltura, como um ZL/ZR de verdade."
 };
 
 // ---- panel/i18n.js ----
@@ -14941,8 +14970,8 @@ function initAdvanced() {
 const CAP2_JC2_SET = 0x10;
 const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
 // firmware J2_* index -> the Switch type's field for it
-const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14};
-const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231];
+const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16};
+const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191];
 const JC2_QAM_FIELD = J2_FIELD[J2I.QAM];
 const JC2_GATE_FIELD = J2_FIELD[J2I.GATE];
 const j2Hap = k => J2I.HAP + k;
@@ -15016,6 +15045,16 @@ function buildJc2Settings(sec, after){
   j2Els.hdPad.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.HDPAD2], (+j2Els.hdPad.value) / 2));
   note(gPad, "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.");
 
+  // ZL/ZR: firmware that has them answers 17 entries
+  const gTrig = group("Triggers");
+  j2Els.dtClick = select([[1, "On"], [0, "Off"]], J2_FIELD[J2I.DTCLICK], 1);
+  row(gTrig, "Trigger click", j2Els.dtClick);
+  j2Els.dtPct = document.createElement("input");
+  row(gTrig, "ZL/ZR press at", makeStepper(j2Els.dtPct, {...DIG_TRIG_RANGE, label:"ZL/ZR press at", dflt:DIG_TRIG_DEFAULT}));
+  j2Els.dtPct.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.DTPCT], +j2Els.dtPct.value));
+  note(gTrig, "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.");
+  j2Els.trigCard = gTrig;
+
   const gRum = group("Rumble");
   j2Els.rumble = document.createElement("button"); j2Els.rumble.textContent = "on";
   j2Els.rumble.onclick = () => jc2SetSend(J2_FIELD[J2I.RUMBLE], j2Els.rumble.classList.contains("active") ? 0 : 1);
@@ -15050,7 +15089,7 @@ const j2Range = ([r, v, fmt], val) => { if(!held(r)){ r.value = val; v.textConte
 function jc2SetApply(){
   if(!j2Els.cards) return;
   const s = jc2SetCapable() ? S.jc2Set : null;
-  for(const c of j2Els.cards) c.classList.toggle("hide", !s);
+  for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT));
   const gate = $("#advGateJc2");
   if(gate) gate.closest(".row").classList.toggle("hide", !s);
   const qam = jc2El.prof && jc2El.prof.qamSelect;
@@ -15071,6 +15110,10 @@ function jc2SetApply(){
   if(!held(j2Els.scale)) j2Els.scale.value = s[J2I.SCALE2] * 2;
   j2Range(j2Els.led, s[J2I.LED]);
   if(!held(j2Els.gate)) j2Els.gate.value = s[J2I.GATE];
+  if(s.length > J2I.DTPCT){
+    if(!held(j2Els.dtClick)) j2Els.dtClick.value = s[J2I.DTCLICK];
+    if(!held(j2Els.dtPct)) j2Els.dtPct.value = s[J2I.DTPCT];
+  }
   if(gate && !held(gate)) gate.value = s[J2I.GATE];
   if(qam && !held(qam)){ qam.value = s[J2I.QAM]; repaintGlyphSelects(); }
 }
@@ -15595,7 +15638,7 @@ function mkSelect(def, includeNone){
     sel.appendChild(o); }
   return sel;
 }
-// s = 0xAE frame payload: [ver][37 unused][swDpadHaptics][storageState][hdPadScale/2][4 unused]
+// s = 0xAE frame payload: [ver][digital trigger click + 1 (0 = none)][ZL/ZR point %][35 unused][swDpadHaptics][storageState][hdPadScale/2][4 unused]
 // [swQamSelect][shortcutFlags][8 unused]
 function swStatusApply(s){
   lizardHapticsApply(s);
@@ -15666,6 +15709,7 @@ function typeResetFields(et){
     f.push([38,0,19]);
     // the 0xAE frame is absent on firmware that predates these controls
     if(S.lastSw) f.push([230,1,0],[231,50,0],[239,18,0]);
+    if(S.lastSw && S.lastSw[1]) f.push([190,1,0],[191,DIG_TRIG_DEFAULT,0]);
   }
   return f;
 }
@@ -15719,6 +15763,9 @@ const HAPTIC_STYLES=[[3,"Wave"],[1,"Tone"],[2,"Split"],[0,"Rumble"]];
 // grip and HD trackpad strength: percent in 2% steps (the fields carry percent/2)
 const RUMBLE_RANGE={min:10,max:500,step:2};
 const HD_PAD_RANGE={min:0,max:500,step:2};
+// the Switch modes' digital ZL/ZR point (firmware DTRIG_PCT_*), percent of the trigger's travel
+const DIG_TRIG_RANGE={min:5,max:95,step:1};
+const DIG_TRIG_DEFAULT=16;
 
 // Lizard mode's trackpad haptics (v30): WebUSB fields 156..159, 0xAE payload s[48..51] = Trackpad haptics,
 // click strength, tick spacing, tick strength (g_lizardHaptic in config.h)
@@ -16033,6 +16080,7 @@ function initTypes(){
   makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
   makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});
   makeStepper($("#hdPadScale"),{...HD_PAD_RANGE,label:"HD trackpad strength",dflt:100});
+  makeStepper($("#swDigTrigPct"),{...DIG_TRIG_RANGE,label:"ZL/ZR press at",dflt:DIG_TRIG_DEFAULT});
 }
 
 // ---- panel/rf.js ----
@@ -17145,8 +17193,15 @@ function applySw(s){
   profilesNoteSw(s);
   $("#shortcutToggles").classList.toggle("hide",!s);
   $("#hdPadBlock").classList.toggle("hide",!s);
+  if(!s) $("#swDigTrigBlock").classList.add("hide");
   if(!s) return;
   if(!held($("#hdPadScale"))) $("#hdPadScale").value=s[40]*2;
+  // the digital ZL/ZR: byte 1 is 0 on firmware without them
+  $("#swDigTrigBlock").classList.toggle("hide",!s[1]);
+  if(s[1]){
+    if(!held($("#swDigTrigClick"))) $("#swDigTrigClick").value=s[1]-1;
+    if(!held($("#swDigTrigPct"))) $("#swDigTrigPct").value=s[2];
+  }
   const flags=s[46],enabled=!!(flags&32);
   // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off
   for(const [id,bit] of SC_BITS){const el=$("#"+id);if(id!=="scQam")el.textContent=(flags&bit)?"on":"off";el.classList.toggle("active",!!(flags&bit));}
@@ -17754,6 +17809,8 @@ function buildBackup(p, bp){
   if(S.lastSw){
     cfg.swDpadHaptics=S.lastSw[38]; cfg.hdPadScale=S.lastSw[40]*2;
     cfg.swQamSelect=S.lastSw[45]; cfg.shortcutFlags=S.lastSw[46];
+    // the Switch type's digital ZL/ZR: [click, point %], on firmware that has them
+    if(S.lastSw[1]) cfg.swDigTrig=[S.lastSw[1]-1, S.lastSw[2]];
   }
   // Lizard trackpad haptics: Trackpad haptics, click strength, tick spacing, tick strength (fields 156..159)
   const lzh=lizardHapticsValues(S.lastSw); if(lzh) cfg.lizardHaptics=lzh;
@@ -17842,7 +17899,8 @@ async function importBackup(file){
   if((hc.swDpadHaptics!==undefined && !isInt(hc.swDpadHaptics,0,1)) ||
      (hc.hdPadScale!==undefined && (!isInt(hc.hdPadScale,0,500) || hc.hdPadScale%2)) ||
      (hc.swQamSelect!==undefined && !isInt(hc.swQamSelect,0,20)) ||
-     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,63))){
+     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,63)) ||
+     (hc.swDigTrig!==undefined && !(Array.isArray(hc.swDigTrig) && hc.swDigTrig.length===2 && isInt(hc.swDigTrig[0],0,1) && isInt(hc.swDigTrig[1],5,95)))){
     log("import: invalid Switch Pro / HD rumble / shortcut settings");return;
   }
   const byte=v=>isInt(v,0,255);
@@ -17894,9 +17952,11 @@ async function importBackup(file){
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have
   const lzhN=(c.lizardHaptics && lizardHapticsValues(S.lastSw))?4:0;
+  // the Switch type's digital ZL/ZR, where this puck has them (a backup from before has none)
+  const digTrigN=(Array.isArray(c.swDigTrig) && S.lastSw && S.lastSw[1])?2:0;
   // Joy-Con 2 mode's own settings where both sides have them; a field this puck doesn't know is skipped
   const jc2SetList=(Array.isArray(c.jc2Settings) && jc2SetCapable())?c.jc2Settings.filter(([f])=>jc2SetFieldOk(f)):[];
-  const total=jc2SetList.length + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  const total=jc2SetList.length + digTrigN + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{
@@ -17957,6 +18017,7 @@ async function importBackup(file){
     if(c.hdPadScale!==undefined) await sf(231,c.hdPadScale/2);
     if(c.swQamSelect!==undefined)await sf(239,c.swQamSelect);
     if(c.shortcutFlags!==undefined)await sf(240,c.shortcutFlags);
+    if(digTrigN){ await sf(190,c.swDigTrig[0]); await sf(191,c.swDigTrig[1]); }
     if(lzhN) for(let k=0;k<4;k++) await sf(156+k, c.lizardHaptics[k]);
     for(const [f,v] of jc2SetList){ await send([0x46, f, v]); await readFrame(0xBD, 2, 384); step++; tick(); }
     if(profN){
@@ -18655,6 +18716,8 @@ $("#rumbleTest").onclick=async()=>{ if(S.dev){ await send([0x16]); log("test rum
 $("#rumbleHdTest").onclick=async()=>{ if(S.dev){ await send([0x36]); log("HD pan test sent"); } };
 for(const [id,bit] of SC_BITS)$('#'+id).onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);};
 $("#hdPadScale").addEventListener("change",()=>setField(231,+$("#hdPadScale").value/2));
+$("#swDigTrigClick").addEventListener("change",()=>setField(190,+$("#swDigTrigClick").value));
+$("#swDigTrigPct").addEventListener("change",()=>setField(191,+$("#swDigTrigPct").value));
 $("#rumbleScale").addEventListener("change", ()=>setField(22, (+$("#rumbleScale").value)/2));
 $("#trigInner").addEventListener("change", ()=>setField(102, +$("#trigInner").value));
 $("#trigOuter").addEventListener("change", ()=>setField(103, +$("#trigOuter").value));

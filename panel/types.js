@@ -82,7 +82,7 @@ function mkSelect(def, includeNone){
     sel.appendChild(o); }
   return sel;
 }
-// s = 0xAE frame payload: [ver][37 unused][swDpadHaptics][storageState][hdPadScale/2][4 unused]
+// s = 0xAE frame payload: [ver][digital trigger click + 1 (0 = none)][ZL/ZR point %][35 unused][swDpadHaptics][storageState][hdPadScale/2][4 unused]
 // [swQamSelect][shortcutFlags][8 unused]
 export function swStatusApply(s){
   lizardHapticsApply(s);
@@ -153,6 +153,7 @@ function typeResetFields(et){
     f.push([38,0,19]);
     // the 0xAE frame is absent on firmware that predates these controls
     if(S.lastSw) f.push([230,1,0],[231,50,0],[239,18,0]);
+    if(S.lastSw && S.lastSw[1]) f.push([190,1,0],[191,DIG_TRIG_DEFAULT,0]);
   }
   return f;
 }
@@ -206,6 +207,9 @@ export const HAPTIC_STYLES=[[3,"Wave"],[1,"Tone"],[2,"Split"],[0,"Rumble"]];
 // grip and HD trackpad strength: percent in 2% steps (the fields carry percent/2)
 export const RUMBLE_RANGE={min:10,max:500,step:2};
 export const HD_PAD_RANGE={min:0,max:500,step:2};
+// the Switch modes' digital ZL/ZR point (firmware DTRIG_PCT_*), percent of the trigger's travel
+export const DIG_TRIG_RANGE={min:5,max:95,step:1};
+export const DIG_TRIG_DEFAULT=16;
 
 // Lizard mode's trackpad haptics (v30): WebUSB fields 156..159, 0xAE payload s[48..51] = Trackpad haptics,
 // click strength, tick spacing, tick strength (g_lizardHaptic in config.h)
@@ -520,4 +524,5 @@ export function initTypes(){
   makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
   makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});
   makeStepper($("#hdPadScale"),{...HD_PAD_RANGE,label:"HD trackpad strength",dflt:100});
+  makeStepper($("#swDigTrigPct"),{...DIG_TRIG_RANGE,label:"ZL/ZR press at",dflt:DIG_TRIG_DEFAULT});
 }

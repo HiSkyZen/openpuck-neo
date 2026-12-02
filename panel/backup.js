@@ -45,6 +45,8 @@ export function buildBackup(p, bp){
   if(S.lastSw){
     cfg.swDpadHaptics=S.lastSw[38]; cfg.hdPadScale=S.lastSw[40]*2;
     cfg.swQamSelect=S.lastSw[45]; cfg.shortcutFlags=S.lastSw[46];
+    // the Switch type's digital ZL/ZR: [click, point %], on firmware that has them
+    if(S.lastSw[1]) cfg.swDigTrig=[S.lastSw[1]-1, S.lastSw[2]];
   }
   // Lizard trackpad haptics: Trackpad haptics, click strength, tick spacing, tick strength (fields 156..159)
   const lzh=lizardHapticsValues(S.lastSw); if(lzh) cfg.lizardHaptics=lzh;
@@ -133,7 +135,8 @@ export async function importBackup(file){
   if((hc.swDpadHaptics!==undefined && !isInt(hc.swDpadHaptics,0,1)) ||
      (hc.hdPadScale!==undefined && (!isInt(hc.hdPadScale,0,500) || hc.hdPadScale%2)) ||
      (hc.swQamSelect!==undefined && !isInt(hc.swQamSelect,0,20)) ||
-     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,63))){
+     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,63)) ||
+     (hc.swDigTrig!==undefined && !(Array.isArray(hc.swDigTrig) && hc.swDigTrig.length===2 && isInt(hc.swDigTrig[0],0,1) && isInt(hc.swDigTrig[1],5,95)))){
     log("import: invalid Switch Pro / HD rumble / shortcut settings");return;
   }
   const byte=v=>isInt(v,0,255);
@@ -185,9 +188,11 @@ export async function importBackup(file){
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have
   const lzhN=(c.lizardHaptics && lizardHapticsValues(S.lastSw))?4:0;
+  // the Switch type's digital ZL/ZR, where this puck has them (a backup from before has none)
+  const digTrigN=(Array.isArray(c.swDigTrig) && S.lastSw && S.lastSw[1])?2:0;
   // Joy-Con 2 mode's own settings where both sides have them; a field this puck doesn't know is skipped
   const jc2SetList=(Array.isArray(c.jc2Settings) && jc2SetCapable())?c.jc2Settings.filter(([f])=>jc2SetFieldOk(f)):[];
-  const total=jc2SetList.length + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  const total=jc2SetList.length + digTrigN + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{
@@ -248,6 +253,7 @@ export async function importBackup(file){
     if(c.hdPadScale!==undefined) await sf(231,c.hdPadScale/2);
     if(c.swQamSelect!==undefined)await sf(239,c.swQamSelect);
     if(c.shortcutFlags!==undefined)await sf(240,c.shortcutFlags);
+    if(digTrigN){ await sf(190,c.swDigTrig[0]); await sf(191,c.swDigTrig[1]); }
     if(lzhN) for(let k=0;k<4;k++) await sf(156+k, c.lizardHaptics[k]);
     for(const [f,v] of jc2SetList){ await send([0x46, f, v]); await readFrame(0xBD, 2, 384); step++; tick(); }
     if(profN){

@@ -68,7 +68,7 @@ hapt=cs[cs.index('uint8_t g_abSwap = 0;'):cs.index('bool lizardHapticSet(')]
 cfgs=cs[cs.index('#define CFG_FILE "/cfg.bin"'):cs.index('static bool g_cfgSavePending;')]
 load=cs[cs.index('void loadCfg()'):cs.index('void saveMode(')]
 # Joy-Con 2 mode's own settings: loadCfg seeds the ones a file lacks from the Switch type
-jc2s=cs[cs.index('uint8_t g_jc2Set[J2_COUNT];'):cs.index('void captureFeedbackChord(')]
+jc2s=cs[cs.index('uint8_t g_swDigTrig[2]'):cs.index('void captureFeedbackChord(')]
 # the stored grip gate must be loaded before applyActiveType() copies g_gyroGateCfg[g_etype] into the live g_gyroGate
 assert load.index('g_gyroGateCfg[i] = c.gyroGate[i]') < load.rindex('applyActiveType();'), 'gyro gate loaded after applyActiveType'
 head=r'''
@@ -368,6 +368,9 @@ static std::vector<uint8_t> makeFull()
 	// Joy-Con 2 settings: one set, one out of range (-> the Switch type's), the rest unset (-> likewise)
 	c.jc2Set[J2_LED] = 77;
 	c.jc2Set[J2_GYRO_GATE] = GYRO_GATE_MAX + 1;
+	// the Switch type's digital triggers: click off, point out of range (-> the default)
+	c.swDigTrig[0] = 0;
+	c.swDigTrig[1] = DTRIG_PCT_MAX + 1;
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -489,6 +492,9 @@ int main(int argc, char **argv)
 	assert(g_jc2Set[J2_QAM_SELECT] == g_typeQamSelect[ET_SWITCH]);
 	assert(g_jc2Set[J2_RUMBLE_SCALE2] * 2 == g_typeRumbleScale[ET_SWITCH]);
 	assert(g_jc2Set[J2_HAP + HAP_STYLE] == g_typeHaptic[HAP_STYLE][ET_SWITCH]);
+	assert(g_swDigTrig[0] == 0 && g_swDigTrig[1] == DTRIG_PCT_DEFAULT);
+	// an older file's Joy-Con 2 settings take the Switch type's, these included
+	assert(g_jc2Set[J2_DTRIG_CLICK] == 0 && g_jc2Set[J2_DTRIG_PCT] == DTRIG_PCT_DEFAULT);
 	assert(g_shortcutFlags == 56);
 	assert(g_typeRumbleScale[0] == 100 && g_typeRumbleScale[1] == 150 &&
 	       g_typeRumbleScale[2] == 20 && g_typeRumbleScale[3] == 200);

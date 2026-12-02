@@ -136,6 +136,15 @@ static inline bool qamSelectShortcut(uint8_t slot, uint32_t &buttons)
 
 // analog-trigger fraction (of 0xFF) at which digital ZL/ZR (Switch) etc. trip
 #define SW_TRIG_ON 40
+// The Switch modes' ZL/ZR (config.h g_digTrigPct): a trigger pressed at pct % of its travel is let go this far
+// (of 255) under that, so one resting on the point does not chatter.
+#define DTRIG_HYST 10
+static inline bool digTrigStep(bool held, uint8_t v, uint8_t pct)
+{
+	const uint8_t on = (uint8_t)((uint16_t)pct * 255u / 100u);
+	const uint8_t off = on > DTRIG_HYST ? (uint8_t)(on - DTRIG_HYST) : 0;
+	return held ? v > off : v >= on;
+}
 
 // ---- report 0x45 field decoders (offsets relative to rep[2], the buttons low byte) ----
 static inline int s16off(const uint8_t *r, int off)

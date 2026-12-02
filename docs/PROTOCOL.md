@@ -540,8 +540,11 @@ Messages:
     channel survey, `99 <ch>` hop to an enabled channel, `100 <ch>` save an enabled channel as the startup
     channel, `101` start (1) / cancel (0) the journal builder, `113` clear the RF journal (applied once no
     controller is live). The fields other than `97` answer with the first page.
-    Switch Pro / HD rumble / shortcuts (blob version ≥ 23): `190`-`229` were the removed Switch Pro
-    back-button profiles and are ignored (still answered with a status blob), `230` trackpad D-pad click
+    Switch Pro / HD rumble / shortcuts (blob version ≥ 23): `190` / `191` the Switch type's digital ZL/ZR
+    (`config.h` `g_swDigTrig`): `190` trigger click 0/1 (the trackpad on that side clicks as the trigger presses
+    and lets go; default 1), `191` the point they press at, 5-95 percent of the travel (default 16, the old
+    fixed 40 of 255; let go 10 of 255 under it); both read back in `0xAE` bytes 1-2. `192`-`229` were the
+    removed Switch Pro back-button profiles and are ignored (still answered with a status blob), `230` trackpad D-pad click
     feedback (now the Switch's entry of per-type setting 7, which `0xAE` byte 38 also reports), `231` HD trackpad strength as percent/2, `239` Quick Access + Select target of the Switch (now its entry of the per-type targets below, field `152 + type`), `240` shortcut
     flags (bit0 QAM modifier, bits 1-2 unused (were profiles / D-pad haptic shortcuts; cleared), bit3
     confirmation pulses, bit4 (was QAM + Select enable; unused now), bit5 enabled). `241`-`252` were the removed D-pad haptic
@@ -800,7 +803,7 @@ Messages:
     `[enabled][prev][next]`. Type `4` (Lizard) has no sources, so it is the header and the gesture. Read the counts from the frame rather than assuming three profiles and 24
     sources. A later version may append further sections after
     those bytes (button combinations, macros); skip what the length covers beyond what you know.
-  - `0xAE 55 <payload>`: Switch Pro / HD rumble / shortcut settings: `[ver=1][37 zero bytes]`
+  - `0xAE 55 <payload>`: Switch Pro / HD rumble / shortcut settings: `[ver=1][digTrigClick + 1][digTrigPct][35 zero bytes]`
     `[swDpadHaptics][storageState][hdPadScale/2][4 zero bytes][swQamSelect][shortcutFlags][lizardProfile]`
     `[lizardHaptics x4][3 zero bytes]`, where `lizardProfile` (version ≥ 30, zero before) is the active Lizard
     profile and `lizardHaptics` (version ≥ 30) is Lizard mode's trackpad haptics, fields `156..159` below.
@@ -1082,6 +1085,8 @@ frame:
 | 12 | `153` | Quick Access + Select target; also `23`-`27`, the Joy-Con 2-only buttons |
 | 13 | `171` | grip-sense gyro gate (`GYRO_*`) |
 | 14 | `231` | HD trackpad strength, percent / 2 |
+| 15 | `190` | digital ZL/ZR trigger click (0/1) |
+| 16 | `191` | digital ZL/ZR point, percent 5-95 |
 
 They are kept in the `cfg.bin` tail (24 bytes, room for more entries); an entry a file does not hold (`0xFF`, or out
 of range) is copied from the Switch type's value at load, so a puck updated to this firmware plays mode 14 as

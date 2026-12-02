@@ -500,6 +500,28 @@ uint8_t psHatNibble(uint32_t b)
 		return 6;
 	return 8;
 }
+uint8_t digTrigButtons(uint8_t slot, uint8_t lt, uint8_t rt)
+{
+	static uint8_t held[NSLOT] = {};
+	if (slot >= NSLOT)
+		return 0;
+	const uint8_t was = held[slot];
+	const uint8_t now =
+		(uint8_t)((digTrigStep(was & 1u, lt, g_digTrigPct) ? 1u : 0u) |
+			  (digTrigStep(was & 2u, rt, g_digTrigPct) ? 2u : 0u));
+	held[slot] = now;
+	const uint8_t press = now & ~was, edge = now ^ was;
+	if (g_digTrigClick && edge && !haptic82Blocked(slot)) {
+		// a switch clicks going down and, softer, coming back up
+		int db = padClickGainDb(g_padClick) - (press ? 0 : 6);
+		if (db < -20)
+			db = -20;
+		const uint8_t pulse[3] = { hsidePads(edge & 1u, edge & 2u), 2,
+					   (uint8_t)(int8_t)db };
+		relayEnqueueFront(0x82, pulse, sizeof pulse, true, slot);
+	}
+	return now;
+}
 uint8_t psFaceNibble(uint32_t b)
 {
 	uint8_t f = 0;
