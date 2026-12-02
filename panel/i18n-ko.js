@@ -314,7 +314,6 @@ export const i18nKo = {
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.": "비행·우주 시뮬레이터용 모드입니다. 모든 아날로그 입력을 두 조이스틱으로 나누어 동시에 제공합니다(하나는 스틱·트리거·버튼, 다른 하나는 트랙패드·자이로). 트랙패드 축은 해당 패드를 클릭해 중앙으로 되돌릴 때까지 마지막 위치를 유지합니다.",
   "Forget": "지우기",
   "Forward button": "앞으로 버튼",
-  "From trigger": "대상 트리거",
   "Full press at": "완전 입력 지점",
   "GPIO Pin": "GPIO 핀",
   "Gamepad": "게임패드",
@@ -1493,5 +1492,7 @@ export const i18nKo = {
   "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "선택한 그립을 잡고 있지 않으면 Joy-Con 2가 움직이지 않은 것으로 보고되어, 손이 느슨해도 조준이 흔들리지 않습니다. 고급 설정의 자이로 감쇠도 여기에 적용됩니다.",
   "Trigger click": "트리거 클릭",
   "ZL/ZR press at": "ZL/ZR 눌림 지점",
-  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch 컨트롤러의 ZL과 ZR은 단순한 버튼입니다. 아날로그 트리거는 이 지점까지 당기면 버튼을 누르고, 그보다 조금 앞에서 뗍니다. 트리거 클릭을 켜면 트리거가 눌리고 떨어질 때마다 같은 쪽 트랙패드가 짧게 딸깍거려 실제 ZL/ZR 같은 느낌을 줍니다."
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch 컨트롤러의 ZL과 ZR은 단순한 버튼입니다. 아날로그 트리거는 이 지점까지 당기면 버튼을 누르고, 그보다 조금 앞에서 뗍니다. 트리거 클릭을 켜면 트리거가 눌리고 떨어질 때마다 같은 쪽 트랙패드가 짧게 딸깍거려 실제 ZL/ZR 같은 느낌을 줍니다.",
+  "From": "입력원",
+  "Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.": "트랙패드를 고르면 각 패드를 X자로 네 구역으로 나눕니다. 왼쪽 패드의 위·오른쪽·아래·왼쪽은 십자키, 오른쪽 패드는 같은 자리의 페이스 버튼(△, ○, ✕, □ / Y, B, A, X)이 되며, 패드를 누르는 힘만큼 눌립니다. 패드를 클릭될 때까지 누르면 최대로 눌립니다. 그 모드에서 패드는 다른 기능을 하지 않고, 트리거는 L2/R2 그대로입니다. Original Xbox의 십자키는 압력이 없어 눌림/안 눌림만 있습니다."
 };

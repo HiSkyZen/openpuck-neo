@@ -143,11 +143,14 @@ static uint8_t webusbCapBits(void)
 // gyro mouse, hitch moves on/off, keyboard host setting, wake-mode hotkey (185/186, frame bytes 16/17), stick
 // deadzones (187/188, frame bytes 18/19);
 // bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB);
-// bit4 = Joy-Con 2 mode's own settings, ops 0x46/0x47 (frame 0xBD). The rest reserved 0.
+// bit4 = Joy-Con 2 mode's own settings, ops 0x46/0x47 (frame 0xBD);
+// bit5 = the analog pressure source may be the trackpads (fields 165 / 168 value 2, pressure.h PRESS_SRC_PADS).
+// The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
 	// hitch quality, Joy-Con 2 mapping profiles (type BM_JC2 in ops 0x2C..0x33), advanced settings
-	uint8_t cap2 = (uint8_t)((1u << 4) | (1u << 3) | (1u << 2) | (1u << 1));
+	uint8_t cap2 = (uint8_t)((1u << 5) | (1u << 4) | (1u << 3) | (1u << 2) |
+				 (1u << 1));
 	if (g_usbMode == MODE_SW_JC2)
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;

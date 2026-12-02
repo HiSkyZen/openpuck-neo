@@ -404,6 +404,53 @@ static int testPressure()
 	EXPECT(f[PRESS_XOG_WHITE] == 0x42 && f[0] == 0);
 	pressureXogApply(&off, 0xFF, fp);
 	EXPECT(f[PRESS_XOG_WHITE] == 0x42); // off: no change
+
+	// the trackpads, cut by an X: left pad -> D-pad, right pad -> face buttons by place, pressed by force
+	EXPECT(pressureFieldValid(PRESS_PS3, 1, PRESS_SRC_PADS) && !pressureFieldValid(PRESS_PS3, 1, PRESS_SRC_PADS + 1));
+	pressurePadReset();
+	PressureCfg pads = { 1, PRESS_SRC_PADS, 0 };
+	PadPress pp;
+	// a pad source leaves the triggers alone
+	b = TB_L2; lt = 0x80; rt = 0x10;
+	EXPECT(pressureTake(&pads, &b, &lt, &rt) == 0 && lt == 0x80 && (b & TB_L2));
+	// setting off, or a trigger source: the pads are untouched
+	b = TB_LPADT | TB_LPADC;
+	EXPECT(!pressurePadsTake(&on, &b, 0, 30000, 16384, 0, 0, 0, &pp) && b == (TB_LPADT | TB_LPADC));
+	// left pad touched high (y up) at half pressure, right pad on its left quarter, clicked
+	b = TB_LPADT | TB_RPADT | TB_RPADC | TB_A;
+	EXPECT(pressurePadsTake(&pads, &b, 1000, 20000, 16384, -20000, 3000, 9000, &pp));
+	EXPECT(b == TB_A); // the pads' own bits are taken
+	EXPECT(pp.v[0][0] == 127 && pp.v[0][1] == 0 && pp.v[0][2] == 0 && pp.v[0][3] == 0);
+	EXPECT(pp.v[1][3] == 0xFF); // the click is a full press
+	// the click set that pad's full scale: half of it now reads half
+	b = TB_RPADT;
+	pressurePadsTake(&pads, &b, 0, -20000, 4500, 0, -20000, 4500, &pp);
+	EXPECT(pp.v[0][2] == 0 && pp.v[1][2] == 127); // the left pad is not touched; right bottom
+	// never full short of the click
+	b = TB_RPADT;
+	pressurePadsTake(&pads, &b, 0, 0, 0, 20000, 0, 60000, &pp);
+	EXPECT(pp.v[1][1] == 254);
+	// a click on a light touch does not shrink the scale
+	b = TB_RPADT | TB_RPADC;
+	pressurePadsTake(&pads, &b, 0, 0, 0, 20000, 0, 100, &pp);
+	b = TB_RPADT;
+	pressurePadsTake(&pads, &b, 0, 0, 0, 20000, 0, 4500, &pp);
+	EXPECT(pp.v[1][1] == 127);
+	// DS3: left top -> Up (out[13], out[1] 0x10), right left -> Square (out[24], out[2] 0x80)
+	PadPress q = {};
+	q.v[0][0] = 0x60; q.v[1][3] = 0x08; q.v[1][0] = 0x30;
+	uint8_t o3[48] = {};
+	pressurePadsPs3Apply(&q, o3);
+	EXPECT(o3[13] == 0x60 && (o3[1] & 0x10) && o3[24] == 0x08 && !(o3[2] & 0x80));
+	EXPECT(o3[21] == 0x30 && (o3[2] & 0x10)); // top of the right pad: Triangle
+	// Original Xbox: right pad top/right/bottom/left = Y/B/A/X, left pad as D-pad bits
+	uint8_t a4[4] = {};
+	uint8_t *const abxy[4] = { &a4[0], &a4[1], &a4[2], &a4[3] };
+	PadPress x = {};
+	x.v[0][1] = 0x40; x.v[0][3] = 0x05; x.v[1][0] = 0x50; x.v[1][2] = 0x70;
+	EXPECT(pressurePadsXogApply(&x, abxy) == 2); // Right only: 5 is under PRESS_DIGITAL_MIN
+	EXPECT(a4[3] == 0x50 && a4[0] == 0x70 && a4[1] == 0 && a4[2] == 0);
+	pressurePadReset();
 	return failures;
 }
 

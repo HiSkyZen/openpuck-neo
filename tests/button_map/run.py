@@ -60,6 +60,7 @@ void padClickEdge(uint8_t, uint32_t) {}
 #define HSIDE_RGRIP 4
 uint8_t g_trigHaptics;
 // the Switch modes' ZL/ZR (gamepad_util.cpp digTrigButtons, sliced in): the default point, no click
+uint8_t g_stickDz[2], g_stickDzOuter[2]; // inSticks (the PS3 builder): no deadzone
 uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT, g_padClick = 0;
 static inline uint8_t hsidePads(bool, bool) { return 0; }
 bool hapticLinkUp(int) { return false; }
@@ -180,7 +181,7 @@ static void runOg(uint32_t raw)
 {
 	load(raw);
 	XboxOgInputReport rp;
-	xboxOgBuildReport(rp, rep, 0);
+	xboxOgBuildReport(rp, rep, 0, true);
 	printf("btn=%02x a=%02x b=%02x x=%02x y=%02x blk=%02x wht=%02x lt=%02x rt=%02x", rp.buttons, rp.a, rp.b,
 	       rp.x, rp.y, rp.black, rp.white, rp.left_trigger, rp.right_trigger);
 }

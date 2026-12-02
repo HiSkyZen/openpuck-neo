@@ -939,7 +939,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | byte | name | bits / meaning |
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); all other bits reserved 0 |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); all other bits reserved 0 |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
@@ -1019,7 +1019,7 @@ Device→host frames (v31):
 | `161` | wake hotkey modifier (blob `p[254]`) | reserved — wake mode |
 | `162` | wake hotkey HID usage (blob `p[255]`) | reserved — wake mode |
 | `163` | mode LED (blob `p[257]`) | reserved |
-| `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (LT/RT), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks. The flash write is deferred like `saveCfgSoon` (one write ~1.5 s after the last change, flushed before a reboot); the blob copy updates at once | **implemented (v31)** |
+| `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (0 LT, 1 RT, 2 the trackpads on WB_CAP2 bit5: each pad cut by an X, the left pad's quarters the D-pad and the right pad's the face buttons in those places, at the pad's pressure (report bytes 20/26, 0x47: 22/28; full at the pad's click); the target is then unused), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks. The flash write is deferred like `saveCfgSoon` (one write ~1.5 s after the last change, flushed before a reboot); the blob copy updates at once | **implemented (v31)** |
 | `170..188` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
 | `189` | DualSense speaker output (see the `114` notes above) | **implemented (v31)** |
 | `232` / `233` | outer stick deadzones, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |

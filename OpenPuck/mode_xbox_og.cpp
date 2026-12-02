@@ -536,9 +536,22 @@ static Adafruit_USBD_XboxOg g_xboxOgInterface;
 XboxOgController g_xboxOgCtl;
 
 static void xboxOgBuildReport(XboxOgInputReport &report, const uint8_t *raw,
-			      uint8_t slot)
+			      uint8_t slot, bool padPressOk)
 {
-	uint32_t buttons = remapHostButtons(slot, padDpadApplyRaw(raw));
+	// Trackpads as the pressure source take the pads out of their D-pad / stick roles first. 20 / 26 are
+	// the pad pressures (0x45 / 0x42); a report too short for them reads none.
+	uint32_t rawBtn = btnsOf(raw);
+	PadPress pp;
+	const bool padsPress = pressurePadsTake(
+		&g_pressCfg[PRESS_XOG], &rawBtn, (int16_t)s16off(raw, 16),
+		(int16_t)s16off(raw, 18), padPressOk ? u16off(raw, 20) : 0,
+		(int16_t)s16off(raw, 22), (int16_t)s16off(raw, 24),
+		padPressOk ? u16off(raw, 26) : 0, &pp);
+	uint32_t buttons = remapHostButtons(
+		slot,
+		padDpadApply(rawBtn, (int16_t)s16off(raw, 16),
+			     (int16_t)s16off(raw, 18), (int16_t)s16off(raw, 22),
+			     (int16_t)s16off(raw, 24)));
 
 	xboxOgNeutralReport(report);
 	// The trigger set as the pressure source is not LT/RT any more (a paddle remapped to LT/RT below still is).
@@ -584,6 +597,19 @@ static void xboxOgBuildReport(XboxOgInputReport &report, const uint8_t *raw,
 						 &report.x,	&report.y,
 						 &report.white, &report.black };
 	pressureXogApply(&g_pressCfg[PRESS_XOG], pv, face);
+	if (padsPress) {
+		uint8_t *const abxy[4] = { &report.a, &report.b, &report.x,
+					   &report.y };
+		const uint8_t d = pressurePadsXogApply(&pp, abxy);
+		if (d & 1)
+			report.buttons |= XBOX_OG_DUP;
+		if (d & 2)
+			report.buttons |= XBOX_OG_DRIGHT;
+		if (d & 4)
+			report.buttons |= XBOX_OG_DDOWN;
+		if (d & 8)
+			report.buttons |= XBOX_OG_DLEFT;
+	}
 
 	report.left_trigger = lt;
 	report.right_trigger = rt;
@@ -681,7 +707,7 @@ void XboxOgController::onReport45(int slot, const uint8_t *rep, bool fresh,
 	uint32_t generation = g_xboxOgGeneration;
 	XboxOgInputReport report;
 
-	xboxOgBuildReport(report, rep, (uint8_t)slot);
+	xboxOgBuildReport(report, rep, (uint8_t)slot, bodyTlen >= 28);
 	xboxOgPublishBondReport(report, slot, generation);
 }
 

@@ -194,6 +194,8 @@ struct PuckInput {
 
 	// Triton 0x42/0x45 IMU source clock, microseconds
 	uint32_t imuTimestampUs;
+	// left / right trackpad pressure (u16, SDL's full scale 32768; pressure.h PRESS_SRC_PADS)
+	uint16_t lpp, rpp;
 };
 #include "bonds.h" // NSLOT
 extern PuckInput g_in[NSLOT];

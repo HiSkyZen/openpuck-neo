@@ -355,12 +355,20 @@ function collectBinds() {
 }
 
 // ---- pressure (fields 164..169; the values live in /binds.bin, so the readback is the binds blob tail) ----
+// firmware with WB_CAP2 bit5 can take the pressure from the trackpads (source 2), cut by an X into the D-pad
+// (left pad) and the face buttons (right pad); the target then does not apply
+const pressPadsCapable = () => !!(S.cap2 & 0x20);
 function renderPressure() {
+  for (let m = 0; m < 2; m++) {
+    const src = $("#advPress" + m + "src"), pads = src.querySelector('option[value="2"]');
+    if (pads) pads.hidden = pads.disabled = !pressPadsCapable();
+  }
   if (!binds) return;
   for (let m = 0; m < 2; m++) {
     setVal($("#advPress" + m + "on"), binds.pressure[m][0]);
     setVal($("#advPress" + m + "src"), binds.pressure[m][1]);
     setVal($("#advPress" + m + "tgt"), binds.pressure[m][2]);
+    $("#advPress" + m + "tgt").closest(".row").classList.toggle("hide", binds.pressure[m][1] === 2);
   }
 }
 async function setPressure(m, k, v) {
@@ -442,7 +450,7 @@ export function initAdvanced() {
   $("#advJc2Read").onclick = jc2Status;
   for (let m = 0; m < 2; m++) {
     opt($("#advPress" + m + "on"), ["Off", "On"]);
-    opt($("#advPress" + m + "src"), ["Left trigger", "Right trigger"]);
+    opt($("#advPress" + m + "src"), ["Left trigger", "Right trigger", "Trackpads"]);
     opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
     [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
   }

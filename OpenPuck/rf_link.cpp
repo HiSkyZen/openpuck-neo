@@ -4018,6 +4018,14 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 								(int16_t)s16off(
 									rep,
 									26);
+							// the pad pressures follow each pad's Y
+							g_in[g_curSlot].lpp =
+								u16off(rep, 22);
+							g_in[g_curSlot].rpp =
+								tlen >= 30 ?
+									u16off(rep,
+									       28) :
+									0;
 						} else {
 							g_in[g_curSlot].lpx =
 								(int16_t)s16off(
@@ -4035,6 +4043,11 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 								(int16_t)s16off(
 									rep,
 									24);
+							// the pad pressures follow each pad's Y
+							g_in[g_curSlot].lpp =
+								u16off(rep, 20);
+							g_in[g_curSlot].rpp =
+								u16off(rep, 26);
 						}
 
 						// IMU lives at report bytes 0x22..0x2D (rep[34..45]). Decode it ONLY when a FULL 46-byte report was

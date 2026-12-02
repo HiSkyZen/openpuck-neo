@@ -314,7 +314,6 @@ export const i18nEs = {
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.": "Para simuladores de vuelo y espaciales: todas las entradas analógicas activas a la vez, repartidas en dos joysticks (sticks, gatillos y botones; trackpads y giroscopio). Los ejes de los trackpads mantienen su posición hasta que un clic en el trackpad los vuelve a centrar.",
   "Forget": "Olvidar",
   "Forward button": "Botón Adelante",
-  "From trigger": "Desde el gatillo",
   "Full press at": "Pulsación completa en",
   "GPIO Pin": "Pin GPIO",
   "Gamepad": "Gamepad",
@@ -1493,5 +1492,7 @@ export const i18nEs = {
   "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Mientras no se toque la empuñadura elegida, los Joy-Con 2 se quedan quietos, así que una mano suelta no mueve la mira. La amortiguación del giroscopio (Avanzado) también se aplica aquí.",
   "Trigger click": "Clic de gatillo",
   "ZL/ZR press at": "ZL/ZR se pulsa al",
-  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL y ZR son botones simples en un mando de Switch. Los gatillos analógicos los pulsan en este punto de su recorrido y los sueltan un poco antes. Clic de gatillo hace que el trackpad de ese lado dé un clic corto al pulsar y al soltar cada uno, como un ZL/ZR real."
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL y ZR son botones simples en un mando de Switch. Los gatillos analógicos los pulsan en este punto de su recorrido y los sueltan un poco antes. Clic de gatillo hace que el trackpad de ese lado dé un clic corto al pulsar y al soltar cada uno, como un ZL/ZR real.",
+  "From": "Desde",
+  "Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.": "Trackpads divide cada panel en cuatro con una X. Arriba, derecha, abajo e izquierda del panel izquierdo son la cruceta, y en el derecho son los botones frontales de esas posiciones (Triángulo, Círculo, Cruz, Cuadrado; Y, B, A, X), pulsados con la fuerza con que pulses el panel. Hundirlo hasta el clic es una pulsación completa. Los paneles no hacen nada más en ese modo y los gatillos siguen siendo L2/R2. La cruceta de la Xbox original no tiene presión, así que allí solo se activa o no."
 };

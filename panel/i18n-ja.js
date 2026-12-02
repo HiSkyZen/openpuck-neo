@@ -314,7 +314,6 @@ export const i18nJa = {
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.": "フライト・宇宙シミュレーター向けです。すべてのアナログ入力を2台のジョイスティックに分けて同時に出力します（スティック・トリガー・ボタンと、トラックパッド・ジャイロ）。トラックパッド軸は、パッドをクリックして中央に戻すまで位置を保持します。",
   "Forget": "破棄",
   "Forward button": "進むボタン",
-  "From trigger": "トリガーから",
   "Full press at": "全押しと判定する位置",
   "GPIO Pin": "GPIOピン",
   "Gamepad": "ゲームパッド",
@@ -1493,5 +1492,7 @@ export const i18nJa = {
   "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "選んだグリップに触れていない間、Joy-Con 2は静止しているものとして報告されるので、手がゆるんでも照準が動きません。詳細設定のジャイロ減衰もここに適用されます。",
   "Trigger click": "トリガークリック",
   "ZL/ZR press at": "ZL/ZR の押下位置",
-  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch コントローラーの ZL と ZR は単なるボタンです。アナログトリガーはこの位置まで引くと押され、少し手前で離されます。トリガークリックをオンにすると、押したときと離したときに同じ側のトラックパッドが短くクリックし、本物の ZL/ZR のような感触になります。"
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch コントローラーの ZL と ZR は単なるボタンです。アナログトリガーはこの位置まで引くと押され、少し手前で離されます。トリガークリックをオンにすると、押したときと離したときに同じ側のトラックパッドが短くクリックし、本物の ZL/ZR のような感触になります。",
+  "From": "入力元",
+  "Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.": "トラックパッドを選ぶと、各パッドを X 字で四つに分けます。左パッドの上・右・下・左は十字キー、右パッドは同じ位置のフェイスボタン(△、○、✕、□ / Y、B、A、X)になり、パッドを押す強さで押されます。クリックするまで押し込むと最大の押し込みです。そのモードではパッドは他の働きをせず、トリガーは L2/R2 のままです。Original Xbox の十字キーには圧力がないため、オンかオフだけです。"
 };
