@@ -167,12 +167,7 @@ export function setLang(lang) {
 export function initI18n() {
   let lang = null;
   try { lang = localStorage.getItem(I18N_KEY); } catch (e) { /* no storage: fall back to the browser language */ }
-  if (!lang) {
-    // the first browser language the panel has (en-US, ko-KR -> en; ko, en -> ko)
-    const pref = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"])
-      .map(l => String(l).toLowerCase().split("-")[0]);
-    lang = pref.find(l => I18N_LANGS.some(([c]) => c === l)) || "en";
-  }
+  if (!lang) lang = (navigator.languages || [navigator.language || "en"]).some(l => /^ko\b/i.test(l)) ? "ko" : "en";
   const sel = document.getElementById("langSel");
   if (sel) {
     for (const [code, name] of I18N_LANGS) {
