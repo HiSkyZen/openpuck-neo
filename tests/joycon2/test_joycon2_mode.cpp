@@ -78,8 +78,14 @@ static void reset_globals(void)
 	g_abSwap = 0;
 	memset(g_back, 0, sizeof(g_back));
 	g_qamMap = 0;
-	// every button as itself, paddles at the Switch defaults, QAM unmapped
+	// the Joy-Con 2 profile defaults: every button as itself, the paddles on
+	// the rail SL/SR, QAM on GameChat
 	remapDefaultMap(&g_btnMap);
+	g_btnMap.target[RS_L4] = REMAP_CODE_JC2_L_SL;
+	g_btnMap.target[RS_R4] = REMAP_CODE_JC2_R_SR;
+	g_btnMap.target[RS_L5] = REMAP_CODE_JC2_L_SR;
+	g_btnMap.target[RS_R5] = REMAP_CODE_JC2_R_SL;
+	g_btnMap.target[RS_QAM] = REMAP_CODE_JC2_CHAT;
 	g_padStick[0] = PS_OFF;
 	g_padStick[1] = PS_MOUSE;
 	g_swGyroLegacy = 0;
@@ -216,11 +222,28 @@ static void test_mode14_uses_remap_table(void)
 	assert(jc2InputFromSlot(0).buttons == JC2_BTN_CAPTURE);
 	g_in[0].buttons = TB_L2;
 	assert(jc2InputFromSlot(0).buttons == 0u);
-	// QAM: GameChat until it is given a target
+	// QAM: GameChat by default, anything else once given another target
 	g_in[0].buttons = TB_QAM;
 	assert(jc2InputFromSlot(0).buttons == JC2_BTN_CHAT);
 	g_btnMap.target[RS_QAM] = 4;
 	assert(jc2InputFromSlot(0).buttons == JC2_BTN_Y);
+	g_btnMap.target[RS_QAM] = 0;
+	assert(jc2InputFromSlot(0).buttons == 0u);
+	// the Joy-Con 2 only buttons are targets any source can take
+	const struct {
+		uint8_t code;
+		uint32_t jc2;
+	} only[5] = { { REMAP_CODE_JC2_L_SL, JC2_BTN_L_SL },
+		      { REMAP_CODE_JC2_L_SR, JC2_BTN_L_SR },
+		      { REMAP_CODE_JC2_R_SL, JC2_BTN_R_SL },
+		      { REMAP_CODE_JC2_R_SR, JC2_BTN_R_SR },
+		      { REMAP_CODE_JC2_CHAT, JC2_BTN_CHAT } };
+	for (int i = 0; i < 5; i++) {
+		g_btnMap.target[RS_X] = only[i].code;
+		g_in[0].buttons = TB_X;
+		assert(jc2InputFromSlot(0).buttons == only[i].jc2);
+	}
+	g_btnMap.target[RS_X] = 3;
 	// a button remapped onto the left pad click follows the pad's mode
 	g_btnMap.target[RS_B] = 21;
 	g_in[0].buttons = TB_B;

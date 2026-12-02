@@ -1,6 +1,6 @@
 import { S } from './state.js';
 import { $, fmtDur, held, log, setSlider } from './util.js';
-import { HAP, hapIndex, LIZARD_TAB, PAD_TICK_LABELS, RUMBLE_SCALES, TYPE_DEFS, currentType, etypeForMode, hapValue, setTab, swStatusApply, typeEls } from './types.js';
+import { HAP, hapIndex, LIZARD_TAB, PAD_TICK_LABELS, TYPE_DEFS, currentType, etypeForMode, hapValue, jc2El, setTab, swStatusApply, typeEls } from './types.js';
 import { refreshRfStatus } from './rf.js';
 import { renderCtlrChips, renderSlotTabs } from './slots.js';
 import { renderHangLog, trailAdd } from './diag.js';
@@ -10,7 +10,7 @@ import { syncMotionCap } from './motion.js';
 import { advApplyCaps } from './advanced.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
-import { QAM_SELECT_INDEX0, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility } from './profiles.js';
+import { JC2_TYPE, QAM_SELECT_INDEX0, jc2ProfilesCapable, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility } from './profiles.js';
 
 export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","PS4 DualShock","PS5 DualSense (single HID)","PS4 DualShock (single HID)","PS3 DualShock","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
@@ -51,7 +51,7 @@ export function applySw(s){
   $("#shortcutToggles").classList.toggle("hide",!s);
   $("#hdPadBlock").classList.toggle("hide",!s);
   if(!s) return;
-  if(document.activeElement!==$("#hdPadScale")) $("#hdPadScale").value=s[40]*2;
+  if(!held($("#hdPadScale"))) $("#hdPadScale").value=s[40]*2;
   const flags=s[46],enabled=!!(flags&32);
   // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off
   for(const [id,bit] of SC_BITS){const el=$("#"+id);if(id!=="scQam")el.textContent=(flags&bit)?"on":"off";el.classList.toggle("active",!!(flags&bit));}
@@ -383,8 +383,15 @@ export function applyBlob(p){
   const profCap=profilesCapable();
   syncProfileVisibility();
   profilesNoteBlob(p);
+  // Joy-Con 2 mode's own profiles have their own tab; there the dot is on it rather than on the Switch tab
+  const jc2Own=jc2ProfilesCapable();
+  if(jc2El.tab){
+    jc2El.tab.classList.toggle("hide",!jc2Own);
+    jc2El.activeDot.style.display = jc2Own && mode===14 ? "" : "none";
+    if(!jc2Own && currentType()===JC2_TYPE) setTab(1);
+  }
   if(p.length>=73+TYPE_DEFS.length*9){
-    const activeEt=etypeForMode(mode);
+    const activeEt=jc2Own && mode===14 ? -1 : etypeForMode(mode);
     typeEls.forEach((rec,et)=>{
       const q=73+et*9;
       const back=[p[q],p[q+1],p[q+2],p[q+3]], qam=p[q+4], ab=p[q+5], pad=p[q+6], led=p[q+7], rum=p[q+8];
@@ -477,7 +484,7 @@ export function applyBlob(p){
       rec.activeDot.style.display = (et===activeEt) ? "" : "none";
     });
     // open the tab for the current mode's type on first load (then leave the user's choice alone)
-    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : (activeEt>=0?activeEt:0)); syncMapNav(); }
+    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : mode===14 && jc2Own ? JC2_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
   }
   $("#imuOnRow").classList.toggle("hide", p[0]<28); // op 0x29 (status v28+)
   syncMotionCap(p); // op 0x2A (status v28+)
@@ -495,26 +502,21 @@ export function applyBlob(p){
   { const scl=$("#rumbleScale");
     $("#rumbleBlock").classList.toggle("hide", !rumbleCap);
     $("#rumbleOld").classList.toggle("hide", rumbleCap);
-    if(rumbleCap){
-      // a strength set from the console can land between the presets -- show the nearest one
-      if(document.activeElement!==scl) scl.value=RUMBLE_SCALES.reduce((a,b)=>Math.abs(b-rumbleScale)<Math.abs(a-rumbleScale)?b:a);
-    }
+    if(rumbleCap && !held(scl)) scl.value=rumbleScale;
     // v25: grip strength is per type (Button mapping tabs); the global row then hides
     const perType=(p[0]>=25 && p.length>213);
-    scl.parentElement.classList.toggle("hide", perType);
+    scl.closest(".row").classList.toggle("hide", perType);
     typeEls.forEach((rec,et)=>{
       rec.rumbleSclWrap.classList.toggle("hide", !perType);
       if(!perType) return;
       const pct=p[210+et]*2;
-      if(document.activeElement!==rec.rumbleScl) rec.rumbleScl.value=RUMBLE_SCALES.reduce((a,b)=>Math.abs(b-pct)<Math.abs(a-pct)?b:a);
+      if(!held(rec.rumbleScl)) rec.rumbleScl.value=pct;
     }); }
   { const trigCap=(p[0]>=24 && p.length>205), ti=$("#trigInner"), to=$("#trigOuter");
     $("#trigCard").classList.toggle("hide", !trigCap);
     if(trigCap){
-      // a value set elsewhere can be odd -- show the nearest option
-      const near=(sel,v)=>[...sel.options].map(o=>+o.value).reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
-      if(document.activeElement!==ti) ti.value=near(ti,p[204]);
-      if(document.activeElement!==to) to.value=near(to,p[205]);
+      if(!held(ti)) ti.value=p[204];
+      if(!held(to)) to.value=p[205];
     } }
   { const ledCap = (p.length >= 201);
     $("#ledBlock").classList.toggle("hide", !ledCap);

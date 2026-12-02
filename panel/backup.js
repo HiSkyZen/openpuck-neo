@@ -7,7 +7,7 @@ import { HAP_KEYS, PAD_STICK_FIELD0, TYPE_DEFS, hapField, hapValue, lizardHaptic
 import { LZ_MAX, lizardCapable, lzReadProfile, lzWriteProfile, readLizard } from './lizard.js';
 import { modalDone, modalOpen, modalStage } from './firmware.js';
 import { rfBackupSnapshot, rfRestoreEnabled } from './rf.js';
-import { LZ_TYPE, QAM_SELECT_FIELD0, QAM_SELECT_INDEX0, profilesCapable, profilesLoad } from './profiles.js';
+import { JC2_TYPE, LZ_TYPE, QAM_SELECT_FIELD0, QAM_SELECT_INDEX0, jc2ProfilesCapable, profilesCapable, profilesLoad } from './profiles.js';
 
 // ---- Backup / clone ----
 // A backup file is { magic, version, bonds[4], config{} }. bonds come from the 0x09 export (0xA7 frame); the
@@ -58,6 +58,9 @@ export function buildBackup(p, bp){
   if(p[0]>=30 && S.profiles.slice(0,TYPE_DEFS.length).every(Boolean) && S.gesture){
     cfg.profiles=S.profiles.slice(0,TYPE_DEFS.length).map(t=>({active:t.active, maps:t.maps.map(m=>m.slice()), pads:t.pads.map(x=>x.slice())}));
     cfg.profileGesture={...S.gesture};
+    // Joy-Con 2 mode's own profiles, on firmware that has them
+    const j=S.profiles[JC2_TYPE];
+    if(jc2ProfilesCapable() && j) cfg.jc2Profiles={active:j.active, maps:j.maps.map(m=>m.slice()), pads:j.pads.map(x=>x.slice())};
   }
   // the three Lizard profiles' bindings, read by exportBackup; lizardMap above then stands for the one in use
   const lzp=S.profiles[LZ_TYPE];
@@ -90,6 +93,7 @@ export async function exportBackup(){
     S.lizardProfileMaps=null;
     if(profilesCapable()){
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
       if(lizardCapable()){
         const maps=[];
         try{ for(let i=0;i<S.profiles[LZ_TYPE].count;i++) maps.push(await lzReadProfile(i)); S.lizardProfileMaps=maps; }
@@ -128,9 +132,11 @@ export async function importBackup(file){
     log("import: invalid Switch Pro / HD rumble / shortcut settings");return;
   }
   const byte=v=>isInt(v,0,255);
-  if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(t=>t && isInt(t.active,0,2) &&
+  const profOk=t=>t && isInt(t.active,0,2) &&
        Array.isArray(t.maps) && t.maps.length===3 && t.maps.every(m=>Array.isArray(m) && m.every(byte)) &&
-       Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
+       Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
+  if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
+     (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
        hc.lizardProfiles.maps.length===3 && hc.lizardProfiles.maps.every(m=>Array.isArray(m) && m.length<=LZ_MAX &&
@@ -166,11 +172,14 @@ export async function importBackup(file){
   // mapping profiles go through their own ops when both the backup and this puck have them; the per-type
   // mapping fields would only reach the active profile, so they are skipped then
   const profN=(Array.isArray(c.profiles) && profilesCapable())?c.profiles.length:0;
+  // [type, profiles] to restore: the controller types, then Joy-Con 2's where both sides have them
+  const profList=profN?c.profiles.map((t,et)=>[et,t]):[];
+  if(profN && c.jc2Profiles && jc2ProfilesCapable()) profList.push([JC2_TYPE,c.jc2Profiles]);
   const hapN=(S.lastP && S.lastP[0]>=30 && Array.isArray(c.types))?c.types.slice(0,typeN).reduce((n,t)=>n+HAP_KEYS.filter(([key])=>t && t[key]!==undefined).length,0):0;
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have
   const lzhN=(c.lizardHaptics && lizardHapticsValues(S.lastSw))?4:0;
-  const total=lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profN*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  const total=lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{
@@ -238,7 +247,7 @@ export async function importBackup(file){
       // 3 x 24 entries per type, one round trip each.
       const op=async bytes=>{ await send(bytes); return readFrame(0xB0, 5, 384); };
       let n=0;
-      for(let et=0; et<profN; et++){ const t=c.profiles[et];
+      for(const [et,t] of profList){
         const cur=await op([0x2C, et]);
         if(!cur || cur[3]!==3){ throw new Error("the puck did not send its mapping profiles"); }
         const ns=cur[4], per=ns+2;
@@ -252,7 +261,7 @@ export async function importBackup(file){
         step++; tick();
       }
       if(c.profileGesture){ const g=c.profileGesture; await op([0x33, 0, g.enabled?1:0, g.prev, g.next]); n++; step++; tick(); }
-      log("mapping profiles restored ("+profN+" controller types, "+n+" changes)");
+      log("mapping profiles restored ("+profList.length+" controller types, "+n+" changes)");
     }
     // restore the lizard map if the backup includes it (version 2+) and the puck speaks v16+.
     // pre-lizard-map backups simply lack c.lizardMap; skip silently so they still import cleanly.

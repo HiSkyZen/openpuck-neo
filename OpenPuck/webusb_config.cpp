@@ -143,8 +143,8 @@ static uint8_t webusbCapBits(void)
 // bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB). The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
-	uint8_t cap2 = (uint8_t)((1u << 3) |
-				 (1u << 1)); // hitch quality, advanced settings
+	// hitch quality, Joy-Con 2 mapping profiles (type BM_JC2 in ops 0x2C..0x33), advanced settings
+	uint8_t cap2 = (uint8_t)((1u << 3) | (1u << 2) | (1u << 1));
 	if (g_usbMode == MODE_SW_JC2)
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;
@@ -1616,7 +1616,7 @@ void webusbPoll()
 				bool ok = false;
 				switch (op) {
 				case 0x2C:
-					ok = et <= BM_LIZARD;
+					ok = et <= BM_LIZARD || et == BM_JC2;
 					break;
 				case 0x2D:
 					ok = btnmapSetEntry(et, buf[2], buf[3],
@@ -1660,9 +1660,9 @@ void webusbPoll()
 				// a Lizard reset or copy may have used the editor's copy as scratch
 				if (ok && lz)
 					s_lizardEditFor = 0xFF;
-				if (ok && et == g_etype)
+				if (ok && et == btnmapRunningKind())
 					applyActiveType();
-				if (et <= BM_LIZARD)
+				if (et <= BM_LIZARD || et == BM_JC2)
 					g_mapDumpType = et;
 			}
 

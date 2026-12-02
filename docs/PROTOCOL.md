@@ -675,7 +675,8 @@ Messages:
     send it only once an `0xAD` version 2 frame has been seen.
   - `0x2C`–`0x34` (status-blob version ≥ 30): button-mapping profiles. Each emulated type (`0` Xbox, `1`
     Switch, `2` DS4, `3` DS5, the same order as the per-type block of the status blob) keeps three profiles,
-    numbered `0`-`2`, and one of them is active. Type `4` is Lizard mode's three binding maps (below). A profile is a map of one **target code** per **source** plus
+    numbered `0`-`2`, and one of them is active. Type `4` is Lizard mode's three binding maps (below), type `5`
+    Joy-Con 2 mode's own three profiles (below, `WB_CAP2` bit2). A profile is a map of one **target code** per **source** plus
     the two trackpad -> stick settings. Every op below is answered with that type's `0xB0` frame, so an
     argument out of range changes nothing and shows as unchanged.
     - `0x2C <type>`: send the type's profiles.
@@ -706,8 +707,9 @@ Messages:
 
     Target codes: `0` none, `1`-`4` A / B / X / Y, `5`-`8` LB / RB / L3 / R3, `9` Select-side, `10` Start-side,
     `11` Steam, `12`-`15` D-pad up / down / left / right, `16` PlayStation touchpad click, `17` PlayStation
-    mute, `18` Switch Capture, `19` / `20` LT / RT, `21` / `22` left / right trackpad click. `23`-`127` are
-    reserved and `128`-`255` are reserved for macro slots; a code the running mode cannot express acts as none,
+    mute, `18` Switch Capture, `19` / `20` LT / RT, `21` / `22` left / right trackpad click, and for type `5` only
+    `23` / `24` the left Joy-Con's SL / SR, `25` / `26` the right Joy-Con's SL / SR, `27` GameChat (C); the other
+    types refuse `23`-`27` in `0x2D`. `28`-`127` are reserved and `128`-`255` are reserved for macro slots; a code the running mode cannot express acts as none,
     and is kept as stored. Targets are the buttons a source *acts as*: with the Nintendo layout, source A holds
     target `2`. The trackpad-click targets do something only where the mode has a pointer: the PlayStation modes
     press the touchpad on that half (`16` presses it with no position), Xbox 360 mode clicks its mouse (`22` the
@@ -730,6 +732,17 @@ Messages:
     reads, and profiles `1` and `2` in files of their own, first written as copies of profile `0`. In Lizard
     mode the active one is the live map; selecting another loads it at once. The active Lizard profile is byte
     47 of the `0xAE` payload, so a switch made on the controller shows on the next poll.
+
+    Joy-Con 2 profiles (type `5`, firmware with `WB_CAP2` bit2): mode 14 runs these instead of the Switch type's
+    profiles, map and trackpads both; its haptics, gyro and other per-type settings stay the Switch type's. Every
+    op above applies, with the Switch type's ranges, plus the Joy-Con 2 targets `23`-`27`, and a trackpad value
+    of `6` (Mouse) makes that pad the Joy-Con 2 mouse of its side. In mode 14 target `22` presses R, and `21`
+    presses L while the left pad is the mouse, L-Stick otherwise. The defaults (`0x2F`) are the Switch type's
+    with the back buttons on the rails (L4 `23`, R4 `26`, L5 `24`, R5 `25`), QAM on GameChat (`27`) and both
+    pads Off. The status blob does not report which one is active; read it with `0x2C 5`. They are stored after
+    the other profiles in `/btnmap.bin` (version 4); a version 1-3 file reads with copies of the Switch profiles
+    that play as mode 14 did (a back button on its factory code becomes its rail button, QAM with no target
+    becomes GameChat), and the next change writes version 4. The gesture steps them in mode 14.
   - `0x35`: grip PCM stream counters since boot, replying with an `0xB1` frame (debug; read by
     `tools/switch_hd_test.py --diag`). No status-blob version gates it: older firmware ignores the op.
   - `0x36`: grip pan test. A 160 + 320 Hz tone panned left-right-left on a 2 s cycle for 4 s. In Switch Pro
@@ -923,7 +936,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | byte | name | bits / meaning |
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |

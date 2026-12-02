@@ -6,7 +6,8 @@ import { MODE_NAMES, MODE_ORDER } from './status.js';
 import { openNav } from './nav.js';
 import { iconEl } from './icons.js';
 import { glyphSelect } from './glyphselect.js';
-import { buildPadClick, buildProfileCards, padClickLock, profileOp, profilesCapable, setPadStick } from './profiles.js';
+import { makeStepper } from './stepper.js';
+import { JC2_TYPE, buildPadClick, buildProfileCards, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick } from './profiles.js';
 
 // Per-emulated-type config (must match firmware ET_* order: Xbox=0, Switch=1, DS4=2, DS5=3). Each type lists
 // only the remap targets that exist on that controller. Field id sent to firmware = 40 + et*9 + k
@@ -33,6 +34,15 @@ export const TYPE_DEFS = [
   {key:"DS5", name:"DS5", labels:{1:"Cross",2:"Circle",3:"Square",4:"Triangle",5:"L1",6:"R1",7:"L3",8:"R3",9:"Create",10:"Options",11:"PS",19:"L2",20:"R2",...DPAD,16:"Touchpad Click",17:"Mute"}, padTargets:PS_PADS,
     haptics:{lift:0}},
 ];
+// Joy-Con 2 mode's own profiles (profiles.js JC2_TYPE): the Switch buttons plus the ones only a Joy-Con 2 has, the
+// SL/SR on each rail and GameChat (firmware REMAP_CODE_JC2_*). Its trackpad clicks are the Joy-Con 2 mouse buttons:
+// the right one is R; the left one is L while the left pad is the mouse, L-Stick otherwise.
+const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
+  labels:{...TYPE_DEFS[1].labels, 23:"SL (left Joy-Con)", 24:"SR (left Joy-Con)", 25:"SL (right Joy-Con)", 26:"SR (right Joy-Con)", 27:"GameChat (C)"},
+  padTargets:{21:["Left mouse click (L, or L-Stick without the mouse)","padClickL"], 22:["Right mouse click (R)","padClickR"]}};
+// what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
+const JC2_TOUCH = [[0,"Off"],[6,"Mouse"],[1,"Left stick","stickL"],[2,"Right stick","stickR"]];
+export const jc2El = {sec:null, tab:null, activeDot:null, padStick:[]};
 // Grip strength (percent) and haptic style a type starts with: the firmware's g_typeRumbleScaleDefault and kHapticStyleDefault
 const typeDefaults=def=>({rumble:200,style:3,click:26,tick:0,tickGain:11,knee:85,lift:1,trig:1,dpad:1,...def.haptics});
 // movement-tick spacing: 0 leaves the ticks to the controller (fixed strength), 1..4 have the puck play them, a wider to a
@@ -91,8 +101,10 @@ export function swStatusApply(s){
 export const LIZARD_TAB = 4;
 let curTab=0;
 export function setTab(et){
+  if(et===JC2_TYPE && !jc2ProfilesCapable()) et=1;
   curTab=et;
   typeEls.forEach((rec,i)=>{ rec.sec.style.display = (i===et) ? "" : "none"; rec.tab.classList.toggle("active", i===et); });
+  if(jc2El.sec){ jc2El.sec.style.display = et===JC2_TYPE ? "" : "none"; jc2El.tab.classList.toggle("active", et===JC2_TYPE); }
   $("#mapTabLizard").classList.toggle("active", et===LIZARD_TAB);
   $("#mapTypesPane").classList.toggle("hide", et===LIZARD_TAB);
   $("#mapLizardPane").classList.toggle("hide", et!==LIZARD_TAB);
@@ -100,8 +112,18 @@ export function setTab(et){
   if(et===0) typeEls[0].mouseHost.appendChild($("#mouseCard"));
   else if(et===LIZARD_TAB) $("#mapLizardPane").appendChild($("#mouseCard"));
   if(et===LIZARD_TAB) return;
+  if(et===JC2_TYPE){
+    $("#mapTypeName").textContent="· "+JC2_DEF.name;
+    $("#mapUsedBy").textContent="Used by "+MODE_NAMES[14]+".";
+    // the profile in use can change on the controller, and nothing reports it: read the profiles again
+    S.profileLoadDue.add(JC2_TYPE);
+    return;
+  }
   $("#mapTypeName").textContent="· "+TYPE_DEFS[et].name;
-  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et).join(", ")+".";
+  // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
+  const jc2Own=jc2ProfilesCapable();
+  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
+  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent="Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
 }
 export function currentType(){ return curTab; }
 
@@ -135,6 +157,7 @@ function typeResetFields(et){
 let mapResetBusy=false;
 export async function resetTypeDefaults(et){
   if(!S.dev||mapResetBusy) return;
+  if(et===JC2_TYPE) return resetJc2Defaults();
   const name=TYPE_DEFS[et].name, key=TYPE_DEFS[et].key;
   const prof=profilesCapable();
   const shared=key==="XBOX" ? "\n\nThe Trackpad mouse settings are shared with Lizard mode and stay as they are."
@@ -156,6 +179,16 @@ export async function resetTypeDefaults(et){
     log(name+" controller type reset to defaults ("+fields.length+" settings"+(prof?", 3 profiles":"")+")");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
+async function resetJc2Defaults(){
+  if(!confirm(i18nDialog("Reset the Joy-Con 2 button mapping to its defaults?\n\nAll three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are."))) return;
+  mapResetBusy=true; $("#mapReset").disabled=true;
+  try{
+    for(let i=0;i<3;i++) await profileOp([0x2F,JC2_TYPE,i]);
+    await profileOp([0x30,JC2_TYPE,0]);
+    S.profileSel[JC2_TYPE]=0;
+    log("Joy-Con 2 button mapping reset to defaults (3 profiles)");
+  }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
+}
 // Strength is sent as percent/2 (field 22), so every value here must be even.
 // Protocol 30 keeps the per-type settings in one grid (firmware HAP_* in config.h): WebUSB field
 // 120 + 4 * setting + type, status blob byte 216 + 4 * setting + type (index 214 + ... here, the header being cut).
@@ -168,8 +201,9 @@ export const hapIndex=(k,et)=>214+4*k+et;
 export const hapValue=(p,k,et)=>p[hapIndex(k,et)];
 export const perTypeHaptics=()=>!!(S.lastP && S.lastP[0]>=30);
 const HAPTIC_STYLES=[[3,"Wave"],[1,"Tone"],[2,"Split"],[0,"Rumble"]];
-export const RUMBLE_SCALES=Array.from({length:246},(_,i)=>10+i*2);
-const HD_PAD_SCALES=Array.from({length:251},(_,i)=>i*2);
+// grip and HD trackpad strength: percent in 2% steps (the fields carry percent/2)
+export const RUMBLE_RANGE={min:10,max:500,step:2};
+const HD_PAD_RANGE={min:0,max:500,step:2};
 
 // Lizard mode's trackpad haptics (v30): WebUSB fields 156..159, 0xAE payload s[48..51] = Trackpad haptics,
 // click strength, tick spacing, tick strength (g_lizardHaptic in config.h)
@@ -336,10 +370,10 @@ export function initTypes(){
       }
       // Grip rumble strength, per type (protocol v25). The rumble style follows the mode. On the Switch it is the
       // haptics strength.
-      { const sel=document.createElement("select");
-        for(const v of RUMBLE_SCALES){ const o=document.createElement("option"); o.value=v; o.textContent=v+"%"+(v===typeDefaults(def).rumble?" (default)":""); sel.appendChild(o); }
+      { const sel=document.createElement("input"), label=sw?"Strength":"Grip rumble strength";
+        const box=makeStepper(sel,{...RUMBLE_RANGE,label,dflt:typeDefaults(def).rumble});
         const wrap=document.createElement("div"); wrap.className="hide";
-        wrap.appendChild(row(sw?gHapt:gRum,sw?"Strength":"Grip rumble strength",sel));
+        wrap.appendChild(row(sw?gHapt:gRum,label,box));
         const note=document.createElement("p"); note.className="note";
         note.textContent=sw ? "Switch games send all their vibration as HD rumble, so this is also the rumble strength. Wave stops getting stronger at 100%: past that a full-strength effect overdrives the grips and they grind. Higher strengths still apply to the Tone, Split and Rumble styles."
           : ds5 ? "The game's motor rumble. The haptics below have their own strength." : "";
@@ -440,6 +474,30 @@ export function initTypes(){
       }
       host.appendChild(sec); typeEls.push(rec);
     });
+    // Joy-Con 2: the profile cards and a Trackpads card, nothing else (its haptics and gyro are the Switch type's)
+    { const tab=mkTab(JC2_DEF.name,JC2_TYPE); tab.id="mapTabJc2"; tab.classList.add("hide");
+      const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
+      Object.assign(jc2El,{sec,tab,activeDot:tab.querySelector(".active-dot")});
+      const cards=buildProfileCards(sec,JC2_TYPE,JC2_DEF).cards;
+      const gPad=document.createElement("div"); gPad.className="card span hide";
+      const h2=document.createElement("h2"); h2.textContent="Trackpads"; gPad.appendChild(h2);
+      const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
+      // right below the Button map card, like the Trackpads card of the other types
+      cards[2].after(gPad); cards.push(gPad);
+      for(let pad=0; pad<2; pad++){
+        const col=document.createElement("div"); col.className="mapsrc-group pad-col"; cols.appendChild(col);
+        const h=document.createElement("h3"); h.append(iconEl(pad?"padR":"padL")," "+(pad?"Right":"Left")+" trackpad"); col.appendChild(h);
+        const sel=document.createElement("select");
+        for(const [v,lbl,glyph] of JC2_TOUCH){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; o.dataset.glyph=glyph||(pad?"padR":"padL"); sel.appendChild(o); }
+        const r=document.createElement("div"); r.className="row"; const l=document.createElement("label"); l.textContent="Touch"; r.append(l,glyphSelect(sel)); col.appendChild(r);
+        sel.addEventListener("change",()=>setPadStick(JC2_TYPE,pad,+sel.value,null));
+        jc2El.padStick.push(sel);
+        buildPadClick(JC2_TYPE,pad,col);
+      }
+      const note=document.createElement("p"); note.className="note";
+      note.textContent="Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.";
+      gPad.appendChild(note);
+      host.appendChild(sec); }
     mkTab("Lizard (desktop)",LIZARD_TAB).id="mapTabLizard";
     setTab(0);
   })();
@@ -453,16 +511,9 @@ export function initTypes(){
     for(const [lbl,v] of [["Corrected (default)",0],["Legacy (untrimmed)",1]]){
       const o=document.createElement("option"); o.value=v; o.textContent=lbl; sel.appendChild(o); }
   }
-  { const sel=document.getElementById("rumbleScale");
-    for(const v of RUMBLE_SCALES){
-      const o=document.createElement("option"); o.value=v; o.textContent=v+"%"+(v===200?" (default)":""); sel.appendChild(o); }
-  }
-
-  // Trigger deadzone / full-press point, percent (fields 102/103, protocol v24).
-  for(const [id,lo,hi,def] of [["trigInner",0,50,0],["trigOuter",50,100,100]]){ const sel=document.getElementById(id);
-    for(let v=lo;v<=hi;v+=2){ const o=document.createElement("option"); o.value=v; o.textContent=v+"%"+(v===def?" (default)":""); sel.appendChild(o); }
-  }
-
-
-  for(const v of HD_PAD_SCALES){const o=document.createElement("option");o.value=v;o.textContent=v+"%"+(v===100?" (default)":"");$("#hdPadScale").appendChild(o);}
+  makeStepper($("#rumbleScale"),{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
+  // Trigger deadzone / full-press point, percent (fields 102/103, protocol v24)
+  makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
+  makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});
+  makeStepper($("#hdPadScale"),{...HD_PAD_RANGE,label:"HD trackpad strength",dflt:100});
 }

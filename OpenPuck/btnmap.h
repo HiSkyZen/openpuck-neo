@@ -27,6 +27,21 @@ extern uint8_t g_profileActive[ET_COUNT];
 // is active is stored here. In the WebUSB profile ops and the 0xB0 frame it is type BM_LIZARD.
 #define BM_LIZARD ET_COUNT
 extern uint8_t g_lizardActive;
+
+// Joy-Con 2 (mode 14) has its own BM_PROFILES button maps, apart from the Switch type's: it has buttons a Switch
+// Pro Controller lacks (each Joy-Con's SL / SR, GameChat), and its trackpads can be the Joy-Con 2 mice. Every other
+// setting of mode 14 (haptics, gyro, rumble) stays the Switch type's. In the WebUSB profile ops and the 0xB0 frame
+// it is type BM_JC2; its profile ops are the same as an emulated type's. A file from before them gets them copied
+// from the Switch profiles, with the paddles and Quick Access that played the rail buttons and GameChat set to
+// those codes, so mode 14 behaves as it did.
+#define BM_JC2 (ET_COUNT + 1)
+extern MapProfile g_jc2Profile[BM_PROFILES];
+extern uint8_t g_jc2Active;
+// The map kind the running mode reads: BM_JC2 in mode 14, else the emulated type (ET_NONE in the puck modes).
+uint8_t btnmapRunningKind();
+// The factory Joy-Con 2 profile: the Switch type's factory map, with L4 / R4 / L5 / R5 as the left SL, right SR,
+// left SR, right SL, and Quick Access as GameChat.
+void btnmapJc2Default(MapProfile *p);
 // In Lizard mode selecting also loads the profile into the live g_lizardMap. Reset and copy write the profile's
 // file, through the live map when the profile is the one Lizard mode is running, else through scratch.
 bool btnmapLizardSelect(uint8_t profile, uint32_t holdMs = 0);
@@ -38,6 +53,8 @@ bool btnmapLizardCopy(uint8_t from, uint8_t to, LizardMap &scratch);
 void btnmapLoad();
 // The active profile's map for a type; false until btnmapLoad() has run.
 bool btnmapActiveMap(uint8_t et, ButtonMap *m);
+// The active Joy-Con 2 profile (map and trackpads); false until btnmapLoad() has run.
+bool btnmapJc2Active(MapProfile *p);
 MapProfile &btnmapActive(uint8_t et);
 
 // Edits through the older per-type settings, applied to the active profile: k 0-3 paddle (L4, R4, L5, R5),
