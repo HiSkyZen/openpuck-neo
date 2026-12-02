@@ -67,6 +67,8 @@ hapt=cs[cs.index('uint8_t g_abSwap = 0;'):cs.index('bool lizardHapticSet(')]
 # Cfg struct, CFG_MAGIC/CFG_LEN_MIN and the ext-byte storage
 cfgs=cs[cs.index('#define CFG_FILE "/cfg.bin"'):cs.index('static bool g_cfgSavePending;')]
 load=cs[cs.index('void loadCfg()'):cs.index('void saveMode(')]
+# Joy-Con 2 mode's own settings: loadCfg seeds the ones a file lacks from the Switch type
+jc2s=cs[cs.index('uint8_t g_jc2Set[J2_COUNT];'):cs.index('void captureFeedbackChord(')]
 # the stored grip gate must be loaded before applyActiveType() copies g_gyroGateCfg[g_etype] into the live g_gyroGate
 assert load.index('g_gyroGateCfg[i] = c.gyroGate[i]') < load.rindex('applyActiveType();'), 'gyro gate loaded after applyActiveType'
 head=r'''
@@ -82,6 +84,7 @@ head=r'''
 #include <vector>
 #include "config.h" // the real one: MODE_*, PS_*, modeValid(), ET_*, HAP_*
 #include "binds.h" // bindsChordValid (CHORD_NONE) used by the loadCfg slice
+#include "remap.h" // REMAP_CODE_JC2_* (the Joy-Con 2 settings' range check)
 #include "Adafruit_LittleFS.h"
 #include "InternalFileSystem.h"
 using namespace Adafruit_LittleFS_Namespace;
@@ -362,6 +365,9 @@ static std::vector<uint8_t> makeFull()
 	c.spkOut = SPK_OUT_BOTH;
 	c.stickDzOuter[0] = 10;
 	c.stickDzOuter[1] = 31; // past the 30 cap -> off
+	// Joy-Con 2 settings: one set, one out of range (-> the Switch type's), the rest unset (-> likewise)
+	c.jc2Set[J2_LED] = 77;
+	c.jc2Set[J2_GYRO_GATE] = GYRO_GATE_MAX + 1;
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -475,6 +481,14 @@ int main(int argc, char **argv)
 	       g_type[ET_SWITCH].padHaptics == 0);
 	assert(g_type[ET_DS4].ledBright == 20 && g_type[ET_DS5].rumble == 0);
 	assert(g_hdPadScale == 300);
+	assert(g_jc2Set[J2_LED] == 77);
+	assert(g_jc2Set[J2_GYRO_GATE] == g_gyroGateCfg[ET_SWITCH]);
+	assert(g_jc2Set[J2_PAD_HAPTICS] == g_type[ET_SWITCH].padHaptics &&
+	       g_jc2Set[J2_RUMBLE] == g_type[ET_SWITCH].rumble);
+	assert(g_jc2Set[J2_HD_PAD2] == 150);
+	assert(g_jc2Set[J2_QAM_SELECT] == g_typeQamSelect[ET_SWITCH]);
+	assert(g_jc2Set[J2_RUMBLE_SCALE2] * 2 == g_typeRumbleScale[ET_SWITCH]);
+	assert(g_jc2Set[J2_HAP + HAP_STYLE] == g_typeHaptic[HAP_STYLE][ET_SWITCH]);
 	assert(g_shortcutFlags == 56);
 	assert(g_typeRumbleScale[0] == 100 && g_typeRumbleScale[1] == 150 &&
 	       g_typeRumbleScale[2] == 20 && g_typeRumbleScale[3] == 200);
@@ -650,7 +664,7 @@ int main(int argc, char **argv)
 	return 0;
 }
 '''
-test2=head+hapt+cfgs+load+main
+test2=head+hapt+jc2s+cfgs+load+main
 with tempfile.TemporaryDirectory() as td:
  p=Path(td)/'cfgtest.cpp';p.write_text(test2)
  subprocess.run(['g++','-std=c++11','-Wall','-Wextra','-Werror','-fsanitize=address,undefined','-I'+str(r/'tests/storage/stubs'),'-I'+str(r/'OpenPuck'),str(p),'-o',td+'/cfgtest'],check=True)

@@ -11,6 +11,7 @@
 #include "bonds.h"
 #include "config.h"
 #include "gamepad_util.h"
+#include "gyro_gate.h"
 #include "jc2_motion.h"
 #include "jc2_pad_mouse.h"
 #include "jc2_rumble.h"
@@ -29,8 +30,20 @@ uint8_t g_abSwap = 0;
 uint8_t g_back[4] = {};
 uint8_t g_qamMap = 0;
 uint8_t g_padStick[2] = { PS_OFF, PS_MOUSE };
-uint8_t g_swGyroLegacy = 0;
+uint8_t g_qamSelect = 0;
 uint8_t g_usbMode = MODE_SW_JC2;
+// stands in for gyro_gate.cpp: true = the grip gate is closed
+static bool g_gyroGateClosed = false;
+GyroRates gyroSlotRates(int slot)
+{
+	GyroRates r = { 0, 0, 0 };
+	if (slot < 0 || slot >= NSLOT || g_gyroGateClosed)
+		return r;
+	r.gx = g_in[slot].gx;
+	r.gy = g_in[slot].gy;
+	r.gz = g_in[slot].gz;
+	return r;
+}
 int g_curSlot = 0;
 int g_mDiv = 64;
 int g_mFric = 0;
@@ -88,7 +101,8 @@ static void reset_globals(void)
 	g_btnMap.target[RS_QAM] = REMAP_CODE_JC2_CHAT;
 	g_padStick[0] = PS_OFF;
 	g_padStick[1] = PS_MOUSE;
-	g_swGyroLegacy = 0;
+	g_qamSelect = 0;
+	g_gyroGateClosed = false;
 }
 
 static void test_mode_constants(void)
@@ -305,11 +319,39 @@ static void test_input_mapping_imu_sticks_and_battery(void)
 	assert(out.battery_mv == 4020);
 	assert(out.charge_state == 1u);
 
-	g_swGyroLegacy = 1;
+	// a closed grip gate zeroes the rates; the accelerometer still passes
+	g_gyroGateClosed = true;
 	out = jc2InputFromSlot(0);
-	assert(out.gyro_x == 2000);
-	assert(out.gyro_y == -1000);
-	assert(out.gyro_z == -1000);
+	assert(out.gyro_x == 0 && out.gyro_y == 0 && out.gyro_z == 0);
+	assert(out.accel_z == 4096);
+}
+
+// Quick Access + Select presses Joy-Con 2 mode's own target instead of
+// either button, a Joy-Con 2-only button included
+static void test_qam_select_chord(void)
+{
+	reset_globals();
+	g_in[0].buttons = TB_QAM | TB_MENU;
+	jc2_input_t out = jc2InputFromSlot(0);
+	// no target: QAM is GameChat and Select is Minus, as mapped
+	assert(out.buttons == (JC2_BTN_CHAT | JC2_BTN_MINUS));
+
+	g_qamSelect = 18;
+	g_in[0].buttons = 0;
+	jc2InputFromSlot(0);
+	g_in[0].buttons = TB_QAM | TB_MENU;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == JC2_BTN_CAPTURE);
+
+	g_qamSelect = REMAP_CODE_JC2_R_SR;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == JC2_BTN_R_SR);
+	// letting go of QAM first does not leave a late Minus
+	g_in[0].buttons = TB_MENU;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == 0u);
+	g_in[0].buttons = 0;
+	jc2InputFromSlot(0);
 }
 
 static void test_pad_mouse_settle_deadband_and_scale(void)
@@ -935,6 +977,7 @@ int main(void)
 	test_mode_constants();
 	test_input_mapping_buttons_and_chords();
 	test_back_buttons_to_rail_sl_sr();
+	test_qam_select_chord();
 	test_mode14_uses_remap_table();
 	test_input_mapping_imu_sticks_and_battery();
 	test_pad_mouse_settle_deadband_and_scale();
@@ -947,6 +990,6 @@ int main(void)
 	test_report0708_carries_live_motion();
 	test_rumble_decode();
 	test_stick_calibrated_range();
-	printf("PASS: OpenPuck Joy-Con 2 host tests (15/15 suites)\n");
+	printf("PASS: OpenPuck Joy-Con 2 host tests (16/16 suites)\n");
 	return 0;
 }

@@ -4,6 +4,7 @@ import { $, log } from './util.js';
 import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
 import { applyBlob } from './status.js';
 import { syncNav } from './nav.js';
+import { JC2_GATE_FIELD, jc2SetSend } from './jc2set.js';
 
 // ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
 // Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
@@ -18,7 +19,7 @@ import { syncNav } from './nav.js';
 
 const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
 const TYPE_NAMES = ["Xbox", "Switch", "PS4 (DualShock 4)", "PS5 (DualSense)"];
-const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
+export const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
 const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
 // RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
 const adv_SOURCES = ["A", "B", "X", "Y", "LB", "RB", "L3", "R3", "Select", "Start", "Steam", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "L4", "R4", "L5", "R5", "Quick Access", "Left pad click", "Right pad click", "L2 click", "R2 click"];
@@ -399,6 +400,8 @@ export async function advOnShow() {
 
 export function initAdvanced() {
   for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
+  // Joy-Con 2 mode's is one of its own settings (jc2set.js), shown on firmware that has them
+  { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => jc2SetSend(JC2_GATE_FIELD, +s.value); }
   const dg = $("#advDampGroups");
   for (const [bit, n] of DAMP_GROUPS) {
     const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;

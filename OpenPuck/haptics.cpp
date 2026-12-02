@@ -758,7 +758,11 @@ bool hapticSteamRumble(uint16_t lowFreq, uint16_t highFreq, uint8_t slot)
 
 static uint16_t hdScale(uint16_t amplitude)
 {
-	uint32_t v = (uint32_t)amplitude * g_hdPadScale / 100;
+	// Joy-Con 2 mode has its own HD trackpad strength
+	uint32_t scale = g_usbMode == MODE_SW_JC2 ?
+				 (uint32_t)g_jc2Set[J2_HD_PAD2] * 2u :
+				 g_hdPadScale;
+	uint32_t v = (uint32_t)amplitude * scale / 100;
 	return v > 65535u ? 65535u : (uint16_t)v;
 }
 
@@ -1147,8 +1151,9 @@ static void hapticHdTask()
 		__disable_irq();
 		HdRumbleState snapshot = g_hdRumble[slot];
 		__set_PRIMASK(pm);
-		uint8_t style = g_typeHaptic[HAP_STYLE][ET_SWITCH];
 		bool jc2 = g_usbMode == MODE_SW_JC2;
+		uint8_t style = jc2 ? g_jc2Set[J2_HAP + HAP_STYLE] :
+				      g_typeHaptic[HAP_STYLE][ET_SWITCH];
 		// Mode 14 shares the 2.4 GHz radio with BLE in time slices, which
 		// leaves no room for the ~258 frames/s a PCM grip stream needs:
 		// play the wave style as tones there.

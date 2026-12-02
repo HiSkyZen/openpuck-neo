@@ -6,6 +6,7 @@ import { BTN_GLYPH, TYPE_DEFS, jc2El, typeEls } from './types.js';
 import { iconEl } from './icons.js';
 import { glyphSelect, repaintGlyphSelects } from './glyphselect.js';
 import { lzIsDirty, lzV2Load } from './lizard.js';
+import { JC2_QAM_FIELD, jc2SetSend } from './jc2set.js';
 
 // ---- Mapping profiles (firmware status v30+: ops 0x2C..0x33, frame 0xB0) ----
 // Each emulated type keeps three profiles; one is active. A profile gives every button (a "source") the button it
@@ -19,7 +20,7 @@ export const profilesCapable = () => !!(S.dev && S.lastP && S.lastP[0] >= PROFIL
 export const LZ_TYPE = 4;
 // Joy-Con 2 (mode 14) has profiles of its own, type 5 in the same ops (firmware BM_JC2), on firmware with WB_CAP2
 // bit 2. They hold its button map, with the rail SL/SR and GameChat as targets, and its two trackpads, where Mouse
-// is the Joy-Con 2 mouse. Everything else Joy-Con 2 mode plays (haptics, gyro) stays on the Switch type.
+// is the Joy-Con 2 mouse. Its haptics, gyro and other settings are its own too, on firmware with WB_CAP2 bit 4 (jc2set.js).
 export const JC2_TYPE = 5;
 const CAP2_JC2_MAP = 0x04;
 export const jc2ProfilesCapable = () => profilesCapable() && !!(S.cap2 & CAP2_JC2_MAP);
@@ -186,15 +187,17 @@ function qamSelectRow(et, def, rec){
   const plus = document.createElement("span"); plus.className = "ic-plus"; plus.textContent = "+";
   l.append(iconEl("qam"), plus, iconEl("view"));
   const s = document.createElement("select");
+  // Joy-Con 2 mode can also press a button only a Joy-Con 2 has (GameChat, a rail button)
   for(const [v, lbl, glyph] of targetOptions(def)){
-    if(v > 20) continue;
+    if(v > 20 && !(et === JC2_TYPE && v >= 23)) continue;
     const o = document.createElement("option"); o.value = v;
-    o.textContent = v === 18 && def.key === "SWITCH" ? "Take screenshot" : lbl;
+    o.textContent = v === 18 && (def.key === "SWITCH" || def.key === "JC2") ? "Take screenshot" : lbl;
     if(glyph) o.dataset.glyph = glyph;
     s.appendChild(o);
   }
   r.append(l, glyphSelect(s));
-  s.addEventListener("change", () => setField(QAM_SELECT_FIELD0 + et, +s.value));
+  // Joy-Con 2 mode's is one of its own settings (jc2set.js)
+  s.addEventListener("change", () => et === JC2_TYPE ? jc2SetSend(JC2_QAM_FIELD, +s.value) : setField(QAM_SELECT_FIELD0 + et, +s.value));
   rec.qamSelect = s;
   return r;
 }
@@ -287,7 +290,7 @@ export function buildProfileCards(sec, et, def){
       r.append(l, glyphSelect(s)); g.appendChild(r);
       s.addEventListener("change", () => profileOp([0x2D, et, sel0(et), i, +s.value]));
       rec.sources[i] = s;
-      if(i === SRC_QAM && et !== JC2_TYPE) g.appendChild(qamSelectRow(et, def, rec));
+      if(i === SRC_QAM) g.appendChild(qamSelectRow(et, def, rec));
     }
     grid.appendChild(g);
   }

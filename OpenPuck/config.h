@@ -396,6 +396,31 @@ extern uint8_t g_trigHaptics;
 extern uint8_t g_dpadClick;
 // Store a value if it is in range and the type has the setting, and refresh the live mirrors.
 bool typeHapticSet(uint8_t setting, uint8_t et, uint8_t value);
+
+// Joy-Con 2 mode's own per-type settings: mode 14 is the Switch type (etypeForMode) but plays these instead of
+// the Switch type's, so Switch Pro / HORIPAD and Joy-Con 2 can be set apart. On the wire each is addressed by
+// the Switch type's WebUSB field for the same setting (g_jc2SetField), set with op 0x46 [field][value] and read
+// back with op 0x47 (frame 0xBD). Values a cfg.bin does not hold (one from before them) are copied from the
+// Switch type, so mode 14 plays as before until they are edited.
+enum {
+	J2_PAD_HAPTICS, // TypeCfg.padHaptics
+	J2_LED, // TypeCfg.ledBright
+	J2_RUMBLE, // TypeCfg.rumble
+	J2_RUMBLE_SCALE2, // grip strength, percent / 2
+	J2_HAP, // HAP_COUNT entries, g_typeHaptic's settings
+	J2_QAM_SELECT = J2_HAP + HAP_COUNT,
+	J2_GYRO_GATE,
+	J2_HD_PAD2, // HD trackpad strength, percent / 2
+	J2_COUNT
+};
+// room for the entries in cfg.bin, so new ones keep its layout
+#define J2_STORE 24
+extern uint8_t g_jc2Set[J2_COUNT];
+extern const uint8_t g_jc2SetField[J2_COUNT];
+// Store a Joy-Con 2 setting by its Switch field id; false when the field is not one or the value is out of range.
+bool jc2SetField(uint8_t field, uint8_t value);
+// Copy every Joy-Con 2 setting that fails its range check from the Switch type's.
+void jc2SetSeed();
 // Live copies of the active type's click strength and tick level (the defaults in puck modes)
 extern uint8_t g_padClick, g_padTick, g_padTickGain;
 // Trackpad haptics for Lizard mode, which has no emulated type: Trackpad haptics (PAD_HAPTICS_*), then click

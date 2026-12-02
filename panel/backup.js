@@ -7,6 +7,7 @@ import { HAP_KEYS, PAD_STICK_FIELD0, TYPE_DEFS, hapField, hapValue, lizardHaptic
 import { LZ_MAX, lizardCapable, lzReadProfile, lzWriteProfile, readLizard } from './lizard.js';
 import { modalDone, modalOpen, modalStage } from './firmware.js';
 import { rfBackupSnapshot, rfRestoreEnabled } from './rf.js';
+import { jc2SetBackup, jc2SetCapable, jc2SetFieldOk, jc2SetLoad } from './jc2set.js';
 import { JC2_TYPE, LZ_TYPE, QAM_SELECT_FIELD0, QAM_SELECT_INDEX0, jc2ProfilesCapable, profilesCapable, profilesLoad } from './profiles.js';
 
 // ---- Backup / clone ----
@@ -62,6 +63,9 @@ export function buildBackup(p, bp){
     const j=S.profiles[JC2_TYPE];
     if(jc2ProfilesCapable() && j) cfg.jc2Profiles={active:j.active, maps:j.maps.map(m=>m.slice()), pads:j.pads.map(x=>x.slice())};
   }
+  // Joy-Con 2 mode's own haptics, gyro and other settings, as [Switch field, value] pairs (read by exportBackup)
+  const j2=jc2SetBackup();
+  if(j2) cfg.jc2Settings=j2;
   // the three Lizard profiles' bindings, read by exportBackup; lizardMap above then stands for the one in use
   const lzp=S.profiles[LZ_TYPE];
   if(p[0]>=30 && lzp && Array.isArray(S.lizardProfileMaps) && S.lizardProfileMaps.length===lzp.count){
@@ -94,6 +98,7 @@ export async function exportBackup(){
     if(profilesCapable()){
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(jc2SetCapable() && !await jc2SetLoad()){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
       if(lizardCapable()){
         const maps=[];
         try{ for(let i=0;i<S.profiles[LZ_TYPE].count;i++) maps.push(await lzReadProfile(i)); S.lizardProfileMaps=maps; }
@@ -137,6 +142,7 @@ export async function importBackup(file){
        Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
   if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
      (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
+     (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
        hc.lizardProfiles.maps.length===3 && hc.lizardProfiles.maps.every(m=>Array.isArray(m) && m.length<=LZ_MAX &&
@@ -179,7 +185,9 @@ export async function importBackup(file){
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have
   const lzhN=(c.lizardHaptics && lizardHapticsValues(S.lastSw))?4:0;
-  const total=lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  // Joy-Con 2 mode's own settings where both sides have them; a field this puck doesn't know is skipped
+  const jc2SetList=(Array.isArray(c.jc2Settings) && jc2SetCapable())?c.jc2Settings.filter(([f])=>jc2SetFieldOk(f)):[];
+  const total=jc2SetList.length + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{
@@ -241,6 +249,7 @@ export async function importBackup(file){
     if(c.swQamSelect!==undefined)await sf(239,c.swQamSelect);
     if(c.shortcutFlags!==undefined)await sf(240,c.shortcutFlags);
     if(lzhN) for(let k=0;k<4;k++) await sf(156+k, c.lizardHaptics[k]);
+    for(const [f,v] of jc2SetList){ await send([0x46, f, v]); await readFrame(0xBD, 2, 384); step++; tick(); }
     if(profN){
       stage="Restoring mapping profiles"; tick();
       // Each op answers with the type's 0xB0 frame. Only what differs from the puck is sent: a full restore is
