@@ -199,7 +199,7 @@ for(const sel of document.querySelectorAll("select.chordD")){
 {
   const box=document.querySelector("#pgMode .modes");
   if(box) for(let m=13;m<=16;m++){
-    if(box.querySelector('.modebtn[data-mode="'+m+'"]')) continue;
+    if(document.querySelector('#pgMode .modebtn[data-mode="'+m+'"]')) continue;
     const b=document.createElement("button");
     b.className="modebtn hide"; b.dataset.mode=m; b.textContent=MODE_NAMES[m];
     box.appendChild(b);
@@ -212,9 +212,24 @@ for(const sel of document.querySelectorAll("select.chordD")){
     hdr.after(s);
   }
 }
+// Each mode button: its number in a circle, its name, and whether WebUSB (this panel) works in it. Icons: Lucide
+// "plug" / "unplug", ISC license (https://lucide.dev/license).
+const NO_WEBUSB=new Set([7,8,9,13,15,16]);
+const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
+const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
+for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
+for(const b of document.querySelectorAll(".modebtn")){
+  const m=+b.dataset.mode, name=b.textContent.trim(), web=!NO_WEBUSB.has(m);
+  b.textContent="";
+  const num=document.createElement("span"); num.className="mnum"; num.textContent=m; num.dataset.i18nSkip="";
+  const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=name;
+  const wu=document.createElement("span"); wu.className="wu "+(web?"yes":"no"); wu.innerHTML=web?WU_YES:WU_NO;
+  wu.title=web?"WebUSB: the panel stays connected":"No WebUSB: the panel disconnects in this mode";
+  b.append(num,lbl,wu);
+}
 for(const b of document.querySelectorAll(".modebtn")){
   b.onclick=()=>{ const m=+b.dataset.mode;
-    const clean=(m===7||m===8||m===9||m===13||m===15||m===16);
+    const clean=NO_WEBUSB.has(m);
     const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
     // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
     // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
