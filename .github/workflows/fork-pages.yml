@@ -33,12 +33,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     if: github.repository != 'ripps818/openpuck' && github.repository != 'safijari/openpuck'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - name: Check the Pages source
         env:
@@ -76,6 +73,15 @@ jobs:
         with:
           path: build/site
 
+  # A separate job, as in GitHub's Pages starter workflow: deploy-pages in the same job as the upload once listed
+  # the run's artifacts before the just-finalized one showed up ("No artifacts named github-pages", 2026-12-02).
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deploy
         uses: actions/deploy-pages@v4
