@@ -602,9 +602,9 @@ static void test_motion_integration_and_sides(void)
 	const float id[4] = { 1, 0, 0, 0 };
 	float r = quat_angle_deg(m.q[JC2_MOTION_RIGHT], id);
 	assert(fabsf(r - 90.0f) < 1.0f);
-	// about +Z on the right side, -Z on the left (default signs)
+	// about +Z on both sides: Joy-Con 2 L and R share one frame
 	assert(m.q[JC2_MOTION_RIGHT][3] > 0.6f);
-	assert(m.q[JC2_MOTION_LEFT][3] < -0.6f);
+	assert(m.q[JC2_MOTION_LEFT][3] > 0.6f);
 
 	// a stall is not integrated as motion
 	float before[4];
@@ -633,8 +633,9 @@ static void check_side_lock(uint8_t side, const bool *lock)
 	jc2MotionDecode(CAPTURED_MOUSE_26, qm, aMouse);
 	if (side == JC2_MOTION_LEFT)
 		aMouse[0] = -aMouse[0];
-	float sideZ = side == JC2_MOTION_LEFT ? -1.0f : 1.0f;
-	float otherZ = -sideZ;
+	// face up reads gravity on +Z on either Joy-Con
+	float sideZ = 1.0f;
+	float otherZ = 1.0f;
 
 	// touch: orientation holds while the controller still turns, and the
 	// reported gravity eases to the lying-on-its-side pose within 32 ms

@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-int8_t g_jc2ImuSign[JC2_MOTION_SIDES][3] = { { 1, 1, 1 }, { 1, -1, -1 } };
+int8_t g_jc2ImuSign[JC2_MOTION_SIDES][3] = { { 1, 1, 1 }, { 1, 1, 1 } };
 int8_t g_jc2MousePoseX[JC2_MOTION_SIDES] = { 1, -1 };
 
 // rad/s per SC2 gyro count: 2000 deg/s full scale over int16
