@@ -16,6 +16,7 @@ head = '''#include <cassert>
 #define SHORTCUT_FEEDBACK 8
 uint8_t g_shortcutFlags=63;
 #define MODE_SW_PRO 4
+#define MODE_SW_JC2 14
 #define RUMBLE_STOP_REPS 3
 uint8_t g_rumbleStyle=8,g_usbMode=4,g_rumble=1;
 uint16_t g_rumbleScale=100,g_hdPadScale=100;

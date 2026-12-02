@@ -11,7 +11,9 @@
 #include "bonds.h"
 #include "config.h"
 #include "gamepad_util.h"
+#include "jc2_motion.h"
 #include "jc2_pad_mouse.h"
+#include "jc2_rumble.h"
 #include "mode_joycon2_ble.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_crypto.h"
@@ -413,6 +415,240 @@ static void test_vendored_libjoycon2_integration(void)
 	assert(!st.has_ltk[0] && !st.has_ltk[1]);
 }
 
+// ---- live IMU (jc2_motion) ----
+
+static const uint8_t CAPTURED_MOUSE_26[26] = {
+	0x03, 0x14, 0x99, 0xA1, 0x00, 0x82, 0xF3, 0xD2, 0x01,
+	0xE5, 0x22, 0x6F, 0x10, 0xB8, 0xBE, 0x0F, 0x8E, 0xC8,
+	0x99, 0xFE, 0x9C, 0xF8, 0x56, 0xFF, 0x00, 0x04
+};
+
+static float quat_angle_deg(const float a[4], const float b[4])
+{
+	// angle of conj(a) * b; atan2 stays precise for tiny angles, where
+	// acos of a float dot product does not
+	double w = (double)a[0] * b[0] + (double)a[1] * b[1] +
+		   (double)a[2] * b[2] + (double)a[3] * b[3];
+	double x = (double)a[0] * b[1] - (double)a[1] * b[0] -
+		   (double)a[2] * b[3] + (double)a[3] * b[2];
+	double y = (double)a[0] * b[2] + (double)a[1] * b[3] -
+		   (double)a[2] * b[0] - (double)a[3] * b[1];
+	double z = (double)a[0] * b[3] - (double)a[1] * b[2] +
+		   (double)a[2] * b[1] - (double)a[3] * b[0];
+	return (float)(2.0 * atan2(sqrt(x * x + y * y + z * z), fabs(w)) *
+		       180.0 / 3.14159265358979);
+}
+
+static void test_motion_format_and_roundtrip(void)
+{
+	// the captured libjoycon2 mouse-rail sample decodes to a unit
+	// quaternion with its pivot the largest component, and |a| = 1 g
+	float q[4], a[3];
+	assert(jc2MotionDecode(CAPTURED_MOUSE_26, q, a));
+	assert(fabsf(q[3]) >= fabsf(q[0]) && fabsf(q[3]) >= fabsf(q[1]) &&
+	       fabsf(q[3]) >= fabsf(q[2]));
+	float g = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+	assert(fabsf(g - 1.0f) < 0.03f);
+	assert(a[0] > 0.95f);
+
+	// encode -> decode keeps the orientation and the accel
+	Jc2Motion m;
+	jc2MotionReset(&m);
+	m.q[0][0] = 0.3f;
+	m.q[0][1] = -0.5f;
+	m.q[0][2] = 0.7f;
+	m.q[0][3] = 0.1f;
+	float n = sqrtf(0.09f + 0.25f + 0.49f + 0.01f);
+	for (int i = 0; i < 4; i++)
+		m.q[0][i] /= n;
+	const int16_t acc[3] = { 1000, -16384, 2000 };
+	uint8_t blk[JC2_MOTION_LEN];
+	jc2MotionEncode(&m, JC2_MOTION_RIGHT, acc, blk);
+	assert(blk[0] == 2);
+	assert(jc2MotionDecode(blk, q, a));
+	assert(quat_angle_deg(q, m.q[0]) < 0.01f);
+	// Switch frame X <- +y, Y <- -x, Z <- +z at 4096 = 1 g
+	assert(fabsf(a[0] - (-1.0f)) < 1e-3f);
+	assert(fabsf(a[1] - (-1000.0f / 16384.0f)) < 1e-3f);
+	assert(fabsf(a[2] - (2000.0f / 16384.0f)) < 1e-3f);
+	assert(blk[24] == 0x00 && blk[25] == 0x04);
+}
+
+static void test_motion_integration_and_sides(void)
+{
+	// 90 deg/s about the SC2 z axis for 1 s, in 1 ms steps
+	Jc2Motion m;
+	jc2MotionReset(&m);
+	const int16_t gyr[3] = { 0, 0, (int16_t)(90 * 16.384f) };
+	uint32_t t = 1000u;
+	for (int i = 0; i <= 1000; i++, t += 1000u)
+		jc2MotionStep(&m, gyr, false, t);
+	const float id[4] = { 1, 0, 0, 0 };
+	float r = quat_angle_deg(m.q[JC2_MOTION_RIGHT], id);
+	assert(fabsf(r - 90.0f) < 1.0f);
+	// about +Z on the right side, -Z on the left (default signs)
+	assert(m.q[JC2_MOTION_RIGHT][3] > 0.6f);
+	assert(m.q[JC2_MOTION_LEFT][3] < -0.6f);
+
+	// a stall is not integrated as motion
+	float before[4];
+	memcpy(before, m.q[0], sizeof(before));
+	jc2MotionStep(&m, gyr, false, t + 500000u);
+	assert(quat_angle_deg(before, m.q[0]) < 0.01f);
+}
+
+static void test_motion_mouse_pose_lock(void)
+{
+	Jc2Motion m;
+	jc2MotionReset(&m);
+	const int16_t still[3] = { 0, 0, 0 };
+	const int16_t spin[3] = { 3000, -2000, 1500 };
+	// held flat, face up: gravity on SC2 +z
+	const int16_t flat[3] = { 0, 0, 16384 };
+	uint32_t t = 1000u;
+	jc2MotionStep(&m, still, false, t);
+
+	// touch: orientation holds while the controller still turns, and the
+	// reported gravity eases to the lying-on-its-side pose within 32 ms
+	float held[4];
+	memcpy(held, m.q[JC2_MOTION_RIGHT], sizeof(held));
+	float q[4], a[3], aFirst[3], aMouse[3], qm[4];
+	uint8_t blk[JC2_MOTION_LEN];
+	t += 1000u;
+	jc2MotionStep(&m, spin, true, t);
+	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionDecode(blk, q, aFirst);
+	assert(aFirst[2] > 0.9f); // first frame: still mostly the live pose
+	for (int i = 0; i < 40; i++) {
+		t += 1000u;
+		jc2MotionStep(&m, spin, true, t);
+	}
+	assert(quat_angle_deg(held, m.q[JC2_MOTION_RIGHT]) < 1e-3f);
+	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionDecode(blk, q, a);
+	jc2MotionDecode(CAPTURED_MOUSE_26, qm, aMouse);
+	for (int i = 0; i < 3; i++)
+		assert(fabsf(a[i] - aMouse[i]) < 1e-3f);
+	// the left Joy-Con is not the mouse: it keeps moving and reports live
+	assert(quat_angle_deg(held, m.q[JC2_MOTION_LEFT]) > 1.0f);
+	jc2MotionEncode(&m, JC2_MOTION_LEFT, flat, blk);
+	jc2MotionDecode(blk, q, a);
+	assert(a[2] < -0.99f); // left default Z sign is -1
+
+	// release: rotation resumes from the held orientation (no jump) and
+	// gravity eases back
+	t += 1000u;
+	jc2MotionStep(&m, still, false, t);
+	assert(quat_angle_deg(held, m.q[JC2_MOTION_RIGHT]) < 1e-3f);
+	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionDecode(blk, q, a);
+	assert(a[0] > 0.8f); // still close to the mouse pose one frame later
+	for (int i = 0; i < 40; i++) {
+		t += 1000u;
+		jc2MotionStep(&m, still, false, t);
+	}
+	jc2MotionEncode(&m, JC2_MOTION_RIGHT, flat, blk);
+	jc2MotionDecode(blk, q, a);
+	assert(fabsf(a[2] - 1.0f) < 1e-3f && fabsf(a[0]) < 1e-3f);
+}
+
+static void test_report0708_carries_live_motion(void)
+{
+	jc2_device_t dev;
+	jc2_config_t cfg;
+	jc2_config_default(&cfg);
+	jc2_init(&dev, &cfg);
+	jc2_proto_state_t &st = dev.proto;
+	jc2_input_t in;
+	memset(&in, 0, sizeof(in));
+	in.motion_live = true;
+	for (int i = 0; i < 26; i++) {
+		in.motion0c[JC2_SIDE_RIGHT][i] = (uint8_t)(0xA0 + i);
+		in.motion0c[JC2_SIDE_LEFT][i] = (uint8_t)(0x10 + i);
+	}
+	uint8_t rep[JC2_REPORT0708_SIZE];
+	jc2_proto_build_report0708(&st, JC2_SIDE_RIGHT, 0, &in, 1000u, true,
+				   rep);
+	// a long gap would pick a 36-byte capture; live samples stay 0x0C
+	jc2_proto_build_report0708(&st, JC2_SIDE_RIGHT, 1, &in, 40000u, true,
+				   rep);
+	assert(rep[15] == 0x1E && rep[16 + 3] == 0x0C);
+	assert(memcmp(&rep[16 + 4], in.motion0c[JC2_SIDE_RIGHT], 26) == 0);
+	jc2_proto_build_report0708(&st, JC2_SIDE_LEFT, 0, &in, 1000u, true,
+				   rep);
+	jc2_proto_build_report0708(&st, JC2_SIDE_LEFT, 1, &in, 2250u, true,
+				   rep);
+	assert(rep[14] == 0x1E && rep[15 + 3] == 0x0C);
+	assert(memcmp(&rep[15 + 4], in.motion0c[JC2_SIDE_LEFT], 26) == 0);
+	// without live motion the captured mouse sample is kept
+	in.motion_live = false;
+	in.mouse_on_surface = true;
+	jc2_proto_build_report0708(&st, JC2_SIDE_RIGHT, 2, &in, 3500u, true,
+				   rep);
+	assert(memcmp(&rep[16 + 4], CAPTURED_MOUSE_26, 26) == 0);
+}
+
+// ---- HD Rumble 2 (jc2_rumble) ----
+
+static void put_frame(uint8_t *f, unsigned lf, unsigned la, unsigned hf,
+		      unsigned ha)
+{
+	uint64_t w = (uint64_t)lf | ((uint64_t)la << 10) |
+		     ((uint64_t)hf << 20) | ((uint64_t)ha << 30);
+	for (int i = 0; i < 5; i++)
+		f[i] = (uint8_t)(w >> (8 * i));
+}
+
+static void test_rumble_decode(void)
+{
+	// joy2-protocol's code for 160 Hz is 1 + 96 * log2(16) = 385
+	assert(jc2RumbleCodeToHz(385) == 160);
+	assert(jc2RumbleCodeToHz(481) == 320);
+	assert(jc2RumbleCodeToHz(1) == 40); // clamped like the encoder
+	assert(jc2RumbleCodeToHz(1023) == 1252);
+
+	// 0x0012 write: flag byte, then the LRA block; peak per band across
+	// the three frames, with that frame's frequency
+	uint8_t pkt[42];
+	memset(pkt, 0, sizeof(pkt));
+	pkt[1] = 0x53;
+	put_frame(&pkt[2], 385, 100, 481, 50);
+	put_frame(&pkt[7], 300, 256, 481, 20);
+	put_frame(&pkt[12], 385, 8, 600, 512);
+	Jc2RumbleBands b;
+	assert(jc2RumbleDecode(pkt, sizeof(pkt), &b));
+	assert(b.lowAmp == 256u * 65535u / JC2_RUMBLE_AMP_FULL);
+	assert(b.lowHz == jc2RumbleCodeToHz(300));
+	assert(b.highAmp == 65535u);
+	assert(b.highHz == jc2RumbleCodeToHz(600));
+
+	// fade-out dither below the gate is silence
+	memset(pkt, 0, sizeof(pkt));
+	pkt[1] = 0x54;
+	put_frame(&pkt[2], 385, 5, 481, 8);
+	assert(jc2RumbleDecode(pkt, sizeof(pkt), &b));
+	assert(!b.lowAmp && !b.highAmp && !b.lowHz && !b.highHz);
+
+	// a silent block stops whatever its frames say
+	pkt[1] = 0x15;
+	put_frame(&pkt[2], 385, 400, 481, 400);
+	assert(jc2RumbleDecode(pkt, sizeof(pkt), &b));
+	assert(!b.lowAmp && !b.highAmp);
+
+	// 17-byte 0x0016 prefix, and a bare block
+	uint8_t pre[17] = { 0x00, 0x51 };
+	put_frame(&pre[2], 385, 600, 0, 0);
+	assert(jc2RumbleDecode(pre, sizeof(pre), &b) && b.lowAmp == 65535u &&
+	       b.lowHz == 160 && !b.highAmp);
+	assert(jc2RumbleDecode(pre + 1, 16, &b) && b.lowAmp == 65535u);
+
+	// not a rumble block
+	uint8_t junk[20] = { 0x0A, 0x91, 0x01, 0x08 };
+	assert(!jc2RumbleDecode(junk, sizeof(junk), &b));
+	assert(!jc2RumbleDecode(pre, 10, &b));
+	assert(!jc2RumbleDecode(NULL, 0, &b));
+}
+
 int main(void)
 {
 	test_mode_constants();
@@ -421,6 +657,11 @@ int main(void)
 	test_pad_mouse_settle_deadband_and_scale();
 	test_pad_mouse_click_damp_linger_and_coast();
 	test_vendored_libjoycon2_integration();
-	printf("PASS: OpenPuck Joy-Con 2 host tests (6/6 suites)\n");
+	test_motion_format_and_roundtrip();
+	test_motion_integration_and_sides();
+	test_motion_mouse_pose_lock();
+	test_report0708_carries_live_motion();
+	test_rumble_decode();
+	printf("PASS: OpenPuck Joy-Con 2 host tests (11/11 suites)\n");
 	return 0;
 }
