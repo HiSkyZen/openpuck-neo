@@ -66,6 +66,10 @@ Lizard mode has three profiles of its own, each a whole set of keyboard and mous
 
 The profiles build on Froggerdog's Switch Pro back-button profiles ([pull request #303](https://github.com/safijari/openpuck/pull/303)) and cadenabelcannon-ctrl's on-controller paddle profiles and profile-switch gesture ([pull request #309](https://github.com/safijari/openpuck/pull/309)).
 
+## Button binds and macros
+
+The binds card on the Advanced page lists only the binds you add, per controller type, plus one table for Joy-Con 2 mode. Each bind is one button, or two buttons held together, and what it does: a button combo, a macro, a keyboard key or a mouse button / wheel notch (keyboard and mouse need a PC host). A one-button bind takes the button over in every mode of that type. A two-button bind takes both buttons only while both are held: each button still works alone (it passes through until the second arrives), and a one-button bind on either waits while the pair is held. Up to 16 binds per type. Binds saved by older firmware load as one-button binds. Untested on hardware: two-button binds and the Joy-Con 2 table.
+
 ## Upgrade and legacy behavior
 
 The first boot with profiles builds `btnmap.bin` from the existing settings: all three profiles of a type start as copies of its back-button, Quick Access, swap and trackpad-to-stick settings. An A/B swap that was on carries over as swapped face-button entries. Older configurators, backups and the serial console keep working through those older settings, which now read and edit the profile in use. Backups from this configurator carry every profile, the three Lizard binding maps and the profile-switch buttons (backup version 3). Restoring one sends only the entries that differ, and firmware without profiles restores its single mapping from the older settings.

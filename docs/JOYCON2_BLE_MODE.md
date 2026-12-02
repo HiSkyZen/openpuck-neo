@@ -82,6 +82,10 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   orientation sent to the console), and Quick Access + Select works here as in
   the other emulated modes; neither did before. The gyro trim is always the
   corrected one (the legacy option was never loaded in this mode).
+- **Binds and macros.** Button binds and macros (Advanced page) now work in
+  mode 14, with a table of their own ("Joy-Con 2" in the binds card); they
+  were never applied on its input path before. A bind is one button or two
+  held together.
 - **Digital ZL/ZR.** ZL and ZR press at a point the panel sets (5-95 % of the
   trigger's travel, 16 % by default, the old fixed point) and let go a little
   under it, so a trigger resting there does not chatter. Trigger click (on by

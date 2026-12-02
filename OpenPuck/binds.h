@@ -1,6 +1,7 @@
 // binds.h -- bind any controller source (button / paddle / QAM / pad click / trigger click, the RemapSource
-// set of remap.h) to a keyboard key, a mouse button / wheel notch, a button combo, or a macro (a staged
-// multi-step TB_* sequence). This is the Koutasora action model ported onto the consolidated mapping stack:
+// set of remap.h), or two of them pressed together, to a keyboard key, a mouse button / wheel notch, a button
+// combo, or a macro (a staged multi-step TB_* sequence). Each type has a short list of these binds (rules), so
+// the panel lists only the binds that exist, not every button. This is the Koutasora action model ported onto the consolidated mapping stack:
 // it is a PARALLEL source of actions next to btnmap/remap, not another profile engine. Button-code targets
 // (Koutasora's BA_BUTTON) are NOT repeated here -- remap.h's per-source ButtonMap already owns those; a
 // source bound here with BA_NONE simply passes through to remapButtons() as before.
@@ -99,11 +100,27 @@ struct MacroDef {
 	MacroStep step[BINDS_STEPS];
 };
 
+// The binds tables: one per emulated type, and one for Joy-Con 2 mode (mode 14), which is the Switch type to
+// everything else but has binds of its own.
+#define BINDS_JC2 ET_COUNT
+#define BINDS_TYPES (ET_COUNT + 1)
+#define BINDS_RULES 16
+// BindRule.src[1] of a one-button bind
+#define BINDS_SRC_NONE 0xFF
+
+// One bind: src[0] alone, or src[0] and src[1] held together, does act. A rule with act.type BA_NONE is unused
+// (its sources read BINDS_SRC_NONE). A one-button bind takes its button for itself (the button no longer
+// passes through); a two-button bind takes both only while both are held, and then a one-button bind on either
+// does not fire. Each button alone passes through until the second arrives.
+struct BindRule {
+	uint8_t src[2];
+	BindAction act;
+};
+
 struct BindsCfg {
-	// One action per emulated type per physical source. No profile dimension: the profile model stays with
-	// btnmap (3 profiles per type, switched by the modifier+prev/next gesture); binds actions are per type
-	// and ride along with the active profile of that type.
-	BindAction act[ET_COUNT][RS_COUNT];
+	// No profile dimension: the profile model stays with btnmap (3 profiles per type, switched by the
+	// modifier+prev/next gesture); binds are per type and ride along with the active profile of that type.
+	BindRule rule[BINDS_TYPES][BINDS_RULES];
 	MacroDef macro[BINDS_MACROS];
 	// Analog pressure for the PS3 / Original Xbox modes (pressure.h), kept in this file so cfg.bin stays
 	// byte-compatible with every earlier build.
@@ -125,7 +142,8 @@ struct BindsKbm {
 // Everything BA_NONE, no macros, pressure off.
 void bindsInitDefaults(BindsCfg &c);
 
-// Apply the binds of one slot to the raw buttons. etype = ET_* of the active mode (ET_NONE: unchanged).
+// Apply the binds of one slot to the raw buttons. etype = ET_* of the active mode, or BINDS_JC2 in mode 14
+// (ET_NONE: unchanged).
 // Call on every report (also repeats): macro playback follows nowMs, not button edges. All four paddles held
 // (CHORD_BACK4) returns raw untouched. kbm (optional) is filled with the KEY / MOUSE state of the slot; it is
 // all zero for ET_NONE and during the chord.
@@ -134,32 +152,47 @@ uint32_t bindsApply(uint8_t slot, uint32_t rawButtons, uint8_t etype,
 // Forget running macros / edge state (tests, and after a staged blob is applied).
 void bindsResetRuntime();
 
-// Set an action; false (unchanged) when out of range. A BA_MACRO arg is the 128+ slot code, a BA_COMBO /
-// macro-step mask may not contain CHORD_BACK4 (paddle bits feed the mode chord).
-bool bindsSetAction(BindsCfg &c, uint8_t etype, uint8_t source, uint8_t type,
+// Set rule idx of table t; false (unchanged) when out of range. src1 = BINDS_SRC_NONE for one button; a
+// two-button bind names two different sources. type BA_NONE clears the rule (the sources are ignored). A
+// BA_MACRO arg is the 128+ slot code, a BA_COMBO / macro-step mask may not contain CHORD_BACK4 (paddle bits
+// feed the mode chord).
+bool bindsSetRule(BindsCfg &c, uint8_t t, uint8_t idx, uint8_t src0,
+		  uint8_t src1, uint8_t type, uint8_t arg, uint32_t mask);
+// The one-button bind of `source`: sets the rule that has it, or the first free one (BA_NONE removes it).
+// False when out of range or the table is full.
+bool bindsSetAction(BindsCfg &c, uint8_t t, uint8_t source, uint8_t type,
 		    uint8_t arg, uint32_t mask);
+// The rule of table t bound to src0 (+ src1), or nullptr.
+const BindRule *bindsFind(const BindsCfg &c, uint8_t t, uint8_t src0,
+			  uint8_t src1 = BINDS_SRC_NONE);
 // Replace macro `idx` with n steps (n = 0 clears it); false when out of range.
 bool bindsSetMacro(BindsCfg &c, uint8_t idx, const MacroStep *steps, uint8_t n);
 
 // ---- blob: [0]=magic [1]=version [2..3]=payload length LE, payload, u16 checksum LE (sum of payload bytes) ----
-// payload: act[etype][source] as {type, arg, mask u32 LE}, macro[] as {flags, count, 16 x {mask u32 LE, ms u16 LE}},
-//          then pressure[PRESS_MODES][3].
-// Version 3 is this port's layout (RS_COUNT sources, one per type, no profile dimension, pressure tail).
-// Koutasora's v1/v2 blobs (4 paddles x 3 profiles x ET_COUNT, v2 adding KEY/MOUSE) are REJECTED: this firmware
-// never shipped them, so there is no population to migrate -- a bad or foreign blob just yields the defaults.
+// payload: rule[BINDS_TYPES][BINDS_RULES] as {src0, src1, type, arg, mask u32 LE}, macro[] as {flags, count,
+//          16 x {mask u32 LE, ms u16 LE}}, then pressure[PRESS_MODES][3].
+// Version 4 is this layout. Version 3 (one action per type per source, act[ET_COUNT][RS_COUNT] as {type, arg,
+// mask u32 LE}, the same tail) still loads: each bound source becomes a one-button bind of its type, and the
+// Joy-Con 2 table starts empty. Koutasora's v1/v2 blobs are REJECTED: this firmware never shipped them.
 #define BINDS_MAGIC 0xB1
-#define BINDS_VERSION 3
+#define BINDS_VERSION 4
+#define BINDS_VERSION_V3 3
 #define BINDS_ACTION_BYTES 6
+#define BINDS_RULE_BYTES (2 + BINDS_ACTION_BYTES)
 #define BINDS_STEP_BYTES 6
-#define BINDS_PAYLOAD_BYTES                                    \
-	(ET_COUNT * RS_COUNT * BINDS_ACTION_BYTES +            \
-	 BINDS_MACROS * (2 + BINDS_STEPS * BINDS_STEP_BYTES) + \
-	 PRESS_MODES * 3)
+#define BINDS_TAIL_BYTES \
+	(BINDS_MACROS * (2 + BINDS_STEPS * BINDS_STEP_BYTES) + PRESS_MODES * 3)
+#define BINDS_PAYLOAD_BYTES \
+	(BINDS_TYPES * BINDS_RULES * BINDS_RULE_BYTES + BINDS_TAIL_BYTES)
+#define BINDS_PAYLOAD_BYTES_V3 \
+	(ET_COUNT * RS_COUNT * BINDS_ACTION_BYTES + BINDS_TAIL_BYTES)
+#define BINDS_BLOB_BYTES_V3 (4 + BINDS_PAYLOAD_BYTES_V3 + 2)
 #define BINDS_BLOB_BYTES (4 + BINDS_PAYLOAD_BYTES + 2)
 
 // Returns BINDS_BLOB_BYTES, or 0 when cap is too small.
 size_t bindsSerialize(const BindsCfg &c, uint8_t *buf, size_t cap);
 // Validates fully (header, length, checksum, every field range); on failure returns false and leaves c untouched.
+// Takes a version 3 blob too (see above).
 bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len);
 // bindsDeserialize, but a bad blob yields the defaults. Returns true when the blob was valid.
 bool bindsLoad(BindsCfg &c, const uint8_t *buf, size_t len);

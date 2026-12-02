@@ -61,6 +61,7 @@ static void fillCfg(BindsCfg &c)
 	}
 	EXPECT(bindsSetMacro(c, 3, st, 4));
 	EXPECT(bindsSetMacro(c, 7, st, BINDS_STEPS));
+	EXPECT(bindsSetRule(c, BINDS_JC2, 3, RS_B, RS_A, BA_COMBO, 0, TB_X | TB_Y));
 	c.pressure[PRESS_PS3][0] = 1;
 	c.pressure[PRESS_PS3][1] = PRESS_SRC_RT;
 	c.pressure[PRESS_PS3][2] = PRESS_PS3_CROSS;
@@ -79,12 +80,13 @@ static int testSetters()
 	BindsCfg c;
 	bindsInitDefaults(c);
 	// defaults: everything passthrough, no macros, pressure off
-	for (int e = 0; e < ET_COUNT; e++)
-		for (int s = 0; s < RS_COUNT; s++)
-			EXPECT(c.act[e][s].type == BA_NONE &&
-			       c.act[e][s].arg == 0 && c.act[e][s].mask == 0);
+	for (int e = 0; e < BINDS_TYPES; e++)
+		for (int k = 0; k < BINDS_RULES; k++)
+			EXPECT(c.rule[e][k].act.type == BA_NONE &&
+			       c.rule[e][k].src[0] == BINDS_SRC_NONE &&
+			       c.rule[e][k].src[1] == BINDS_SRC_NONE);
 	// out-of-range refusals leave the action unchanged
-	EXPECT(!bindsSetAction(c, ET_COUNT, 0, BA_KEY, 0x04, 0));
+	EXPECT(!bindsSetAction(c, BINDS_TYPES, 0, BA_KEY, 0x04, 0));
 	EXPECT(!bindsSetAction(c, 0, RS_COUNT, BA_KEY, 0x04, 0));
 	EXPECT(!bindsSetAction(c, 0, RS_A, 99, 0, 0));
 	EXPECT(!bindsSetAction(c, 0, RS_A, BA_COMBO, 0, CHORD_BACK4)); // paddle bits refused
@@ -97,10 +99,29 @@ static int testSetters()
 	EXPECT(!bindsSetAction(c, 0, RS_A, BA_KEY, 0x04, 0x100)); // mask is one byte
 	EXPECT(!bindsSetAction(c, 0, RS_A, BA_MOUSE, 0, 0));
 	EXPECT(!bindsSetAction(c, 0, RS_A, BA_MOUSE, BMO_MAX + 1, 0));
-	EXPECT(c.act[0][RS_A].type == BA_NONE);
+	EXPECT(!bindsFind(c, 0, RS_A));
 	// macro arg encoding: 128+ slot, kept as-is (remap.h's reserved macro space)
 	EXPECT(bindsSetAction(c, 0, RS_A, BA_MACRO, REMAP_CODE_MACRO_BASE + 5, 0));
-	EXPECT(c.act[0][RS_A].arg == 128 + 5);
+	EXPECT(bindsFind(c, 0, RS_A)->act.arg == 128 + 5);
+	// two-button binds: two different sources, kept in one order; BA_NONE clears the rule
+	EXPECT(!bindsSetRule(c, 0, 1, RS_A, RS_A, BA_KEY, 0x04, 0));
+	EXPECT(!bindsSetRule(c, 0, 1, RS_A, RS_COUNT, BA_KEY, 0x04, 0));
+	EXPECT(!bindsSetRule(c, 0, BINDS_RULES, RS_A, RS_B, BA_KEY, 0x04, 0));
+	EXPECT(bindsSetRule(c, BINDS_JC2, 1, RS_RB, RS_LB, BA_KEY, 0x04, 0));
+	EXPECT(c.rule[BINDS_JC2][1].src[0] == RS_LB && c.rule[BINDS_JC2][1].src[1] == RS_RB);
+	EXPECT(bindsFind(c, BINDS_JC2, RS_RB, RS_LB) == &c.rule[BINDS_JC2][1]);
+	EXPECT(!bindsFind(c, 0, RS_LB, RS_RB)); // another table
+	EXPECT(bindsSetRule(c, BINDS_JC2, 1, 0, 0, BA_NONE, 0, 0));
+	EXPECT(c.rule[BINDS_JC2][1].src[0] == BINDS_SRC_NONE && !bindsFind(c, BINDS_JC2, RS_LB, RS_RB));
+	// a full table takes no more one-button binds; removing one that is not there is fine
+	BindsCfg f;
+	bindsInitDefaults(f);
+	for (int k = 0; k < BINDS_RULES; k++)
+		EXPECT(bindsSetAction(f, 0, (uint8_t)k, BA_MOUSE, BMO_LEFT, 0));
+	EXPECT(!bindsSetAction(f, 0, RS_QAM, BA_MOUSE, BMO_LEFT, 0));
+	EXPECT(bindsSetAction(f, 0, RS_QAM, BA_NONE, 0, 0));
+	EXPECT(bindsSetAction(f, 0, 0, BA_MOUSE, BMO_RIGHT, 0)); // replaces in place
+	EXPECT(f.rule[0][0].act.arg == BMO_RIGHT);
 	// macros
 	MacroStep st[2] = { { TB_X, 100 }, { 0, 50 } };
 	EXPECT(!bindsSetMacro(c, BINDS_MACROS, st, 1));
@@ -125,8 +146,9 @@ static int testSerialize()
 	EXPECT(bindsDeserialize(d, blob, BINDS_BLOB_BYTES));
 	EXPECT(cfgEqual(c, d));
 	// macro slot encoding survives the blob: 128+3 on RS_QAM
-	EXPECT(d.act[ET_XBOX][RS_QAM].type == BA_MACRO &&
-	       d.act[ET_XBOX][RS_QAM].arg == REMAP_CODE_MACRO_BASE + 3);
+	EXPECT(bindsFind(d, ET_XBOX, RS_QAM)->act.type == BA_MACRO &&
+	       bindsFind(d, ET_XBOX, RS_QAM)->act.arg == REMAP_CODE_MACRO_BASE + 3);
+	EXPECT(bindsFind(d, BINDS_JC2, RS_A, RS_B)->act.type == BA_COMBO);
 	// pressure tail survives
 	EXPECT(d.pressure[PRESS_PS3][2] == PRESS_PS3_CROSS);
 	// corruption rejects and leaves the target untouched
@@ -152,8 +174,8 @@ static int testSerialize()
 	// a bad blob through bindsLoad yields defaults
 	BindsCfg e;
 	EXPECT(!bindsLoad(e, bad, sizeof bad));
-	for (int s = 0; s < RS_COUNT; s++)
-		EXPECT(e.act[0][s].type == BA_NONE);
+	for (int k = 0; k < BINDS_RULES; k++)
+		EXPECT(e.rule[0][k].act.type == BA_NONE);
 	EXPECT(bindsLoad(e, blob, BINDS_BLOB_BYTES) && cfgEqual(e, c));
 	return failures;
 }
@@ -286,6 +308,79 @@ static int testMacro()
 	EXPECT(bindsSetAction(g_binds, ET_XBOX, RS_L4, BA_MACRO,
 			      REMAP_CODE_MACRO_BASE + 5, 0));
 	EXPECT(bindsApply(0, TB_L4, ET_XBOX, 1600, &k) == 0);
+	return failures;
+}
+
+// a bind on two buttons: each alone passes through until the other arrives, then both are taken; a
+// one-button bind on either does not fire while the pair is held; Joy-Con 2 mode has its own table
+static int testTwoButtonBinds()
+{
+	bindsInitDefaults(g_binds);
+	bindsResetRuntime();
+	BindsKbm k;
+	EXPECT(bindsSetRule(g_binds, ET_SWITCH, 0, RS_LB, RS_RB, BA_KEY, 0x06, 0));
+	EXPECT(bindsSetAction(g_binds, ET_SWITCH, RS_LB, BA_COMBO, 0, TB_X));
+	EXPECT(bindsApply(0, TB_RB, ET_SWITCH, 10, &k) == TB_RB); // RB alone: itself
+	EXPECT(k.keys[0] == 0);
+	EXPECT(bindsApply(0, TB_RB | TB_LB | TB_A, ET_SWITCH, 20, &k) == TB_A); // the pair: the key
+	EXPECT(k.keys[0] == 0x06);
+	EXPECT(bindsApply(0, TB_LB, ET_SWITCH, 30, &k) == TB_X); // LB alone: its own bind
+	EXPECT(k.keys[0] == 0);
+	// a macro on a pair starts when the pair is complete, whichever button came last
+	MacroStep st[1] = { { TB_Y, 100 } };
+	EXPECT(bindsSetMacro(g_binds, 0, st, 1));
+	EXPECT(bindsSetRule(g_binds, ET_SWITCH, 1, RS_A, RS_B, BA_MACRO, REMAP_CODE_MACRO_BASE, 0));
+	EXPECT(bindsApply(0, TB_B, ET_SWITCH, 40, &k) == TB_B);
+	EXPECT(bindsApply(0, TB_B | TB_A, ET_SWITCH, 50, &k) == TB_Y);
+	EXPECT(bindsApply(0, TB_B | TB_A, ET_SWITCH, 60, &k) == TB_Y);
+	EXPECT(bindsApply(0, 0, ET_SWITCH, 200, &k) == 0);
+	// Joy-Con 2 mode: the Switch binds do not apply, its own do
+	EXPECT(bindsApply(0, TB_LB, BINDS_JC2, 300, &k) == TB_LB);
+	EXPECT(bindsSetAction(g_binds, BINDS_JC2, RS_LB, BA_COMBO, 0, TB_B));
+	EXPECT(bindsApply(0, TB_LB, BINDS_JC2, 310, &k) == TB_B);
+	EXPECT(bindsApply(0, TB_LB, BINDS_TYPES, 320, &k) == TB_LB); // past the tables: unchanged
+	return failures;
+}
+
+// a version 3 blob (one action per type per source) loads as one-button binds
+static int testV3Migration()
+{
+	uint8_t b[BINDS_BLOB_BYTES_V3] = {};
+	b[0] = BINDS_MAGIC;
+	b[1] = BINDS_VERSION_V3;
+	b[2] = (uint8_t)(BINDS_PAYLOAD_BYTES_V3 & 0xFF);
+	b[3] = (uint8_t)(BINDS_PAYLOAD_BYTES_V3 >> 8);
+	uint8_t *p = b + 4;
+	// Xbox: QAM -> macro 2; DS5: R4 -> mouse left
+	uint8_t *q = p + (ET_XBOX * RS_COUNT + RS_QAM) * BINDS_ACTION_BYTES;
+	q[0] = BA_MACRO;
+	q[1] = REMAP_CODE_MACRO_BASE + 2;
+	q = p + (ET_DS5 * RS_COUNT + RS_R4) * BINDS_ACTION_BYTES;
+	q[0] = BA_MOUSE;
+	q[1] = BMO_LEFT;
+	// the tail: pressure on for the PS3
+	uint8_t *tail = p + ET_COUNT * RS_COUNT * BINDS_ACTION_BYTES +
+			BINDS_MACROS * (2 + BINDS_STEPS * BINDS_STEP_BYTES);
+	tail[0] = 1;
+	uint16_t sum = 0;
+	for (int i = 0; i < BINDS_PAYLOAD_BYTES_V3; i++)
+		sum = (uint16_t)(sum + p[i]);
+	p[BINDS_PAYLOAD_BYTES_V3] = (uint8_t)sum;
+	p[BINDS_PAYLOAD_BYTES_V3 + 1] = (uint8_t)(sum >> 8);
+	BindsCfg c;
+	EXPECT(bindsLoad(c, b, sizeof b));
+	EXPECT(bindsFind(c, ET_XBOX, RS_QAM) == &c.rule[ET_XBOX][0] &&
+	       c.rule[ET_XBOX][0].act.arg == REMAP_CODE_MACRO_BASE + 2);
+	EXPECT(bindsFind(c, ET_DS5, RS_R4)->act.type == BA_MOUSE);
+	EXPECT(c.rule[BINDS_JC2][0].act.type == BA_NONE);
+	EXPECT(c.pressure[PRESS_PS3][0] == 1);
+	// saved again it is version 4
+	uint8_t v4[BINDS_BLOB_BYTES];
+	EXPECT(bindsSerialize(c, v4, sizeof v4) == BINDS_BLOB_BYTES && v4[1] == BINDS_VERSION);
+	BindsCfg d;
+	EXPECT(bindsDeserialize(d, v4, sizeof v4) && cfgEqual(c, d));
+	// a v3 blob of the wrong length is refused
+	EXPECT(!bindsDeserialize(d, b, sizeof b - 1));
 	return failures;
 }
 
@@ -461,6 +556,8 @@ int main()
 	testChunkRoundTrip();
 	testApply();
 	testMacro();
+	testTwoButtonBinds();
+	testV3Migration();
 	testChordNone();
 	testLiveBody();
 	testHostDetect();

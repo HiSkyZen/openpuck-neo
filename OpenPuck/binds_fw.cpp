@@ -85,7 +85,9 @@ uint32_t bindsFilter(uint8_t slot, uint32_t raw)
 		return raw;
 	g_rawButtons[slot] = raw;
 	BindsKbm kbm;
-	const uint32_t out = bindsApply(slot, raw, g_etype, millis(), &kbm);
+	// Joy-Con 2 mode is the Switch type to the rest of the firmware, but has binds of its own
+	const uint8_t table = g_usbMode == MODE_SW_JC2 ? BINDS_JC2 : g_etype;
+	const uint32_t out = bindsApply(slot, raw, table, millis(), &kbm);
 	kbmFwSubmit(slot, kbm);
 	g_bindsDiag.calls++;
 	g_bindsDiag.lastRaw = raw;

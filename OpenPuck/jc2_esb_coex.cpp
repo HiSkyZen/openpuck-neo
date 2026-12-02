@@ -3,6 +3,7 @@
 #include "jc2_esb_coex.h"
 #include "bonds.h"
 #include "config.h"
+#include "binds_fw.h" // bindsFilter: the binds run on this input path too
 #include "haptics.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_ll.h"
@@ -258,7 +259,8 @@ static void decode_esb_reply(int slot, const uint8_t *buf,
 				s_esb.off_ms[slot] = 0u;
 				s_esb.off_fired[slot] = false;
 			}
-			g_in[slot].buttons = bb;
+			// the binds (binds.h) run here as on the Steam radio path, with Joy-Con 2 mode's own table
+			g_in[slot].buttons = bindsFilter((uint8_t)slot, bb);
 			g_in[slot].lx = (int16_t)s16off(rep, 8);
 			g_in[slot].ly = (int16_t)s16off(rep, 10);
 			g_in[slot].rx = (int16_t)s16off(rep, 12);

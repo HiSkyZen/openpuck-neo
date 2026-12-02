@@ -19,6 +19,8 @@ import { JC2_GATE_FIELD, jc2SetSend } from './jc2set.js';
 
 const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
 const TYPE_NAMES = ["Xbox", "Switch", "PS4 (DualShock 4)", "PS5 (DualSense)"];
+// the binds tables: the four types, then Joy-Con 2 mode (binds version 4)
+const BIND_TABLE_NAMES = [...TYPE_NAMES, "Joy-Con 2"];
 export const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
 const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
 // RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
@@ -31,14 +33,18 @@ const MOUSE_NAMES = ["", "Left button", "Right button", "Middle button", "Back b
 const MODS = [[0x01, "LCtrl"], [0x02, "LShift"], [0x04, "LAlt"], [0x08, "LWin"], [0x10, "RCtrl"], [0x20, "RShift"], [0x40, "RAlt"], [0x80, "RWin"]];
 const PRESS_TARGETS = [["Square", "Triangle", "Circle", "Cross", "L1", "R1", "D-pad up", "D-pad right", "D-pad down", "D-pad left"], ["A", "B", "X", "Y", "White", "Black"]];
 
-// binds blob (binds.h): [0xB1][3][payload len u16 LE][payload][sum16 LE]
-const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16;
-const ACT_BYTES = 6, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
-const PAYLOAD = ET_COUNT * RS_COUNT * ACT_BYTES + MACROS * MACRO_BYTES + 2 * 3;
-const BLOB = 4 + PAYLOAD + 2, CHUNK = 96, CHUNKS = Math.ceil(BLOB / CHUNK);
-const MACRO_BASE = 128;
+// binds blob (binds.h): [0xB1][version][payload len u16 LE][payload][sum16 LE]. Version 4: rule[5][16] (the
+// four types, then Joy-Con 2 mode) as {src0, src1 (0xFF = one button), type, arg, mask u32}; version 3 (older
+// firmware): act[4][24] as {type, arg, mask u32}, one action per button. The same macro + pressure tail.
+const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16, RULES = 16, SRC_NONE = 0xFF;
+const ACT_BYTES = 6, RULE_BYTES = 8, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
+const TAIL = MACROS * MACRO_BYTES + 2 * 3;
+const BV = {3:{tables:ET_COUNT, payload:ET_COUNT * RS_COUNT * ACT_BYTES + TAIL}, 4:{tables:ET_COUNT + 1, payload:(ET_COUNT + 1) * RULES * RULE_BYTES + TAIL}};
+const blobLen = v => 4 + BV[v].payload + 2;
+const CHUNK = 96, MACRO_BASE = 128;
 
-let binds = null; // {act[et][s]: {type,arg,mask}, macro[m]: {count, step[]: {mask,ms}}, pressure[2][3]}
+// {ver, rule[t][]: {src:[s0, s1], type, arg, mask} (used rules only), macro[m]: {count, step[]: {mask,ms}}, pressure[2][3]}
+let binds = null;
 let bindsType = 0;
 let advVals = null;
 // wake hotkey keys (HID usage, label): letters, digits, F1..F12, the usual specials
@@ -183,19 +189,28 @@ async function jc2Cmd(cmd) {
 }
 
 // ---- binds blob ----
-function emptyBinds() {
+function emptyBinds(ver) {
   return {
-    act: Array.from({ length: ET_COUNT }, () => Array.from({ length: RS_COUNT }, () => ({ type: 0, arg: 0, mask: 0 }))),
+    ver,
+    rule: Array.from({ length: BV[ver].tables }, () => []),
     macro: Array.from({ length: MACROS }, () => ({ count: 0, step: Array.from({ length: STEPS }, () => ({ mask: 0, ms: 0 })) })),
     pressure: [[0, 0, 0], [0, 0, 0]],
   };
 }
 function parseBinds(b) {
-  if (b.length !== BLOB || b[0] !== 0xB1 || b[1] !== 3 || u16(b, 2) !== PAYLOAD) return null;
-  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
-  if (s !== u16(b, 4 + PAYLOAD)) return null;
-  const c = emptyBinds(); let o = 4;
-  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { c.act[e][k] = { type: b[o], arg: b[o + 1], mask: u32(b, o + 2) }; o += ACT_BYTES; }
+  const ver = b[1];
+  if (b[0] !== 0xB1 || !BV[ver] || b.length < blobLen(ver) || u16(b, 2) !== BV[ver].payload) return null;
+  b = b.slice(0, blobLen(ver));
+  const P = BV[ver].payload;
+  let s = 0; for (let i = 4; i < 4 + P; i++) s = (s + b[i]) & 0xffff;
+  if (s !== u16(b, 4 + P)) return null;
+  const c = emptyBinds(ver); let o = 4;
+  if (ver === 3) {
+    // one action per button: each bound one is a one-button bind
+    for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { if (b[o]) c.rule[e].push({ src: [k, SRC_NONE], type: b[o], arg: b[o + 1], mask: u32(b, o + 2) }); o += ACT_BYTES; }
+  } else {
+    for (let e = 0; e < BV[ver].tables; e++) for (let k = 0; k < RULES; k++) { if (b[o + 2]) c.rule[e].push({ src: [b[o], b[o + 1]], type: b[o + 2], arg: b[o + 3], mask: u32(b, o + 4) }); o += RULE_BYTES; }
+  }
   for (let m = 0; m < MACROS; m++) {
     c.macro[m].count = b[o + 1]; o += 2;
     for (let k = 0; k < STEPS; k++) { c.macro[m].step[k] = { mask: u32(b, o), ms: u16(b, o + 4) }; o += STEP_BYTES; }
@@ -204,33 +219,52 @@ function parseBinds(b) {
   return c;
 }
 function buildBinds(c) {
-  const b = new Uint8Array(BLOB); b[0] = 0xB1; b[1] = 3; b[2] = PAYLOAD & 0xff; b[3] = PAYLOAD >> 8;
+  const ver = c.ver, P = BV[ver].payload, b = new Uint8Array(blobLen(ver)); b[0] = 0xB1; b[1] = ver; b[2] = P & 0xff; b[3] = P >> 8;
   let o = 4;
   const p32 = v => { b[o++] = v & 0xff; b[o++] = (v >>> 8) & 0xff; b[o++] = (v >>> 16) & 0xff; b[o++] = (v >>> 24) & 0xff; };
-  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { const a = c.act[e][k]; b[o++] = a.type; b[o++] = a.arg; p32(a.mask >>> 0); }
+  if (ver === 3) {
+    for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) {
+      const a = c.rule[e].find(r => r.src[0] === k && r.src[1] === SRC_NONE) || { type: 0, arg: 0, mask: 0 };
+      b[o++] = a.type; b[o++] = a.arg; p32(a.mask >>> 0);
+    }
+  } else {
+    for (let e = 0; e < BV[ver].tables; e++) for (let k = 0; k < RULES; k++) {
+      const r = c.rule[e][k];
+      if (!r) { b[o++] = SRC_NONE; b[o++] = SRC_NONE; o += 6; continue; }
+      // a pair is stored with the lower button first (the firmware refuses it otherwise)
+      const [s0, s1] = r.src[1] !== SRC_NONE && r.src[1] < r.src[0] ? [r.src[1], r.src[0]] : r.src;
+      b[o++] = s0; b[o++] = s1; b[o++] = r.type; b[o++] = r.arg; p32(r.mask >>> 0);
+    }
+  }
   for (let m = 0; m < MACROS; m++) {
     b[o++] = 0; b[o++] = c.macro[m].count;
     for (let k = 0; k < STEPS; k++) { const st = c.macro[m].step[k]; p32(st.mask >>> 0); b[o++] = st.ms & 0xff; b[o++] = st.ms >> 8; }
   }
   for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) b[o++] = c.pressure[m][k];
-  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
+  let s = 0; for (let i = 4; i < 4 + P; i++) s = (s + b[i]) & 0xffff;
   b[o++] = s & 0xff; b[o++] = s >> 8;
   return b;
 }
 async function bindsReadRaw() {
-  const blob = new Uint8Array(BLOB);
-  for (let i = 0; i < CHUNKS; i++) {
+  // chunk 0 carries the version, and with it the length
+  let blob = null, len = 0, chunks = 1;
+  for (let i = 0; i < chunks; i++) {
     if (!(await send([0x3B, i]))) return null;
     const p = await readExact(0xB2, 2);
-    if (!p || p[0] !== i || p[1] !== CHUNKS) return null;
-    blob.set(p.slice(2), i * CHUNK);
+    if (!p || p[0] !== i) return null;
+    if (i === 0) {
+      const ver = p[3];
+      if (!BV[ver] || p[1] !== Math.ceil(blobLen(ver) / CHUNK)) return null;
+      len = blobLen(ver); chunks = p[1]; blob = new Uint8Array(len);
+    } else if (p[1] !== chunks) return null;
+    blob.set(p.slice(2, 2 + Math.min(CHUNK, len - i * CHUNK)), i * CHUNK);
   }
   return parseBinds(blob);
 }
 async function bindsLoad() {
   const c = await withPipe(bindsReadRaw);
   if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
-  binds = c; renderBinds(); renderPressure();
+  binds = c; bindsTypeOptions(); renderBinds(); renderPressure();
   $("#advBindsState").textContent = "Loaded from the puck.";
   return true;
 }
@@ -238,10 +272,10 @@ async function bindsWrite() {
   if (!binds) return;
   const err = collectBinds();
   if (err) { $("#advBindsState").textContent = err; return; }
-  const blob = buildBinds(binds);
+  const blob = buildBinds(binds), chunks = Math.ceil(blob.length / CHUNK);
   const ok = await withPipe(async () => {
-    for (let i = 0; i < CHUNKS; i++) {
-      const part = blob.slice(i * CHUNK, Math.min(BLOB, (i + 1) * CHUNK));
+    for (let i = 0; i < chunks; i++) {
+      const part = blob.slice(i * CHUNK, Math.min(blob.length, (i + 1) * CHUNK));
       if (!(await send([0x3D, i, part.length, ...part]))) return false;
       const a = await readExact(0xB3, 3);
       if (!a || a[0] !== 0x3D || !a[1]) return false;
@@ -286,55 +320,92 @@ const KEY_NAMES = (() => {
   return n;
 })();
 
+// the controller types the puck keeps binds for: Joy-Con 2 mode has its own on firmware with binds version 4
+function bindsTypeOptions() {
+  const bt = $("#advBindsType"), n = binds ? BV[binds.ver].tables : ET_COUNT;
+  for (const o of bt.options) o.hidden = o.disabled = +o.value >= n;
+  if (bindsType >= n) { bindsType = 0; bt.value = 0; }
+}
+const ACT_TYPES = ["Button combo", "Macro", "Keyboard key", "Mouse"]; // BA_COMBO..BA_MOUSE (1..4)
+function sourceSelect(cls, v, none) {
+  const s = document.createElement("select"); s.className = cls;
+  if (none) { const o = document.createElement("option"); o.value = SRC_NONE; o.textContent = "—"; s.appendChild(o); }
+  adv_SOURCES.forEach((n, i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; s.appendChild(o); });
+  s.value = v; return s;
+}
+// one bind: a button, or two held together, and what it does
+function bindRow(a) {
+  const row = document.createElement("div"); row.className = "row adv-bind";
+  const s0 = sourceSelect("bs0", a.src[0], false), plus = document.createElement("span"); plus.className = "bplus"; plus.textContent = "+";
+  const s1 = sourceSelect("bs1", a.src[1], true);
+  // firmware with binds version 3 binds one button only
+  s1.disabled = binds.ver < 4; s1.title = s1.disabled ? "This puck's firmware binds one button at a time — update it for two." : "A second button held together with the first (— for one button)";
+  const type = document.createElement("select"); type.className = "bt";
+  ACT_TYPES.forEach((n, i) => { const o = document.createElement("option"); o.value = i + 1; o.textContent = n; type.appendChild(o); });
+  type.value = a.type || 1;
+  const arg = document.createElement("span"); arg.className = "barg";
+  const del = document.createElement("button"); del.className = "bdel"; del.textContent = "✕"; del.title = "Remove this bind";
+  del.onclick = () => row.remove();
+  row.append(s0, plus, s1, type, arg, del);
+  const draw = () => {
+    arg.innerHTML = "";
+    const t = +type.value;
+    if (t === 1) { const i = document.createElement("input"); i.className = "bmask"; i.placeholder = "e.g. A+LB"; i.value = a.type === 1 ? maskToText(a.mask) : ""; arg.appendChild(i); }
+    else if (t === 2) { const m = document.createElement("select"); m.className = "bmac"; opt(m, Array.from({ length: MACROS }, (_, i) => "Macro " + (i + 1))); m.value = a.type === 2 ? a.arg - MACRO_BASE : 0; arg.appendChild(m); }
+    else if (t === 3) {
+      const k = document.createElement("select"); k.className = "bkey";
+      for (let u = 0x04; u <= 0xE7; u++) { const o = document.createElement("option"); o.value = u; o.textContent = KEY_NAMES[u] || ("Usage 0x" + u.toString(16).toUpperCase()); k.appendChild(o); }
+      k.value = a.type === 3 ? a.arg : 0x04; arg.appendChild(k);
+      for (const [bit, n] of MODS) { const l = document.createElement("label"); l.className = "bmod"; const c = document.createElement("input"); c.type = "checkbox"; c.dataset.bit = bit; c.checked = a.type === 3 && !!(a.mask & bit); l.append(c, " " + n); arg.appendChild(l); }
+    } else if (t === 4) { const m = document.createElement("select"); m.className = "bmouse"; opt(m, MOUSE_NAMES); m.remove(0); m.value = a.type === 4 ? a.arg : 1; arg.appendChild(m); }
+  };
+  type.onchange = draw; draw();
+  return row;
+}
 function renderBinds() {
   const box = $("#advBindsRows"); box.innerHTML = "";
+  $("#advBindsAdd").disabled = !binds;
   if (!binds) return;
-  const acts = binds.act[bindsType];
-  adv_SOURCES.forEach((name, s) => {
-    const a = acts[s];
-    const row = document.createElement("div"); row.className = "row adv-bind"; row.dataset.s = s;
-    const lab = document.createElement("label"); lab.textContent = name; row.appendChild(lab);
-    const type = document.createElement("select"); type.className = "bt";
-    opt(type, ["Default (button mapping decides)", "Button combo", "Macro", "Keyboard key", "Mouse"]);
-    type.value = a.type; row.appendChild(type);
-    const arg = document.createElement("span"); arg.className = "barg"; row.appendChild(arg);
-    const draw = () => {
-      arg.innerHTML = "";
-      const t = +type.value;
-      if (t === 1) { const i = document.createElement("input"); i.className = "bmask"; i.placeholder = "e.g. A+LB"; i.value = a.type === 1 ? maskToText(a.mask) : ""; arg.appendChild(i); }
-      else if (t === 2) { const m = document.createElement("select"); m.className = "bmac"; opt(m, Array.from({ length: MACROS }, (_, i) => "Macro " + (i + 1))); m.value = a.type === 2 ? a.arg - MACRO_BASE : 0; arg.appendChild(m); }
-      else if (t === 3) {
-        const k = document.createElement("select"); k.className = "bkey";
-        for (let u = 0x04; u <= 0xE7; u++) { const o = document.createElement("option"); o.value = u; o.textContent = KEY_NAMES[u] || ("Usage 0x" + u.toString(16).toUpperCase()); k.appendChild(o); }
-        k.value = a.type === 3 ? a.arg : 0x04; arg.appendChild(k);
-        for (const [bit, n] of MODS) { const l = document.createElement("label"); l.className = "bmod"; const c = document.createElement("input"); c.type = "checkbox"; c.dataset.bit = bit; c.checked = a.type === 3 && !!(a.mask & bit); l.append(c, " " + n); arg.appendChild(l); }
-      } else if (t === 4) { const m = document.createElement("select"); m.className = "bmouse"; opt(m, MOUSE_NAMES); m.remove(0); m.value = a.type === 4 ? a.arg : 1; arg.appendChild(m); }
-    };
-    type.onchange = draw; draw();
-    box.appendChild(row);
-  });
+  for (const a of binds.rule[bindsType]) box.appendChild(bindRow(a));
+  bindsEmptyNote();
   binds.macro.forEach((m, i) => {
     const ta = $("#advMacro" + i);
     ta.value = m.step.slice(0, m.count).map(st => (st.mask ? maskToText(st.mask) : "pause") + " " + st.ms).join("\n");
   });
 }
+function bindsEmptyNote() {
+  $("#advBindsNone").classList.toggle("hide", !!document.querySelector("#advBindsRows .adv-bind"));
+}
+function bindsAdd() {
+  if (!binds) return;
+  if (document.querySelectorAll("#advBindsRows .adv-bind").length >= RULES) { $("#advBindsState").textContent = `At most ${RULES} binds per controller type.`; return; }
+  $("#advBindsRows").appendChild(bindRow({ src: [0, SRC_NONE], type: 1, arg: 0, mask: 0 }));
+  bindsEmptyNote();
+}
 // read the editors back into `binds` (the shown type + all macros); returns an error string or ""
 function collectBinds() {
-  const acts = binds.act[bindsType];
+  const rules = [], seen = new Set();
   for (const row of document.querySelectorAll("#advBindsRows .adv-bind")) {
-    const s = +row.dataset.s, t = +row.querySelector(".bt").value, name = adv_SOURCES[s];
-    if (t === 0) acts[s] = { type: 0, arg: 0, mask: 0 };
-    else if (t === 1) {
+    const s0 = +row.querySelector(".bs0").value, s1 = +row.querySelector(".bs1").value, t = +row.querySelector(".bt").value;
+    const name = adv_SOURCES[s0] + (s1 !== SRC_NONE ? " + " + adv_SOURCES[s1] : "");
+    if (s1 === s0) return `${name}: pick two different buttons, or — for one`;
+    const key = s1 === SRC_NONE ? "" + s0 : Math.min(s0, s1) + "+" + Math.max(s0, s1);
+    if (seen.has(key)) return `${name} is bound twice`;
+    seen.add(key);
+    const src = [s0, s1];
+    if (t === 1) {
       const m = textToMask(row.querySelector(".bmask").value);
       if (m === null || !m) return `${name}: write the combo as button names joined with +, from: ${Object.keys(TB).join(" ")}`;
       if (m & PADDLES) return `${name}: the back paddles can't be part of a combo`;
-      acts[s] = { type: 1, arg: 0, mask: m };
-    } else if (t === 2) acts[s] = { type: 2, arg: MACRO_BASE + +row.querySelector(".bmac").value, mask: 0 };
+      rules.push({ src, type: 1, arg: 0, mask: m });
+    } else if (t === 2) rules.push({ src, type: 2, arg: MACRO_BASE + +row.querySelector(".bmac").value, mask: 0 });
     else if (t === 3) {
       let mods = 0; for (const c of row.querySelectorAll(".bmod input")) if (c.checked) mods |= +c.dataset.bit;
-      acts[s] = { type: 3, arg: +row.querySelector(".bkey").value, mask: mods };
-    } else if (t === 4) acts[s] = { type: 4, arg: +row.querySelector(".bmouse").value, mask: 0 };
+      rules.push({ src, type: 3, arg: +row.querySelector(".bkey").value, mask: mods });
+    } else if (t === 4) rules.push({ src, type: 4, arg: +row.querySelector(".bmouse").value, mask: 0 });
   }
+  if (rules.length > RULES) return `At most ${RULES} binds per controller type.`;
+  binds.rule[bindsType] = rules;
   for (let i = 0; i < MACROS; i++) {
     const lines = $("#advMacro" + i).value.split("\n").map(l => l.trim()).filter(Boolean);
     if (lines.length > STEPS) return `Macro ${i + 1}: at most ${STEPS} steps`;
@@ -454,7 +525,8 @@ export function initAdvanced() {
     opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
     [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
   }
-  const bt = $("#advBindsType"); opt(bt, TYPE_NAMES);
+  const bt = $("#advBindsType"); opt(bt, BIND_TABLE_NAMES); bindsTypeOptions();
+  $("#advBindsAdd").onclick = bindsAdd;
   bt.onchange = () => { if (binds) { const e = collectBinds(); if (e) { bt.value = bindsType; $("#advBindsState").textContent = e; return; } } bindsType = +bt.value; renderBinds(); };
   const mb = $("#advMacros");
   for (let i = 0; i < MACROS; i++) {
