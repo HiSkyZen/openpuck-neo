@@ -217,6 +217,20 @@
 
   /* ---- controller slot tabs ---- */
   .slot-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+  /* Status: a card per controller, "Slot N" pill at the right of its title */
+  .ctlr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+  .ctlr-cards:empty{display:none}
+  .mapgrid .ctlr-cards{grid-column:1/-1}
+  .ctlr-card .card-head{display:flex;align-items:center;gap:10px}
+  .ctlr-card .card-head h2{margin:0}
+  .slot-pill{display:inline-flex;align-items:center;gap:6px;margin-left:auto;background:#1d2536;color:var(--fg);border:1px solid #2b3347}
+  .slot-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--bad)}
+  .slot-pill .dot.up{background:var(--acc)}
+  .ctlr-card.pick{cursor:pointer}
+  .ctlr-card.sel{border-color:var(--acc2)}
+  .ctlr-card .v .bars{display:inline-flex;align-items:flex-end;gap:1px;height:10px;margin-right:4px}
+  .ctlr-card .v .bars i{width:3px;background:#36405a;border-radius:1px}
+  .ctlr-card .v .bars i.on{background:var(--acc)}
   .slot-tab{display:flex;align-items:center;gap:7px;padding:5px 14px;border-radius:8px;font-size:12px;font-weight:600;background:#0e1017;border:1px solid #232a3a;color:var(--mut);cursor:pointer;transition:border-color .15s,color .15s,background .15s}
   .slot-tab:hover{border-color:var(--acc2);color:var(--fg)}
   .slot-tab.active{background:#111c2e;border-color:var(--acc2);color:var(--fg)}
@@ -346,19 +360,11 @@
       <p class="note">This section reflects the connected puck. Reconnect after flashing or changing modes to verify what is currently running.</p>
     </div>
 
-    <div class="card span">
-      <h2>Controller</h2>
-
-      <!-- Per-controller tabs: visible only when 2+ controllers are bonded -->
-      <div class="slot-tabs" id="slotTabs" style="display:none"></div>
-
-      <!-- the selected controller's link -->
-      <div class="statgrid per-slot-grid">
-        <div class="stat"><div class="k">RF link</div><div class="v" id="stLink">—</div></div>
-        <div class="stat"><div class="k">Battery</div><div class="v" id="stBatt">—</div></div>
-        <div class="stat"><div class="k">Signal</div><div class="v" id="stRssi">—</div></div>
-      </div>
-      <div class="row" style="margin:14px 0 0"><button id="ctlrOff">Turn off controller</button>
+    <!-- one card per paired controller (slots.js) -->
+    <div class="ctlr-cards span" id="ctlrCards"></div>
+    <div class="card span hide" id="ctlrNone"><h2>Controller</h2><p class="note" style="margin:0">No controller is paired.</p></div>
+    <div class="card span ctlr-actions">
+      <div class="row" style="margin:0"><button id="ctlrOff">Turn off controllers</button>
         <span class="note" style="flex:1">Fires the controller power-off (0x9F "off!", x3) — the same path Steam's "turn off controller" and host-suspend use. Watch the link status to see it disconnect.</span>
       </div>
       <div class="row debugonly" style="margin:14px 0 0;border-top:1px solid #272d3d;padding-top:14px"><button id="hapClear">Clear stuck buzz</button>
@@ -368,14 +374,7 @@
 
     <div class="card">
       <h2>Radio</h2>
-      <!-- the controller selected in the tabs above (blob v13 per-slot rates) -->
-      <h3 class="sub">Selected controller</h3>
-      <div class="statgrid cols3 per-slot-grid">
-        <div class="stat"><div class="k">Polls/s</div><div class="v" id="stSlotPolls">—</div></div>
-        <div class="stat"><div class="k">Delivered</div><div class="v" id="stSlotF1">—</div></div>
-        <div class="stat"><div class="k">Fails/s</div><div class="v" id="stSlotFail" title="crc · no reply · relay">—</div></div>
-      </div>
-      <p class="note" style="margin:4px 0 0">Fails: CRC errors · no reply · relay drops.</p>
+      <p class="note" style="margin:0 0 4px">Fails: CRC errors · no reply · relay drops.</p>
       <h3 class="sub">Puck</h3>
       <div class="statgrid cols3">
         <div class="stat"><div class="k">RF channel</div><div class="v" id="stTopChannel">—</div></div>
@@ -1144,7 +1143,6 @@ const i18nEn = {
   "Controller type of the current mode": "Controller type of the current mode",
   "Controller {0}{1}": "Controller {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Controller {0}{1}: {2} · battery {3}{4} · signal {5}",
   "Controller's own": "Controller's own",
   "Copy": "Copy",
   "Copy from profile": "Copy from profile",
@@ -1714,7 +1712,6 @@ const i18nEn = {
   "Scroll wheel": "Scroll wheel",
   "Secondary LED (Pin B)": "Secondary LED (Pin B)",
   "Select": "Select",
-  "Selected controller": "Selected controller",
   "Selecting best channel": "Selecting best channel",
   "Send": "Send",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Send {0} to the puck over WebUSB, verify it, and apply it on reboot",
@@ -1881,7 +1878,6 @@ const i18nEn = {
   "Triggers": "Triggers",
   "Triggers (past ~8%)": "Triggers (past ~8%)",
   "Turn off": "Turn off",
-  "Turn off controller": "Turn off controller",
   "Turn on IMU": "Turn on IMU",
   "Turn style": "Turn style",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.",
@@ -2455,7 +2451,11 @@ const i18nEn = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n-ko.js ----
@@ -2649,7 +2649,6 @@ const i18nKo = {
   "Controller type of the current mode": "현재 모드의 컨트롤러 유형",
   "Controller {0}{1}": "컨트롤러 {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "컨트롤러 {0}{1}: 최근 60초 끊김 {2}회, 멈춤 {3}회, 최대 간격 {4} ms, 전송률 {5} · 연결 {8}초 동안 누적 끊김 {6}회 / 멈춤 {7}회",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "컨트롤러 {0}{1}: {2} · 배터리 {3}{4} · 신호 {5}",
   "Controller's own": "컨트롤러 기본값",
   "Copy": "복사",
   "Copy from profile": "프로필에서 복사",
@@ -3219,7 +3218,6 @@ const i18nKo = {
   "Scroll wheel": "스크롤 휠",
   "Secondary LED (Pin B)": "보조 LED (핀 B)",
   "Select": "Select",
-  "Selected controller": "선택한 컨트롤러",
   "Selecting best channel": "최적 채널 선택 중",
   "Send": "보내기",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "{0} 파일을 WebUSB로 수신기에 전송해 검증한 뒤 재부팅 시 적용합니다",
@@ -3386,7 +3384,6 @@ const i18nKo = {
   "Triggers": "트리거",
   "Triggers (past ~8%)": "트리거 (약 8% 이상 당김)",
   "Turn off": "끄기",
-  "Turn off controller": "컨트롤러 끄기",
   "Turn on IMU": "IMU 켜기",
   "Turn style": "회전 스타일",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "버튼 압력을 읽는 게임을 위해 선택한 트리거를 압력 감지 페이스/숄더 버튼으로 전환합니다. 해당 모드에서 그 트리거는 더 이상 L2/R2로 작동하지 않습니다.",
@@ -3960,7 +3957,11 @@ const i18nKo = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main의 최신 빌드로, 펌웨어가 바뀔 때마다 교체됩니다. 실험적: 실기 테스트를 거치지 않았습니다. 다른 릴리스처럼 플래시할 수 있으며, 업데이트 알림은 이 빌드를 가리키지 않습니다.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "각 컨트롤러 유형은 해당 컨트롤러에 실제로 존재하는 버튼만 제공하며, 현재 모드의 유형에는 탭에 점이 표시됩니다.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n-ja.js ----
@@ -4154,7 +4155,6 @@ const i18nJa = {
   "Controller type of the current mode": "現在のモードのコントローラー種別",
   "Controller {0}{1}": "コントローラー {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "コントローラー {0}{1}: 直近60秒で途切れ {2} 回、停止 {3} 回、最大間隔 {4} ms、到達率 {5}・接続時間 {8} 秒で途切れ計 {6} 回、停止計 {7} 回",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "コントローラー {0}{1}: {2}・バッテリー {3}{4}・信号 {5}",
   "Controller's own": "コントローラー本体の設定",
   "Copy": "コピー",
   "Copy from profile": "プロファイルからコピー",
@@ -4724,7 +4724,6 @@ const i18nJa = {
   "Scroll wheel": "スクロールホイール",
   "Secondary LED (Pin B)": "セカンダリLED（ピンB）",
   "Select": "Select",
-  "Selected controller": "選択中のコントローラー",
   "Selecting best channel": "最適なチャンネルを選択中",
   "Send": "送信",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "{0} をWebUSB経由でレシーバーへ送信・検証し、再起動時に適用します",
@@ -4891,7 +4890,6 @@ const i18nJa = {
   "Triggers": "トリガー",
   "Triggers (past ~8%)": "トリガー（約8%以上押し込み）",
   "Turn off": "電源を切る",
-  "Turn off controller": "コントローラーの電源を切る",
   "Turn on IMU": "IMUをオンにする",
   "Turn style": "回転方式",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "感圧ボタン対応ゲーム向けに、選択したトリガーを感圧式のフェイス/ショルダーボタンとして動作させます。そのモードでは該当トリガーはL2/R2としては動作しなくなります。",
@@ -5465,7 +5463,11 @@ const i18nJa = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main の最新ビルドで、ファームウェアの変更ごとに置き換わります。実験的: 実機では未テストです。他のリリースと同様に書き込めますが、更新通知はこれを指しません。",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "各コントローラー種別にはそのコントローラーに存在するボタンのみ表示され、現在のモードの種別タブには点が付きます。",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -5659,7 +5661,6 @@ const i18nZhHans = {
   "Controller type of the current mode": "当前模式对应的控制器类型",
   "Controller {0}{1}": "控制器 {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "控制器 {0}{1}：最近 60 秒卡顿 {2} 次、冻结 {3} 次，最大间隔 {4} ms，送达率 {5} · 已连接 {8} 秒内累计卡顿 {6} 次 / 冻结 {7} 次",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "控制器 {0}{1}：{2} · 电池 {3}{4} · 信号 {5}",
   "Controller's own": "控制器自带",
   "Copy": "复制",
   "Copy from profile": "复制自配置文件",
@@ -6229,7 +6230,6 @@ const i18nZhHans = {
   "Scroll wheel": "滚轮",
   "Secondary LED (Pin B)": "辅助 LED（引脚 B）",
   "Select": "选择",
-  "Selected controller": "当前选定控制器",
   "Selecting best channel": "正在选择最佳信道",
   "Send": "发送",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "通过 WebUSB 将 {0} 发送到接收器，完成校验并在重启时应用",
@@ -6396,7 +6396,6 @@ const i18nZhHans = {
   "Triggers": "扳机",
   "Triggers (past ~8%)": "扳机（超过约 8%）",
   "Turn off": "关闭",
-  "Turn off controller": "关闭控制器",
   "Turn on IMU": "开启 IMU",
   "Turn style": "转向方式",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "将所选扳机转换为支持压感的正面/肩部按键，适用于读取按键压力的游戏；该扳机在此模式下将不再作为 L2/R2 使用。",
@@ -6970,7 +6969,11 @@ const i18nZhHans = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main 的最新构建，每次固件改动都会替换。实验性：未经实机测试。可像其他版本一样刷入，更新提示不会指向它。",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "每种控制器类型仅提供该控制器实际拥有的按键，标签页上的圆点标记当前模式对应的类型。",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n-es.js ----
@@ -7164,7 +7167,6 @@ const i18nEs = {
   "Controller type of the current mode": "Tipo de mando del modo actual",
   "Controller {0}{1}": "Mando {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Mando {0}{1}: últimos 60 s: {2} tirones, {3} congelaciones, peor pausa {4} ms, entrega {5} · total {6} tirones / {7} congelaciones en {8} s conectado",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Mando {0}{1}: {2} · batería {3}{4} · señal {5}",
   "Controller's own": "Propio del mando",
   "Copy": "Copiar",
   "Copy from profile": "Copiar desde perfil",
@@ -7734,7 +7736,6 @@ const i18nEs = {
   "Scroll wheel": "Rueda de desplazamiento",
   "Secondary LED (Pin B)": "LED secundario (Pin B)",
   "Select": "Select",
-  "Selected controller": "Mando seleccionado",
   "Selecting best channel": "Seleccionando el mejor canal",
   "Send": "Enviar",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Envía {0} al receptor por WebUSB, lo verifica y lo aplica al reiniciar",
@@ -7901,7 +7902,6 @@ const i18nEs = {
   "Triggers": "Gatillos",
   "Triggers (past ~8%)": "Gatillos (más allá del ~8%)",
   "Turn off": "Apagar",
-  "Turn off controller": "Apagar mando",
   "Turn on IMU": "Activar IMU",
   "Turn style": "Estilo de giro",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Convierte el gatillo elegido en un botón frontal o superior sensible a la presión para juegos que leen la presión de botones; ese gatillo dejará de actuar como L2/R2 en ese modo.",
@@ -8475,7 +8475,11 @@ const i18nEs = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La compilación más reciente de main, reemplazada con cada cambio de firmware. Experimental: no probada en hardware. Se flashea como cualquier otra versión y el aviso de actualización nunca apunta a ella.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Cada tipo de mando solo ofrece los botones que existen en ese mando, y un punto en su pestaña marca el tipo del modo actual.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n-de.js ----
@@ -8669,7 +8673,6 @@ const i18nDe = {
   "Controller type of the current mode": "Controller-Typ des aktuellen Modus",
   "Controller {0}{1}": "Controller {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Controller {0}{1}: letzte 60 s: {2} Ruckler, {3} Aussetzer, längste Lücke {4} ms, Zustellung {5} · gesamt {6} Ruckler / {7} Aussetzer in {8} s verbunden",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Controller {0}{1}: {2} · Akku {3}{4} · Signal {5}",
   "Controller's own": "Vom Controller selbst",
   "Copy": "Kopieren",
   "Copy from profile": "Aus Profil kopieren",
@@ -9239,7 +9242,6 @@ const i18nDe = {
   "Scroll wheel": "Scrollrad",
   "Secondary LED (Pin B)": "Sekundäre LED (Pin B)",
   "Select": "Select",
-  "Selected controller": "Ausgewählter Controller",
   "Selecting best channel": "Bester Kanal wird ausgewählt",
   "Send": "Senden",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "{0} über WebUSB an den Empfänger senden, prüfen und beim Neustart anwenden",
@@ -9406,7 +9408,6 @@ const i18nDe = {
   "Triggers": "Trigger",
   "Triggers (past ~8%)": "Trigger (über ~8 %)",
   "Turn off": "Ausschalten",
-  "Turn off controller": "Controller ausschalten",
   "Turn on IMU": "IMU einschalten",
   "Turn style": "Drehart",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Macht den gewählten Trigger zu einer druckempfindlichen Aktions- oder Schultertaste für Spiele, die analogen Tastendruck auswerten; der Trigger arbeitet in diesem Modus dann nicht mehr als L2/R2.",
@@ -9980,7 +9981,11 @@ const i18nDe = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "Der neueste Build von main, ersetzt bei jeder Firmware-Änderung. Experimentell: nicht auf Hardware getestet. Er lässt sich wie jedes andere Release flashen, und der Update-Hinweis verweist nie darauf.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Jeder Controller-Typ bietet nur Tasten an, die auf diesem Controller tatsächlich vorhanden sind; ein Punkt im Tab markiert den Typ des aktuellen Modus.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n-fr.js ----
@@ -10174,7 +10179,6 @@ const i18nFr = {
   "Controller type of the current mode": "Type de manette du mode actuel",
   "Controller {0}{1}": "Manette {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Manette {0}{1} : 60 dernières s {2} saccades, {3} gels, pire écart {4} ms, livraison {5} · total {6} saccades / {7} gels sur {8} s de connexion",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Manette {0}{1} : {2} · batterie {3}{4} · signal {5}",
   "Controller's own": "Réglage de la manette",
   "Copy": "Copier",
   "Copy from profile": "Copier depuis le profil",
@@ -10744,7 +10748,6 @@ const i18nFr = {
   "Scroll wheel": "Molette de défilement",
   "Secondary LED (Pin B)": "LED secondaire (broche B)",
   "Select": "Select",
-  "Selected controller": "Manette sélectionnée",
   "Selecting best channel": "Sélection du meilleur canal",
   "Send": "Envoyer",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Envoyer {0} au récepteur via WebUSB, le vérifier et l'appliquer au redémarrage",
@@ -10911,7 +10914,6 @@ const i18nFr = {
   "Triggers": "Gâchettes",
   "Triggers (past ~8%)": "Gâchettes (au-delà de ~8 %)",
   "Turn off": "Éteindre",
-  "Turn off controller": "Éteindre la manette",
   "Turn on IMU": "Activer l'IMU",
   "Turn style": "Mode de rotation",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Transforme la gâchette choisie en bouton de façade ou de tranche sensible à la pression pour les jeux qui lisent la pression des boutons ; cette gâchette cesse alors d'agir comme L2/R2 dans ce mode.",
@@ -11485,7 +11487,11 @@ const i18nFr = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La dernière compilation de main, remplacée à chaque changement du firmware. Expérimental : non testé sur le matériel. Elle se flashe comme toute autre version, et l'avis de mise à jour ne la propose jamais.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Chaque type de manette ne propose que les boutons existant sur cette manette, et un point sur son onglet indique le type du mode actuel.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -11679,7 +11685,6 @@ const i18nPtBR = {
   "Controller type of the current mode": "Tipo de controle do modo atual",
   "Controller {0}{1}": "Controle {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Controle {0}{1}: últimos 60 s: {2} engasgos, {3} travamentos, pior intervalo {4} ms, entrega {5} · total {6} engasgos / {7} travamentos em {8} s conectado",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Controle {0}{1}: {2} · bateria {3}{4} · sinal {5}",
   "Controller's own": "Do próprio controle",
   "Copy": "Copiar",
   "Copy from profile": "Copiar do perfil",
@@ -12249,7 +12254,6 @@ const i18nPtBR = {
   "Scroll wheel": "Roda de rolagem",
   "Secondary LED (Pin B)": "LED secundário (Pino B)",
   "Select": "Select",
-  "Selected controller": "Controle selecionado",
   "Selecting best channel": "Selecionando o melhor canal",
   "Send": "Enviar",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Enviar {0} para o receptor por WebUSB, verificar e aplicar ao reiniciar",
@@ -12416,7 +12420,6 @@ const i18nPtBR = {
   "Triggers": "Gatilhos",
   "Triggers (past ~8%)": "Gatilhos (acima de ~8%)",
   "Turn off": "Desligar",
-  "Turn off controller": "Desligar controle",
   "Turn on IMU": "Ativar IMU",
   "Turn style": "Estilo de giro",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Transforma o gatilho escolhido em um botão frontal ou superior sensível à pressão para jogos que leem pressão de botão; esse gatilho deixa de atuar como L2/R2 nesse modo.",
@@ -12990,7 +12993,11 @@ const i18nPtBR = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "A compilação mais recente do main, substituída a cada mudança de firmware. Experimental: não testada no hardware. Ela é gravada como qualquer outra versão, e o aviso de atualização nunca aponta para ela.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Cada tipo de controle oferece apenas os botões existentes nele, e um ponto na aba marca o tipo do modo atual.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
 
 // ---- panel/i18n.js ----
@@ -16834,86 +16841,103 @@ async function rfRestoreEnabled(mask){
 }
 
 // ---- panel/slots.js ----
-// ---- per-slot tab state ----
+// ---- the controllers: one card per bonded slot on the Status page, one chip per slot in the header ----
 let g_lastKnownBattery = [0, 0, 0, 0];
+const lastBatt = s => g_lastKnownBattery[s] ? g_lastKnownBattery[s] + "%" : "—";
+const slotName = s => "Slot " + (s + 1);
 
-function updateSlotDisplay(slotIdx) {
-  const d = S.g_slotData[slotIdx];
-  if (!d) { $("#stLink").innerHTML="—"; $("#stBatt").textContent="—"; $("#stRssi").textContent="—";
-            $("#stSlotPolls").textContent="—"; $("#stSlotF1").textContent="—"; $("#stSlotFail").textContent="—"; return; }
-  if (d.battery) g_lastKnownBattery[slotIdx] = d.battery;
-
-  if (d.up) {
-    $("#stLink").innerHTML = '<span class="pill up">connected</span>';
-    $("#stBatt").textContent = d.battery ? d.battery+"%" : (g_lastKnownBattery[slotIdx] ? g_lastKnownBattery[slotIdx]+"%" : "—");
-    $("#stRssi").textContent = d.rssi ? ("-"+d.rssi+" dBm") : "—";
-  } else {
-    $("#stLink").innerHTML = '<span class="pill dn">idle / asleep</span>';
-    $("#stBatt").textContent = g_lastKnownBattery[slotIdx] ? (g_lastKnownBattery[slotIdx]+"% (saved)") : "—";
-    $("#stRssi").textContent = "offline";
-  }
-
-  // blob v13: this controller's OWN rates (the global grid's numbers are the sum over all controllers)
-  if (d.stats) {
-    $("#stSlotPolls").textContent = d.stats.polls+" /s";
-    $("#stSlotF1").textContent = d.up ? (d.stats.f1+" /s ("+d.stats.newps+" new)") : "0 /s (idle)";
-    $("#stSlotFail").textContent = d.stats.crc+" · "+d.stats.norx+" · "+d.stats.relay;
-  } else {
-    $("#stSlotPolls").textContent="—";
-    $("#stSlotF1").textContent = d.up ? "—" : "0 /s (idle)";
-    $("#stSlotFail").textContent="—";
-  }
-}
+// signal strength as 0..4 bars (dBm is negative: -55 and up is excellent)
+const barsOf = (up, rssi) => { const dbm = -rssi; return !up || !rssi ? 0 : dbm >= -55 ? 4 : dbm >= -65 ? 3 : dbm >= -75 ? 2 : 1; };
+const barsHtml = n => '<span class="bars">' + [3, 5, 7, 10].map((h, i) => '<i style="height:' + h + 'px"' + (i < n ? ' class="on"' : "") + '></i>').join("") + '</span>';
 
 let lastBondedCount = 0, chipsKey = "";
 
-// Header: one chip per bonded controller (link dot, battery, signal); clicking one opens it on the Status page.
-// Rebuilt only when something shown changes, so the 600 ms poll never swaps a chip out from under a click.
+// Header: one chip per bonded controller (link dot, slot, battery, signal); clicking one opens it on the Status
+// page. Rebuilt only when something shown changes, so the 600 ms poll never swaps a chip out from under a click.
 function renderCtlrChips(list) {
   for (const c of list) if (c.battery) g_lastKnownBattery[c.slot] = c.battery;
-  const key = JSON.stringify(list.map(c => [c.slot, c.up, c.battery, c.rssi, c.slot===S.g_activeSlot]));
+  const key = JSON.stringify(list.map(c => [c.slot, c.up, c.battery, c.rssi, c.slot === S.g_activeSlot]));
   if (key === chipsKey) return;
   chipsKey = key;
   const host = $("#hdrCtlrs");
   host.innerHTML = "";
   if (!list.length) { host.innerHTML = '<span class="note" style="margin:0">no controller paired</span>'; return; }
   for (const c of list) {
-    const batt = c.up && c.battery ? c.battery+"%" : (g_lastKnownBattery[c.slot] ? g_lastKnownBattery[c.slot]+"%" : "—");
-    const dbm = -c.rssi, bars = !c.up || !c.rssi ? 0 : dbm >= -55 ? 4 : dbm >= -65 ? 3 : dbm >= -75 ? 2 : 1;
+    const batt = c.up && c.battery ? c.battery + "%" : lastBatt(c.slot);
+    const dbm = -c.rssi;
     const chip = document.createElement("button");
     chip.className = "ctlr-chip" + (c.up ? "" : " off");
-    chip.title = "Controller "+(c.slot+1)+": "+(c.up ? "connected" : "offline")+" · battery "+batt
-      +(c.up ? "" : " (last known)")+" · signal "+(c.up && c.rssi ? dbm+" dBm" : "none");
-    chip.innerHTML = '<span class="dot'+(c.up ? " up" : "")+'"></span>C'+(c.slot+1)+' <span>'+batt+'</span>'
-      +'<span class="bars">'+[3,5,7,10].map((h,i)=>'<i style="height:'+h+'px"'+(i<bars?' class="on"':"")+'></i>').join("")+'</span>'
-      +(c.up && c.rssi ? '<span>'+dbm+' dBm</span>' : "");
+    chip.title = slotName(c.slot) + ": " + (c.up ? "connected" : "offline") + " · battery " + batt
+      + (c.up ? "" : " (last known)") + " · signal " + (c.up && c.rssi ? dbm + " dBm" : "none");
+    chip.innerHTML = '<span class="dot' + (c.up ? " up" : "") + '"></span><span class="slot-name"></span> <span>' + batt + '</span>'
+      + barsHtml(barsOf(c.up, c.rssi)) + (c.up && c.rssi ? '<span>' + dbm + ' dBm</span>' : "");
+    chip.querySelector(".slot-name").textContent = slotName(c.slot);
     chip.onclick = () => { S.g_activeSlot = c.slot; renderSlotTabs(lastBondedCount); showPage("pgStatus"); };
     host.appendChild(chip);
   }
 }
 
+// One card per controller, built once per slot and refreshed in place.
+const cards = [];
+function cardFor(s) {
+  if (cards[s]) return cards[s];
+  const el = document.createElement("div");
+  el.className = "card ctlr-card";
+  el.innerHTML = '<div class="card-head"><h2>Controller</h2><span class="pill slot-pill"><span class="dot"></span><span class="slot-name"></span></span></div>'
+    + '<div class="statgrid cols3">'
+    + '<div class="stat"><div class="k">RF link</div><div class="v" data-k="link">—</div></div>'
+    + '<div class="stat"><div class="k">Battery</div><div class="v" data-k="batt">—</div></div>'
+    + '<div class="stat"><div class="k">Signal</div><div class="v" data-k="rssi">—</div></div>'
+    + '<div class="stat"><div class="k">Polls/s</div><div class="v" data-k="polls">—</div></div>'
+    + '<div class="stat"><div class="k">Delivered</div><div class="v" data-k="f1">—</div></div>'
+    + '<div class="stat"><div class="k">Fails/s</div><div class="v" data-k="fail" title="crc · no reply · relay">—</div></div>'
+    + '</div>';
+  el.querySelector(".slot-name").textContent = slotName(s);
+  el.onclick = () => { if (S.g_activeSlot !== s) { S.g_activeSlot = s; renderSlotTabs(lastBondedCount); } };
+  cards[s] = el;
+  return el;
+}
+function fillCard(el, s, d) {
+  const v = k => el.querySelector('[data-k="' + k + '"]');
+  if (d.battery) g_lastKnownBattery[s] = d.battery;
+  el.querySelector(".slot-pill .dot").classList.toggle("up", !!d.up);
+  el.querySelector(".slot-pill").classList.toggle("up", !!d.up);
+  v("link").innerHTML = d.up ? '<span class="pill up">connected</span>' : '<span class="pill dn">idle / asleep</span>';
+  v("batt").textContent = d.up ? (d.battery ? d.battery + "%" : lastBatt(s)) : (g_lastKnownBattery[s] ? lastBatt(s) + " (saved)" : "—");
+  v("rssi").innerHTML = d.up && d.rssi ? barsHtml(barsOf(true, d.rssi)) + " -" + d.rssi + " dBm" : (d.up ? "—" : "offline");
+  // blob v13: this controller's own rates (the Radio card's "All controllers" numbers are the sum)
+  if (d.stats) {
+    v("polls").textContent = d.stats.polls + " /s";
+    v("f1").textContent = d.up ? (d.stats.f1 + " /s (" + d.stats.newps + " new)") : "0 /s (idle)";
+    v("fail").textContent = d.stats.crc + " · " + d.stats.norx + " · " + d.stats.relay;
+  } else {
+    v("polls").textContent = "—"; v("f1").textContent = d.up ? "—" : "0 /s (idle)"; v("fail").textContent = "—";
+  }
+}
+
+// Draw a card per bonded controller (slot order). With more than one, the selected card (it feeds the motion view)
+// is outlined; clicking a card or a header chip selects it.
 function renderSlotTabs(bondedCount) {
   lastBondedCount = bondedCount;
   const chips = [];
-  for (let s=0; s<4; s++) { const d = S.g_slotData[s]; if (d) chips.push({slot:s, up:d.up, battery:d.battery, rssi:d.rssi}); }
+  for (let s = 0; s < 4; s++) { const d = S.g_slotData[s]; if (d) chips.push({ slot: s, up: d.up, battery: d.battery, rssi: d.rssi }); }
   renderCtlrChips(chips);
-  const bar = $("#slotTabs");
-  if (bondedCount <= 1) { bar.style.display="none"; updateSlotDisplay(S.g_activeSlot); return; }
-  bar.style.display="flex";
-  bar.innerHTML="";
-  for (let s=0; s<4; s++) {
-    const d = S.g_slotData[s];
-    if (!d) continue;
-    const btn = document.createElement("button");
-    btn.className = "slot-tab" + (s===S.g_activeSlot ? " active" : "");
-    const dot = document.createElement("span");
-    dot.className = "dot" + (d.up ? " up" : "");
-    btn.appendChild(dot);
-    btn.appendChild(document.createTextNode("Controller "+(s+1)));
-    btn.onclick = () => { S.g_activeSlot=s; renderSlotTabs(bondedCount); };
-    bar.appendChild(btn);
-  }
-  updateSlotDisplay(S.g_activeSlot);
+  renderCards(chips.map(c => c.slot));
+}
+function renderCards(slots) {
+  const host = $("#ctlrCards");
+  if (!host) return;
+  const multi = slots.length > 1;
+  const want = slots.map(cardFor);
+  if (want.length !== host.children.length || want.some((c, i) => host.children[i] !== c)) host.replaceChildren(...want);
+  $("#ctlrNone").classList.toggle("hide", slots.length > 0);
+  slots.forEach(s => { fillCard(cards[s], s, S.g_slotData[s]); cards[s].classList.toggle("sel", multi && s === S.g_activeSlot); cards[s].classList.toggle("pick", multi); });
+}
+// firmware without per-slot data: one controller, slot 1
+function renderSingleCtlr(up, battery, rssi) {
+  renderCtlrChips([{ slot: 0, up: !!up, battery, rssi }]);
+  S.g_slotData[0] = { up: !!up, battery, rssi };
+  renderCards([0]);
 }
 
 // ---- panel/diag.js ----
@@ -17504,11 +17528,7 @@ function applyBlob(p){
     renderSlotTabs(bondedN);
   } else {
     // old firmware: single-slot display
-    $("#slotTabs").style.display="none";
-    $("#stLink").innerHTML = up? '<span class="pill up">connected</span>' : '<span class="pill dn">idle / asleep</span>';
-    $("#stBatt").textContent = (up && battery)? battery+"%" : (battery ? battery+"% (saved)" : "—");
-    $("#stRssi").textContent = (up && rssi)? ("-"+rssi+" dBm") : "offline";
-    renderCtlrChips([{slot:0, up:!!up, battery, rssi}]);
+    renderSingleCtlr(up, battery, rssi);
   }
 
   // puck-wide totals: with one controller they repeat the Controller card, so they show only with more
@@ -19017,6 +19037,8 @@ initLangMenu();
 initPwa();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)
+// ?preview: layout checks without a puck (screenshots); exposes the state, nothing is sent
+if(new URLSearchParams(location.search).has("preview")) window.__opk = { S, applyBlob, renderSlotTabs };
 })();
 </script>
 </body>

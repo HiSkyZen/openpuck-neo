@@ -188,7 +188,6 @@ export const i18nPtBR = {
   "Controller type of the current mode": "Tipo de controle do modo atual",
   "Controller {0}{1}": "Controle {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Controle {0}{1}: últimos 60 s: {2} engasgos, {3} travamentos, pior intervalo {4} ms, entrega {5} · total {6} engasgos / {7} travamentos em {8} s conectado",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Controle {0}{1}: {2} · bateria {3}{4} · sinal {5}",
   "Controller's own": "Do próprio controle",
   "Copy": "Copiar",
   "Copy from profile": "Copiar do perfil",
@@ -757,7 +756,6 @@ export const i18nPtBR = {
   "Scroll wheel": "Roda de rolagem",
   "Secondary LED (Pin B)": "LED secundário (Pino B)",
   "Select": "Select",
-  "Selected controller": "Controle selecionado",
   "Selecting best channel": "Selecionando o melhor canal",
   "Send": "Enviar",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Enviar {0} para o receptor por WebUSB, verificar e aplicar ao reiniciar",
@@ -924,7 +922,6 @@ export const i18nPtBR = {
   "Triggers": "Gatilhos",
   "Triggers (past ~8%)": "Gatilhos (acima de ~8%)",
   "Turn off": "Desligar",
-  "Turn off controller": "Desligar controle",
   "Turn on IMU": "Ativar IMU",
   "Turn style": "Estilo de giro",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Transforma o gatilho escolhido em um botão frontal ou superior sensível à pressão para jogos que leem pressão de botão; esse gatilho deixa de atuar como L2/R2 nesse modo.",
@@ -1498,5 +1495,9 @@ export const i18nPtBR = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "A compilação mais recente do main, substituída a cada mudança de firmware. Experimental: não testada no hardware. Ela é gravada como qualquer outra versão, e o aviso de atualização nunca aponta para ela.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Cada tipo de controle oferece apenas os botões existentes nele, e um ponto na aba marca o tipo do modo atual.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };

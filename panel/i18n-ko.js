@@ -188,7 +188,6 @@ export const i18nKo = {
   "Controller type of the current mode": "현재 모드의 컨트롤러 유형",
   "Controller {0}{1}": "컨트롤러 {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "컨트롤러 {0}{1}: 최근 60초 끊김 {2}회, 멈춤 {3}회, 최대 간격 {4} ms, 전송률 {5} · 연결 {8}초 동안 누적 끊김 {6}회 / 멈춤 {7}회",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "컨트롤러 {0}{1}: {2} · 배터리 {3}{4} · 신호 {5}",
   "Controller's own": "컨트롤러 기본값",
   "Copy": "복사",
   "Copy from profile": "프로필에서 복사",
@@ -757,7 +756,6 @@ export const i18nKo = {
   "Scroll wheel": "스크롤 휠",
   "Secondary LED (Pin B)": "보조 LED (핀 B)",
   "Select": "Select",
-  "Selected controller": "선택한 컨트롤러",
   "Selecting best channel": "최적 채널 선택 중",
   "Send": "보내기",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "{0} 파일을 WebUSB로 수신기에 전송해 검증한 뒤 재부팅 시 적용합니다",
@@ -924,7 +922,6 @@ export const i18nKo = {
   "Triggers": "트리거",
   "Triggers (past ~8%)": "트리거 (약 8% 이상 당김)",
   "Turn off": "끄기",
-  "Turn off controller": "컨트롤러 끄기",
   "Turn on IMU": "IMU 켜기",
   "Turn style": "회전 스타일",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "버튼 압력을 읽는 게임을 위해 선택한 트리거를 압력 감지 페이스/숄더 버튼으로 전환합니다. 해당 모드에서 그 트리거는 더 이상 L2/R2로 작동하지 않습니다.",
@@ -1498,5 +1495,9 @@ export const i18nKo = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main의 최신 빌드로, 펌웨어가 바뀔 때마다 교체됩니다. 실험적: 실기 테스트를 거치지 않았습니다. 다른 릴리스처럼 플래시할 수 있으며, 업데이트 알림은 이 빌드를 가리키지 않습니다.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "각 컨트롤러 유형은 해당 컨트롤러에 실제로 존재하는 버튼만 제공하며, 현재 모드의 유형에는 탭에 점이 표시됩니다.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };

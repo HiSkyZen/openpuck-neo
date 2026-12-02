@@ -188,7 +188,6 @@ export const i18nEs = {
   "Controller type of the current mode": "Tipo de mando del modo actual",
   "Controller {0}{1}": "Mando {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Mando {0}{1}: últimos 60 s: {2} tirones, {3} congelaciones, peor pausa {4} ms, entrega {5} · total {6} tirones / {7} congelaciones en {8} s conectado",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Mando {0}{1}: {2} · batería {3}{4} · señal {5}",
   "Controller's own": "Propio del mando",
   "Copy": "Copiar",
   "Copy from profile": "Copiar desde perfil",
@@ -757,7 +756,6 @@ export const i18nEs = {
   "Scroll wheel": "Rueda de desplazamiento",
   "Secondary LED (Pin B)": "LED secundario (Pin B)",
   "Select": "Select",
-  "Selected controller": "Mando seleccionado",
   "Selecting best channel": "Seleccionando el mejor canal",
   "Send": "Enviar",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Envía {0} al receptor por WebUSB, lo verifica y lo aplica al reiniciar",
@@ -924,7 +922,6 @@ export const i18nEs = {
   "Triggers": "Gatillos",
   "Triggers (past ~8%)": "Gatillos (más allá del ~8%)",
   "Turn off": "Apagar",
-  "Turn off controller": "Apagar mando",
   "Turn on IMU": "Activar IMU",
   "Turn style": "Estilo de giro",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Convierte el gatillo elegido en un botón frontal o superior sensible a la presión para juegos que leen la presión de botones; ese gatillo dejará de actuar como L2/R2 en ese modo.",
@@ -1498,5 +1495,9 @@ export const i18nEs = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La compilación más reciente de main, reemplazada con cada cambio de firmware. Experimental: no probada en hardware. Se flashea como cualquier otra versión y el aviso de actualización nunca apunta a ella.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Cada tipo de mando solo ofrece los botones que existen en ese mando, y un punto en su pestaña marca el tipo del modo actual.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };

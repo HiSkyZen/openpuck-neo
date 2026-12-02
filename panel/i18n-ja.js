@@ -188,7 +188,6 @@ export const i18nJa = {
   "Controller type of the current mode": "現在のモードのコントローラー種別",
   "Controller {0}{1}": "コントローラー {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "コントローラー {0}{1}: 直近60秒で途切れ {2} 回、停止 {3} 回、最大間隔 {4} ms、到達率 {5}・接続時間 {8} 秒で途切れ計 {6} 回、停止計 {7} 回",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "コントローラー {0}{1}: {2}・バッテリー {3}{4}・信号 {5}",
   "Controller's own": "コントローラー本体の設定",
   "Copy": "コピー",
   "Copy from profile": "プロファイルからコピー",
@@ -757,7 +756,6 @@ export const i18nJa = {
   "Scroll wheel": "スクロールホイール",
   "Secondary LED (Pin B)": "セカンダリLED（ピンB）",
   "Select": "Select",
-  "Selected controller": "選択中のコントローラー",
   "Selecting best channel": "最適なチャンネルを選択中",
   "Send": "送信",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "{0} をWebUSB経由でレシーバーへ送信・検証し、再起動時に適用します",
@@ -924,7 +922,6 @@ export const i18nJa = {
   "Triggers": "トリガー",
   "Triggers (past ~8%)": "トリガー（約8%以上押し込み）",
   "Turn off": "電源を切る",
-  "Turn off controller": "コントローラーの電源を切る",
   "Turn on IMU": "IMUをオンにする",
   "Turn style": "回転方式",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "感圧ボタン対応ゲーム向けに、選択したトリガーを感圧式のフェイス/ショルダーボタンとして動作させます。そのモードでは該当トリガーはL2/R2としては動作しなくなります。",
@@ -1498,5 +1495,9 @@ export const i18nJa = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main の最新ビルドで、ファームウェアの変更ごとに置き換わります。実験的: 実機では未テストです。他のリリースと同様に書き込めますが、更新通知はこれを指しません。",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "各コントローラー種別にはそのコントローラーに存在するボタンのみ表示され、現在のモードの種別タブには点が付きます。",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };

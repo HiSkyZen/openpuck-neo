@@ -188,7 +188,6 @@ export const i18nFr = {
   "Controller type of the current mode": "Type de manette du mode actuel",
   "Controller {0}{1}": "Manette {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Manette {0}{1} : 60 dernières s {2} saccades, {3} gels, pire écart {4} ms, livraison {5} · total {6} saccades / {7} gels sur {8} s de connexion",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Manette {0}{1} : {2} · batterie {3}{4} · signal {5}",
   "Controller's own": "Réglage de la manette",
   "Copy": "Copier",
   "Copy from profile": "Copier depuis le profil",
@@ -757,7 +756,6 @@ export const i18nFr = {
   "Scroll wheel": "Molette de défilement",
   "Secondary LED (Pin B)": "LED secondaire (broche B)",
   "Select": "Select",
-  "Selected controller": "Manette sélectionnée",
   "Selecting best channel": "Sélection du meilleur canal",
   "Send": "Envoyer",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "Envoyer {0} au récepteur via WebUSB, le vérifier et l'appliquer au redémarrage",
@@ -924,7 +922,6 @@ export const i18nFr = {
   "Triggers": "Gâchettes",
   "Triggers (past ~8%)": "Gâchettes (au-delà de ~8 %)",
   "Turn off": "Éteindre",
-  "Turn off controller": "Éteindre la manette",
   "Turn on IMU": "Activer l'IMU",
   "Turn style": "Mode de rotation",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Transforme la gâchette choisie en bouton de façade ou de tranche sensible à la pression pour les jeux qui lisent la pression des boutons ; cette gâchette cesse alors d'agir comme L2/R2 dans ce mode.",
@@ -1498,5 +1495,9 @@ export const i18nFr = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La dernière compilation de main, remplacée à chaque changement du firmware. Expérimental : non testé sur le matériel. Elle se flashe comme toute autre version, et l'avis de mise à jour ne la propose jamais.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Chaque type de manette ne propose que les boutons existant sur cette manette, et un point sur son onglet indique le type du mode actuel.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };

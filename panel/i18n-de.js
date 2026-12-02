@@ -188,7 +188,6 @@ export const i18nDe = {
   "Controller type of the current mode": "Controller-Typ des aktuellen Modus",
   "Controller {0}{1}": "Controller {0}{1}",
   "Controller {0}{1}: last 60 s {2} stutters, {3} freezes, worst gap {4} ms, delivery {5} · total {6} stutters / {7} freezes in {8} s connected": "Controller {0}{1}: letzte 60 s: {2} Ruckler, {3} Aussetzer, längste Lücke {4} ms, Zustellung {5} · gesamt {6} Ruckler / {7} Aussetzer in {8} s verbunden",
-  "Controller {0}{1}: {2} · battery {3}{4} · signal {5}": "Controller {0}{1}: {2} · Akku {3}{4} · Signal {5}",
   "Controller's own": "Vom Controller selbst",
   "Copy": "Kopieren",
   "Copy from profile": "Aus Profil kopieren",
@@ -757,7 +756,6 @@ export const i18nDe = {
   "Scroll wheel": "Scrollrad",
   "Secondary LED (Pin B)": "Sekundäre LED (Pin B)",
   "Select": "Select",
-  "Selected controller": "Ausgewählter Controller",
   "Selecting best channel": "Bester Kanal wird ausgewählt",
   "Send": "Senden",
   "Send {0} to the puck over WebUSB, verify it, and apply it on reboot": "{0} über WebUSB an den Empfänger senden, prüfen und beim Neustart anwenden",
@@ -924,7 +922,6 @@ export const i18nDe = {
   "Triggers": "Trigger",
   "Triggers (past ~8%)": "Trigger (über ~8 %)",
   "Turn off": "Ausschalten",
-  "Turn off controller": "Controller ausschalten",
   "Turn on IMU": "IMU einschalten",
   "Turn style": "Drehart",
   "Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.": "Macht den gewählten Trigger zu einer druckempfindlichen Aktions- oder Schultertaste für Spiele, die analogen Tastendruck auswerten; der Trigger arbeitet in diesem Modus dann nicht mehr als L2/R2.",
@@ -1498,5 +1495,9 @@ export const i18nDe = {
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "Der neueste Build von main, ersetzt bei jeder Firmware-Änderung. Experimentell: nicht auf Hardware getestet. Er lässt sich wie jedes andere Release flashen, und der Update-Hinweis verweist nie darauf.",
   "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Jeder Controller-Typ bietet nur Tasten an, die auf diesem Controller tatsächlich vorhanden sind; ein Punkt im Tab markiert den Typ des aktuellen Modus.",
   "Puck · WebUSB": "Puck · WebUSB",
-  "Neo builds:": "Neo builds:"
+  "Neo builds:": "Neo builds:",
+  "Slot {0}": "Slot {0}",
+  "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
+  "No controller is paired.": "No controller is paired.",
+  "Turn off controllers": "Turn off controllers"
 };
