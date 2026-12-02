@@ -1499,5 +1499,7 @@ export const i18nEs = {
   "Remove this bind": "Quitar esta asignación",
   "No binds for this controller type yet.": "Aún no hay asignaciones para este tipo de mando.",
   "A second button held together with the first (— for one button)": "Un segundo botón pulsado junto con el primero (— para uno solo)",
-  "This puck's firmware binds one button at a time — update it for two.": "El firmware de este puck asigna un botón cada vez; actualízalo para usar dos."
+  "This puck's firmware binds one button at a time — update it for two.": "El firmware de este puck asigna un botón cada vez; actualízalo para usar dos.",
+  "nightly · experimental": "nightly · experimental",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La compilación más reciente de main, reemplazada con cada cambio de firmware. Experimental: no probada en hardware. Se flashea como cualquier otra versión y el aviso de actualización nunca apunta a ella."
 };

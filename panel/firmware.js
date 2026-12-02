@@ -453,8 +453,12 @@ function renderReleases(){
     // GitHub makes the badge disappear here as soon as the list is reloaded.
     if(rel.prerelease){
       const pre=document.createElement("span"); pre.className="pill pre";
-      pre.textContent="pre-release";
-      pre.title="Marked as a pre-release on GitHub: a test build, not the recommended version. "
+      // the rolling nightly (fork-release.yml): rebuilt from every firmware push to main, untested on hardware
+      const nightly=rel.tag_name==="nightly";
+      pre.textContent=nightly ? "nightly · experimental" : "pre-release";
+      pre.title=nightly ? "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. "
+        +"It flashes like any other release, and the update notice never points at it."
+        : "Marked as a pre-release on GitHub: a test build, not the recommended version. "
         +"It flashes like any other release, and the update notice never points at it.";
       row.appendChild(pre);
     }

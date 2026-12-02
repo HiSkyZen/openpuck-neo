@@ -1499,5 +1499,7 @@ export const i18nFr = {
   "Remove this bind": "Supprimer cette liaison",
   "No binds for this controller type yet.": "Aucune liaison pour ce type de manette pour l'instant.",
   "A second button held together with the first (— for one button)": "Un second bouton tenu avec le premier (— pour un seul)",
-  "This puck's firmware binds one button at a time — update it for two.": "Le firmware de ce puck ne lie qu'un bouton à la fois — mettez-le à jour pour deux."
+  "This puck's firmware binds one button at a time — update it for two.": "Le firmware de ce puck ne lie qu'un bouton à la fois — mettez-le à jour pour deux.",
+  "nightly · experimental": "nightly · expérimental",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La dernière compilation de main, remplacée à chaque changement du firmware. Expérimental : non testé sur le matériel. Elle se flashe comme toute autre version, et l'avis de mise à jour ne la propose jamais."
 };
