@@ -38,6 +38,15 @@ const MACRO_BASE = 128;
 let binds = null; // {act[et][s]: {type,arg,mask}, macro[m]: {count, step[]: {mask,ms}}, pressure[2][3]}
 let bindsType = 0;
 let advVals = null;
+// wake hotkey keys (HID usage, label): letters, digits, F1..F12, the usual specials
+const WAKE_KEYS = [
+  ...Array.from({ length: 26 }, (_, i) => [0x04 + i, String.fromCharCode(65 + i)]),
+  ...Array.from({ length: 9 }, (_, i) => [0x1E + i, String(i + 1)]), [0x27, "0"],
+  [0x28, "Enter"], [0x29, "Esc"], [0x2A, "Backspace"], [0x2B, "Tab"], [0x2C, "Space"],
+  ...Array.from({ length: 12 }, (_, i) => [0x3A + i, "F" + (i + 1)]),
+  [0x46, "Print Screen"], [0x49, "Insert"], [0x4A, "Home"], [0x4B, "Page Up"], [0x4C, "Delete"], [0x4D, "End"], [0x4E, "Page Down"],
+  [0x66, "Power"],
+];
 
 const adv_sleep = ms => new Promise(r => setTimeout(r, ms));
 const cap2 = () => S.cap2 | 0;
@@ -78,10 +87,12 @@ async function readAdvRaw() {
   if (!(await send([0x45]))) return null;
   const p = await readExact(0xBC, 16);
   if (!p || p[0] !== 1) return null;
-  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15] };
+  // bytes 16/17 (wake hotkey) arrived with mode 16; older firmware sends a 16-byte frame
+  const wake = p.length >= 18 ? { mod: p[16], key: p[17] } : null;
+  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake };
 }
 
-// ---- settings (fields 170..184) ----
+// ---- settings (fields 170..186) ----
 async function setAdv(f, v) {
   const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
   if (r) { advVals = r; renderAdv(); }
@@ -109,6 +120,15 @@ function renderAdv() {
   setVal($("#advLzPrec"), a.lzPrec); $("#advLzPrecV").textContent = a.lzPrec ? (a.lzPrec / 10).toFixed(1) + "°/s" : "off";
   setVal($("#advHitch"), a.hitch);
   setVal($("#advHost"), a.host);
+  $("#advWakeCard").classList.toggle("hide", !a.wake);
+  if (a.wake) {
+    for (const [bit] of MODS) $("#advWakeMod" + bit).checked = !!(a.wake.mod & bit);
+    const sel = $("#advWakeKey");
+    if (!WAKE_KEYS.some(([u]) => u === a.wake.key) && !sel.querySelector('option[value="' + a.wake.key + '"]')) {
+      const o = document.createElement("option"); o.value = a.wake.key; o.textContent = "HID 0x" + a.wake.key.toString(16).toUpperCase(); sel.appendChild(o);
+    }
+    setVal(sel, a.wake.key);
+  }
 }
 function slider(id, f, fmt) {
   const el = $("#" + id);
@@ -389,6 +409,15 @@ export function initAdvanced() {
   $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };
   opt($("#advHost"), ["Auto-detect", "Always PC", "Always console"]);
   $("#advHost").onchange = () => setAdv(184, +$("#advHost").value);
+  const wm = $("#advWakeMods");
+  for (const [bit, n] of MODS) {
+    const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advWakeMod" + bit;
+    c.onchange = () => { let m = 0; for (const [b] of MODS) if ($("#advWakeMod" + b).checked) m |= b; setAdv(185, m); };
+    l.append(c, " " + n); wm.appendChild(l);
+  }
+  const wk = $("#advWakeKey");
+  for (const [u, n] of WAKE_KEYS) { const o = document.createElement("option"); o.value = u; o.textContent = n; wk.appendChild(o); }
+  wk.onchange = () => setAdv(186, +wk.value);
   $("#advJc2Pair").onclick = () => { if (confirm("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK.")) jc2Cmd(1); };
   $("#advJc2Grip").onclick = () => jc2Cmd(2);
   $("#advJc2Read").onclick = jc2Status;

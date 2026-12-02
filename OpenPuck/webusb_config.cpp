@@ -132,13 +132,13 @@ static uint8_t webusbCapBits(void)
 	cap |= (uint8_t)(1u << 4); // mode 13 exists
 	cap |= (uint8_t)(1u << 5); // mode 14 exists
 	cap |= (uint8_t)(1u << 6); // mode 15 exists
-	// bit 7 = mode 16 (wake): flipped by the wake merge
+	cap |= (uint8_t)(1u << 7); // mode 16 (wake) exists
 	return cap;
 }
 // WB_CAP2 (blob p[253]): bit0 = the Joy-Con 2 USB interface speaks ops 0x40/0x41 -- only in mode 14,
 // because the pairing trigger starts Bluetooth and the ops are refused elsewhere (audit #2, finding 1);
-// bit1 = advanced settings: fields 170..184 and op 0x45 (frame 0xBC) -- grip gyro gate, gyro dampening, Lizard
-// gyro mouse, hitch moves on/off, keyboard host setting;
+// bit1 = advanced settings: fields 170..186 and op 0x45 (frame 0xBC) -- grip gyro gate, gyro dampening, Lizard
+// gyro mouse, hitch moves on/off, keyboard host setting, wake-mode hotkey (185/186, frame bytes 16/17);
 // bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB). The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
@@ -978,8 +978,10 @@ static void webusbSendHitchQuality(void)
 // 0x45: advanced-settings readback, written from the usbd task like the blob (drop-on-full):
 //   [0xBC][16][ver=1][gyro gate x4 (per type, GYRO_*)][damp groups][damp %][damp hold]
 //   [lizard gyro flags][dots][sens][mix][dz][prec][hitch moves 0/1][host setting HOSTSET_*]
-// Every value is the one the matching 0x02 field (170..184) writes.
-#define ADV_FRAME_LEN 16
+//   [wake modifier][wake key]
+// Every value is the one the matching 0x02 field (170..186) writes. The two wake bytes were appended with ver
+// still 1: a panel that reads 16 bytes ignores them, a newer one finds them when the length is 18.
+#define ADV_FRAME_LEN 18
 static void webusbSendAdvanced(void)
 {
 	static uint8_t f[2 + ADV_FRAME_LEN];
@@ -998,6 +1000,8 @@ static void webusbSendAdvanced(void)
 	p[13] = g_lzGyroPrec;
 	p[14] = g_hitchEnable;
 	p[15] = (uint8_t)((kbmFwHostByte() >> 2) & 0x03u);
+	p[16] = g_wakeMod;
+	p[17] = g_wakeKey;
 	f[0] = 0xBC;
 	f[1] = ADV_FRAME_LEN;
 	if (tud_vendor_write_available() >= sizeof f) {
@@ -1976,9 +1980,9 @@ void webusbPoll()
 					n -= need;
 					continue;
 				}
-				// fields 170..184: advanced settings (WB_CAP2 bit1; read back with op 0x45 -> 0xBC).
+				// fields 170..186: advanced settings (WB_CAP2 bit1; read back with op 0x45 -> 0xBC).
 				// An out-of-range value is refused (the setting keeps its value) but still answered.
-				if (f >= 170 && f <= 184) {
+				if (f >= 170 && f <= 186) {
 					bool ok = true, cfg = true;
 					if (f <=
 					    173) { // grip gyro gate, field 170 + type
@@ -2043,6 +2047,16 @@ void webusbPoll()
 						ok = v <= 1;
 						if (ok)
 							g_hitchEnable = v;
+					} else if (f ==
+						   185) { // wake hotkey modifier bitmask; 0 = bare key, 0xFF = cfg's unset fill
+						ok = v != 0xFF;
+						if (ok)
+							g_wakeMod = v;
+					} else if (f ==
+						   186) { // wake hotkey HID key usage (config.h wakeKeyValid)
+						ok = wakeKeyValid(v);
+						if (ok)
+							g_wakeKey = v;
 					} else { // 184: keyboard host setting, saved by kbm_fw in its own file
 						cfg = false;
 						ok = kbmFwSetHostSetting(v);

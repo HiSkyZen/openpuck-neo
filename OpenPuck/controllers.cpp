@@ -13,6 +13,7 @@
 #include "mode_xbox_og.h"
 #include "mode_joycon2_ble.h"
 #include "mode_xbox360.h"
+#include "mode_wake.h"
 
 IController *g_active = nullptr;
 
@@ -55,13 +56,10 @@ IController *controllerFor(uint8_t mode)
 		return &g_ps5AuthCtl;
 	case MODE_SW_JC2:
 		return &g_joycon2Ble;
-	// 16 is assigned (docs/analysis/0002-mode-consolidation-design.md 1.1)
-	// but their controller ports have not landed yet; the Steam puck runs the
-	// device in the meantime, so a mode switch into one is a working puck, not a
-	// brick. Each mode's real controller replaces its case as it lands.
 	case MODE_XBOX360:
 		return &g_xbox360Ctl;
 	case MODE_WAKE:
+		return &g_wakeCtl;
 	default:
 		return &g_steamPuck;
 	}
