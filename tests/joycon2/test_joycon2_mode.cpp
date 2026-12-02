@@ -867,6 +867,69 @@ static void test_rumble_decode(void)
 	assert(!jc2RumbleDecode(NULL, 0, &b));
 }
 
+// Sticks are packed against the calibration the emulation serves (SPI
+// 0x130A8): rest = center, full deflection = center + max / center - min,
+// so the console sees the whole range only at the end of the stick.
+static void test_stick_calibrated_range(void)
+{
+	struct {
+		uint8_t side;
+		uint16_t c[2], mx[2], mn[2];
+	} cal[2] = {
+		{ JC2_SIDE_RIGHT,
+		  { 1981, 2020 },
+		  { 1171, 1178 },
+		  { 1208, 1219 } },
+		{ JC2_SIDE_LEFT,
+		  { 2034, 1995 },
+		  { 1233, 1208 },
+		  { 1176, 1194 } },
+	};
+	for (int k = 0; k < 2; k++) {
+		uint8_t s = cal[k].side;
+		const int16_t vals[] = { 0, 32767, -32768, 16384 };
+		for (int v = 0; v < 4; v++) {
+			jc2_input_t in;
+			memset(&in, 0, sizeof(in));
+			if (s == JC2_SIDE_RIGHT) {
+				in.rx = vals[v];
+				in.ry = vals[(v + 1) & 3];
+			} else {
+				in.lx = vals[v];
+				in.ly = vals[(v + 1) & 3];
+			}
+			int32_t want[2];
+			for (int a = 0; a < 2; a++) {
+				int16_t x = vals[(v + a) & 3];
+				want[a] = x == 0 ? cal[k].c[a] :
+					  x == 32767 ?
+						   cal[k].c[a] + cal[k].mx[a] :
+					  x == -32768 ?
+						   cal[k].c[a] - cal[k].mn[a] :
+						   cal[k].c[a] + (cal[k].mx[a] +
+								  1) / 2;
+			}
+			jc2_proto_state_t st;
+			memset(&st, 0, sizeof(st));
+			uint8_t rep[JC2_REPORT0708_SIZE];
+			jc2_proto_build_report0708(&st, s, 0, &in, 1000u, true,
+						   rep);
+			uint16_t x12, y12;
+			jc2_unpack_stick(&rep[5], &x12, &y12);
+			assert(abs((int)x12 - want[0]) <= 1);
+			assert(abs((int)y12 - want[1]) <= 1);
+			uint8_t r05[JC2_REPORT05_SIZE];
+			jc2_proto_build_report05(s, 1, &in, r05);
+			jc2_unpack_stick(&r05[s == JC2_SIDE_RIGHT ?
+						      JC2_OFF05_RIGHT_STICK :
+						      JC2_OFF05_LEFT_STICK],
+					 &x12, &y12);
+			assert(abs((int)x12 - want[0]) <= 1);
+			assert(abs((int)y12 - want[1]) <= 1);
+		}
+	}
+}
+
 int main(void)
 {
 	test_mode_constants();
@@ -883,6 +946,7 @@ int main(void)
 	test_mouse_routed_per_side();
 	test_report0708_carries_live_motion();
 	test_rumble_decode();
-	printf("PASS: OpenPuck Joy-Con 2 host tests (14/14 suites)\n");
+	test_stick_calibrated_range();
+	printf("PASS: OpenPuck Joy-Con 2 host tests (15/15 suites)\n");
 	return 0;
 }

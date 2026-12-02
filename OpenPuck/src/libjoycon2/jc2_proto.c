@@ -94,6 +94,46 @@ void jc2_unpack_stick(const uint8_t in3[3], uint16_t *x_out, uint16_t *y_out)
 				    ((in3[1] >> 4) & 0x0Fu));
 }
 
+/*
+ * OpenPuck-Neo local patch: the factory stick calibration this emulation
+ * serves (SPI 0x130A8, read_flash_block 0x13080 + 40): 12-bit packed
+ * center x/y, max delta x/y, min delta x/y. The console reads a stick's
+ * full range as center - min .. center + max, so a stick is packed against
+ * these, not against a fixed +-2048.
+ */
+static const uint8_t jc2_r_stick_cal[9] = { 0xBD, 0x47, 0x7E, 0x93, 0xA4,
+					    0x49, 0xB8, 0x34, 0x4C };
+static const uint8_t jc2_l_stick_cal[9] = { 0xF2, 0xB7, 0x7C, 0xD1, 0x84,
+					    0x4B, 0x98, 0xA4, 0x4A };
+
+static int32_t jc2_cal_axis(int16_t v, int32_t c, int32_t max_d, int32_t min_d)
+{
+	int32_t o = v >= 0 ? c + ((int32_t)v * max_d + 16383) / 32767 :
+			     c + ((int32_t)v * min_d - 16384) / 32768;
+
+	if (o < 0)
+		return 0;
+	if (o > 4095)
+		return 4095;
+	return o;
+}
+
+void jc2_pack_side_stick(uint8_t side, int16_t x, int16_t y, uint8_t out3[3])
+{
+	const uint8_t *k = (side == JC2_SIDE_RIGHT) ? jc2_r_stick_cal :
+						      jc2_l_stick_cal;
+	uint16_t c[6];
+
+	for (int i = 0; i < 3; i++)
+		jc2_unpack_stick(&k[3 * i], &c[2 * i], &c[2 * i + 1]);
+	int32_t ox = jc2_cal_axis(x, c[0], c[2], c[4]);
+	int32_t oy = jc2_cal_axis(y, c[1], c[3], c[5]);
+
+	out3[0] = (uint8_t)(ox & 0xFF);
+	out3[1] = (uint8_t)(((ox >> 8) & 0x0F) | ((oy & 0x0F) << 4));
+	out3[2] = (uint8_t)((oy >> 4) & 0xFF);
+}
+
 void jc2_pack_cal_stick(int16_t x, int16_t y, int32_t cx, int32_t cy,
 			uint8_t out3[3])
 {
@@ -238,13 +278,11 @@ static void read_flash_block(const jc2_proto_state_t *st, uint8_t side,
 			0xD9, 0xD4, 0x42, 0x2D, 0xD4, 0x42, 0x2D, 0x8F,
 			0xF4, 0x48, 0x8F, 0xF4, 0x48, 0x0F, 0xFF, 0xFF
 		};
-		static const uint8_t r_cal[9] = { 0xBD, 0x47, 0x7E, 0x93, 0xA4,
-						  0x49, 0xB8, 0x34, 0x4C };
-		static const uint8_t l_cal[9] = { 0xF2, 0xB7, 0x7C, 0xD1, 0x84,
-						  0x4B, 0x98, 0xA4, 0x4A };
-
 		memcpy(block, hdr_13080, sizeof(hdr_13080));
-		memcpy(&block[40], (s == JC2_SIDE_RIGHT) ? r_cal : l_cal, 9);
+		memcpy(&block[40],
+		       (s == JC2_SIDE_RIGHT) ? jc2_r_stick_cal :
+					       jc2_l_stick_cal,
+		       9);
 	} else if (block_addr == 0x00013100u) {
 		static const uint8_t r_13100[24] = {
 			0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -746,7 +784,8 @@ void jc2_proto_build_report05(uint8_t side, uint8_t seq, const jc2_input_t *in,
 
 		out64[JC2_OFF05_BTN_L_1] = b5;
 		out64[JC2_OFF05_BTN_L_2] = b6;
-		jc2_pack_stick(&out64[JC2_OFF05_LEFT_STICK], in->lx, in->ly);
+		jc2_pack_side_stick(JC2_SIDE_LEFT, in->lx, in->ly,
+				    &out64[JC2_OFF05_LEFT_STICK]);
 		jc2_pack_stick(&out64[JC2_OFF05_RIGHT_STICK], 0, 0);
 		/* OpenPuck-Neo local patch: the left Joy-Con's own mouse */
 		if (in->mouse_l_on_surface) {
@@ -803,7 +842,8 @@ void jc2_proto_build_report05(uint8_t side, uint8_t seq, const jc2_input_t *in,
 		out64[JC2_OFF05_BTN_R_1] = b4;
 		out64[JC2_OFF05_BTN_R_2] = b5;
 		jc2_pack_stick(&out64[JC2_OFF05_LEFT_STICK], 0, 0);
-		jc2_pack_stick(&out64[JC2_OFF05_RIGHT_STICK], in->rx, in->ry);
+		jc2_pack_side_stick(JC2_SIDE_RIGHT, in->rx, in->ry,
+				    &out64[JC2_OFF05_RIGHT_STICK]);
 
 		if (in->mouse_on_surface) {
 			jc2_write_s16_le(&out64[JC2_OFF05_MOUSE_X],
@@ -862,7 +902,7 @@ static void pack_buttons_0708(uint8_t side, const jc2_input_t *in,
 		out63[2] = r0;
 		out63[3] = r1;
 		out63[4] = 0x07u;
-		jc2_pack_cal_stick(in->rx, in->ry, 0x7BD, 0x7E4, &out63[5]);
+		jc2_pack_side_stick(JC2_SIDE_RIGHT, in->rx, in->ry, &out63[5]);
 	} else {
 		uint8_t l0 = 0u;
 		uint8_t l1 = 0u;
@@ -892,7 +932,7 @@ static void pack_buttons_0708(uint8_t side, const jc2_input_t *in,
 		out63[2] = l0;
 		out63[3] = l1;
 		out63[4] = 0x08u;
-		jc2_pack_cal_stick(in->lx, in->ly, 0x7F2, 0x7CB, &out63[5]);
+		jc2_pack_side_stick(JC2_SIDE_LEFT, in->lx, in->ly, &out63[5]);
 	}
 }
 

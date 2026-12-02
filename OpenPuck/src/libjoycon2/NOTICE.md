@@ -44,5 +44,11 @@ Protocol notes and Switch 2 Joy-Con 2 BLE / GATT / report documentation live in
   reports them on the left side in `jc2_proto_build_report0708` (bytes 9..13,
   upstream reports a mouse only on the right) and `jc2_proto_build_report05`.
 
+- `jc2_proto.c` / `jc2_proto.h`: `jc2_pack_side_stick` packs a stick against
+  the factory calibration that `read_flash_block` serves for that side (block
+  0x13080 + 40, center / max delta / min delta), and reports 0x05 and
+  0x07/0x08 use it. Upstream packed 2048 + v/16 (full range at about 58% of
+  the stick on the console) or center + 3/4 of that (about 78%).
+
 OpenPuck fills them from `OpenPuck/jc2_motion.cpp` (live gyro/accel and the
 mouse pose lock, docs/JOYCON2_BLE_MODE.md).
