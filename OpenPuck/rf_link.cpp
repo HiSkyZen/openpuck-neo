@@ -4486,7 +4486,11 @@ static void hitchTask()
 				 (uint32_t)now);
 		g_statsCh = g_sessCh;
 	}
-	const bool canAct = idle && !g_hitchPending && g_qos &&
+	// g_hitchEnable (cfg, default 0): the hitch policy's own moves are opt-in. With it off the policy still
+	// judges every poll (tick(canAct=false) keeps its bookkeeping) so the panel's hitch quality readout stays
+	// live, but only the average-delivery recovery (g_qos) or a manual hop moves the channel. Joy-Con 2 (mode
+	// 14) never gets here: pollRadioCoex() skips rfLinkTask() entirely, so this switch has no JC2 effect.
+	const bool canAct = idle && !g_hitchPending && g_qos && g_hitchEnable &&
 			    g_hitchFeeding && !rfJournalBuilderActive() &&
 			    !g_ambientSurveyManual && !g_ambientSurveyRunning;
 	const uint8_t t = g_hitch.tick((uint32_t)now, canAct);
@@ -4511,7 +4515,7 @@ void rfHitchPolicyState(LinkStatsPolicy *out)
 	out->flags = (uint8_t)((g_hitchFeeding ? LSP_JUDGING : 0) |
 			       (g_hitch.weakSignal() ? LSP_WEAK : 0) |
 			       (g_hitchPending ? LSP_PENDING : 0) |
-			       (g_qos ? LSP_AUTO : 0));
+			       ((g_qos && g_hitchEnable) ? LSP_AUTO : 0));
 	out->futile = g_hitch.futileHops();
 	const uint32_t r = g_hitch.recentHitches();
 	out->recentHitches = r > 0xFF ? 0xFF : (uint8_t)r;
