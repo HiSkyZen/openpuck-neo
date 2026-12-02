@@ -549,8 +549,7 @@ export const i18nKo = {
   "On: also move when one controller's input stutters": "켜짐: 단일 컨트롤러의 입력이 끊길 때도 채널을 이동합니다",
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "리셋당 한 행씩 기록합니다: 직전 가동 시간, 원인, 멈춘 루프 단계 및 캡처된 PC(워치독 ISR 실행 가능 시), usbd 여유 스택. 이 탭에서 리셋을 거쳐 누적되며 페이지를 새로 고치면 초기화됩니다. 무인 실행 시 위쪽의",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "출력이 자이로 마우스인 Lizard 모드 바인딩에서만 사용됩니다. '360°당 도트 수'는 감도 적용 전 1회전 시 포인터 이동 거리(×100 px)이며, '수직 비율'은 수평 이동 대비 수직 이동 배율입니다. 데드존보다 느린 회전은 무시되고, 정밀 속도 미만에서는 미세 조준을 위해 이동량이 줄어듭니다(0 = 끄기).",
-  "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck 설정",
+  "OpenPuck": "OpenPuck",
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck 빌드(내보내기를 생성한 것과 동일한 빌드)로 플래시하고 다시 연결한 뒤 다시 가져오세요.",
   "Optional second LED pin (255 = None)": "선택 보조 LED 핀 (255 = 없음)",
   "Options": "Options",
@@ -1466,5 +1465,12 @@ export const i18nKo = {
   "Speaker output": "스피커 출력",
   "Trackpads (default)": "트랙패드 (기본값)",
   "Trackpads + grips": "트랙패드 + 그립",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "스피커가 재생될 곳입니다. 트랙패드: 양쪽 트랙패드에 모노 스트림 하나를 보내고(오른쪽만 따로는 지정할 수 없음), 볼륨은 100%로 제한되며, 그립은 햅틱 전용으로 남습니다. 그립: 이전처럼 그립 스트림에 섞어 보냅니다. 트랙패드 + 그립: 둘 다 동시에 재생하며 무선 트래픽이 두 배가 됩니다. 이 옵션이 생기기 전에 저장된 설정은 스피커가 켜져 있었다면 그립을 유지합니다. 트랙패드 스트림은 실기기에서 아직 테스트되지 않았습니다."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "스피커가 재생될 곳입니다. 트랙패드: 양쪽 트랙패드에 모노 스트림 하나를 보내고(오른쪽만 따로는 지정할 수 없음), 볼륨은 100%로 제한되며, 그립은 햅틱 전용으로 남습니다. 그립: 이전처럼 그립 스트림에 섞어 보냅니다. 트랙패드 + 그립: 둘 다 동시에 재생하며 무선 트래픽이 두 배가 됩니다. 이 옵션이 생기기 전에 저장된 설정은 스피커가 켜져 있었다면 그립을 유지합니다. 트랙패드 스트림은 실기기에서 아직 테스트되지 않았습니다.",
+  "OpenPuck-Neo Config": "OpenPuck-Neo 설정",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "OpenPuck-Neo 설정을 앱으로 설치하세요. 별도 창으로 열리고 작업 표시줄, 시작 메뉴, 홈 화면 아이콘이 생기며, 인터넷 없이도 열립니다. 퍽 연결은 똑같이 동작합니다.",
+  "Install app": "앱 설치",
+  "Install this panel as an app": "이 패널을 앱으로 설치",
+  "Install": "설치",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo 퍽 펌웨어 설정 패널 (WebUSB).",
+  "Not now": "나중에"
 };

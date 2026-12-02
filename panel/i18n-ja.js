@@ -549,8 +549,7 @@ export const i18nJa = {
   "On: also move when one controller's input stutters": "オン: コントローラー1台の入力が途切れたときもチャンネルを移動します",
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "リセットごとに1行記録します（直前の稼働時間、原因、スタックしたループステージ、取得できたPC［ウォッチドッグISRが実行できた場合］、usbdスタック残量）。このタブでリセットをまたいで蓄積され、ページを再読み込みすると消去されます。無人計測には上の",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "出力がジャイロマウスのLizardモードバインドでのみ使用されます。「360°あたりのドット数」は感度適用前の1回転あたりの移動量（×100 px）、「垂直比率」は水平に対する垂直移動の倍率、デッドゾーンより遅い回転は無視され、精密速度未満では細かい照準のため移動量が縮小されます（0でオフ）。",
-  "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck設定",
+  "OpenPuck": "OpenPuck",
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "最新のOpenPuckビルド（エクスポート時と同じビルド）を書き込み、再接続してから再度インポートしてください。",
   "Optional second LED pin (255 = None)": "任意の2つ目のLEDピン（255 = なし）",
   "Options": "オプション",
@@ -1466,5 +1465,12 @@ export const i18nJa = {
   "Speaker output": "スピーカー出力",
   "Trackpads (default)": "トラックパッド（既定）",
   "Trackpads + grips": "トラックパッド + グリップ",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "スピーカーを鳴らす場所です。トラックパッド：両方のトラックパッドに 1 本のモノラルストリームを送り（右だけは指定できません）、音量は 100% までに制限され、グリップはハプティクス専用に空きます。グリップ：従来どおりグリップのストリームに混ぜます。トラックパッド + グリップ：両方同時に鳴らし、無線の通信量は 2 倍になります。この設定ができる前に保存された設定は、スピーカーがオンならグリップのままです。トラックパッドのストリームは実機で未検証です。"
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "スピーカーを鳴らす場所です。トラックパッド：両方のトラックパッドに 1 本のモノラルストリームを送り（右だけは指定できません）、音量は 100% までに制限され、グリップはハプティクス専用に空きます。グリップ：従来どおりグリップのストリームに混ぜます。トラックパッド + グリップ：両方同時に鳴らし、無線の通信量は 2 倍になります。この設定ができる前に保存された設定は、スピーカーがオンならグリップのままです。トラックパッドのストリームは実機で未検証です。",
+  "OpenPuck-Neo Config": "OpenPuck-Neo設定",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "OpenPuck-Neo設定をアプリとしてインストールできます。専用のウィンドウで開き、タスクバー、スタートメニュー、ホーム画面にアイコンができ、インターネットがなくても開けます。パックへの接続はそのまま使えます。",
+  "Install app": "アプリをインストール",
+  "Install this panel as an app": "このパネルをアプリとしてインストール",
+  "Install": "インストール",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo パックファームウェアの設定パネル（WebUSB）。",
+  "Not now": "後で"
 };

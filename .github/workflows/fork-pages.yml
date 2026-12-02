@@ -18,6 +18,8 @@ on:
     paths:
       - 'docs/index.html'
       - 'docs/sniffer.html'
+      - 'docs/sw.js'
+      - 'docs/pwa/**'
       - 'panel/**'
       - 'tools/build_panel.py'
       - '.github/workflows/fork-pages.yml'
@@ -62,6 +64,11 @@ jobs:
           mkdir -p build/site
           cp docs/index.html build/site/index.html
           if [ -f docs/sniffer.html ]; then cp docs/sniffer.html build/site/sniffer.html; fi
+          # installable app: icons + per-language manifests, and the service worker stamped with this commit so
+          # each deploy gets a fresh cache (docs/sw.js)
+          cp -r docs/pwa build/site/pwa
+          sed "s/__BUILD__/${GITHUB_SHA}/" docs/sw.js > build/site/sw.js
+          grep -q "${GITHUB_SHA}" build/site/sw.js
           touch build/site/.nojekyll
           ls -la build/site | tee -a "$GITHUB_STEP_SUMMARY"
 

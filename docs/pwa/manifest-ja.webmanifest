@@ -1,0 +1,30 @@
+{
+  "id": "../",
+  "name": "OpenPuck-Neo設定",
+  "short_name": "OpenPuck-Neo",
+  "description": "OpenPuck-Neo パックファームウェアの設定パネル（WebUSB）。",
+  "lang": "ja",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#11131a",
+  "theme_color": "#11131a",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

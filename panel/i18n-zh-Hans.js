@@ -549,8 +549,7 @@ export const i18nZhHans = {
   "On: also move when one controller's input stutters": "开启：单个控制器输入卡顿时也切换信道",
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "每次重置记录一行：重置前运行时长、原因、卡死时的循环阶段与捕获的 PC（当看门狗 ISR 能够运行时）以及 usbd 剩余堆栈。记录会在当前标签页跨重置累计（刷新页面会清空）。可配合上方的",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "仅适用于输出为陀螺仪鼠标的 Lizard 模式绑定。“每 360° 点数”决定灵敏度缩放前旋转一整圈的指针移动距离（×100 px）；“垂直混合”按比例缩放垂直与水平移动；低于死区的缓慢旋转会被忽略；低于“精准速度”时移动会被缩小以便精细瞄准（0 表示关闭）。",
-  "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck 配置",
+  "OpenPuck": "OpenPuck",
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck 固件版本（与导出备份时所用的版本一致），重新连接后再导入。",
   "Optional second LED pin (255 = None)": "可选的第二个 LED 引脚（255 = 无）",
   "Options": "Options",
@@ -1466,5 +1465,12 @@ export const i18nZhHans = {
   "Speaker output": "扬声器输出",
   "Trackpads (default)": "触控板（默认）",
   "Trackpads + grips": "触控板 + 握把",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "扬声器在哪里播放。触控板：向两个触控板发送一路单声道流（无法单独指定右侧），音量上限 100%，握把留给触觉反馈。握把：与以前一样混入握把流。触控板 + 握把：两者同时播放，无线流量加倍。此选项出现之前保存的设置，如果扬声器已开启则保持握把。触控板流尚未在实机上测试。"
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "扬声器在哪里播放。触控板：向两个触控板发送一路单声道流（无法单独指定右侧），音量上限 100%，握把留给触觉反馈。握把：与以前一样混入握把流。触控板 + 握把：两者同时播放，无线流量加倍。此选项出现之前保存的设置，如果扬声器已开启则保持握把。触控板流尚未在实机上测试。",
+  "OpenPuck-Neo Config": "OpenPuck-Neo 配置",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "将 OpenPuck-Neo 配置安装为应用：它在独立窗口中打开，在任务栏、开始菜单或主屏幕上有图标，没有网络也能打开。连接接收器的方式不变。",
+  "Install app": "安装应用",
+  "Install this panel as an app": "将此面板安装为应用",
+  "Install": "安装",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo 接收器固件的设置面板（WebUSB）。",
+  "Not now": "以后再说"
 };

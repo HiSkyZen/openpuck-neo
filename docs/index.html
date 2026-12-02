@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenPuck Config</title>
+<title>OpenPuck-Neo Config</title>
+<link rel="manifest" id="pwaManifest" href="pwa/manifest-en.webmanifest">
+<meta name="theme-color" content="#11131a">
+<link rel="icon" type="image/png" sizes="32x32" href="pwa/favicon-32.png">
+<link rel="apple-touch-icon" href="pwa/apple-touch-icon.png">
 <style>
   :root{ --bg:#11131a; --card:#1b1f2b; --fg:#e7ecf3; --mut:#8a93a6; --acc:#5bd6a0; --acc2:#5b9bd6; --bad:#d65b6e; --warn:#e3b341; }
   *{box-sizing:border-box}
@@ -182,6 +186,10 @@
   .note{color:var(--mut);font-size:12px;margin-top:10px}
   #log{font:12px ui-monospace,Menlo,monospace;color:var(--mut);white-space:pre-wrap;margin-top:8px;max-height:140px;overflow:auto}
   .hide{display:none}
+  .pwa-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:10px 14px;background:var(--card);border:1px solid var(--acc);border-radius:10px}
+  .pwa-banner img{width:32px;height:32px;border-radius:7px}
+  .pwa-banner .msg{flex:1 1 260px}
+  .pwa-banner.hide{display:none}
 
   /* ---- controller slot tabs ---- */
   .slot-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
@@ -245,7 +253,7 @@
 </head>
 <body>
 <div class="topbar">
-  <span class="brand">OpenPuck <small>SC2 puck · WebUSB</small></span>
+  <span class="brand">OpenPuck-Neo Config <small>SC2 puck · WebUSB</small></span>
   <span id="connState" class="pill dn">disconnected</span>
   <button id="connectBtn" class="primary">Connect</button>
   <span id="hdrInfo" class="hdr-info hide">
@@ -256,9 +264,16 @@
   <span class="spacer"></span>
   <label for="languageSelect">Language</label>
   <select id="languageSelect" aria-label="Language"></select>
+  <button id="pwaInstallBtn" class="hide" title="Install this panel as an app">Install app</button>
   <span id="updAvail" class="pill hide" title="A newer OpenPuck release is available — click to open the Firmware update page">…</span>
 </div>
 <div class="wrap">
+  <div id="pwaBanner" class="pwa-banner hide" role="region" aria-label="Install app">
+    <img src="pwa/icon-192.png" alt="">
+    <span class="msg">Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.</span>
+    <button id="pwaBannerInstall" class="primary">Install</button>
+    <button id="pwaBannerClose">Not now</button>
+  </div>
   <p class="sub">First connect uses the Chrome/Edge device picker; reconnects are automatic. If the picker is empty, quit any app holding the device or replug.</p>
 
   <!-- holds the clone section while no OpenPuck is connected (the Backup & clone card is hidden then) -->
@@ -1460,7 +1475,7 @@ const i18nEn = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck Config",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck build (the same one that produced the export), reconnect, then import again.",
   "Optional second LED pin (255 = None)": "Optional second LED pin (255 = None)",
   "Options": "Options",
@@ -2376,7 +2391,14 @@ const i18nEn = {
   "Speaker output": "Speaker output",
   "Trackpads (default)": "Trackpads (default)",
   "Trackpads + grips": "Trackpads + grips",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.",
+  "OpenPuck-Neo Config": "OpenPuck-Neo Config",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.",
+  "Install app": "Install app",
+  "Install this panel as an app": "Install this panel as an app",
+  "Install": "Install",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.",
+  "Not now": "Not now"
 };
 
 // ---- panel/i18n-ko.js ----
@@ -2932,7 +2954,7 @@ const i18nKo = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "리셋당 한 행씩 기록합니다: 직전 가동 시간, 원인, 멈춘 루프 단계 및 캡처된 PC(워치독 ISR 실행 가능 시), usbd 여유 스택. 이 탭에서 리셋을 거쳐 누적되며 페이지를 새로 고치면 초기화됩니다. 무인 실행 시 위쪽의",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "출력이 자이로 마우스인 Lizard 모드 바인딩에서만 사용됩니다. '360°당 도트 수'는 감도 적용 전 1회전 시 포인터 이동 거리(×100 px)이며, '수직 비율'은 수평 이동 대비 수직 이동 배율입니다. 데드존보다 느린 회전은 무시되고, 정밀 속도 미만에서는 미세 조준을 위해 이동량이 줄어듭니다(0 = 끄기).",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck 설정",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck 빌드(내보내기를 생성한 것과 동일한 빌드)로 플래시하고 다시 연결한 뒤 다시 가져오세요.",
   "Optional second LED pin (255 = None)": "선택 보조 LED 핀 (255 = 없음)",
   "Options": "Options",
@@ -3848,7 +3870,14 @@ const i18nKo = {
   "Speaker output": "스피커 출력",
   "Trackpads (default)": "트랙패드 (기본값)",
   "Trackpads + grips": "트랙패드 + 그립",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "스피커가 재생될 곳입니다. 트랙패드: 양쪽 트랙패드에 모노 스트림 하나를 보내고(오른쪽만 따로는 지정할 수 없음), 볼륨은 100%로 제한되며, 그립은 햅틱 전용으로 남습니다. 그립: 이전처럼 그립 스트림에 섞어 보냅니다. 트랙패드 + 그립: 둘 다 동시에 재생하며 무선 트래픽이 두 배가 됩니다. 이 옵션이 생기기 전에 저장된 설정은 스피커가 켜져 있었다면 그립을 유지합니다. 트랙패드 스트림은 실기기에서 아직 테스트되지 않았습니다."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "스피커가 재생될 곳입니다. 트랙패드: 양쪽 트랙패드에 모노 스트림 하나를 보내고(오른쪽만 따로는 지정할 수 없음), 볼륨은 100%로 제한되며, 그립은 햅틱 전용으로 남습니다. 그립: 이전처럼 그립 스트림에 섞어 보냅니다. 트랙패드 + 그립: 둘 다 동시에 재생하며 무선 트래픽이 두 배가 됩니다. 이 옵션이 생기기 전에 저장된 설정은 스피커가 켜져 있었다면 그립을 유지합니다. 트랙패드 스트림은 실기기에서 아직 테스트되지 않았습니다.",
+  "OpenPuck-Neo Config": "OpenPuck-Neo 설정",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "OpenPuck-Neo 설정을 앱으로 설치하세요. 별도 창으로 열리고 작업 표시줄, 시작 메뉴, 홈 화면 아이콘이 생기며, 인터넷 없이도 열립니다. 퍽 연결은 똑같이 동작합니다.",
+  "Install app": "앱 설치",
+  "Install this panel as an app": "이 패널을 앱으로 설치",
+  "Install": "설치",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo 퍽 펌웨어 설정 패널 (WebUSB).",
+  "Not now": "나중에"
 };
 
 // ---- panel/i18n-ja.js ----
@@ -4404,7 +4433,7 @@ const i18nJa = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "リセットごとに1行記録します（直前の稼働時間、原因、スタックしたループステージ、取得できたPC［ウォッチドッグISRが実行できた場合］、usbdスタック残量）。このタブでリセットをまたいで蓄積され、ページを再読み込みすると消去されます。無人計測には上の",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "出力がジャイロマウスのLizardモードバインドでのみ使用されます。「360°あたりのドット数」は感度適用前の1回転あたりの移動量（×100 px）、「垂直比率」は水平に対する垂直移動の倍率、デッドゾーンより遅い回転は無視され、精密速度未満では細かい照準のため移動量が縮小されます（0でオフ）。",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck設定",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "最新のOpenPuckビルド（エクスポート時と同じビルド）を書き込み、再接続してから再度インポートしてください。",
   "Optional second LED pin (255 = None)": "任意の2つ目のLEDピン（255 = なし）",
   "Options": "オプション",
@@ -5320,7 +5349,14 @@ const i18nJa = {
   "Speaker output": "スピーカー出力",
   "Trackpads (default)": "トラックパッド（既定）",
   "Trackpads + grips": "トラックパッド + グリップ",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "スピーカーを鳴らす場所です。トラックパッド：両方のトラックパッドに 1 本のモノラルストリームを送り（右だけは指定できません）、音量は 100% までに制限され、グリップはハプティクス専用に空きます。グリップ：従来どおりグリップのストリームに混ぜます。トラックパッド + グリップ：両方同時に鳴らし、無線の通信量は 2 倍になります。この設定ができる前に保存された設定は、スピーカーがオンならグリップのままです。トラックパッドのストリームは実機で未検証です。"
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "スピーカーを鳴らす場所です。トラックパッド：両方のトラックパッドに 1 本のモノラルストリームを送り（右だけは指定できません）、音量は 100% までに制限され、グリップはハプティクス専用に空きます。グリップ：従来どおりグリップのストリームに混ぜます。トラックパッド + グリップ：両方同時に鳴らし、無線の通信量は 2 倍になります。この設定ができる前に保存された設定は、スピーカーがオンならグリップのままです。トラックパッドのストリームは実機で未検証です。",
+  "OpenPuck-Neo Config": "OpenPuck-Neo設定",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "OpenPuck-Neo設定をアプリとしてインストールできます。専用のウィンドウで開き、タスクバー、スタートメニュー、ホーム画面にアイコンができ、インターネットがなくても開けます。パックへの接続はそのまま使えます。",
+  "Install app": "アプリをインストール",
+  "Install this panel as an app": "このパネルをアプリとしてインストール",
+  "Install": "インストール",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo パックファームウェアの設定パネル（WebUSB）。",
+  "Not now": "後で"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -5876,7 +5912,7 @@ const i18nZhHans = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "每次重置记录一行：重置前运行时长、原因、卡死时的循环阶段与捕获的 PC（当看门狗 ISR 能够运行时）以及 usbd 剩余堆栈。记录会在当前标签页跨重置累计（刷新页面会清空）。可配合上方的",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "仅适用于输出为陀螺仪鼠标的 Lizard 模式绑定。“每 360° 点数”决定灵敏度缩放前旋转一整圈的指针移动距离（×100 px）；“垂直混合”按比例缩放垂直与水平移动；低于死区的缓慢旋转会被忽略；低于“精准速度”时移动会被缩小以便精细瞄准（0 表示关闭）。",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck 配置",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck 固件版本（与导出备份时所用的版本一致），重新连接后再导入。",
   "Optional second LED pin (255 = None)": "可选的第二个 LED 引脚（255 = 无）",
   "Options": "Options",
@@ -6792,7 +6828,14 @@ const i18nZhHans = {
   "Speaker output": "扬声器输出",
   "Trackpads (default)": "触控板（默认）",
   "Trackpads + grips": "触控板 + 握把",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "扬声器在哪里播放。触控板：向两个触控板发送一路单声道流（无法单独指定右侧），音量上限 100%，握把留给触觉反馈。握把：与以前一样混入握把流。触控板 + 握把：两者同时播放，无线流量加倍。此选项出现之前保存的设置，如果扬声器已开启则保持握把。触控板流尚未在实机上测试。"
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "扬声器在哪里播放。触控板：向两个触控板发送一路单声道流（无法单独指定右侧），音量上限 100%，握把留给触觉反馈。握把：与以前一样混入握把流。触控板 + 握把：两者同时播放，无线流量加倍。此选项出现之前保存的设置，如果扬声器已开启则保持握把。触控板流尚未在实机上测试。",
+  "OpenPuck-Neo Config": "OpenPuck-Neo 配置",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "将 OpenPuck-Neo 配置安装为应用：它在独立窗口中打开，在任务栏、开始菜单或主屏幕上有图标，没有网络也能打开。连接接收器的方式不变。",
+  "Install app": "安装应用",
+  "Install this panel as an app": "将此面板安装为应用",
+  "Install": "安装",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo 接收器固件的设置面板（WebUSB）。",
+  "Not now": "以后再说"
 };
 
 // ---- panel/i18n-es.js ----
@@ -7348,7 +7391,7 @@ const i18nEs = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "Una fila por reinicio: tiempo de actividad previo, motivo, etapa del bucle bloqueada y PC capturado (cuando pudo ejecutarse la ISR del watchdog) y pila usbd libre. Se acumula entre reinicios en esta pestaña — recargar la página lo borra. Úsalo junto con",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Solo lo usan las asignaciones del modo Lizard cuya salida es el ratón giroscópico. Puntos por 360° es cuánto avanza el puntero en una vuelta completa (×100 px) antes de aplicar la sensibilidad; Mezcla vertical escala el movimiento vertical respecto al horizontal; se ignora la rotación más lenta que la zona muerta; por debajo de la velocidad de precisión, el movimiento se reduce para apuntar con precisión (0 = desactivado).",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "Configuración de OpenPuck",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "compilación de OpenPuck (la misma que generó la exportación), vuelve a conectar e importa de nuevo.",
   "Optional second LED pin (255 = None)": "Segundo pin LED opcional (255 = Ninguno)",
   "Options": "Opciones",
@@ -8264,7 +8307,14 @@ const i18nEs = {
   "Speaker output": "Salida del altavoz",
   "Trackpads (default)": "Paneles táctiles (predeterminado)",
   "Trackpads + grips": "Paneles táctiles + empuñaduras",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Dónde suena el altavoz. Paneles táctiles: una sola señal mono a ambos paneles (el derecho solo no se puede elegir), con el volumen limitado al 100%, así las empuñaduras quedan libres para la háptica. Empuñaduras: como antes, mezclado en la señal de las empuñaduras. Paneles táctiles + empuñaduras: ambos a la vez, lo que duplica el tráfico de radio. Los ajustes guardados antes de esta opción mantienen las empuñaduras si el altavoz estaba activado. La señal de los paneles táctiles no se ha probado en hardware."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Dónde suena el altavoz. Paneles táctiles: una sola señal mono a ambos paneles (el derecho solo no se puede elegir), con el volumen limitado al 100%, así las empuñaduras quedan libres para la háptica. Empuñaduras: como antes, mezclado en la señal de las empuñaduras. Paneles táctiles + empuñaduras: ambos a la vez, lo que duplica el tráfico de radio. Los ajustes guardados antes de esta opción mantienen las empuñaduras si el altavoz estaba activado. La señal de los paneles táctiles no se ha probado en hardware.",
+  "OpenPuck-Neo Config": "Configuración de OpenPuck-Neo",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Instala Configuración de OpenPuck-Neo como aplicación: tendrá su propia ventana y un icono en la barra de tareas, el menú Inicio o la pantalla de inicio, y se abrirá incluso sin internet. La conexión con el puck funciona igual.",
+  "Install app": "Instalar aplicación",
+  "Install this panel as an app": "Instalar este panel como aplicación",
+  "Install": "Instalar",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Panel de ajustes del firmware del puck OpenPuck-Neo, por WebUSB.",
+  "Not now": "Ahora no"
 };
 
 // ---- panel/i18n-de.js ----
@@ -8820,7 +8870,7 @@ const i18nDe = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "Eine Zeile pro Reset: vorherige Laufzeit, Ursache, blockierte Schleifenphase und erfasster PC (sofern die Watchdog-ISR noch laufen konnte) sowie freier usbd-Stack. Sammelt Resets in diesem Tab – ein Neuladen der Seite leert die Liste. Für unbeaufsichtigte Läufe kombinieren mit",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Wird nur von Lizard-Modus-Belegungen verwendet, deren Ausgabe die Gyro-Maus ist. „Punkte pro 360°“ legt fest, wie weit sich der Zeiger bei einer vollen Drehung bewegt (×100 px) vor Anwendung der Empfindlichkeit; „Vertikale Skalierung“ skaliert die vertikale gegenüber der horizontalen Bewegung; Drehungen langsamer als die Totzone werden ignoriert; unterhalb der Präzisionsgeschwindigkeit wird die Bewegung für feines Zielen heruntergeregelt (0 = aus).",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "OpenPuck-Konfiguration",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck-Build (demselben, der den Export erstellt hat), verbinden Sie ihn erneut und starten Sie den Import noch einmal.",
   "Optional second LED pin (255 = None)": "Optionaler zweiter LED-Pin (255 = keiner)",
   "Options": "Options",
@@ -9736,7 +9786,14 @@ const i18nDe = {
   "Speaker output": "Lautsprecherausgabe",
   "Trackpads (default)": "Trackpads (Standard)",
   "Trackpads + grips": "Trackpads + Griffe",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Wo der Lautsprecher spielt. Trackpads: ein Mono-Stream an beide Trackpads (das rechte allein ist nicht ansprechbar), Lautstärke auf 100% begrenzt, damit die Griffe für die Haptik frei bleiben. Griffe: wie bisher in den Griff-Stream gemischt. Trackpads + Griffe: beides gleichzeitig, was den Funkverkehr verdoppelt. Einstellungen von vor dieser Option behalten die Griffe, wenn der Lautsprecher an war. Der Trackpad-Stream ist auf echter Hardware noch nicht getestet."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Wo der Lautsprecher spielt. Trackpads: ein Mono-Stream an beide Trackpads (das rechte allein ist nicht ansprechbar), Lautstärke auf 100% begrenzt, damit die Griffe für die Haptik frei bleiben. Griffe: wie bisher in den Griff-Stream gemischt. Trackpads + Griffe: beides gleichzeitig, was den Funkverkehr verdoppelt. Einstellungen von vor dieser Option behalten die Griffe, wenn der Lautsprecher an war. Der Trackpad-Stream ist auf echter Hardware noch nicht getestet.",
+  "OpenPuck-Neo Config": "OpenPuck-Neo-Konfiguration",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Installiere die OpenPuck-Neo-Konfiguration als App: Sie bekommt ein eigenes Fenster und ein Symbol in Taskleiste, Startmenü oder auf dem Startbildschirm und öffnet sich auch ohne Internet. Die Verbindung zum Puck funktioniert genauso.",
+  "Install app": "App installieren",
+  "Install this panel as an app": "Dieses Panel als App installieren",
+  "Install": "Installieren",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Einstellungsseite für die OpenPuck-Neo-Puck-Firmware, über WebUSB.",
+  "Not now": "Nicht jetzt"
 };
 
 // ---- panel/i18n-fr.js ----
@@ -10292,7 +10349,7 @@ const i18nFr = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "Une ligne par réinitialisation : durée de fonctionnement avant la réinitialisation, raison, étape de boucle bloquée et PC capturé (lorsque l'ISR du watchdog a pu s'exécuter), et pile usbd libre. S'accumule au fil des réinitialisations dans cet onglet — actualiser la page l'efface. À utiliser avec",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Utilisé uniquement par les assignations du mode Lizard dont la sortie est la souris gyroscopique. Points par 360° indique le déplacement du pointeur pour un tour complet (×100 px) avant sensibilité ; le mixage vertical ajuste le mouvement vertical par rapport à l'horizontal ; les rotations plus lentes que la zone morte sont ignorées ; en dessous de la vitesse de précision, le mouvement est réduit pour une visée fine (0 = désactivé).",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "Configuration OpenPuck",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "build OpenPuck (le même que celui ayant produit l'export), reconnectez-le, puis importez de nouveau.",
   "Optional second LED pin (255 = None)": "Seconde broche LED optionnelle (255 = Aucune)",
   "Options": "Options",
@@ -11208,7 +11265,14 @@ const i18nFr = {
   "Speaker output": "Sortie du haut-parleur",
   "Trackpads (default)": "Pavés tactiles (par défaut)",
   "Trackpads + grips": "Pavés tactiles + poignées",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Où joue le haut-parleur. Pavés tactiles : un seul flux mono vers les deux pavés (le droit seul n'est pas adressable), volume plafonné à 100 %, ce qui laisse les poignées libres pour l'haptique. Poignées : comme avant, mélangé au flux des poignées. Pavés tactiles + poignées : les deux à la fois, ce qui double le trafic radio. Les réglages enregistrés avant cette option gardent les poignées si le haut-parleur était activé. Le flux des pavés tactiles n'a pas encore été testé sur le matériel."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Où joue le haut-parleur. Pavés tactiles : un seul flux mono vers les deux pavés (le droit seul n'est pas adressable), volume plafonné à 100 %, ce qui laisse les poignées libres pour l'haptique. Poignées : comme avant, mélangé au flux des poignées. Pavés tactiles + poignées : les deux à la fois, ce qui double le trafic radio. Les réglages enregistrés avant cette option gardent les poignées si le haut-parleur était activé. Le flux des pavés tactiles n'a pas encore été testé sur le matériel.",
+  "OpenPuck-Neo Config": "Configuration OpenPuck-Neo",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Installez Configuration OpenPuck-Neo comme application : elle a sa propre fenêtre et une icône dans la barre des tâches, le menu Démarrer ou l'écran d'accueil, et s'ouvre même sans internet. La connexion au puck fonctionne de la même façon.",
+  "Install app": "Installer l'application",
+  "Install this panel as an app": "Installer ce panneau comme application",
+  "Install": "Installer",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Panneau de réglages du firmware du puck OpenPuck-Neo, via WebUSB.",
+  "Not now": "Plus tard"
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -11764,7 +11828,7 @@ const i18nPtBR = {
   "One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with": "Uma linha por reinicialização: tempo de atividade anterior, motivo, estágio do loop travado, PC capturado (quando a ISR do watchdog pôde rodar) e espaço livre da pilha usbd. Acumula entre reinicializações nesta aba — recarregar a página limpa a lista. Combine com",
   "Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).": "Usado apenas por atribuições do modo Lizard cuja saída é o mouse por giroscópio. Pontos por 360° define o quanto o ponteiro se move em uma volta completa (×100 px) antes da sensibilidade; Proporção vertical ajusta o movimento vertical em relação ao horizontal; rotações mais lentas que a zona morta são ignoradas; abaixo da velocidade de precisão, o movimento é reduzido para mira fina (0 = desativado).",
   "OpenPuck": "OpenPuck",
-  "OpenPuck Config": "Configuração OpenPuck",
+
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "compilação do OpenPuck (a mesma que gerou a exportação), reconecte e importe novamente.",
   "Optional second LED pin (255 = None)": "Segundo pino de LED opcional (255 = Nenhum)",
   "Options": "Options",
@@ -12680,7 +12744,14 @@ const i18nPtBR = {
   "Speaker output": "Saída do alto-falante",
   "Trackpads (default)": "Trackpads (padrão)",
   "Trackpads + grips": "Trackpads + empunhaduras",
-  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Onde o alto-falante toca. Trackpads: um único fluxo mono para os dois trackpads (o direito sozinho não pode ser escolhido), volume limitado a 100%, deixando as empunhaduras livres para a háptica. Empunhaduras: como antes, misturado ao fluxo das empunhaduras. Trackpads + empunhaduras: os dois ao mesmo tempo, o que dobra o tráfego de rádio. Configurações salvas antes desta opção mantêm as empunhaduras se o alto-falante estava ligado. O fluxo dos trackpads ainda não foi testado no hardware."
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "Onde o alto-falante toca. Trackpads: um único fluxo mono para os dois trackpads (o direito sozinho não pode ser escolhido), volume limitado a 100%, deixando as empunhaduras livres para a háptica. Empunhaduras: como antes, misturado ao fluxo das empunhaduras. Trackpads + empunhaduras: os dois ao mesmo tempo, o que dobra o tráfego de rádio. Configurações salvas antes desta opção mantêm as empunhaduras se o alto-falante estava ligado. O fluxo dos trackpads ainda não foi testado no hardware.",
+  "OpenPuck-Neo Config": "Configuração OpenPuck-Neo",
+  "Install OpenPuck-Neo Config as an app: it gets its own window and a taskbar, Start menu or home screen icon, and opens even without internet. Connecting to the puck works the same.": "Instale a Configuração OpenPuck-Neo como aplicativo: ela ganha uma janela própria e um ícone na barra de tarefas, no menu Iniciar ou na tela inicial, e abre mesmo sem internet. A conexão com o puck funciona do mesmo jeito.",
+  "Install app": "Instalar aplicativo",
+  "Install this panel as an app": "Instalar este painel como aplicativo",
+  "Install": "Instalar",
+  "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Painel de configurações do firmware do puck OpenPuck-Neo, via WebUSB.",
+  "Not now": "Agora não"
 };
 
 // ---- panel/i18n.js ----
@@ -17943,6 +18014,59 @@ async function stopCapture(){
   renderCap(); log(`capture stopped — ${capLines.length} entries`);
 }
 
+// ---- panel/pwa.js ----
+// Installable app (PWA). The service worker (docs/sw.js) only registers over HTTPS or on localhost: from disk the
+// page stays a plain page. The install offer only appears where the panel works, i.e. where the browser has WebUSB
+// (Chromium on desktop and Android); those are also the browsers that fire beforeinstallprompt. Safari and Firefox
+// have no WebUSB, so an installed panel there could not reach the puck and is not offered.
+const pwaDismissKey = 'openpuck.pwaInstallDismissed';
+let pwaPrompt = null;
+
+function pwaStandalone() {
+  return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+// One manifest per panel language (built by tools/build_panel.py), so the installed app takes its name in the
+// language the panel shows when it is installed. Chromium reads the linked manifest when it offers the install;
+// an app already installed keeps the name it got then.
+function pwaManifestFor(lang) {
+  const link = $('#pwaManifest');
+  if (link) link.href = 'pwa/manifest-' + (lang || 'en') + '.webmanifest';
+}
+
+function pwaShow() {
+  const can = !!pwaPrompt && !pwaStandalone() && 'usb' in navigator;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(pwaDismissKey) === '1'; } catch {}
+  $('#pwaInstallBtn').classList.toggle('hide', !can);
+  $('#pwaBanner').classList.toggle('hide', !can || dismissed);
+}
+
+async function pwaInstall() {
+  if (!pwaPrompt) return;
+  const p = pwaPrompt;
+  pwaPrompt = null;
+  pwaShow();
+  try { await p.prompt(); await p.userChoice; } catch {}
+}
+
+function initPwa() {
+  pwaManifestFor(document.documentElement.lang);
+  document.addEventListener('languagechange', e => pwaManifestFor(e.detail));
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'
+      || location.hostname === '127.0.0.1'))
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwaPrompt = e; pwaShow(); });
+  addEventListener('appinstalled', () => { pwaPrompt = null; pwaShow(); });
+  $('#pwaInstallBtn').onclick = pwaInstall;
+  $('#pwaBannerInstall').onclick = pwaInstall;
+  $('#pwaBannerClose').onclick = () => {
+    try { localStorage.setItem(pwaDismissKey, '1'); } catch {}
+    pwaShow();
+  };
+  pwaShow();
+}
+
 // ---- panel/app.js ----
 initDiag();
 initIcons();
@@ -18159,6 +18283,7 @@ updateFwGate(); // start gated: stays inert until the first status blob proves t
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
 window.addEventListener("focus", ()=>{ if(S.dev && !S.inflight) refresh(); });
 initI18n();
+initPwa();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)
 })();
