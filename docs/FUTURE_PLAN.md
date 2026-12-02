@@ -12,7 +12,8 @@ andrewjfenson, Yuge-Sun and the libjoycon2 repository.
 Done in firmware (details in `docs/JOYCON2_BLE_MODE.md`): the console's HD Rumble 2 writes are decoded
 (`OpenPuck/jc2_rumble.cpp`) and played on the SC2 through the existing HD renderer; report 0x07/0x08 carries
 live gyro/accel (`OpenPuck/jc2_motion.cpp`) instead of libjoycon2's captured blobs; while a pad drives the
-mouse the right Joy-Con reports the lying-on-its-side pose. Host tests cover the decoder, the motion
+mouse that side's Joy-Con reports the lying-on-its-side pose. Each trackpad drives the Joy-Con on its
+own side (Joy-Con 2 L and R both have an optical mouse). Host tests cover the decoder, the motion
 encoding, the pose lock and the report layout.
 
 Still open, all needing a Switch 2:
@@ -21,7 +22,8 @@ Still open, all needing a Switch 2:
    against a game's strongest and weakest effects.
 2. Confirm the console accepts the live 0x0C motion samples (gyro aiming) and fix the axis signs per side
    with `JC2_IMU`; then make the measured signs the defaults.
-3. Confirm Joy-Con mouse still engages and stays engaged with the live pose lock.
+3. Confirm Joy-Con mouse still engages and stays engaged with the live pose lock, on each side, and that
+   the left Joy-Con's mouse fields and pose (-X) are right.
 4. Rumble during sustained input with both pads as mouse: no BLE supervision drops, no added input latency
    (compare the 0xBB hitch readout with rumble on and off).
 5. A mode 14 "Rumble" strength control in the panel (the per-type Switch rumble settings apply today).
