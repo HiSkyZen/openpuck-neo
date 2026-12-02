@@ -49,8 +49,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // the four face buttons exchanged in pairs (A<->B, X<->Y), the Nintendo layout
 const isSwapped = map => [2, 1, 4, 3].every((c, i) => map[i] === c);
-const nameOf = (def, i) => { const s = SOURCES[i]; return s.name || (def.labels[s.own] + (s.suffix || "")); };
-const glyphOf = (def, i) => { const s = SOURCES[i]; return s.glyph || BTN_GLYPH[def.labels[s.own]]; };
+// A source is a button on the Steam Controller, so it is named and drawn as the Steam Controller's own button
+// whatever the type; only the targets (the right-hand lists) use the type's names.
+const SC_LABEL = {1:"A",2:"B",3:"X",4:"Y",5:"LB",6:"RB",7:"L3",8:"R3",9:"View",10:"Menu",11:"Steam",
+  12:"D-pad Up",13:"D-pad Down",14:"D-pad Left",15:"D-pad Right",19:"LT",20:"RT"};
+const SC_GLYPH = {View:"view", Menu:"menu", Steam:"steam"};
+const nameOf = (def, i) => { const s = SOURCES[i]; return s.name || (SC_LABEL[s.own] + (s.suffix || "")); };
+const glyphOf = (def, i) => { const s = SOURCES[i]; const n = SC_LABEL[s.own]; return s.glyph || SC_GLYPH[n] || BTN_GLYPH[n]; };
 const sel0 = et => (S.profileSel[et] | 0);
 
 function targetOptions(def){
@@ -279,6 +284,14 @@ export function buildProfileCards(sec, et, def){
   // every button and what it acts as
   const cB = card("span hide"); rec.cards.push(cB);
   rec.title = head(cB, "Button map");
+  // which side is which: the Steam Controller's buttons on the left, what each sends as this type on the right
+  const legend = document.createElement("div"); legend.className = "mapsrc-legend";
+  const lSrc = document.createElement("span"); lSrc.textContent = "Steam Controller button";
+  const lDst = document.createElement("span"); lDst.textContent = "Sends as";
+  const lType = document.createElement("b"); lType.textContent = def.name; lType.dataset.i18nSkip = "";
+  lDst.append(" ", lType);
+  legend.append(lSrc, Object.assign(document.createElement("span"), {className: "arrow", textContent: "→"}), lDst);
+  cB.appendChild(legend);
   const grid = document.createElement("div"); grid.className = "mapsrc"; cB.appendChild(grid);
   for(const [title, ids] of GROUPS){
     const g = document.createElement("div"); g.className = "mapsrc-group";
@@ -287,7 +300,8 @@ export function buildProfileCards(sec, et, def){
       const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label");
       const gl = glyphOf(def, i); if(gl) l.append(iconEl(gl), " "); l.append(nameOf(def, i));
       const s = document.createElement("select"); fillTargets(s, def);
-      r.append(l, glyphSelect(s)); g.appendChild(r);
+      const ar = document.createElement("span"); ar.className = "map-arrow"; ar.textContent = "→"; ar.setAttribute("aria-hidden", "true");
+      r.append(l, ar, glyphSelect(s)); g.appendChild(r);
       s.addEventListener("change", () => profileOp([0x2D, et, sel0(et), i, +s.value]));
       rec.sources[i] = s;
       if(i === SRC_QAM) g.appendChild(qamSelectRow(et, def, rec));
