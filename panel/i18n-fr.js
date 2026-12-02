@@ -1472,5 +1472,19 @@ export const i18nFr = {
   "Install this panel as an app": "Installer ce panneau comme application",
   "Install": "Installer",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Panneau de réglages du firmware du puck OpenPuck-Neo, via WebUSB.",
-  "Not now": "Plus tard"
+  "Not now": "Plus tard",
+  "SL (left Joy-Con)": "SL (Joy-Con gauche)",
+  "SR (left Joy-Con)": "SR (Joy-Con gauche)",
+  "SL (right Joy-Con)": "SL (Joy-Con droit)",
+  "SR (right Joy-Con)": "SR (Joy-Con droit)",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "Clic gauche de la souris (L, ou L-Stick sans la souris)",
+  "Right mouse click (R)": "Clic droit de la souris (R)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Souris fait du pavé la souris Joy-Con 2 de son côté, et de son clic le bouton de cette souris : R à droite ; à gauche, L tant que le pavé gauche est la souris, L-Stick sinon. Associez Clic pour le changer. Les boutons arrière commencent sur les boutons du rail (L4 le SL gauche, L5 le SR gauche, R4 le SR droit, R5 le SL droit) et Accès rapide sur GameChat, et n'importe quel bouton peut les prendre. Le retour haptique, le gyroscope et les autres réglages du mode Joy-Con 2 sont dans l'onglet Switch.",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "Réinitialiser l'association des boutons du Joy-Con 2 à ses valeurs par défaut ?",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Ses trois profils d'association, avec leurs réglages de pavés tactiles, reviennent aux réglages d'usine et le profil 1 est utilisé. Les réglages du type de manette Switch restent tels quels.",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Le mode Joy-Con 2 a sa propre association de boutons et ses propres pavés tactiles dans l'onglet Joy-Con 2, et utilise les réglages haptiques et gyroscope d'ici.",
+  "Decrease": "Diminuer",
+  "Increase": "Augmenter",
+  "Default: {0}%": "Par défaut : {0}%"
 };

@@ -186,6 +186,17 @@
   .note{color:var(--mut);font-size:12px;margin-top:10px}
   #log{font:12px ui-monospace,Menlo,monospace;color:var(--mut);white-space:pre-wrap;margin-top:8px;max-height:140px;overflow:auto}
   .hide{display:none}
+  /* number box with -/+ (panel/stepper.js) */
+  .stepper{display:inline-flex;align-items:stretch;flex:0 0 auto;border:1px solid #313a4f;border-radius:8px;overflow:hidden;background:#0e1017}
+  .stepper:focus-within{border-color:var(--acc2)}
+  .stepper .stepper-btn{border:0;border-radius:0;padding:0;min-width:40px;min-height:36px;font-size:18px;line-height:1;background:#222a3a;touch-action:manipulation;user-select:none}
+  .stepper .stepper-btn:hover:not(:disabled){background:#2b3549}
+  .stepper .stepper-btn:disabled{opacity:.4;cursor:default}
+  .stepper input.stepper-in{width:4.2em;border:0;background:transparent;color:var(--fg);font:inherit;font-variant-numeric:tabular-nums;text-align:right;padding:6px 2px 6px 8px;-moz-appearance:textfield;appearance:textfield}
+  .stepper input.stepper-in:focus{outline:none}
+  .stepper input.stepper-in::-webkit-inner-spin-button,.stepper input.stepper-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .stepper input.stepper-in:disabled{color:var(--mut)}
+  .stepper .stepper-unit{display:flex;align-items:center;padding:0 8px 0 2px;color:var(--mut)}
   .pwa-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:10px 14px;background:var(--card);border:1px solid var(--acc);border-radius:10px}
   .pwa-banner img{width:32px;height:32px;border-radius:7px}
   .pwa-banner .msg{flex:1 1 260px}
@@ -535,7 +546,7 @@
       </div>
       <p id="swGyroOld" class="note hide">This puck's firmware predates the gyro-mapping setting — update it to configure it.</p>
       <div id="hdPadBlock" class="hide">
-        <div class="row"><label>HD trackpad strength</label><select id="hdPadScale"></select></div>
+        <div class="row"><label for="hdPadScale">HD trackpad strength</label><input id="hdPadScale"></div>
         <p class="note">In Switch Pro mode the game's HD rumble plays at the game's frequencies: both bands as one waveform on each grip, and the high band as tones on the trackpads. Grip rumble strength and HD trackpad strength scale them separately. Trackpad output is capped at −15 dB from 250–300 Hz, with gradual transitions outside that range.</p>
       </div>
     </div>
@@ -544,8 +555,8 @@
 
     <div class="card hide" id="trigCard">
       <h2>Triggers</h2>
-      <div class="row"><label>Deadzone</label><select id="trigInner"></select></div>
-      <div class="row"><label>Full press at</label><select id="trigOuter"></select></div>
+      <div class="row"><label for="trigInner">Deadzone</label><input id="trigInner"></div>
+      <div class="row"><label for="trigOuter">Full press at</label><input id="trigOuter"></div>
       <p class="note">Emulated modes only; Steam mode passes the triggers to Steam Input untouched. Travel up to the deadzone reads as released, and travel at or past "Full press at" reads as a complete pull. Lower "Full press at" if a game made for DualSense resistive triggers doesn't register a full pull (firing while aiming, for example).</p>
     </div>
 
@@ -555,7 +566,7 @@
            where the puck decodes the host's rumble packet itself. Steam mode relays Steam's own haptics
            untouched, so these do nothing there. Older firmware hides the block. -->
       <div id="rumbleBlock">
-        <div class="row"><label>Grip rumble strength</label><select id="rumbleScale"></select></div>
+        <div class="row"><label for="rumbleScale">Grip rumble strength</label><input id="rumbleScale"></div>
         <div class="row" style="margin:10px 0 0"><button id="rumbleTest">Test rumble</button>
           <span class="note" style="flex:1">Buzzes every connected controller for half a second at the current mode's strength.</span></div>
         <div class="row" style="margin:10px 0 0"><button id="rumbleHdTest">Test haptic rumble</button>
@@ -2398,7 +2409,21 @@ const i18nEn = {
   "Install this panel as an app": "Install this panel as an app",
   "Install": "Install",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.",
-  "Not now": "Not now"
+  "Not now": "Not now",
+  "SL (left Joy-Con)": "SL (left Joy-Con)",
+  "SR (left Joy-Con)": "SR (left Joy-Con)",
+  "SL (right Joy-Con)": "SL (right Joy-Con)",
+  "SR (right Joy-Con)": "SR (right Joy-Con)",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "Left mouse click (L, or L-Stick without the mouse)",
+  "Right mouse click (R)": "Right mouse click (R)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "Reset the Joy-Con 2 button mapping to its defaults?",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.",
+  "Decrease": "Decrease",
+  "Increase": "Increase",
+  "Default: {0}%": "Default: {0}%"
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3877,7 +3902,21 @@ const i18nKo = {
   "Install this panel as an app": "이 패널을 앱으로 설치",
   "Install": "설치",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo 퍽 펌웨어 설정 패널 (WebUSB).",
-  "Not now": "나중에"
+  "Not now": "나중에",
+  "SL (left Joy-Con)": "SL (왼쪽 Joy-Con)",
+  "SR (left Joy-Con)": "SR (왼쪽 Joy-Con)",
+  "SL (right Joy-Con)": "SL (오른쪽 Joy-Con)",
+  "SR (right Joy-Con)": "SR (오른쪽 Joy-Con)",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "왼쪽 마우스 클릭 (L, 마우스가 아니면 L-Stick)",
+  "Right mouse click (R)": "오른쪽 마우스 클릭 (R)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "마우스로 설정하면 트랙패드가 그쪽 Joy-Con 2 마우스가 되고, 클릭은 그 마우스의 버튼이 됩니다. 오른쪽은 R, 왼쪽은 왼쪽 패드가 마우스일 때 L이고 아니면 L-Stick입니다. 바꾸려면 클릭을 매핑하세요. 백 버튼은 레일 버튼(L4는 왼쪽 SL, L5는 왼쪽 SR, R4는 오른쪽 SR, R5는 오른쪽 SL)으로, Quick Access는 GameChat으로 시작하며, 어떤 버튼에든 이 버튼들을 지정할 수 있습니다. Joy-Con 2 모드의 햅틱, 자이로 등 나머지 설정은 Switch 탭에 있습니다.",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "Joy-Con 2 버튼 매핑을 기본값으로 초기화하시겠습니까?",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "매핑 프로필 3개와 각 프로필의 트랙패드 설정이 공장 기본값으로 돌아가고 프로필 1이 사용됩니다. Switch 컨트롤러 유형의 설정은 그대로 유지됩니다.",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Joy-Con 2 모드는 Joy-Con 2 탭에 자체 버튼 맵과 트랙패드 설정이 있으며, 햅틱과 자이로 설정은 여기 것을 사용합니다.",
+  "Decrease": "줄이기",
+  "Increase": "늘리기",
+  "Default: {0}%": "기본값: {0}%"
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5356,7 +5395,21 @@ const i18nJa = {
   "Install this panel as an app": "このパネルをアプリとしてインストール",
   "Install": "インストール",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo パックファームウェアの設定パネル（WebUSB）。",
-  "Not now": "後で"
+  "Not now": "後で",
+  "SL (left Joy-Con)": "SL（左Joy-Con）",
+  "SR (left Joy-Con)": "SR（左Joy-Con）",
+  "SL (right Joy-Con)": "SL（右Joy-Con）",
+  "SR (right Joy-Con)": "SR（右Joy-Con）",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "左マウスクリック（L。マウスでないときはL-Stick）",
+  "Right mouse click (R)": "右マウスクリック（R）",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "マウスにするとトラックパッドがその側のJoy-Con 2マウスになり、クリックはそのマウスのボタンになります。右はR、左は左パッドがマウスのときL、それ以外はL-Stickです。変えるにはクリックを割り当ててください。背面ボタンはレールのボタン（L4が左SL、L5が左SR、R4が右SR、R5が右SL）、Quick AccessはGameChatから始まり、どのボタンにも割り当てられます。Joy-Con 2モードのハプティクス、ジャイロなどその他の設定はSwitchタブにあります。",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "Joy-Con 2のボタン割り当てを初期設定に戻しますか？",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "3つの割り当てプロファイルとそのトラックパッド設定が工場出荷時に戻り、プロファイル1が使用されます。Switchコントローラータイプの設定はそのままです。",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Joy-Con 2モードはJoy-Con 2タブに独自のボタン割り当てとトラックパッド設定を持ち、ハプティクスとジャイロはここの設定を使います。",
+  "Decrease": "減らす",
+  "Increase": "増やす",
+  "Default: {0}%": "初期値: {0}%"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -6835,7 +6888,21 @@ const i18nZhHans = {
   "Install this panel as an app": "将此面板安装为应用",
   "Install": "安装",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "OpenPuck-Neo 接收器固件的设置面板（WebUSB）。",
-  "Not now": "以后再说"
+  "Not now": "以后再说",
+  "SL (left Joy-Con)": "SL（左 Joy-Con）",
+  "SR (left Joy-Con)": "SR（左 Joy-Con）",
+  "SL (right Joy-Con)": "SL（右 Joy-Con）",
+  "SR (right Joy-Con)": "SR（右 Joy-Con）",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "鼠标左键（L；不是鼠标时为 L-Stick）",
+  "Right mouse click (R)": "鼠标右键（R）",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "选择鼠标后，触控板成为该侧的 Joy-Con 2 鼠标，其按下即该鼠标的按键：右侧为 R；左侧在左触控板为鼠标时为 L，否则为 L-Stick。要更改，请映射“按下”。背键默认对应侧轨按键（L4 为左 SL，L5 为左 SR，R4 为右 SR，R5 为右 SL），Quick Access 默认为 GameChat，任何按键都可映射到它们。Joy-Con 2 模式的触觉、陀螺仪等其他设置在 Switch 选项卡中。",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "将 Joy-Con 2 按键映射恢复为默认值？",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "其三个映射配置及各自的触控板设置恢复为出厂设置，并启用配置 1。Switch 控制器类型的设置保持不变。",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Joy-Con 2 模式在 Joy-Con 2 选项卡中有自己的按键映射和触控板设置，触觉和陀螺仪则使用这里的设置。",
+  "Decrease": "减少",
+  "Increase": "增加",
+  "Default: {0}%": "默认：{0}%"
 };
 
 // ---- panel/i18n-es.js ----
@@ -8314,7 +8381,21 @@ const i18nEs = {
   "Install this panel as an app": "Instalar este panel como aplicación",
   "Install": "Instalar",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Panel de ajustes del firmware del puck OpenPuck-Neo, por WebUSB.",
-  "Not now": "Ahora no"
+  "Not now": "Ahora no",
+  "SL (left Joy-Con)": "SL (Joy-Con izquierdo)",
+  "SR (left Joy-Con)": "SR (Joy-Con izquierdo)",
+  "SL (right Joy-Con)": "SL (Joy-Con derecho)",
+  "SR (right Joy-Con)": "SR (Joy-Con derecho)",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "Clic izquierdo del ratón (L, o L-Stick sin el ratón)",
+  "Right mouse click (R)": "Clic derecho del ratón (R)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Ratón convierte el panel en el ratón Joy-Con 2 de su lado, y su clic en el botón de ese ratón: R a la derecha; a la izquierda, L mientras el panel izquierdo es el ratón y L-Stick en otro caso. Asigna Clic para cambiarlo. Los botones traseros empiezan en los botones del riel (L4 el SL izquierdo, L5 el SR izquierdo, R4 el SR derecho, R5 el SL derecho) y Acceso rápido en GameChat, y cualquier botón puede tomarlos. Las vibraciones hápticas, el giroscopio y los demás ajustes del modo Joy-Con 2 están en la pestaña Switch.",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "¿Restablecer la asignación de botones del Joy-Con 2 a sus valores predeterminados?",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Sus tres perfiles de asignación, con sus ajustes de paneles táctiles, vuelven a los de fábrica y se usa el perfil 1. Los ajustes del tipo de mando Switch se quedan como están.",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "El modo Joy-Con 2 tiene su propia asignación de botones y paneles táctiles en la pestaña Joy-Con 2, y usa los ajustes de vibración háptica y giroscopio de aquí.",
+  "Decrease": "Reducir",
+  "Increase": "Aumentar",
+  "Default: {0}%": "Predeterminado: {0}%"
 };
 
 // ---- panel/i18n-de.js ----
@@ -9793,7 +9874,21 @@ const i18nDe = {
   "Install this panel as an app": "Dieses Panel als App installieren",
   "Install": "Installieren",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Einstellungsseite für die OpenPuck-Neo-Puck-Firmware, über WebUSB.",
-  "Not now": "Nicht jetzt"
+  "Not now": "Nicht jetzt",
+  "SL (left Joy-Con)": "SL (linker Joy-Con)",
+  "SR (left Joy-Con)": "SR (linker Joy-Con)",
+  "SL (right Joy-Con)": "SL (rechter Joy-Con)",
+  "SR (right Joy-Con)": "SR (rechter Joy-Con)",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "Linke Maustaste (L, ohne Maus L-Stick)",
+  "Right mouse click (R)": "Rechte Maustaste (R)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Maus macht das Trackpad zur Joy-Con-2-Maus seiner Seite und seinen Klick zur Taste dieser Maus: rechts R; links L, solange das linke Trackpad die Maus ist, sonst L-Stick. Belege Klick, um das zu ändern. Die Rücktasten beginnen auf den Schienentasten (L4 das linke SL, L5 das linke SR, R4 das rechte SR, R5 das rechte SL) und Schnellzugriff auf GameChat; jede Taste kann sie übernehmen. Haptik, Gyro und die übrigen Einstellungen des Joy-Con-2-Modus stehen im Switch-Tab.",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "Die Joy-Con-2-Tastenbelegung auf die Standardwerte zurücksetzen?",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Alle drei Belegungsprofile samt ihren Trackpad-Einstellungen kehren zu den Werkseinstellungen zurück, und Profil 1 wird verwendet. Die Einstellungen des Controllertyps Switch bleiben, wie sie sind.",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Der Joy-Con-2-Modus hat im Joy-Con-2-Tab eine eigene Tastenbelegung und eigene Trackpads und verwendet die Haptik- und Gyro-Einstellungen von hier.",
+  "Decrease": "Verringern",
+  "Increase": "Erhöhen",
+  "Default: {0}%": "Standard: {0}%"
 };
 
 // ---- panel/i18n-fr.js ----
@@ -11272,7 +11367,21 @@ const i18nFr = {
   "Install this panel as an app": "Installer ce panneau comme application",
   "Install": "Installer",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Panneau de réglages du firmware du puck OpenPuck-Neo, via WebUSB.",
-  "Not now": "Plus tard"
+  "Not now": "Plus tard",
+  "SL (left Joy-Con)": "SL (Joy-Con gauche)",
+  "SR (left Joy-Con)": "SR (Joy-Con gauche)",
+  "SL (right Joy-Con)": "SL (Joy-Con droit)",
+  "SR (right Joy-Con)": "SR (Joy-Con droit)",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "Clic gauche de la souris (L, ou L-Stick sans la souris)",
+  "Right mouse click (R)": "Clic droit de la souris (R)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Souris fait du pavé la souris Joy-Con 2 de son côté, et de son clic le bouton de cette souris : R à droite ; à gauche, L tant que le pavé gauche est la souris, L-Stick sinon. Associez Clic pour le changer. Les boutons arrière commencent sur les boutons du rail (L4 le SL gauche, L5 le SR gauche, R4 le SR droit, R5 le SL droit) et Accès rapide sur GameChat, et n'importe quel bouton peut les prendre. Le retour haptique, le gyroscope et les autres réglages du mode Joy-Con 2 sont dans l'onglet Switch.",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "Réinitialiser l'association des boutons du Joy-Con 2 à ses valeurs par défaut ?",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Ses trois profils d'association, avec leurs réglages de pavés tactiles, reviennent aux réglages d'usine et le profil 1 est utilisé. Les réglages du type de manette Switch restent tels quels.",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Le mode Joy-Con 2 a sa propre association de boutons et ses propres pavés tactiles dans l'onglet Joy-Con 2, et utilise les réglages haptiques et gyroscope d'ici.",
+  "Decrease": "Diminuer",
+  "Increase": "Augmenter",
+  "Default: {0}%": "Par défaut : {0}%"
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -12751,7 +12860,21 @@ const i18nPtBR = {
   "Install this panel as an app": "Instalar este painel como aplicativo",
   "Install": "Instalar",
   "Settings panel for the OpenPuck-Neo puck firmware, over WebUSB.": "Painel de configurações do firmware do puck OpenPuck-Neo, via WebUSB.",
-  "Not now": "Agora não"
+  "Not now": "Agora não",
+  "SL (left Joy-Con)": "SL (Joy-Con esquerdo)",
+  "SR (left Joy-Con)": "SR (Joy-Con esquerdo)",
+  "SL (right Joy-Con)": "SL (Joy-Con direito)",
+  "SR (right Joy-Con)": "SR (Joy-Con direito)",
+  "GameChat (C)": "GameChat (C)",
+  "Left mouse click (L, or L-Stick without the mouse)": "Clique esquerdo do mouse (L, ou L-Stick sem o mouse)",
+  "Right mouse click (R)": "Clique direito do mouse (R)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Mouse transforma o trackpad no mouse Joy-Con 2 do seu lado, e o clique no botão desse mouse: R à direita; à esquerda, L enquanto o trackpad esquerdo é o mouse e L-Stick caso contrário. Mapeie Clique para mudar. Os botões traseiros começam nos botões do trilho (L4 o SL esquerdo, L5 o SR esquerdo, R4 o SR direito, R5 o SL direito) e o Acesso rápido no GameChat, e qualquer botão pode assumi-los. Hápticos, giroscópio e as demais configurações do modo Joy-Con 2 ficam na aba Switch.",
+  "Reset the Joy-Con 2 button mapping to its defaults?": "Redefinir o mapeamento de botões do Joy-Con 2 para o padrão?",
+  "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Os três perfis de mapeamento, com as configurações dos trackpads, voltam aos de fábrica e o perfil 1 passa a ser usado. As configurações do tipo de controle Switch ficam como estão.",
+  "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "O modo Joy-Con 2 tem mapeamento de botões e trackpads próprios na aba Joy-Con 2, e usa as configurações de hápticos e giroscópio daqui.",
+  "Decrease": "Diminuir",
+  "Increase": "Aumentar",
+  "Default: {0}%": "Padrão: {0}%"
 };
 
 // ---- panel/i18n.js ----
@@ -12971,7 +13094,7 @@ const S = {
   tabInited:false,
   // Mapping profiles (status v30+, panel/profiles.js): per type {active, maps[], pads[]} from the 0xB0 frame, the
   // profile each type's page is editing, the types still to be fetched, and the puck-wide profile-switch gesture.
-  profiles:[null,null,null,null,null], lizardProfileMaps:null, profileSel:[], profileLoadDue:new Set(), gesture:null,
+  profiles:[null,null,null,null,null,null], lizardProfileMaps:null, profileSel:[], profileLoadDue:new Set(), gesture:null,
   // RF recovery / journal status
   rfCapable:false, rfLastRefresh:0, rfHopPending:false, rfHandoffActive:false, rfBuilderActive:false,
   rfSurveyRunning:false, rfSurveyPending:false,
@@ -12985,7 +13108,9 @@ function fmtDur(s){ s=Math.round(s); return s>=60 ? (Math.floor(s/60)+"m "+(s%60
 const $ = s=>document.querySelector(s);
 // true while the user is on this control, so the status poll leaves its value alone; a glyph dropdown (panel/
 // glyphselect.js) hides its <select>, so it is the dropdown's button that holds the focus
-const held = el=>document.activeElement===el || (!!el.parentElement && el.parentElement.classList.contains("gsel") && el.parentElement.contains(document.activeElement));
+// a control the user is busy with: focused, inside a glyph dropdown that is, or a number box (stepper.js) with a
+// press not yet sent
+const held = el=>document.activeElement===el || (!!el.dataset && el.dataset.pending==="1") || (!!el.parentElement && (el.parentElement.classList.contains("gsel") || el.parentElement.classList.contains("stepper")) && el.parentElement.contains(document.activeElement));
 // Debug UI gate: developer/diagnostic controls (stability test, clear-stuck-buzz, land-all-0x87) and the
 // forensic cards (Hang log, Loop-state trail, Flight recorder) only show with ?debug=true in the URL.
 // Everything still RUNS regardless (the trail keeps recording to localStorage, stability auto-resume works)
@@ -13554,8 +13679,8 @@ function initFirmware(){
 let curPage=null;
 
 const pageVisible=id=>[...document.querySelectorAll("#"+id+" .card")].some(c=>getComputedStyle(c).display!=="none");
-// indexed like setTab (LIZARD_TAB last); a function, since TYPE_DEFS is not initialized while modules load
-const mapKeys=()=>[...TYPE_DEFS.map(d=>d.key.toLowerCase()),"lizard"];
+// indexed like setTab (then LIZARD_TAB and the Joy-Con 2 tab); a function, since TYPE_DEFS is not initialized while modules load
+const mapKeys=()=>[...TYPE_DEFS.map(d=>d.key.toLowerCase()),"lizard","joycon2"];
 const hashFor=(id,et)=>id.slice(2).toLowerCase()+(id==="pgMap"?"-"+mapKeys()[et]:"");
 
 function markNav(){
@@ -13582,8 +13707,9 @@ function syncNav(){
   const h=location.hash.slice(1), want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
   if(want && pageVisible(want.id)){
     const et=want.id==="pgMap"?mapKeys().indexOf(h.slice(4)):-1;
-    // the lizard tab only exists on firmware with a lizard map (v16+)
-    showPage(want.id, et>=0 && !(et===LIZARD_TAB && $("#mapTabLizard").classList.contains("hide"))?et:undefined);
+    // the lizard tab only exists on firmware with a lizard map (v16+), the Joy-Con 2 one with its own profiles
+    const tab=document.querySelector('#mapTabs [data-type="'+et+'"]');
+    showPage(want.id, et>=0 && tab && !tab.classList.contains("hide")?et:undefined);
     return;
   }
   const first=[...document.querySelectorAll("#nav .nav-item")].find(el=>!el.classList.contains("hide"));
@@ -13874,6 +14000,99 @@ function glyphSelect(sel){
 }
 
 function repaintGlyphSelects(){ for(const w of document.querySelectorAll(".gsel")) w.repaint(); }
+
+// ---- panel/stepper.js ----
+// A number box with − and + beside it, for settings with a long run of evenly spaced values (strengths in 2%
+// steps): typing the number is quicker than finding it in a list of 250.
+//
+// The <input> stays the control the rest of the panel talks to: code sets input.value, and listens for "change",
+// which fires once per new value: when the typed number is committed (Enter or leaving the box), and shortly after
+// the last press of −/+ or an arrow key, so holding a button sends one write rather than one per step. Before any
+// other listener sees it the value is snapped to the step and clamped to the range; a box left empty or holding
+// something that is not a number goes back to the last value. While a press is waiting to be sent the box counts
+// as held (util.js held()), so a status poll does not put the old value back.
+const STEP_COMMIT_MS = 400, REPEAT_DELAY_MS = 400, REPEAT_MS = 70;
+
+function makeStepper(input, {min, max, step = 1, unit = "%", label = "", dflt} = {}){
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.min = min; input.max = max; input.step = step;
+  input.classList.add("stepper-in");
+  if(label) input.setAttribute("aria-label", label);
+  if(dflt !== undefined) input.title = "Default: " + dflt + unit;
+  const snap = v => Math.min(max, Math.max(min, min + Math.round((v - min) / step) * step));
+  // the plain value property, past the override at the end that tracks values set from code
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  const raw = () => desc.get.call(input), put = v => desc.set.call(input, v);
+  let committed = raw() === "" ? (dflt !== undefined ? dflt : min) : snap(+raw());
+  put(committed);
+
+  const box = document.createElement("span"); box.className = "stepper";
+  input.replaceWith(box);
+  const mk = (txt, dir) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "stepper-btn"; b.textContent = txt;
+    b.setAttribute("aria-label", dir < 0 ? "Decrease" : "Increase");
+    b.tabIndex = -1; // the box itself takes the arrow keys
+    return b;
+  };
+  const dec = mk("−", -1), inc = mk("+", 1);
+  const u = document.createElement("span"); u.className = "stepper-unit"; u.textContent = unit;
+  box.append(dec, input, u, inc);
+
+  let timer = 0;
+  const fire = () => { clearTimeout(timer); timer = 0; delete input.dataset.pending; input.dispatchEvent(new Event("change", {bubbles: true})); };
+  const bump = n => {
+    if(input.disabled) return;
+    const cur = raw() === "" || isNaN(+raw()) ? committed : +raw();
+    const v = snap(cur + n * step);
+    if(raw() !== "" && v === +raw()) return;
+    put(v);
+    input.dataset.pending = "1";
+    clearTimeout(timer); timer = setTimeout(fire, STEP_COMMIT_MS);
+  };
+  // first in line: whatever listens after this sees a valid value, and only a new one
+  input.addEventListener("change", e => {
+    const t = raw().trim();
+    const v = t === "" || isNaN(+t) ? committed : snap(+t);
+    put(v);
+    if(v === committed){ e.stopImmediatePropagation(); return; }
+    committed = v;
+  });
+  input.addEventListener("keydown", e => {
+    const big = e.shiftKey ? 10 : 1;
+    if(e.key === "ArrowUp"){ e.preventDefault(); bump(big); }
+    else if(e.key === "ArrowDown"){ e.preventDefault(); bump(-big); }
+    else if(e.key === "PageUp"){ e.preventDefault(); bump(10); }
+    else if(e.key === "PageDown"){ e.preventDefault(); bump(-10); }
+    else if(e.key === "Enter"){ e.preventDefault(); fire(); }
+    else if(e.key === "Escape"){ clearTimeout(timer); timer = 0; delete input.dataset.pending; put(committed); }
+  });
+  input.addEventListener("blur", () => { if(timer) fire(); });
+  // a wheel over an unfocused box scrolls the page, never the value
+  input.addEventListener("wheel", e => { if(document.activeElement === input) e.preventDefault(); }, {passive: false});
+  // press and hold steps on, faster than clicking
+  for(const [b, n] of [[dec, -1], [inc, 1]]){
+    let hold = 0;
+    const stop = () => { clearTimeout(hold); clearInterval(hold); hold = 0; };
+    b.addEventListener("pointerdown", e => {
+      if(e.button !== 0 || input.disabled) return;
+      e.preventDefault();
+      bump(n);
+      hold = setTimeout(() => { hold = setInterval(() => bump(n), REPEAT_MS); }, REPEAT_DELAY_MS);
+    });
+    for(const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, stop);
+    // keyboard and assistive-technology activation (no pointer)
+    b.addEventListener("click", e => { if(e.detail === 0) bump(n); });
+  }
+  // the buttons follow the box when code disables it
+  new MutationObserver(() => { dec.disabled = inc.disabled = input.disabled; }).observe(input, {attributes: true, attributeFilter: ["disabled"]});
+  // a value set from code (a status poll) is the new baseline
+  Object.defineProperty(input, "value", {
+    get: raw,
+    set(v){ put(v); if(v !== "" && !isNaN(+v)) committed = snap(+v); },
+  });
+  return box;
+}
 
 // ---- panel/lizard.js ----
 // ===================== Lizard (desktop) binding map =====================
@@ -14231,6 +14450,13 @@ const profilesCapable = () => !!(S.dev && S.lastP && S.lastP[0] >= PROFILES_MIN_
 // Lizard mode's profiles are type 4 in the same ops. Their bindings go through the lizard ops (panel/lizard.js),
 // which edit the profile chosen with op 0x34; the 0xB0 frame for it has no sources.
 const LZ_TYPE = 4;
+// Joy-Con 2 (mode 14) has profiles of its own, type 5 in the same ops (firmware BM_JC2), on firmware with WB_CAP2
+// bit 2. They hold its button map, with the rail SL/SR and GameChat as targets, and its two trackpads, where Mouse
+// is the Joy-Con 2 mouse. Everything else Joy-Con 2 mode plays (haptics, gyro) stays on the Switch type.
+const JC2_TYPE = 5;
+const CAP2_JC2_MAP = 0x04;
+const jc2ProfilesCapable = () => profilesCapable() && !!(S.cap2 & CAP2_JC2_MAP);
+const padEls = et => et === JC2_TYPE ? jc2El : typeEls[et];
 
 // The firmware's RemapSource order. own = the target code a source acts as by default (the type's label for it
 // names the button); the paddles, QAM and trackpad clicks have names of their own. The trackpad clicks (20, 21)
@@ -14315,7 +14541,7 @@ function syncReservedQam(){
 // (when present) the gesture [enabled][prev][next]. The counts come from the frame, so a firmware that grows
 // either one still reads.
 function applyFrame(p){
-  if(p.length < 5 || p[0] !== 1 || p[1] > LZ_TYPE) return false;
+  if(p.length < 5 || p[0] !== 1 || p[1] > JC2_TYPE) return false;
   if(p[1] === LZ_TYPE){
     if(!p[3]) return false;
     S.profiles[LZ_TYPE] = {active: p[2], count: p[3]};
@@ -14364,6 +14590,8 @@ function profilesNoteBlob(p){
     const have = S.profiles[et];
     if(!have || have.active !== ((p[209] >> (2 * et)) & 3)) S.profileLoadDue.add(et);
   }
+  // the blob has no room for the Joy-Con 2 profile in use: read it once, and again whenever its tab opens
+  if(jc2ProfilesCapable() && !S.profiles[JC2_TYPE]) S.profileLoadDue.add(JC2_TYPE);
 }
 // The Lizard profile in use rides the 0xAE frame (byte 47 of its payload), which is read on every poll too.
 function profilesNoteSw(s){
@@ -14492,7 +14720,7 @@ function buildProfileCards(sec, et, def){
       r.append(l, glyphSelect(s)); g.appendChild(r);
       s.addEventListener("change", () => profileOp([0x2D, et, sel0(et), i, +s.value]));
       rec.sources[i] = s;
-      if(i === SRC_QAM) g.appendChild(qamSelectRow(et, def, rec));
+      if(i === SRC_QAM && et !== JC2_TYPE) g.appendChild(qamSelectRow(et, def, rec));
     }
     grid.appendChild(g);
   }
@@ -14572,7 +14800,7 @@ function renderLizardProfiles(){
 function syncProfileVisibility(){
   const on = profilesCapable();
   if(lz) lz.box.classList.toggle("hide", !on);
-  recs.forEach(rec => rec && rec.cards.forEach(c => c.classList.toggle("hide", !on)));
+  recs.forEach((rec, et) => rec && rec.cards.forEach(c => c.classList.toggle("hide", !(et === JC2_TYPE ? jc2ProfilesCapable() : on))));
   // its own class, not .hide: the QAM row is also hidden while QAM is the shortcut modifier
   for(const el of document.querySelectorAll(".prof-legacy")) el.classList.toggle("prof-off", on);
 }
@@ -14619,7 +14847,7 @@ function renderProfiles(et){
     if(i < map.length) showValue(s, map[i]);
   });
   // the trackpad -> stick selects of this type's Trackpads card show the selected profile's
-  const pads = typeEls[et];
+  const pads = padEls(et);
   if(pads && pads.padStick) pads.padStick.forEach((s, pad) => { if(!held(s)) s.value = st.pads[sel][pad]; });
   padClickLock(et);
   renderGesture();
@@ -14627,7 +14855,7 @@ function renderProfiles(et){
 // A pad on one of the D-pad modes (3 touch, 4 click) spends its click on the D-pad, so the pad's Click target
 // has nothing left to do; grey it out rather than let it look like it would still apply.
 function padClickLock(et){
-  const rec = recs[et], pads = typeEls[et];
+  const rec = recs[et], pads = padEls(et);
   if(!rec || !pads || !pads.padStick) return;
   pads.padStick.forEach((s, pad) => {
     const c = rec.sources[SRC_PADC + pad];
@@ -14682,6 +14910,15 @@ const TYPE_DEFS = [
   {key:"DS5", name:"DS5", labels:{1:"Cross",2:"Circle",3:"Square",4:"Triangle",5:"L1",6:"R1",7:"L3",8:"R3",9:"Create",10:"Options",11:"PS",19:"L2",20:"R2",...DPAD,16:"Touchpad Click",17:"Mute"}, padTargets:PS_PADS,
     haptics:{lift:0}},
 ];
+// Joy-Con 2 mode's own profiles (profiles.js JC2_TYPE): the Switch buttons plus the ones only a Joy-Con 2 has, the
+// SL/SR on each rail and GameChat (firmware REMAP_CODE_JC2_*). Its trackpad clicks are the Joy-Con 2 mouse buttons:
+// the right one is R; the left one is L while the left pad is the mouse, L-Stick otherwise.
+const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
+  labels:{...TYPE_DEFS[1].labels, 23:"SL (left Joy-Con)", 24:"SR (left Joy-Con)", 25:"SL (right Joy-Con)", 26:"SR (right Joy-Con)", 27:"GameChat (C)"},
+  padTargets:{21:["Left mouse click (L, or L-Stick without the mouse)","padClickL"], 22:["Right mouse click (R)","padClickR"]}};
+// what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
+const JC2_TOUCH = [[0,"Off"],[6,"Mouse"],[1,"Left stick","stickL"],[2,"Right stick","stickR"]];
+const jc2El = {sec:null, tab:null, activeDot:null, padStick:[]};
 // Grip strength (percent) and haptic style a type starts with: the firmware's g_typeRumbleScaleDefault and kHapticStyleDefault
 const typeDefaults=def=>({rumble:200,style:3,click:26,tick:0,tickGain:11,knee:85,lift:1,trig:1,dpad:1,...def.haptics});
 // movement-tick spacing: 0 leaves the ticks to the controller (fixed strength), 1..4 have the puck play them, a wider to a
@@ -14740,8 +14977,10 @@ function swStatusApply(s){
 const LIZARD_TAB = 4;
 let curTab=0;
 function setTab(et){
+  if(et===JC2_TYPE && !jc2ProfilesCapable()) et=1;
   curTab=et;
   typeEls.forEach((rec,i)=>{ rec.sec.style.display = (i===et) ? "" : "none"; rec.tab.classList.toggle("active", i===et); });
+  if(jc2El.sec){ jc2El.sec.style.display = et===JC2_TYPE ? "" : "none"; jc2El.tab.classList.toggle("active", et===JC2_TYPE); }
   $("#mapTabLizard").classList.toggle("active", et===LIZARD_TAB);
   $("#mapTypesPane").classList.toggle("hide", et===LIZARD_TAB);
   $("#mapLizardPane").classList.toggle("hide", et!==LIZARD_TAB);
@@ -14749,8 +14988,18 @@ function setTab(et){
   if(et===0) typeEls[0].mouseHost.appendChild($("#mouseCard"));
   else if(et===LIZARD_TAB) $("#mapLizardPane").appendChild($("#mouseCard"));
   if(et===LIZARD_TAB) return;
+  if(et===JC2_TYPE){
+    $("#mapTypeName").textContent="· "+JC2_DEF.name;
+    $("#mapUsedBy").textContent="Used by "+MODE_NAMES[14]+".";
+    // the profile in use can change on the controller, and nothing reports it: read the profiles again
+    S.profileLoadDue.add(JC2_TYPE);
+    return;
+  }
   $("#mapTypeName").textContent="· "+TYPE_DEFS[et].name;
-  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et).join(", ")+".";
+  // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
+  const jc2Own=jc2ProfilesCapable();
+  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
+  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent="Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
 }
 function currentType(){ return curTab; }
 
@@ -14784,6 +15033,7 @@ function typeResetFields(et){
 let mapResetBusy=false;
 async function resetTypeDefaults(et){
   if(!S.dev||mapResetBusy) return;
+  if(et===JC2_TYPE) return resetJc2Defaults();
   const name=TYPE_DEFS[et].name, key=TYPE_DEFS[et].key;
   const prof=profilesCapable();
   const shared=key==="XBOX" ? "\n\nThe Trackpad mouse settings are shared with Lizard mode and stay as they are."
@@ -14805,6 +15055,16 @@ async function resetTypeDefaults(et){
     log(name+" controller type reset to defaults ("+fields.length+" settings"+(prof?", 3 profiles":"")+")");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
+async function resetJc2Defaults(){
+  if(!confirm(i18nDialog("Reset the Joy-Con 2 button mapping to its defaults?\n\nAll three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are."))) return;
+  mapResetBusy=true; $("#mapReset").disabled=true;
+  try{
+    for(let i=0;i<3;i++) await profileOp([0x2F,JC2_TYPE,i]);
+    await profileOp([0x30,JC2_TYPE,0]);
+    S.profileSel[JC2_TYPE]=0;
+    log("Joy-Con 2 button mapping reset to defaults (3 profiles)");
+  }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
+}
 // Strength is sent as percent/2 (field 22), so every value here must be even.
 // Protocol 30 keeps the per-type settings in one grid (firmware HAP_* in config.h): WebUSB field
 // 120 + 4 * setting + type, status blob byte 216 + 4 * setting + type (index 214 + ... here, the header being cut).
@@ -14817,8 +15077,9 @@ const hapIndex=(k,et)=>214+4*k+et;
 const hapValue=(p,k,et)=>p[hapIndex(k,et)];
 const perTypeHaptics=()=>!!(S.lastP && S.lastP[0]>=30);
 const HAPTIC_STYLES=[[3,"Wave"],[1,"Tone"],[2,"Split"],[0,"Rumble"]];
-const RUMBLE_SCALES=Array.from({length:246},(_,i)=>10+i*2);
-const HD_PAD_SCALES=Array.from({length:251},(_,i)=>i*2);
+// grip and HD trackpad strength: percent in 2% steps (the fields carry percent/2)
+const RUMBLE_RANGE={min:10,max:500,step:2};
+const HD_PAD_RANGE={min:0,max:500,step:2};
 
 // Lizard mode's trackpad haptics (v30): WebUSB fields 156..159, 0xAE payload s[48..51] = Trackpad haptics,
 // click strength, tick spacing, tick strength (g_lizardHaptic in config.h)
@@ -14985,10 +15246,10 @@ function initTypes(){
       }
       // Grip rumble strength, per type (protocol v25). The rumble style follows the mode. On the Switch it is the
       // haptics strength.
-      { const sel=document.createElement("select");
-        for(const v of RUMBLE_SCALES){ const o=document.createElement("option"); o.value=v; o.textContent=v+"%"+(v===typeDefaults(def).rumble?" (default)":""); sel.appendChild(o); }
+      { const sel=document.createElement("input"), label=sw?"Strength":"Grip rumble strength";
+        const box=makeStepper(sel,{...RUMBLE_RANGE,label,dflt:typeDefaults(def).rumble});
         const wrap=document.createElement("div"); wrap.className="hide";
-        wrap.appendChild(row(sw?gHapt:gRum,sw?"Strength":"Grip rumble strength",sel));
+        wrap.appendChild(row(sw?gHapt:gRum,label,box));
         const note=document.createElement("p"); note.className="note";
         note.textContent=sw ? "Switch games send all their vibration as HD rumble, so this is also the rumble strength. Wave stops getting stronger at 100%: past that a full-strength effect overdrives the grips and they grind. Higher strengths still apply to the Tone, Split and Rumble styles."
           : ds5 ? "The game's motor rumble. The haptics below have their own strength." : "";
@@ -15089,6 +15350,30 @@ function initTypes(){
       }
       host.appendChild(sec); typeEls.push(rec);
     });
+    // Joy-Con 2: the profile cards and a Trackpads card, nothing else (its haptics and gyro are the Switch type's)
+    { const tab=mkTab(JC2_DEF.name,JC2_TYPE); tab.id="mapTabJc2"; tab.classList.add("hide");
+      const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
+      Object.assign(jc2El,{sec,tab,activeDot:tab.querySelector(".active-dot")});
+      const cards=buildProfileCards(sec,JC2_TYPE,JC2_DEF).cards;
+      const gPad=document.createElement("div"); gPad.className="card span hide";
+      const h2=document.createElement("h2"); h2.textContent="Trackpads"; gPad.appendChild(h2);
+      const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
+      // right below the Button map card, like the Trackpads card of the other types
+      cards[2].after(gPad); cards.push(gPad);
+      for(let pad=0; pad<2; pad++){
+        const col=document.createElement("div"); col.className="mapsrc-group pad-col"; cols.appendChild(col);
+        const h=document.createElement("h3"); h.append(iconEl(pad?"padR":"padL")," "+(pad?"Right":"Left")+" trackpad"); col.appendChild(h);
+        const sel=document.createElement("select");
+        for(const [v,lbl,glyph] of JC2_TOUCH){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; o.dataset.glyph=glyph||(pad?"padR":"padL"); sel.appendChild(o); }
+        const r=document.createElement("div"); r.className="row"; const l=document.createElement("label"); l.textContent="Touch"; r.append(l,glyphSelect(sel)); col.appendChild(r);
+        sel.addEventListener("change",()=>setPadStick(JC2_TYPE,pad,+sel.value,null));
+        jc2El.padStick.push(sel);
+        buildPadClick(JC2_TYPE,pad,col);
+      }
+      const note=document.createElement("p"); note.className="note";
+      note.textContent="Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.";
+      gPad.appendChild(note);
+      host.appendChild(sec); }
     mkTab("Lizard (desktop)",LIZARD_TAB).id="mapTabLizard";
     setTab(0);
   })();
@@ -15102,18 +15387,11 @@ function initTypes(){
     for(const [lbl,v] of [["Corrected (default)",0],["Legacy (untrimmed)",1]]){
       const o=document.createElement("option"); o.value=v; o.textContent=lbl; sel.appendChild(o); }
   }
-  { const sel=document.getElementById("rumbleScale");
-    for(const v of RUMBLE_SCALES){
-      const o=document.createElement("option"); o.value=v; o.textContent=v+"%"+(v===200?" (default)":""); sel.appendChild(o); }
-  }
-
-  // Trigger deadzone / full-press point, percent (fields 102/103, protocol v24).
-  for(const [id,lo,hi,def] of [["trigInner",0,50,0],["trigOuter",50,100,100]]){ const sel=document.getElementById(id);
-    for(let v=lo;v<=hi;v+=2){ const o=document.createElement("option"); o.value=v; o.textContent=v+"%"+(v===def?" (default)":""); sel.appendChild(o); }
-  }
-
-
-  for(const v of HD_PAD_SCALES){const o=document.createElement("option");o.value=v;o.textContent=v+"%"+(v===100?" (default)":"");$("#hdPadScale").appendChild(o);}
+  makeStepper($("#rumbleScale"),{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
+  // Trigger deadzone / full-press point, percent (fields 102/103, protocol v24)
+  makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
+  makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});
+  makeStepper($("#hdPadScale"),{...HD_PAD_RANGE,label:"HD trackpad strength",dflt:100});
 }
 
 // ---- panel/rf.js ----
@@ -16686,7 +16964,7 @@ function applySw(s){
   $("#shortcutToggles").classList.toggle("hide",!s);
   $("#hdPadBlock").classList.toggle("hide",!s);
   if(!s) return;
-  if(document.activeElement!==$("#hdPadScale")) $("#hdPadScale").value=s[40]*2;
+  if(!held($("#hdPadScale"))) $("#hdPadScale").value=s[40]*2;
   const flags=s[46],enabled=!!(flags&32);
   // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off
   for(const [id,bit] of SC_BITS){const el=$("#"+id);if(id!=="scQam")el.textContent=(flags&bit)?"on":"off";el.classList.toggle("active",!!(flags&bit));}
@@ -17018,8 +17296,15 @@ function applyBlob(p){
   const profCap=profilesCapable();
   syncProfileVisibility();
   profilesNoteBlob(p);
+  // Joy-Con 2 mode's own profiles have their own tab; there the dot is on it rather than on the Switch tab
+  const jc2Own=jc2ProfilesCapable();
+  if(jc2El.tab){
+    jc2El.tab.classList.toggle("hide",!jc2Own);
+    jc2El.activeDot.style.display = jc2Own && mode===14 ? "" : "none";
+    if(!jc2Own && currentType()===JC2_TYPE) setTab(1);
+  }
   if(p.length>=73+TYPE_DEFS.length*9){
-    const activeEt=etypeForMode(mode);
+    const activeEt=jc2Own && mode===14 ? -1 : etypeForMode(mode);
     typeEls.forEach((rec,et)=>{
       const q=73+et*9;
       const back=[p[q],p[q+1],p[q+2],p[q+3]], qam=p[q+4], ab=p[q+5], pad=p[q+6], led=p[q+7], rum=p[q+8];
@@ -17112,7 +17397,7 @@ function applyBlob(p){
       rec.activeDot.style.display = (et===activeEt) ? "" : "none";
     });
     // open the tab for the current mode's type on first load (then leave the user's choice alone)
-    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : (activeEt>=0?activeEt:0)); syncMapNav(); }
+    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : mode===14 && jc2Own ? JC2_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
   }
   $("#imuOnRow").classList.toggle("hide", p[0]<28); // op 0x29 (status v28+)
   syncMotionCap(p); // op 0x2A (status v28+)
@@ -17130,26 +17415,21 @@ function applyBlob(p){
   { const scl=$("#rumbleScale");
     $("#rumbleBlock").classList.toggle("hide", !rumbleCap);
     $("#rumbleOld").classList.toggle("hide", rumbleCap);
-    if(rumbleCap){
-      // a strength set from the console can land between the presets -- show the nearest one
-      if(document.activeElement!==scl) scl.value=RUMBLE_SCALES.reduce((a,b)=>Math.abs(b-rumbleScale)<Math.abs(a-rumbleScale)?b:a);
-    }
+    if(rumbleCap && !held(scl)) scl.value=rumbleScale;
     // v25: grip strength is per type (Button mapping tabs); the global row then hides
     const perType=(p[0]>=25 && p.length>213);
-    scl.parentElement.classList.toggle("hide", perType);
+    scl.closest(".row").classList.toggle("hide", perType);
     typeEls.forEach((rec,et)=>{
       rec.rumbleSclWrap.classList.toggle("hide", !perType);
       if(!perType) return;
       const pct=p[210+et]*2;
-      if(document.activeElement!==rec.rumbleScl) rec.rumbleScl.value=RUMBLE_SCALES.reduce((a,b)=>Math.abs(b-pct)<Math.abs(a-pct)?b:a);
+      if(!held(rec.rumbleScl)) rec.rumbleScl.value=pct;
     }); }
   { const trigCap=(p[0]>=24 && p.length>205), ti=$("#trigInner"), to=$("#trigOuter");
     $("#trigCard").classList.toggle("hide", !trigCap);
     if(trigCap){
-      // a value set elsewhere can be odd -- show the nearest option
-      const near=(sel,v)=>[...sel.options].map(o=>+o.value).reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
-      if(document.activeElement!==ti) ti.value=near(ti,p[204]);
-      if(document.activeElement!==to) to.value=near(to,p[205]);
+      if(!held(ti)) ti.value=p[204];
+      if(!held(to)) to.value=p[205];
     } }
   { const ledCap = (p.length >= 201);
     $("#ledBlock").classList.toggle("hide", !ledCap);
@@ -17305,6 +17585,9 @@ function buildBackup(p, bp){
   if(p[0]>=30 && S.profiles.slice(0,TYPE_DEFS.length).every(Boolean) && S.gesture){
     cfg.profiles=S.profiles.slice(0,TYPE_DEFS.length).map(t=>({active:t.active, maps:t.maps.map(m=>m.slice()), pads:t.pads.map(x=>x.slice())}));
     cfg.profileGesture={...S.gesture};
+    // Joy-Con 2 mode's own profiles, on firmware that has them
+    const j=S.profiles[JC2_TYPE];
+    if(jc2ProfilesCapable() && j) cfg.jc2Profiles={active:j.active, maps:j.maps.map(m=>m.slice()), pads:j.pads.map(x=>x.slice())};
   }
   // the three Lizard profiles' bindings, read by exportBackup; lizardMap above then stands for the one in use
   const lzp=S.profiles[LZ_TYPE];
@@ -17337,6 +17620,7 @@ async function exportBackup(){
     S.lizardProfileMaps=null;
     if(profilesCapable()){
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
       if(lizardCapable()){
         const maps=[];
         try{ for(let i=0;i<S.profiles[LZ_TYPE].count;i++) maps.push(await lzReadProfile(i)); S.lizardProfileMaps=maps; }
@@ -17375,9 +17659,11 @@ async function importBackup(file){
     log("import: invalid Switch Pro / HD rumble / shortcut settings");return;
   }
   const byte=v=>isInt(v,0,255);
-  if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(t=>t && isInt(t.active,0,2) &&
+  const profOk=t=>t && isInt(t.active,0,2) &&
        Array.isArray(t.maps) && t.maps.length===3 && t.maps.every(m=>Array.isArray(m) && m.every(byte)) &&
-       Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
+       Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
+  if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
+     (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
        hc.lizardProfiles.maps.length===3 && hc.lizardProfiles.maps.every(m=>Array.isArray(m) && m.length<=LZ_MAX &&
@@ -17413,11 +17699,14 @@ async function importBackup(file){
   // mapping profiles go through their own ops when both the backup and this puck have them; the per-type
   // mapping fields would only reach the active profile, so they are skipped then
   const profN=(Array.isArray(c.profiles) && profilesCapable())?c.profiles.length:0;
+  // [type, profiles] to restore: the controller types, then Joy-Con 2's where both sides have them
+  const profList=profN?c.profiles.map((t,et)=>[et,t]):[];
+  if(profN && c.jc2Profiles && jc2ProfilesCapable()) profList.push([JC2_TYPE,c.jc2Profiles]);
   const hapN=(S.lastP && S.lastP[0]>=30 && Array.isArray(c.types))?c.types.slice(0,typeN).reduce((n,t)=>n+HAP_KEYS.filter(([key])=>t && t[key]!==undefined).length,0):0;
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have
   const lzhN=(c.lizardHaptics && lizardHapticsValues(S.lastSw))?4:0;
-  const total=lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profN*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  const total=lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{
@@ -17485,7 +17774,7 @@ async function importBackup(file){
       // 3 x 24 entries per type, one round trip each.
       const op=async bytes=>{ await send(bytes); return readFrame(0xB0, 5, 384); };
       let n=0;
-      for(let et=0; et<profN; et++){ const t=c.profiles[et];
+      for(const [et,t] of profList){
         const cur=await op([0x2C, et]);
         if(!cur || cur[3]!==3){ throw new Error("the puck did not send its mapping profiles"); }
         const ns=cur[4], per=ns+2;
@@ -17499,7 +17788,7 @@ async function importBackup(file){
         step++; tick();
       }
       if(c.profileGesture){ const g=c.profileGesture; await op([0x33, 0, g.enabled?1:0, g.prev, g.next]); n++; step++; tick(); }
-      log("mapping profiles restored ("+profN+" controller types, "+n+" changes)");
+      log("mapping profiles restored ("+profList.length+" controller types, "+n+" changes)");
     }
     // restore the lizard map if the backup includes it (version 2+) and the puck speaks v16+.
     // pre-lizard-map backups simply lack c.lizardMap; skip silently so they still import cleanly.

@@ -9,15 +9,17 @@ using namespace Adafruit_LittleFS_Namespace;
 #define BM_FILE "/btnmap.bin"
 #define BM_TMP "/btnmap.tmp"
 #define BM_MAGIC 0x42
-#define BM_VERSION 3
+#define BM_VERSION 4
 // [magic][version][types][profiles][sources], then per type [active] and its profiles [target x sources][pad x2],
-// then (version 2) the gesture [enabled][prev][next], then (version 3) the active Lizard profile. Older versions
-// read with the defaults for what they lack.
+// then (version 2) the gesture [enabled][prev][next], then (version 3) the active Lizard profile, then (version 4)
+// the Joy-Con 2 [active] and profiles in the per-type layout. Older versions read with the defaults for what they
+// lack.
 #define BM_HDR 5
 #define BM_PROFILE_BYTES (RS_COUNT + 2)
 #define BM_LEN_V1 (BM_HDR + ET_COUNT * (1 + BM_PROFILES * BM_PROFILE_BYTES))
 #define BM_LEN_V2 (BM_LEN_V1 + 3)
-#define BM_LEN (BM_LEN_V2 + 1)
+#define BM_LEN_V3 (BM_LEN_V2 + 1)
+#define BM_LEN (BM_LEN_V3 + 1 + BM_PROFILES * BM_PROFILE_BYTES)
 static_assert(BM_PROFILES == LZ_PROFILES,
 	      "Lizard keeps as many profiles as the emulated types");
 // how long a profile change made on the controller waits for the next one before it is written
@@ -28,6 +30,8 @@ static_assert(BM_PROFILES == LZ_PROFILES,
 MapProfile g_profile[ET_COUNT][BM_PROFILES];
 uint8_t g_profileActive[ET_COUNT];
 uint8_t g_lizardActive;
+MapProfile g_jc2Profile[BM_PROFILES];
+uint8_t g_jc2Active;
 
 ProfileGesture g_gesture = { 1, RS_LB, RS_RB };
 uint32_t g_gestureMask;
@@ -46,6 +50,60 @@ static bool bmPaddlesFollowSwap(uint8_t et)
 MapProfile &btnmapActive(uint8_t et)
 {
 	return g_profile[et][g_profileActive[et]];
+}
+
+// one profile of an emulated type or of Joy-Con 2; callers check the range first (bmValid)
+static MapProfile &bmProfile(uint8_t et, uint8_t profile)
+{
+	return et == BM_JC2 ? g_jc2Profile[profile] : g_profile[et][profile];
+}
+
+static uint8_t &bmActiveOf(uint8_t et)
+{
+	return et == BM_JC2 ? g_jc2Active : g_profileActive[et];
+}
+
+// Joy-Con 2 has the Switch's trackpad settings, the Joy-Con 2 mice among them
+static uint8_t bmPadType(uint8_t et)
+{
+	return et == BM_JC2 ? ET_SWITCH : et;
+}
+
+uint8_t btnmapRunningKind()
+{
+	return g_usbMode == MODE_SW_JC2 ? BM_JC2 : g_etype;
+}
+
+static const uint8_t BM_JC2_PADDLE[4] = { REMAP_CODE_JC2_L_SL,
+					  REMAP_CODE_JC2_R_SR,
+					  REMAP_CODE_JC2_L_SR,
+					  REMAP_CODE_JC2_R_SL };
+
+void btnmapJc2Default(MapProfile *p)
+{
+	const TypeCfg &d = g_typeDefault[ET_SWITCH];
+	remapLegacyMap(&p->map, d.back, d.qamMap, d.abSwap, true);
+	for (uint8_t i = 0; i < 4; i++)
+		p->map.target[RS_L4 + i] = BM_JC2_PADDLE[i];
+	p->map.target[RS_QAM] = REMAP_CODE_JC2_CHAT;
+	p->padStick[0] = p->padStick[1] = PS_OFF;
+}
+
+// Before the Joy-Con 2 profiles, mode 14 ran the Switch profile and played a paddle left on its factory code
+// (L4 5, R4 6, L5 7, R5 8) as the rail button, and an unmapped Quick Access as GameChat. Each Switch profile is
+// copied with those entries turned into the codes that now say so.
+static void bmJc2FromSwitch()
+{
+	for (uint8_t i = 0; i < BM_PROFILES; i++) {
+		MapProfile &p = g_jc2Profile[i];
+		p = g_profile[ET_SWITCH][i];
+		for (uint8_t k = 0; k < 4; k++)
+			if (p.map.target[RS_L4 + k] == 5 + k)
+				p.map.target[RS_L4 + k] = BM_JC2_PADDLE[k];
+		if (p.map.target[RS_QAM] == 0)
+			p.map.target[RS_QAM] = REMAP_CODE_JC2_CHAT;
+	}
+	g_jc2Active = g_profileActive[ET_SWITCH];
 }
 
 // The older settings follow the active profile.
@@ -79,6 +137,8 @@ static bool bmGestureOk(uint8_t enabled, uint8_t prev, uint8_t next)
 // what the gesture steps: the running emulated type, BM_LIZARD in Lizard mode, else nothing (ET_NONE)
 static uint8_t bmGestureKind()
 {
+	if (g_usbMode == MODE_SW_JC2)
+		return BM_JC2;
 	if (g_etype < ET_COUNT)
 		return g_etype;
 	return g_usbMode == MODE_LIZARD ? BM_LIZARD : ET_NONE;
@@ -109,6 +169,7 @@ static void bmFromLegacy()
 			g_profile[et][i] = p;
 		g_profileActive[et] = 0;
 	}
+	bmJc2FromSwitch();
 }
 
 static void bmSerialize(uint8_t *d)
@@ -132,14 +193,22 @@ static void bmSerialize(uint8_t *d)
 	*d++ = g_gesture.prev;
 	*d++ = g_gesture.next;
 	*d++ = g_lizardActive;
+	*d++ = g_jc2Active;
+	for (uint8_t i = 0; i < BM_PROFILES; i++) {
+		memcpy(d, g_jc2Profile[i].map.target, RS_COUNT);
+		d += RS_COUNT;
+		*d++ = g_jc2Profile[i].padStick[0];
+		*d++ = g_jc2Profile[i].padStick[1];
+	}
 }
 
 // Takes the file only if every value is in range; anything else is rebuilt from the older settings.
 static bool bmParse(const uint8_t *d, size_t n)
 {
 	const bool v1 = n == BM_LEN_V1 && d[1] == 1,
-		   v2 = n == BM_LEN_V2 && d[1] == 2;
-	if (!(v1 || v2 || (n == BM_LEN && d[1] == BM_VERSION)) ||
+		   v2 = n == BM_LEN_V2 && d[1] == 2,
+		   v3 = n == BM_LEN_V3 && d[1] == 3;
+	if (!(v1 || v2 || v3 || (n == BM_LEN && d[1] == BM_VERSION)) ||
 	    d[0] != BM_MAGIC || d[2] != ET_COUNT || d[3] != BM_PROFILES ||
 	    d[4] != RS_COUNT)
 		return false;
@@ -153,6 +222,20 @@ static bool bmParse(const uint8_t *d, size_t n)
 			    !padStickAllowed(et, p[1]))
 				return false;
 			p += 2;
+		}
+	}
+	// the Joy-Con 2 block (version 4), checked the same way before anything is taken
+	const uint8_t *j = d + BM_LEN_V3;
+	const bool jc2 = !v1 && !v2 && !v3;
+	if (jc2) {
+		if (j[0] >= BM_PROFILES)
+			return false;
+		for (uint8_t i = 0; i < BM_PROFILES; i++) {
+			const uint8_t *pad =
+				j + 1 + i * BM_PROFILE_BYTES + RS_COUNT;
+			if (!padStickAllowed(ET_SWITCH, pad[0]) ||
+			    !padStickAllowed(ET_SWITCH, pad[1]))
+				return false;
 		}
 	}
 	p = d + BM_HDR;
@@ -171,6 +254,18 @@ static bool bmParse(const uint8_t *d, size_t n)
 	else
 		g_gesture = { 1, RS_LB, RS_RB };
 	g_lizardActive = !v1 && !v2 && p[3] < BM_PROFILES ? p[3] : 0;
+	if (jc2) {
+		g_jc2Active = *j++;
+		for (uint8_t i = 0; i < BM_PROFILES; i++) {
+			memcpy(g_jc2Profile[i].map.target, j, RS_COUNT);
+			j += RS_COUNT;
+			g_jc2Profile[i].padStick[0] = *j++;
+			g_jc2Profile[i].padStick[1] = *j++;
+		}
+	} else {
+		// rebuilt on every load until the next write stores it, so reading an older file writes nothing
+		bmJc2FromSwitch();
+	}
 	return true;
 }
 
@@ -192,7 +287,7 @@ void btnmapLoad()
 		File f(InternalFS);
 		if (f.open(BM_FILE, FILE_O_READ)) {
 			const int n = (int)f.size();
-			ok = (n == BM_LEN || n == BM_LEN_V2 ||
+			ok = (n == BM_LEN || n == BM_LEN_V3 || n == BM_LEN_V2 ||
 			      n == BM_LEN_V1) &&
 			     f.read(data, (uint16_t)n) == n &&
 			     bmParse(data, (size_t)n);
@@ -206,7 +301,7 @@ void btnmapLoad()
 	g_bmReady = true;
 	bmMirrorLegacy();
 	btnmapUpdateGestureMask();
-	if (!ok)
+	if (g_bmDirty)
 		btnmapFlush();
 }
 
@@ -215,6 +310,14 @@ bool btnmapActiveMap(uint8_t et, ButtonMap *m)
 	if (!g_bmReady || et >= ET_COUNT)
 		return false;
 	*m = btnmapActive(et).map;
+	return true;
+}
+
+bool btnmapJc2Active(MapProfile *p)
+{
+	if (!g_bmReady)
+		return false;
+	*p = g_jc2Profile[g_jc2Active];
 	return true;
 }
 
@@ -255,22 +358,27 @@ void btnmapSetPadStick(uint8_t et, uint8_t pad, uint8_t v)
 
 static bool bmValid(uint8_t et, uint8_t profile)
 {
-	return g_bmReady && et < ET_COUNT && profile < BM_PROFILES;
+	return g_bmReady && (et < ET_COUNT || et == BM_JC2) &&
+	       profile < BM_PROFILES;
 }
 
-// an edit to the active profile also moves the older view of it
+// an edit to the active profile also moves the older view of it (Joy-Con 2 has none)
 static void bmChanged(uint8_t et, uint8_t profile)
 {
-	if (profile == g_profileActive[et])
+	if (et < ET_COUNT && profile == g_profileActive[et])
 		bmMirrorLegacy();
 	btnmapTouch();
 }
 
 bool btnmapSetEntry(uint8_t et, uint8_t profile, uint8_t source, uint8_t target)
 {
-	if (!bmValid(et, profile) || source >= RS_COUNT)
+	// the Joy-Con 2 only buttons (SL/SR, GameChat) are targets of the Joy-Con 2 profiles alone
+	const bool jc2Only = target >= REMAP_CODE_JC2_L_SL &&
+			     target <= REMAP_CODE_JC2_MAX;
+	if (!bmValid(et, profile) || source >= RS_COUNT ||
+	    (jc2Only && et != BM_JC2))
 		return false;
-	g_profile[et][profile].map.target[source] = target;
+	bmProfile(et, profile).map.target[source] = target;
 	bmChanged(et, profile);
 	return true;
 }
@@ -279,7 +387,7 @@ bool btnmapToggleNintendo(uint8_t et, uint8_t profile)
 {
 	if (!bmValid(et, profile))
 		return false;
-	ButtonMap &m = g_profile[et][profile].map;
+	ButtonMap &m = bmProfile(et, profile).map;
 	const bool revert = remapFacesSwapped(m);
 	for (uint8_t i = 0; i < 4; i++)
 		m.target[RS_A + i] = revert ? (uint8_t)(i + 1) :
@@ -292,6 +400,11 @@ bool btnmapResetProfile(uint8_t et, uint8_t profile)
 {
 	if (!bmValid(et, profile))
 		return false;
+	if (et == BM_JC2) {
+		btnmapJc2Default(&g_jc2Profile[profile]);
+		bmChanged(et, profile);
+		return true;
+	}
 	MapProfile &p = g_profile[et][profile];
 	const TypeCfg &d = g_typeDefault[et];
 	remapLegacyMap(&p.map, d.back, d.qamMap, d.abSwap,
@@ -305,7 +418,7 @@ bool btnmapCopyProfile(uint8_t et, uint8_t from, uint8_t to)
 {
 	if (!bmValid(et, from) || !bmValid(et, to))
 		return false;
-	g_profile[et][to] = g_profile[et][from];
+	bmProfile(et, to) = bmProfile(et, from);
 	bmChanged(et, to);
 	return true;
 }
@@ -314,7 +427,7 @@ bool btnmapSelect(uint8_t et, uint8_t profile, uint32_t holdMs)
 {
 	if (!bmValid(et, profile))
 		return false;
-	g_profileActive[et] = profile;
+	bmActiveOf(et) = profile;
 	bmMirrorLegacy();
 	btnmapTouch(holdMs);
 	return true;
@@ -381,10 +494,9 @@ static uint8_t bmCycle(int8_t dir)
 		return (uint8_t)(next + 1);
 	}
 	const uint8_t next =
-		(uint8_t)((g_profileActive[g_etype] + BM_PROFILES + dir) %
-			  BM_PROFILES);
+		(uint8_t)((bmActiveOf(kind) + BM_PROFILES + dir) % BM_PROFILES);
 	// a change made on the controller is written once the next one has had time to follow
-	btnmapSelect(g_etype, next, BM_GESTURE_SAVE_MS);
+	btnmapSelect(kind, next, BM_GESTURE_SAVE_MS);
 	applyActiveType();
 	return (uint8_t)(next + 1);
 }
@@ -436,16 +548,17 @@ uint8_t btnmapGesture(uint8_t slot, uint32_t buttons, uint32_t now,
 bool btnmapSetProfilePadStick(uint8_t et, uint8_t profile, uint8_t pad,
 			      uint8_t v)
 {
-	if (!bmValid(et, profile) || pad > 1 || !padStickAllowed(et, v))
+	if (!bmValid(et, profile) || pad > 1 ||
+	    !padStickAllowed(bmPadType(et), v))
 		return false;
-	g_profile[et][profile].padStick[pad] = v;
+	bmProfile(et, profile).padStick[pad] = v;
 	bmChanged(et, profile);
 	return true;
 }
 
 size_t btnmapDump(uint8_t et, uint8_t *out)
 {
-	if (!g_bmReady || et > BM_LIZARD)
+	if (!g_bmReady || (et > BM_LIZARD && et != BM_JC2))
 		return 0;
 	if (et == BM_LIZARD) {
 		const uint8_t f[] = {
@@ -457,15 +570,16 @@ size_t btnmapDump(uint8_t et, uint8_t *out)
 	}
 	out[0] = 1;
 	out[1] = et;
-	out[2] = g_profileActive[et];
+	out[2] = bmActiveOf(et);
 	out[3] = BM_PROFILES;
 	out[4] = RS_COUNT;
 	uint8_t *d = out + 5;
 	for (uint8_t i = 0; i < BM_PROFILES; i++) {
-		memcpy(d, g_profile[et][i].map.target, RS_COUNT);
+		const MapProfile &p = bmProfile(et, i);
+		memcpy(d, p.map.target, RS_COUNT);
 		d += RS_COUNT;
-		*d++ = g_profile[et][i].padStick[0];
-		*d++ = g_profile[et][i].padStick[1];
+		*d++ = p.padStick[0];
+		*d++ = p.padStick[1];
 	}
 	*d++ = g_gesture.enabled;
 	*d++ = g_gesture.prev;
@@ -475,7 +589,7 @@ size_t btnmapDump(uint8_t et, uint8_t *out)
 
 void btnmapPaddleCodes(uint8_t et, uint8_t profile, uint8_t out[4])
 {
-	if (!bmValid(et, profile)) {
+	if (!bmValid(et, profile) || et >= ET_COUNT) {
 		memset(out, 0, 4);
 		return;
 	}
@@ -486,7 +600,7 @@ void btnmapPaddleCodes(uint8_t et, uint8_t profile, uint8_t out[4])
 
 bool btnmapSetPaddles(uint8_t et, uint8_t profile, const uint8_t codes[4])
 {
-	if (!bmValid(et, profile))
+	if (!bmValid(et, profile) || et >= ET_COUNT)
 		return false;
 	for (int i = 0; i < 4; i++)
 		if (codes[i] > REMAP_CODE_MAX)

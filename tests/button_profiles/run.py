@@ -50,6 +50,8 @@ static void forget() // a reboot: nothing of the profiles survives but the file
 {
 	memset(g_profile, 0, sizeof g_profile);
 	memset(g_profileActive, 0xAA, sizeof g_profileActive);
+	memset(g_jc2Profile, 0, sizeof g_jc2Profile);
+	g_jc2Active = 0xAA;
 }
 static bool same(const MapProfile &a, const MapProfile &b)
 {
@@ -182,7 +184,7 @@ int main()
 	for (int bad = 0; bad < 6; bad++) {
 		std::vector<uint8_t> d = good;
 		if (bad == 0) d[0] ^= 1; // magic
-		if (bad == 1) d[1] = 4; // version
+		if (bad == 1) d[1] = 5; // version
 		if (bad == 2) d[4] = RS_COUNT + 1; // source count
 		if (bad == 3) d.pop_back();
 		if (bad == 4) d[BM_HDR_FOR_TEST] = BM_PROFILES; // active profile out of range
@@ -262,7 +264,7 @@ int main()
 	assert(btnmapDump(ET_DS4, frame) == BM_DUMP_LEN && frame[0] == 1 && frame[1] == ET_DS4 && frame[2] == 1);
 	assert(frame[3] == BM_PROFILES && frame[4] == RS_COUNT);
 	assert(!memcmp(frame + 5 + (RS_COUNT + 2), g_profile[ET_DS4][1].map.target, RS_COUNT) && frame[5 + 2 * (RS_COUNT + 2) - 2 + 0] == 0);
-	assert(btnmapDump(BM_LIZARD + 1, frame) == 0); // ET_COUNT is the Lizard profiles
+	assert(btnmapDump(BM_JC2 + 1, frame) == 0); // ET_COUNT is the Lizard profiles
 	// all of it survives a reboot
 	btnmapFlush();
 	static MapProfile snapshot[ET_COUNT][BM_PROFILES];
@@ -354,19 +356,19 @@ int main()
 	assert(g_gesture.enabled == 1 && g_gesture.prev == RS_L3 && g_gesture.next == RS_R3 && g_profileActive[ET_DS5] == activeNow);
 	{
 		std::vector<uint8_t> v1 = file();
-		v1.resize(v1.size() - 4);
+		v1.resize(BM_V3_FOR_TEST - 4);
 		v1[1] = 1;
 		files["/btnmap.bin"] = v1;
 		forget();
 		g_gesture = { 0, RS_START, RS_SELECT };
 		btnmapLoad();
 		assert(g_gesture.enabled == 1 && g_gesture.prev == RS_LB && g_gesture.next == RS_RB && g_profileActive[ET_DS5] == activeNow);
-		assert(file() == v1); // read as it is; the next change writes version 3
+		assert(file() == v1); // read as it is; the next change writes version 4
 		assert(btnmapSetGesture(1, RS_LB, RS_RB));
 		btnmapFlush();
 		std::vector<uint8_t> v3 = file();
-		assert(v3.size() == v1.size() + 4 && v3[1] == 3);
-		v3[v3.size() - 3] = RS_A; // a gesture button no shortcut may lose
+		assert(v3.size() == BM_LEN_FOR_TEST && v3[1] == 4);
+		v3[BM_V3_FOR_TEST - 3] = RS_A; // a gesture button no shortcut may lose
 		files["/btnmap.bin"] = v3;
 		forget();
 		btnmapLoad();
@@ -417,7 +419,7 @@ int main()
 		assert(btnmapLizardSelect(1) && g_lizardActive == 1 && !btnmapLizardSelect(BM_PROFILES));
 		assert(!memcmp(&live, &g_lizardMap, sizeof live));
 		btnmapFlush();
-		assert(file().size() == BM_LEN_FOR_TEST && file().back() == 1);
+		assert(file().size() == BM_LEN_FOR_TEST && file()[BM_V3_FOR_TEST - 1] == 1);
 		forget();
 		g_lizardActive = 0;
 		btnmapLoad();
@@ -426,7 +428,7 @@ int main()
 		uint8_t lf[BM_DUMP_LEN];
 		assert(btnmapDump(BM_LIZARD, lf) == 8 && lf[1] == BM_LIZARD && lf[2] == 1 && lf[3] == BM_PROFILES && lf[4] == 0);
 		assert(lf[5] == g_gesture.enabled && lf[6] == g_gesture.prev && lf[7] == g_gesture.next);
-		assert(btnmapDump(BM_LIZARD + 1, lf) == 0);
+		assert(btnmapDump(BM_JC2 + 1, lf) == 0);
 		// in Lizard mode the live map is the active profile, and selecting loads the new one
 		g_usbMode = MODE_LIZARD;
 		assert(btnmapLizardSelect(0) && g_lizardMap.count == 1 && g_lizardMap.bindings[0].outData[1] == 0x28);
@@ -450,7 +452,7 @@ int main()
 		assert(btnmapGesture(0, MOD4 | TB_RB, 20000, false) == 0 && btnmapGesture(0, MOD4 | TB_RB, 20040, false) == 2);
 		assert(g_lizardActive == 1 && g_lizardMap.count == 1 && g_lizardMap.bindings[0].outData[1] == 0x29);
 		btnmapFlush();
-		assert(file().back() == 1);
+		assert(file()[BM_V3_FOR_TEST - 1] == 1);
 		assert(btnmapGesture(0, MOD4, 20050, false) == 0);
 		assert(btnmapGesture(0, MOD4 | TB_LB, 20060, false) == 0 && btnmapGesture(0, MOD4 | TB_LB, 20100, false) == 1);
 		assert(g_lizardActive == 0 && g_lizardMap.count == live.count);
@@ -466,7 +468,7 @@ int main()
 		std::vector<uint8_t> v2 = file();
 		g_lizardActive = 2;
 		btnmapFlush();
-		v2.pop_back();
+		v2.resize(BM_V3_FOR_TEST - 1);
 		v2[1] = 2;
 		files["/btnmap.bin"] = v2;
 		forget();
@@ -524,6 +526,55 @@ int main()
 		g_shortcutFlags = SHORTCUT_ENABLED;
 	}
 
+	// Joy-Con 2 profiles: an older file gives copies of the Switch profiles that play as mode 14 did, then they
+	// are their own
+	{
+		const size_t sw = 5 + ET_SWITCH * (1 + BM_PROFILES * (RS_COUNT + 2));
+		const size_t row = RS_COUNT + 2;
+		defaults();
+		forget();
+		files.clear();
+		btnmapLoad();
+		std::vector<uint8_t> old = file();
+		old.resize(BM_V3_FOR_TEST);
+		old[1] = 3;
+		old[sw] = 1; // Switch profile 2 active
+		old[sw + 1 + row + RS_L4] = 5; // factory paddle code: the rail button it stood for
+		old[sw + 1 + row + RS_R4] = 1; // a paddle the user mapped keeps its target
+		old[sw + 1 + row + RS_QAM] = 0; // unmapped Quick Access played GameChat
+		old[sw + 1 + row + RS_A] = 4;
+		files["/btnmap.bin"] = old;
+		forget();
+		btnmapLoad();
+		assert(g_jc2Active == 1);
+		const ButtonMap &j = g_jc2Profile[1].map;
+		assert(j.target[RS_L4] == REMAP_CODE_JC2_L_SL && j.target[RS_R4] == 1);
+		assert(j.target[RS_QAM] == REMAP_CODE_JC2_CHAT && j.target[RS_A] == 4);
+		assert(g_jc2Profile[0].map.target[RS_L5] == REMAP_CODE_JC2_L_SR);
+		assert(g_jc2Profile[0].map.target[RS_R5] == REMAP_CODE_JC2_R_SL);
+		assert(file() == old); // reading writes nothing
+		// an edit to a Joy-Con 2 profile leaves the Switch one alone, and is stored
+		assert(btnmapSetEntry(BM_JC2, 1, RS_B, REMAP_CODE_JC2_R_SR));
+		assert(g_profile[ET_SWITCH][1].map.target[RS_B] != REMAP_CODE_JC2_R_SR);
+		assert(btnmapSelect(BM_JC2, 2) && g_jc2Active == 2 && g_profileActive[ET_SWITCH] == 1);
+		// a Switch profile takes no Joy-Con 2 only button
+		assert(!btnmapSetEntry(ET_SWITCH, 0, RS_B, REMAP_CODE_JC2_R_SR));
+		btnmapFlush();
+		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 4);
+		forget();
+		btnmapLoad();
+		assert(g_jc2Active == 2 && g_jc2Profile[1].map.target[RS_B] == REMAP_CODE_JC2_R_SR);
+		assert(g_profileActive[ET_SWITCH] == 1 && g_jc2Profile[1].map.target[RS_L4] == REMAP_CODE_JC2_L_SL);
+		// reset gives the Joy-Con 2 defaults
+		assert(btnmapResetProfile(BM_JC2, 1));
+		assert(g_jc2Profile[1].map.target[RS_B] == 2 || g_jc2Profile[1].map.target[RS_B] == 1);
+		assert(g_jc2Profile[1].map.target[RS_R4] == REMAP_CODE_JC2_R_SR);
+		assert(g_jc2Profile[1].map.target[RS_QAM] == REMAP_CODE_JC2_CHAT);
+		// the dump answers for Joy-Con 2
+		uint8_t f[BM_DUMP_LEN];
+		assert(btnmapDump(BM_JC2, f) == BM_DUMP_LEN && f[1] == BM_JC2 && f[2] == 2);
+	}
+
 	// without a mounted filesystem the profiles still come up, and nothing is written
 	g_storageState = 0;
 	files.clear();
@@ -534,7 +585,7 @@ int main()
 	btnmapLegacySet(ET_DS4, 0, 1);
 	assert(g_profile[ET_DS4][0].map.target[RS_L4] == 1);
 }
-'''.replace('BM_LEN_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
+'''.replace('BM_LEN_FOR_TEST', '(BM_V3_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V3_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
 head = '''#include <stdint.h>
 #include <stddef.h>
 #include <string.h>

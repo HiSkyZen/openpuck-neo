@@ -296,8 +296,14 @@ void applyActiveType()
 	g_padStick[0] = g_padStickCfg[g_etype][0];
 	g_padStick[1] = g_padStickCfg[g_etype][1];
 	g_gyroGate = g_gyroGateCfg[g_etype];
-	// the active profile, or until the profiles are loaded the map the settings above describe
-	if (!btnmapActiveMap(g_etype, &g_btnMap))
+	// the active profile, or until the profiles are loaded the map the settings above describe. Joy-Con 2 runs
+	// its own profiles: their map and trackpads replace the Switch type's.
+	MapProfile jc2;
+	if (g_usbMode == MODE_SW_JC2 && btnmapJc2Active(&jc2)) {
+		g_btnMap = jc2.map;
+		g_padStick[0] = jc2.padStick[0];
+		g_padStick[1] = jc2.padStick[1];
+	} else if (!btnmapActiveMap(g_etype, &g_btnMap))
 		remapLegacyMap(&g_btnMap, g_back, g_qamMap, g_abSwap,
 			       g_etype != ET_XBOX);
 	btnmapUpdateGestureMask();

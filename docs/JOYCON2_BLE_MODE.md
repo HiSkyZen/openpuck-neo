@@ -51,15 +51,23 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   right pose is the captured mouse-rail sample (+X ≈ 1 g); the left pose is
   gravity on -X, since its rail is on the opposite edge (an assumption under
   the default axis signs: `JC2_IMU L +--+` switches it to +X).
-- **Back buttons on the rail SL/SR.** R4 -> Joy-Con 2 R SR, R5 -> R SL, L4 ->
-  L SL, L5 -> L SR, in reports 0x07/0x08 and 0x05. Mode 14 shares the Switch
-  type's back codes with Switch Pro, so this applies while a back code is at
-  the Switch default (L, R, L3, R3); any other code is a remap and is used as
-  is. Before this the back buttons sent L, R, L3, R3 as on a Pro Controller.
-- **Button remap.** Mode 14 reads the active Switch profile's remap table
-  (`remapButtons`, the same one Switch Pro uses), so every remappable source
-  works here; before, only the paddles, QAM and the A/B swap were applied.
-  Quick Access with no target stays the GameChat (C) button.
+- **Joy-Con 2 profiles.** Mode 14 has three button-map profiles of its own
+  (`btnmap.h` `BM_JC2`, type 5 in the profile ops; the panel's Joy-Con 2 tab),
+  separate from the Switch type's, which Switch Pro keeps using. They add the
+  buttons only a Joy-Con 2 has as targets: each rail's SL/SR and GameChat
+  (`remap.h` `REMAP_CODE_JC2_*`), which any source can take. The defaults put
+  R4 on the right SR, R5 on the right SL, L4 on the left SL, L5 on the left SR
+  (reports 0x07/0x08 and 0x05) and Quick Access on GameChat. A profile also
+  holds the two trackpads, where Mouse is the Joy-Con 2 mouse of that side; the
+  right pad's click presses R, the left's L while the left pad is the mouse and
+  L-Stick otherwise, unless Click is mapped to something else. Haptics, gyro and
+  the other per-type settings are still the Switch type's.
+- **Migration.** A `btnmap.bin` from before (version 1-3) reads with copies of
+  the Switch profiles turned into what mode 14 did with them: a back button on
+  its Switch factory code becomes its rail button and an unmapped Quick Access
+  becomes GameChat. Mode 14 therefore plays as before until the Joy-Con 2
+  profiles are edited, and the Switch profiles no longer pin it to the Pro
+  Controller buttons.
 - **libjoycon2 local patch** (see `OpenPuck/src/libjoycon2/NOTICE.md`):
   `jc2_input_t.motion_live` + `motion0c[2][26]`, used by
   `jc2_proto_build_report0708`, which then always emits the 0x0C layout;

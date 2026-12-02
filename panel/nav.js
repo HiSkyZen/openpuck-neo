@@ -11,8 +11,8 @@ import { loadReleases } from './firmware.js';
 let curPage=null;
 
 const pageVisible=id=>[...document.querySelectorAll("#"+id+" .card")].some(c=>getComputedStyle(c).display!=="none");
-// indexed like setTab (LIZARD_TAB last); a function, since TYPE_DEFS is not initialized while modules load
-const mapKeys=()=>[...TYPE_DEFS.map(d=>d.key.toLowerCase()),"lizard"];
+// indexed like setTab (then LIZARD_TAB and the Joy-Con 2 tab); a function, since TYPE_DEFS is not initialized while modules load
+const mapKeys=()=>[...TYPE_DEFS.map(d=>d.key.toLowerCase()),"lizard","joycon2"];
 const hashFor=(id,et)=>id.slice(2).toLowerCase()+(id==="pgMap"?"-"+mapKeys()[et]:"");
 
 function markNav(){
@@ -39,8 +39,9 @@ export function syncNav(){
   const h=location.hash.slice(1), want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
   if(want && pageVisible(want.id)){
     const et=want.id==="pgMap"?mapKeys().indexOf(h.slice(4)):-1;
-    // the lizard tab only exists on firmware with a lizard map (v16+)
-    showPage(want.id, et>=0 && !(et===LIZARD_TAB && $("#mapTabLizard").classList.contains("hide"))?et:undefined);
+    // the lizard tab only exists on firmware with a lizard map (v16+), the Joy-Con 2 one with its own profiles
+    const tab=document.querySelector('#mapTabs [data-type="'+et+'"]');
+    showPage(want.id, et>=0 && tab && !tab.classList.contains("hide")?et:undefined);
     return;
   }
   const first=[...document.querySelectorAll("#nav .nav-item")].find(el=>!el.classList.contains("hide"));

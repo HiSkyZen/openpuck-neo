@@ -231,16 +231,10 @@ static void ensure_ble_started(unsigned long now_ms)
 }
 #endif
 
-// Back buttons: Joy-Con 2 has its own buttons in those spots, the SL/SR on
-// each rail: R4 -> R's SR, R5 -> R's SL, L4 -> L's SL, L5 -> L's SR. Mode 14
-// shares the Switch profiles with Switch Pro, whose paddle defaults (L, R,
-// L3, R3) suit a Pro Controller; so a paddle still at that default means
-// SL/SR here, and any other target is the user's remap and goes through the
-// map like every other button.
-static const uint8_t JC2_BACK_SOURCE[4] = { RS_L4, RS_R4, RS_L5, RS_R5 };
-static const uint8_t JC2_BACK_DEFAULT_CODE[4] = { 5, 6, 7, 8 };
-static const uint32_t JC2_BACK_RAIL_BTN[4] = { JC2_BTN_L_SL, JC2_BTN_R_SR,
-					       JC2_BTN_L_SR, JC2_BTN_R_SL };
+// The Joy-Con 2-only targets (remap.h REMAP_CODE_JC2_*), in code order
+static const uint32_t JC2_ONLY_BTN[] = { JC2_BTN_L_SL, JC2_BTN_L_SR,
+					 JC2_BTN_R_SL, JC2_BTN_R_SR,
+					 JC2_BTN_CHAT };
 
 jc2_input_t jc2InputFromSlot(uint8_t slot)
 {
@@ -255,22 +249,19 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 		raw_b &= ~(uint32_t)(TB_A | TB_B | TB_X | TB_Y | TB_DUP |
 				     TB_DDN | TB_DLF | TB_DRT);
 
+	// A source set to a Joy-Con 2-only button (a rail button, GameChat)
+	// presses it here; remapButtons() reads those codes as none.
 	uint32_t b = 0u;
-	for (uint8_t i = 0; i < 4; i++) {
-		uint32_t tb = remapSourceTb(JC2_BACK_SOURCE[i]);
-		if ((raw_b & tb) && g_btnMap.target[JC2_BACK_SOURCE[i]] ==
-					    JC2_BACK_DEFAULT_CODE[i]) {
-			b |= JC2_BACK_RAIL_BTN[i];
-			raw_b &= ~tb;
-		}
+	for (uint8_t s = 0; s < RS_COUNT; s++) {
+		const uint8_t t = g_btnMap.target[s];
+		if (t >= REMAP_CODE_JC2_L_SL && t <= REMAP_CODE_JC2_MAX &&
+		    (raw_b & remapSourceTb(s)))
+			b |= JC2_ONLY_BTN[t - REMAP_CODE_JC2_L_SL];
 	}
-	// Quick Access with no target is the Joy-Con 2 R's GameChat (C) button
-	if ((raw_b & TB_QAM) && g_btnMap.target[RS_QAM] == 0u)
-		b |= JC2_BTN_CHAT;
 
-	// The common remap table (the active Switch profile), as Switch Pro
-	// uses it; the Nintendo layout is part of the map, so the Steam
-	// positions below map straight to the Joy-Con 2 buttons.
+	// The active Joy-Con 2 profile (btnmap.h BM_JC2); the Nintendo layout
+	// is part of the map, so the Steam positions below map straight to the
+	// Joy-Con 2 buttons.
 	bool capture = false;
 	uint32_t m = remapButtons(raw_b, &capture);
 	if (m & TB_A)

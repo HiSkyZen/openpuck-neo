@@ -53,6 +53,14 @@ enum RemapSource : uint8_t {
 #define REMAP_CODE_TOUCHPAD 16
 #define REMAP_CODE_CAPTURE 18
 #define REMAP_CODE_MAX 22
+// Joy-Con 2 (mode 14) only: the rail buttons of each Joy-Con and GameChat (C), which no other mode has. Only the
+// Joy-Con 2 profiles (btnmap.h BM_JC2) offer them; remapButtons() and every other mode read them as none.
+#define REMAP_CODE_JC2_L_SL 23
+#define REMAP_CODE_JC2_L_SR 24
+#define REMAP_CODE_JC2_R_SL 25
+#define REMAP_CODE_JC2_R_SR 26
+#define REMAP_CODE_JC2_CHAT 27
+#define REMAP_CODE_JC2_MAX 27
 #define REMAP_CODE_MACRO_BASE 128
 
 struct ButtonMap {

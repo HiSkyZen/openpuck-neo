@@ -2,7 +2,7 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { held, log } from './util.js';
 import { readFrame, send, setField } from './protocol.js';
-import { BTN_GLYPH, TYPE_DEFS, typeEls } from './types.js';
+import { BTN_GLYPH, TYPE_DEFS, jc2El, typeEls } from './types.js';
 import { iconEl } from './icons.js';
 import { glyphSelect, repaintGlyphSelects } from './glyphselect.js';
 import { lzIsDirty, lzV2Load } from './lizard.js';
@@ -17,6 +17,13 @@ export const profilesCapable = () => !!(S.dev && S.lastP && S.lastP[0] >= PROFIL
 // Lizard mode's profiles are type 4 in the same ops. Their bindings go through the lizard ops (panel/lizard.js),
 // which edit the profile chosen with op 0x34; the 0xB0 frame for it has no sources.
 export const LZ_TYPE = 4;
+// Joy-Con 2 (mode 14) has profiles of its own, type 5 in the same ops (firmware BM_JC2), on firmware with WB_CAP2
+// bit 2. They hold its button map, with the rail SL/SR and GameChat as targets, and its two trackpads, where Mouse
+// is the Joy-Con 2 mouse. Everything else Joy-Con 2 mode plays (haptics, gyro) stays on the Switch type.
+export const JC2_TYPE = 5;
+const CAP2_JC2_MAP = 0x04;
+export const jc2ProfilesCapable = () => profilesCapable() && !!(S.cap2 & CAP2_JC2_MAP);
+const padEls = et => et === JC2_TYPE ? jc2El : typeEls[et];
 
 // The firmware's RemapSource order. own = the target code a source acts as by default (the type's label for it
 // names the button); the paddles, QAM and trackpad clicks have names of their own. The trackpad clicks (20, 21)
@@ -101,7 +108,7 @@ export function syncReservedQam(){
 // (when present) the gesture [enabled][prev][next]. The counts come from the frame, so a firmware that grows
 // either one still reads.
 function applyFrame(p){
-  if(p.length < 5 || p[0] !== 1 || p[1] > LZ_TYPE) return false;
+  if(p.length < 5 || p[0] !== 1 || p[1] > JC2_TYPE) return false;
   if(p[1] === LZ_TYPE){
     if(!p[3]) return false;
     S.profiles[LZ_TYPE] = {active: p[2], count: p[3]};
@@ -150,6 +157,8 @@ export function profilesNoteBlob(p){
     const have = S.profiles[et];
     if(!have || have.active !== ((p[209] >> (2 * et)) & 3)) S.profileLoadDue.add(et);
   }
+  // the blob has no room for the Joy-Con 2 profile in use: read it once, and again whenever its tab opens
+  if(jc2ProfilesCapable() && !S.profiles[JC2_TYPE]) S.profileLoadDue.add(JC2_TYPE);
 }
 // The Lizard profile in use rides the 0xAE frame (byte 47 of its payload), which is read on every poll too.
 export function profilesNoteSw(s){
@@ -278,7 +287,7 @@ export function buildProfileCards(sec, et, def){
       r.append(l, glyphSelect(s)); g.appendChild(r);
       s.addEventListener("change", () => profileOp([0x2D, et, sel0(et), i, +s.value]));
       rec.sources[i] = s;
-      if(i === SRC_QAM) g.appendChild(qamSelectRow(et, def, rec));
+      if(i === SRC_QAM && et !== JC2_TYPE) g.appendChild(qamSelectRow(et, def, rec));
     }
     grid.appendChild(g);
   }
@@ -358,7 +367,7 @@ function renderLizardProfiles(){
 export function syncProfileVisibility(){
   const on = profilesCapable();
   if(lz) lz.box.classList.toggle("hide", !on);
-  recs.forEach(rec => rec && rec.cards.forEach(c => c.classList.toggle("hide", !on)));
+  recs.forEach((rec, et) => rec && rec.cards.forEach(c => c.classList.toggle("hide", !(et === JC2_TYPE ? jc2ProfilesCapable() : on))));
   // its own class, not .hide: the QAM row is also hidden while QAM is the shortcut modifier
   for(const el of document.querySelectorAll(".prof-legacy")) el.classList.toggle("prof-off", on);
 }
@@ -405,7 +414,7 @@ export function renderProfiles(et){
     if(i < map.length) showValue(s, map[i]);
   });
   // the trackpad -> stick selects of this type's Trackpads card show the selected profile's
-  const pads = typeEls[et];
+  const pads = padEls(et);
   if(pads && pads.padStick) pads.padStick.forEach((s, pad) => { if(!held(s)) s.value = st.pads[sel][pad]; });
   padClickLock(et);
   renderGesture();
@@ -413,7 +422,7 @@ export function renderProfiles(et){
 // A pad on one of the D-pad modes (3 touch, 4 click) spends its click on the D-pad, so the pad's Click target
 // has nothing left to do; grey it out rather than let it look like it would still apply.
 export function padClickLock(et){
-  const rec = recs[et], pads = typeEls[et];
+  const rec = recs[et], pads = padEls(et);
   if(!rec || !pads || !pads.padStick) return;
   pads.padStick.forEach((s, pad) => {
     const c = rec.sources[SRC_PADC + pad];
