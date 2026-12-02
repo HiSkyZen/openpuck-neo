@@ -488,17 +488,24 @@ export async function loadReleases(force){
   const list=$("#relList");
   list.textContent="loading…";
   try{
-    const [r,mr]=await Promise.all([
+    const H={cache:"no-store",headers:{Accept:"application/vnd.github+json"}};
+    const [r,mr,nr]=await Promise.all([
       // no-store: the pre-release flag and the notes are edited on GitHub after the fact, and a cached
       // list would keep showing the stale state after a refresh.
       fetch("https://api.github.com/repos/"+REL_REPO+"/releases?per_page=15",
             {cache:"no-store",headers:{Accept:"application/vnd.github+json"}}),
       fetch("https://raw.githubusercontent.com/"+REL_REPO+"/firmware/manifest.json",{cache:"no-store"})
         .catch(()=>null),
+      // GitHub's release list can leave out a release that exists (seen on this fork: the list and the Releases
+      // page came back empty while releases/tags/nightly answered), so ask for the nightly by its tag as well.
+      fetch("https://api.github.com/repos/"+REL_REPO+"/releases/tags/nightly",H).catch(()=>null),
     ]);
     if(!r.ok) throw new Error("GitHub API "+r.status);
     try{ relManifest=(mr && mr.ok) ? await mr.json() : null; }catch(e){ relManifest=null; }
     relCache=(await r.json()).filter(x=>!x.draft);
+    let nightly=null;
+    try{ nightly=(nr && nr.ok) ? await nr.json() : null; }catch(e){ nightly=null; }
+    if(nightly && !nightly.draft && !relCache.some(x=>x.id===nightly.id)) relCache.unshift(nightly);
     renderReleases();
     checkUpdateNotice(); // the connect-time blob usually lands before this fetch does
   }catch(e){
@@ -509,6 +516,7 @@ export async function loadReleases(force){
 }
 
 export function initFirmware(){
+  { const a=$("#relRepoLink"); if(a){ a.href="https://github.com/"+REL_REPO+"/releases"; a.textContent="github.com/"+REL_REPO+"/releases"; } }
   $("#updClose").onclick=()=>$("#updModal").classList.add("hide");
   $("#updAvail").onclick=()=>$("#navUpdate").click();
   $("#uf2File").onchange=async(e)=>{
