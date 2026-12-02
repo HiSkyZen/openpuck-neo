@@ -11,6 +11,52 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 LANGUAGES = ("en", "ko", "ja", "zh-Hans", "es", "de", "fr", "pt-BR")
 PLACEHOLDER = re.compile(r"\{\d+\}")
+FORBIDDEN_LIZARD = re.compile(r"도마뱀|トカゲ|蜥蜴|eidechse|lagarto|l[eé]zard", re.I)
+PROTECTED_TOKEN = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b|0x[0-9A-Fa-f]*")
+
+# Keys whose uppercase English tokens are prose emphasis or translated UI status labels,
+# not protocol/hardware identifiers. Every entry has a one-line reason.
+TOKEN_ALLOWLIST = {
+    ")? Make sure this is the TARGET puck, not the one you exported from — the panel only talks to the puck you last connected. This OVERWRITES its": "TARGET/OVERWRITES are English prose emphasis",
+    "+ A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.": "INTO is English prose emphasis",
+    "Are you absolutely sure? The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "ONLY is English prose emphasis",
+    "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "CONNECTED is English prose emphasis",
+    "Factory erase? This reformats the settings storage on the copycat: • the paired-controller bond (you'll have to re-pair) • every saved setting (mode, chords, back paddles, mapping profiles, sensitivity) The firmware and the RF channel journal are kept. The copycat reboots to factory defaults. This CANNOT be undone. If pairings or settings still won't save afterwards, use Wipe board instead.": "CANNOT is English prose emphasis",
+    "Make sure this is the TARGET puck, not the one you exported from — the panel only talks to the puck you last connected.": "TARGET is English prose emphasis",
+    "NO HEARTBEAT": "UI diagnostic pill label translated for clarity",
+    "NO HEARTBEAT {0}s — hard wedge": "UI diagnostic pill label translated for clarity",
+    "NOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold": "NOTE and THIS PANEL WILL DISCONNECT are English prose emphasis",
+    "NOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.": "NOTE, THIS PANEL WILL DISCONNECT and INTO are English prose emphasis",
+    "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "ALL is English prose emphasis",
+    "Reboot ONCE with the CDC serial console enabled (WebUSB goes away for that boot); auto-reverts on the next boot": "ONCE is English prose emphasis",
+    "Reboot with the CDC serial console enabled? The puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot. Connect a serial monitor to capture logs, then replug (or reboot) to return to normal WebUSB mode. The debug console auto-reverts after one boot.": "NOT is English prose emphasis",
+    "Restore this backup onto the CONNECTED puck (serial": "CONNECTED is English prose emphasis",
+    "Restore this backup onto the CONNECTED puck (serial {0})? Make sure this is the TARGET puck, not the one you exported from — the panel only talks to the puck you last connected. This OVERWRITES its {1} controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "CONNECTED/TARGET/OVERWRITES/ALL are English prose emphasis",
+    "STALLED @": "UI diagnostic pill label translated for clarity",
+    "STALLED @ {0} {1}ms": "UI diagnostic pill label translated for clarity",
+    "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "EVERY/NOT are English prose emphasis",
+    "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "ONLY is English prose emphasis",
+    "The firmware and the RF channel journal are kept. The copycat reboots to factory defaults. This CANNOT be undone.": "CANNOT is English prose emphasis",
+    "The puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot.": "NOT is English prose emphasis",
+    "This CANNOT be undone from software.": "CANNOT is English prose emphasis",
+    "This OVERWRITES its": "OVERWRITES is English prose emphasis",
+    "This is NOT a factory reset. It erases:": "NOT is English prose emphasis",
+    "WIPE THE ENTIRE BOARD?": "Uppercase English warning heading",
+    "WIPE THE ENTIRE BOARD? This is NOT a factory reset. It erases: • the OpenPuck FIRMWARE itself • every setting (mode, chords, back paddles, mapping profiles, sensitivity) • the paired-controller bond • the RF channel journal The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then. This CANNOT be undone from software.": "Uppercase English warning heading and prose emphasis",
+    "build of that version: on its first boot it wipes ALL settings and the controller pairing (you must re-pair), then behaves like the standard build. Use it to recover from a bad config or stale bond.": "ALL is English prose emphasis",
+    "controller pairing(s) and ALL settings, then reboots it.": "ALL is English prose emphasis",
+    "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "ALL is English prose emphasis",
+    "controller pairing(s) onto the CONNECTED OpenPuck (serial": "CONNECTED is English prose emphasis",
+    "flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again": "CANNOT is English prose emphasis",
+    "using the DEBUG build?": "DEBUG is emphasized build variant label",
+    "using the DEBUG build? It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "DEBUG is emphasized build variant label",
+    "using the FACTORY RESET build?": "FACTORY RESET is emphasized build variant label",
+    "using the FACTORY RESET build? On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "FACTORY RESET and ALL are English prose emphasis",
+    "• the OpenPuck FIRMWARE itself": "FIRMWARE is English prose emphasis",
+    "⚠ DOWNGRADE WARNING": "Uppercase English warning heading",
+    "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will": "Uppercase English warning heading",
+    "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "Uppercase English warning heading and CANNOT emphasis",
+}
 
 
 def unique_object(pairs):
@@ -50,6 +96,8 @@ def main():
     source = tables.get("en", {})
     if not source:
         errors.append("English source table is missing or empty")
+    for key in sorted(TOKEN_ALLOWLIST.keys() - source.keys()):
+        errors.append(f"TOKEN_ALLOWLIST: obsolete key: {key!r}")
     for language, table in tables.items():
         missing = source.keys() - table.keys()
         extra = table.keys() - source.keys()
@@ -59,6 +107,23 @@ def main():
         for label, keys in (("missing", missing), ("obsolete", extra), ("placeholder mismatch", bad)):
             for key in sorted(keys):
                 errors.append(f"{language}: {label}: {key!r}")
+        if language != "en":
+            for key in sorted(source.keys() & table.keys()):
+                value = table[key]
+                match = FORBIDDEN_LIZARD.search(value)
+                if match:
+                    errors.append(
+                        f"{language}: translated Lizard ({match.group(0)!r}): {key!r}"
+                    )
+                if key not in TOKEN_ALLOWLIST:
+                    missing_tokens = [
+                        tok for tok in dict.fromkeys(PROTECTED_TOKEN.findall(source[key]))
+                        if tok not in value
+                    ]
+                    if missing_tokens:
+                        errors.append(
+                            f"{language}: missing token(s) {missing_tokens}: {key!r}"
+                        )
         if args.report:
             covered = len(source) - len(missing) - len(bad)
             percent = 100 * covered / len(source) if source else 0
