@@ -22,7 +22,8 @@
 //               0x3E                 (v31) staged binds verify/apply/save -> 0xB3 ack
 //               0x3F <profile>       (v31) activate the running type's mapping profile -> 0xB3 ack
 //               0x3A, 0x42           (v31) reserved: accepted and consumed as no-ops, no reply
-//                                    (0x3A's link-quality snapshot already lives at 0x43/0x44 -> 0xBB)//               0x20 <size u32> <crc32 u32>        firmware update: begin staging (disarms any previous)
+//                                    (0x3A's link-quality snapshot already lives at 0x43/0x44 -> 0xBB)
+//               0x20 <size u32> <crc32 u32>        firmware update: begin staging (disarms any previous)
 //               0x21 <off u32> <len> <data...>     firmware update: sequential chunk (len<=128, %4==0)
 //               0x22                 firmware update: verify staged image + COMMIT (applies on next reboot)
 //               0x23                 clean reboot (after 0x22: boots into the freshly staged firmware)
@@ -39,7 +40,8 @@
 //               0xB6 <len> <payload>  (v31) paddle profiles (ver, profile count, active per type, then
 //                                    per type per profile L4 R4 L5 R5), answering 0x37..0x39
 //               0xB8 <len> <payload>             (v31) binds/kbm diagnostics, answering 0x3C 0xFE
-//               0xB9 25 <payload>                (v31) binds live state, answering 0x3C// No setLandingPage() on purpose -- it would pop a Chrome "open <url>?" notification on every plug-in.
+//               0xB9 25 <payload>                (v31) binds live state, answering 0x3C
+// No setLandingPage() on purpose -- it would pop a Chrome "open <url>?" notification on every plug-in.
 #pragma once
 #include <Adafruit_TinyUSB.h>
 

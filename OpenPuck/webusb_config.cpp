@@ -252,7 +252,8 @@ static void webusbSendBlob()
 	// JC2 status nibble, p[257] reserved mode LED, p[258] reserved hitch channel-move marker, p[259] reserved; parser
 	// accepts ops 0x37..0x44 -- 0x37..0x39 paddle profiles (0xB6 frame), 0x3B..0x3F binds
 	// (frames 0xB2/0xB3/0xB8/0xB9), 0x40 JC2 pairing command, 0x41 JC2 status request (0xBA
-	// frame), 0x43/0x44 hitch quality (0xBB frame), the rest reserved no-ops;	// p[0..251] unchanged, append-only. See docs/PROTOCOL.md section 10.2);
+	// frame), 0x43/0x44 hitch quality (0xBB frame), the rest reserved no-ops;
+	// p[0..251] unchanged, append-only. See docs/PROTOCOL.md section 10.2);
 	// (30 = +mapping profiles: ops 0x2C..0x34 and the 0xB0 frame (see docs/PROTOCOL.md), Lizard profiles included;
 	// the older paddle / QAM / swap fields and lizard ops keep working and now edit the active profile;
 	// +per-type haptic settings: grip limiter, haptic style, trackpad click strength, movement-tick spacing and strength
