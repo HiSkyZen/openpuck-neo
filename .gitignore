@@ -21,3 +21,6 @@ test_all4_haptic.wav
 # Valve firmware images and their decompilation (local reference only; never commit)
 valve-fw/
 tools/ds_verbose_test
+
+# OpenPuck-Neo: tracked JSON outside tests/ that the *.json rule above would otherwise drop from a commit
+!sources.lock.json

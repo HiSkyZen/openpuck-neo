@@ -1,0 +1,81 @@
+name: Panel (GitHub Pages, this fork)
+
+# Publishes the WebUSB settings panel (docs/index.html, one self-contained page) to GitHub Pages, so it opens at
+#   https://<owner>.github.io/<repo>/
+# in Chrome / Edge (WebUSB needs HTTPS, which Pages provides).
+#
+# Why a second Pages workflow: the inherited pages.yml / nightly.yml / promote-nightly.yml only run in
+# ripps818/openpuck (`if: github.repository == ...`), and pages.yml is also a reusable workflow that nightly.yml and
+# promote-nightly.yml call. Replacing it would break those callers and every future upstream sync, so it is kept
+# untouched and this file deploys in any other repository instead. The two never both deploy: upstream's jobs are
+# skipped outside ripps818/openpuck, and this one is skipped inside it (and in safijari/openpuck). They share the "pages" concurrency group.
+#
+# One-time setup in the repository: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# (With "Deploy from a branch" GitHub's own job republishes docs/ as-is and the first step below fails on purpose.)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/index.html'
+      - 'docs/sniffer.html'
+      - 'panel/**'
+      - 'tools/build_panel.py'
+      - '.github/workflows/fork-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository != 'ripps818/openpuck' && github.repository != 'safijari/openpuck'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check the Pages source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          TYPE="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type 2>/dev/null || echo none)"
+          if [ "$TYPE" != "workflow" ]; then
+            echo "::error::Settings > Pages > Source is \"$TYPE\"; set it to GitHub Actions, then rerun this workflow"
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check the panel bundle
+        # docs/index.html carries the bundle of panel/*.js; a push that changed panel/ without
+        # `python3 tools/build_panel.py` fails here instead of publishing a page that misses the change.
+        run: python3 tools/build_panel.py --check
+
+      - name: Assemble the site
+        run: |
+          set -eu
+          mkdir -p build/site
+          cp docs/index.html build/site/index.html
+          if [ -f docs/sniffer.html ]; then cp docs/sniffer.html build/site/sniffer.html; fi
+          touch build/site/.nojekyll
+          ls -la build/site | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@v4
