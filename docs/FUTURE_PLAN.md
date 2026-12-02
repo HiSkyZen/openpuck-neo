@@ -75,7 +75,7 @@ Not in Neo, worth doing (rough priority order):
 Not planned: the Svelte + Skeleton panel rewrite (PR #260), because the panel is a single self-contained page
 built from ES modules and that would replace it wholesale.
 
-## 4. Switch 2 Pro Controller BLE mode (mode 17): planned, not started
+## 4. Switch 2 Pro Controller: BLE mode (17) and wired USB mode (18), planned, not started
 
 Goal: the puck presents itself to a Switch 2 as a wireless Switch 2 Pro Controller over BLE, with the SC2 as the
 input. Basic wireless Pro 2 support is a port of known work, not new research: libjoycon2's own link layer
@@ -97,8 +97,30 @@ Stages:
 4. **HD Rumble 2 → SC2 haptics, as a separate console-verified stage.** Shared with section 1; crazynoob458's
    `hapticSwitchHd` is a reference.
 
-Not planned for mode 17: NFC, headset audio, real controller firmware update. Optional: the crazynoob458 fork has a
-wired USB Pro 2 mode, but console acceptance is unverified.
+Not planned for mode 17: NFC, headset audio, real controller firmware update.
+
+### 4a. Wired USB Pro 2 mode (planned, proposed mode 18)
+
+Part of this item, not optional: the puck enumerates on the Switch 2's USB port as a wired Switch 2 Pro
+Controller. No BLE coexistence is involved, so this stage can start before the BLE mode if mode 14 hardware
+verification is delayed.
+
+- USB identity: VID/PID **057e:2069**, HID interface.
+- Reports over USB HID: native input report **0x09**, common report **0x05**, output report **0x02** (console
+  commands, rumble).
+- Init / handshake: follow Alia5/VIIPER `docs/devices/ns2pro.md` (GPL-3.0, read as reference, no code copied) and
+  the crazynoob458 fork's wired Pro 2 mode (AGPL, reference only). **Console acceptance of an emulated wired Pro 2
+  is unverified** in either source; that is the first thing to test.
+- Relation to the existing Switch 1 Pro USB mode (`mode_switch_pro.cpp`): different VID/PID, report set and
+  handshake, so it is a new mode, not a variant. Switch 1 Pro has no C / GL / GR buttons; in Pro 2 they map
+  from SC2 controls (C to a free face/grip button, GL / GR to the back paddles by default), configurable like the
+  other mapping profiles.
+- Shared between BLE (mode 17) and USB (18): the 0x09 report builder (button bits including C / GL / GR at byte
+  0x04, sticks, motion block), the console command handler (parsing the commands in espp's list and building the
+  replies, flash-block reads), the button-mapping profile, and later the gyro encoder and HD Rumble 2 decoder.
+  Transport-specific: BLE advertising, GATT and pairing (libjoycon2) versus USB descriptors and endpoints
+  (TinyUSB). Put the shared parts in one module with no transport dependency and host tests for each report.
+- Mode numbers are never reused; 18 is a proposal and is fixed when the mode lands.
 
 References and licenses:
 
