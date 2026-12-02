@@ -29,6 +29,40 @@ EXPORT = re.compile(r"export (?=(async function|function|const|let|class) )")
 DECL = re.compile(r"(?:export )?(?:async )?(?:function\*?|const|let|var|class)\s+([\w$]+)")
 
 
+def decl_names(line):
+    """Names a top-level line declares: `let a = 1, b = [], c;` gives a, b and c (commas inside brackets or
+    strings are skipped)."""
+    m = DECL.match(line)
+    if not m:
+        return []
+    names = [m.group(1)]
+    if re.match(r"(?:export )?(?:const|let|var)\s", line):
+        depth, quote, i = 0, None, m.end()
+        while i < len(line):
+            ch = line[i]
+            if quote:
+                if ch == "\\":
+                    i += 1
+                elif ch == quote:
+                    quote = None
+            elif ch in "'\"`":
+                quote = ch
+            elif ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            elif ch == "/" and line[i + 1 : i + 2] == "/":
+                break
+            elif ch == ";" and depth == 0:
+                break
+            elif ch == "," and depth == 0:
+                n = re.match(r"\s*([A-Za-z_$][\w$]*)", line[i + 1 :])
+                if n:
+                    names.append(n.group(1))
+            i += 1
+    return names
+
+
 def fail(msg):
     sys.exit(f"build_panel: {msg}")
 
@@ -73,11 +107,10 @@ def bundle():
     owner = {}
     for name in order:
         for line in mods[name][1].split("\n"):
-            m = DECL.match(line)
-            if m:
-                if m.group(1) in owner:
-                    fail(f"top-level `{m.group(1)}` declared in both {owner[m.group(1)]} and {name}")
-                owner[m.group(1)] = name
+            for ident in decl_names(line):
+                if ident in owner:
+                    fail(f"top-level `{ident}` declared in both {owner[ident]} and {name}")
+                owner[ident] = name
     parts = [f"// ---- panel/{name} ----\n{mods[name][1]}" for name in order]
     return f"<script>\n{HEADER}\n(()=>{{\n\"use strict\";\n\n" + "\n\n".join(parts) + "\n})();\n</script>"
 
