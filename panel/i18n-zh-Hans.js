@@ -1490,5 +1490,8 @@ export const i18nZhHans = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2 模式的按键映射、触控板、触觉、灯光和陀螺仪在 Joy-Con 2 选项卡中单独设置。",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "与 Switch 选项卡相同的触控板设置，仅用于 Joy-Con 2 模式。HD 触控板强度调节游戏 HD 震动中在触控板上以音调播放的高频段。",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "握把播放游戏 HD 震动的方式。音调将每侧较强的频段作为平滑音调播放。分频将低频段作为震动、高频段作为音调播放。震动将较强的频段作为普通马达震动播放。Joy-Con 2 模式没有波形样式：蓝牙留下的无线时间不足以传输该流，因此在此模式下波形按音调播放。",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "未触摸所选握把时，Joy-Con 2 报告为静止，手松开也不会移动准星。高级设置中的陀螺仪减弱也适用于此。"
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "未触摸所选握把时，Joy-Con 2 报告为静止，手松开也不会移动准星。高级设置中的陀螺仪减弱也适用于此。",
+  "Trigger click": "扳机点击感",
+  "ZL/ZR press at": "ZL/ZR 按下位置",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch 手柄的 ZL 和 ZR 是普通按键。模拟扳机扣到这个位置时按下，略早于该位置时松开。开启扳机点击感后，每次按下和松开时同侧触控板都会短促点击一下，手感如同真正的 ZL/ZR。"
 };

@@ -536,7 +536,7 @@ static void webusbSendBlob()
 }
 
 // Switch Pro / HD rumble / shortcut settings frame (protocol v23, op 0x27):
-//   [0xAE][len][ver=1][37 zero bytes, ex Switch Pro profiles][swDpadHaptics][storageState][hdPadScale/2]
+//   [0xAE][len][ver=1][digital trigger click + 1][its point %][35 zero bytes, ex Switch Pro profiles][swDpadHaptics][storageState][hdPadScale/2]
 //   [4 zero bytes, ex rumble presets + slot][swQamSelect][shortcutFlags][active Lizard profile (v30)]
 //   [Lizard trackpad haptics, LZH_COUNT bytes (v30)][3 zero bytes, ex strength steps + slots]   (len = 55)
 #define WB_SW_PAYLEN 55
@@ -546,7 +546,10 @@ static void webusbSendSwitchFrame()
 	p[0] = 0xAE;
 	p[1] = WB_SW_PAYLEN;
 	p[2] = 1;
-	memset(p + 3, 0, 37);
+	// the Switch type's digital triggers: click + 1 (0 = firmware without them), percent
+	p[3] = (uint8_t)(1u + g_swDigTrig[0]);
+	p[4] = g_swDigTrig[1];
+	memset(p + 5, 0, 35);
 	p[40] = g_typeHaptic[HAP_DPAD][ET_SWITCH];
 	p[41] = g_storageState;
 	p[42] = (uint8_t)(g_hdPadScale / 2);
@@ -1975,7 +1978,24 @@ void webusbPoll()
 					n -= need;
 					continue;
 				}
-				// fields 190..229 were the Switch Pro profiles (removed): ignored, but still answered
+				// 190 / 191: the Switch type's digital trigger click (0/1) and point (5..95 %),
+				// config.h g_swDigTrig
+				if (f == 190 || f == 191) {
+					if (f == 190 ?
+						    v <= 1 :
+						    v >= DTRIG_PCT_MIN &&
+							    v <= DTRIG_PCT_MAX) {
+						g_swDigTrig[f - 190] = v;
+						applyActiveType();
+						saveCfgSoon();
+					}
+					g_swFrameRequest = true;
+					g_blobRequest = true;
+					memmove(buf, buf + need, n - need);
+					n -= need;
+					continue;
+				}
+				// fields 192..229 were the Switch Pro profiles (removed): ignored, but still answered
 				// so an older panel waiting on the status reply doesn't stall
 				if (f >= 190 && f < 230) {
 					g_blobRequest = true;

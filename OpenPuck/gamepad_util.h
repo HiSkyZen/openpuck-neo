@@ -101,6 +101,9 @@ static inline uint32_t padDpadApplyRaw(const uint8_t *r)
 // The pulse for a click on a pad in a D-pad mode (the active type's D-pad click feedback). Called for every
 // controller each loop in the emulated modes.
 void padDpadClickFeedback(uint8_t slot);
+// The digital ZL/ZR of a Switch mode from the analog triggers (bit0 left, bit1 right): pressed at g_digTrigPct,
+// let go a little under it, and with g_digTrigClick that side's trackpad clicks on each press and release.
+uint8_t digTrigButtons(uint8_t slot, uint8_t lt, uint8_t rt);
 
 // STICK_DZ_BEGIN
 // Radial stick deadzone. pct (inner, 0..STICK_DZ_MAX, config.h) is the minimum cut-off: inside that circle the

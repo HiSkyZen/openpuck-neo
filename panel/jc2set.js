@@ -1,7 +1,7 @@
 import { S } from './state.js';
 import { $, held, log } from './util.js';
 import { readFrame, send } from './protocol.js';
-import { HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD_TICK_LABELS, RUMBLE_RANGE, clickDb, jc2El } from './types.js';
+import { DIG_TRIG_DEFAULT, DIG_TRIG_RANGE, HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD_TICK_LABELS, RUMBLE_RANGE, clickDb, jc2El } from './types.js';
 import { makeStepper } from './stepper.js';
 import { GATE_NAMES } from './advanced.js';
 import { repaintGlyphSelects } from './glyphselect.js';
@@ -13,8 +13,8 @@ import { repaintGlyphSelects } from './glyphselect.js';
 const CAP2_JC2_SET = 0x10;
 export const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
 // firmware J2_* index -> the Switch type's field for it
-const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14};
-const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231];
+const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16};
+const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191];
 export const JC2_QAM_FIELD = J2_FIELD[J2I.QAM];
 export const JC2_GATE_FIELD = J2_FIELD[J2I.GATE];
 const j2Hap = k => J2I.HAP + k;
@@ -88,6 +88,16 @@ export function buildJc2Settings(sec, after){
   j2Els.hdPad.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.HDPAD2], (+j2Els.hdPad.value) / 2));
   note(gPad, "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.");
 
+  // ZL/ZR: firmware that has them answers 17 entries
+  const gTrig = group("Triggers");
+  j2Els.dtClick = select([[1, "On"], [0, "Off"]], J2_FIELD[J2I.DTCLICK], 1);
+  row(gTrig, "Trigger click", j2Els.dtClick);
+  j2Els.dtPct = document.createElement("input");
+  row(gTrig, "ZL/ZR press at", makeStepper(j2Els.dtPct, {...DIG_TRIG_RANGE, label:"ZL/ZR press at", dflt:DIG_TRIG_DEFAULT}));
+  j2Els.dtPct.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.DTPCT], +j2Els.dtPct.value));
+  note(gTrig, "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.");
+  j2Els.trigCard = gTrig;
+
   const gRum = group("Rumble");
   j2Els.rumble = document.createElement("button"); j2Els.rumble.textContent = "on";
   j2Els.rumble.onclick = () => jc2SetSend(J2_FIELD[J2I.RUMBLE], j2Els.rumble.classList.contains("active") ? 0 : 1);
@@ -122,7 +132,7 @@ const j2Range = ([r, v, fmt], val) => { if(!held(r)){ r.value = val; v.textConte
 export function jc2SetApply(){
   if(!j2Els.cards) return;
   const s = jc2SetCapable() ? S.jc2Set : null;
-  for(const c of j2Els.cards) c.classList.toggle("hide", !s);
+  for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT));
   const gate = $("#advGateJc2");
   if(gate) gate.closest(".row").classList.toggle("hide", !s);
   const qam = jc2El.prof && jc2El.prof.qamSelect;
@@ -143,6 +153,10 @@ export function jc2SetApply(){
   if(!held(j2Els.scale)) j2Els.scale.value = s[J2I.SCALE2] * 2;
   j2Range(j2Els.led, s[J2I.LED]);
   if(!held(j2Els.gate)) j2Els.gate.value = s[J2I.GATE];
+  if(s.length > J2I.DTPCT){
+    if(!held(j2Els.dtClick)) j2Els.dtClick.value = s[J2I.DTCLICK];
+    if(!held(j2Els.dtPct)) j2Els.dtPct.value = s[J2I.DTPCT];
+  }
   if(gate && !held(gate)) gate.value = s[J2I.GATE];
   if(qam && !held(qam)){ qam.value = s[J2I.QAM]; repaintGlyphSelects(); }
 }

@@ -397,6 +397,18 @@ extern uint8_t g_dpadClick;
 // Store a value if it is in range and the type has the setting, and refresh the live mirrors.
 bool typeHapticSet(uint8_t setting, uint8_t et, uint8_t value);
 
+// Digital triggers. A Switch Pro, HORIPAD or Joy-Con 2 has ZL/ZR as plain buttons, which the analog triggers
+// press past a point. g_swDigTrig = { click, percent }: click 1 has the trackpad on that side click as the
+// trigger presses and lets go, the feel of a real ZL/ZR (default on); percent is where it presses, 5..95.
+// The Switch type's are WebUSB fields 190 / 191 (0xAE frame bytes 1 / 2); Joy-Con 2 mode has its own
+// (J2_DTRIG_*). g_digTrigClick / g_digTrigPct are the active mode's (click off outside these modes).
+#define DTRIG_PCT_MIN 5
+#define DTRIG_PCT_MAX 95
+// the fixed point before this setting (SW_TRIG_ON, 40 of 255)
+#define DTRIG_PCT_DEFAULT 16
+extern uint8_t g_swDigTrig[2];
+extern uint8_t g_digTrigClick, g_digTrigPct;
+
 // Joy-Con 2 mode's own per-type settings: mode 14 is the Switch type (etypeForMode) but plays these instead of
 // the Switch type's, so Switch Pro / HORIPAD and Joy-Con 2 can be set apart. On the wire each is addressed by
 // the Switch type's WebUSB field for the same setting (g_jc2SetField), set with op 0x46 [field][value] and read
@@ -411,6 +423,8 @@ enum {
 	J2_QAM_SELECT = J2_HAP + HAP_COUNT,
 	J2_GYRO_GATE,
 	J2_HD_PAD2, // HD trackpad strength, percent / 2
+	J2_DTRIG_CLICK, // g_swDigTrig[0]'s copy
+	J2_DTRIG_PCT, // g_swDigTrig[1]'s copy
 	J2_COUNT
 };
 // room for the entries in cfg.bin, so new ones keep its layout

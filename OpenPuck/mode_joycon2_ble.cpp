@@ -293,9 +293,10 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 		b |= JC2_BTN_L;
 	if (m & TB_RB)
 		b |= JC2_BTN_R;
-	if ((m & TB_L2) || in.lt >= SW_TRIG_ON)
+	const uint8_t zlr = digTrigButtons(slot, in.lt, in.rt);
+	if ((m & TB_L2) || (zlr & 1u))
 		b |= JC2_BTN_ZL;
-	if ((m & TB_R2) || in.rt >= SW_TRIG_ON)
+	if ((m & TB_R2) || (zlr & 2u))
 		b |= JC2_BTN_ZR;
 	if (m & TB_VIEW)
 		b |= JC2_BTN_PLUS;
@@ -618,9 +619,9 @@ void JoyCon2BleController::task()
 	// Clicks damp the pointer on the side whose buttons they are.
 	bool r_click = (raw_in.buttons &
 			(TB_RPADC | TB_A | TB_B | TB_RB | TB_R2)) != 0u ||
-		       raw_in.rt >= SW_TRIG_ON;
+		       digTrigStep(false, raw_in.rt, g_digTrigPct);
 	bool l_click = (raw_in.buttons & (TB_LPADC | TB_LB | TB_L2)) != 0u ||
-		       raw_in.lt >= SW_TRIG_ON;
+		       digTrigStep(false, raw_in.lt, g_digTrigPct);
 
 	// Cancel surface linger only on deliberate deflection of that side's
 	// stick, so the other stick stays free for movement while aiming.

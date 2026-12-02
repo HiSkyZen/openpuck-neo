@@ -464,9 +464,10 @@ static void jcInputPrefix(uint8_t slot, uint8_t *out)
 		jc |= JC_BTN_L;
 	if (b & TB_RB)
 		jc |= JC_BTN_R;
-	if ((g_in[bond].lt >= SW_TRIG_ON) || (b & 0x8000000u))
+	const uint8_t zlr = digTrigButtons(bond, g_in[bond].lt, g_in[bond].rt);
+	if ((zlr & 1u) || (b & 0x8000000u))
 		jc |= JC_BTN_ZL;
-	if ((g_in[bond].rt >= SW_TRIG_ON) || (b & 0x800000u))
+	if ((zlr & 2u) || (b & 0x800000u))
 		jc |= JC_BTN_ZR;
 	if (b & TB_VIEW)
 		jc |= JC_BTN_PLUS;

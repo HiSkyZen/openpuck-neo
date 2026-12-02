@@ -82,6 +82,13 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   orientation sent to the console), and Quick Access + Select works here as in
   the other emulated modes; neither did before. The gyro trim is always the
   corrected one (the legacy option was never loaded in this mode).
+- **Digital ZL/ZR.** ZL and ZR press at a point the panel sets (5-95 % of the
+  trigger's travel, 16 % by default, the old fixed point) and let go a little
+  under it, so a trigger resting there does not chatter. Trigger click (on by
+  default) has the trackpad on that side click as each one presses and lets
+  go, the feel of a real ZL/ZR. Both are Joy-Con 2 mode's own (entries 15-16 of
+  PROTOCOL.md section 10.4); Switch Pro and HORIPAD modes have theirs on the
+  Switch tab (fields 190/191).
 - **Migration.** A `btnmap.bin` from before (version 1-3) reads with copies of
   the Switch profiles turned into what mode 14 did with them: a back button on
   its Switch factory code becomes its rail button and an unmapped Quick Access

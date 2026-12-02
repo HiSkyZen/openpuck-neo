@@ -59,6 +59,9 @@ void padClickEdge(uint8_t, uint32_t) {}
 #define HSIDE_LGRIP 3
 #define HSIDE_RGRIP 4
 uint8_t g_trigHaptics;
+// the Switch modes' ZL/ZR (gamepad_util.cpp digTrigButtons, sliced in): the default point, no click
+uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT, g_padClick = 0;
+static inline uint8_t hsidePads(bool, bool) { return 0; }
 bool hapticLinkUp(int) { return false; }
 bool haptic82Blocked(int) { return true; }
 bool relayEnqueueFront(uint8_t, const uint8_t *, uint8_t, bool, int) { return false; }

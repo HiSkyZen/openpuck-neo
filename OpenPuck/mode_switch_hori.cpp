@@ -54,10 +54,11 @@ static void switchBuildHoripad(uint8_t slot, uint8_t out[8])
 		btn |= 0x10;
 	if (b & TB_RB)
 		btn |= 0x20; // L, R
-	// ZL/ZR digital: trip on the analog threshold (activates early) OR the full-press click bit
-	if ((g_in[slot].lt >= SW_TRIG_ON) || (b & 0x8000000u))
+	// ZL/ZR digital: trip on the analog point (digTrigButtons) OR the full-press click bit
+	const uint8_t zlr = digTrigButtons(slot, g_in[slot].lt, g_in[slot].rt);
+	if ((zlr & 1u) || (b & 0x8000000u))
 		btn |= 0x40;
-	if ((g_in[slot].rt >= SW_TRIG_ON) || (b & 0x800000u))
+	if ((zlr & 2u) || (b & 0x800000u))
 		btn |= 0x80;
 	if (b & TB_MENU)
 		btn |= 0x100;

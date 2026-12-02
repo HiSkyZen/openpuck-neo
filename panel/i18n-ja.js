@@ -1490,5 +1490,8 @@ export const i18nJa = {
   "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2モードのボタン配置、トラックパッド、ハプティクス、ライト、ジャイロはJoy-Con 2タブで別に設定します。",
   "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Switchタブと同じトラックパッド設定で、Joy-Con 2モードだけに適用されます。HDトラックパッド強度は、ゲームのHD振動のうちトラックパッドでトーンとして鳴る高域の強さを調整します。",
   "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "グリップがゲームのHD振動を再生する方法です。トーンは各側の強い方の帯域を滑らかなトーンで再生します。スプリットは低域を振動、高域をトーンで再生します。振動は強い方の帯域を通常のモーター振動で再生します。Joy-Con 2モードにはウェーブ方式がありません。Bluetoothが残す無線時間にストリームを送る余裕がないため、ここではウェーブはトーンとして再生されます。",
-  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "選んだグリップに触れていない間、Joy-Con 2は静止しているものとして報告されるので、手がゆるんでも照準が動きません。詳細設定のジャイロ減衰もここに適用されます。"
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "選んだグリップに触れていない間、Joy-Con 2は静止しているものとして報告されるので、手がゆるんでも照準が動きません。詳細設定のジャイロ減衰もここに適用されます。",
+  "Trigger click": "トリガークリック",
+  "ZL/ZR press at": "ZL/ZR の押下位置",
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch コントローラーの ZL と ZR は単なるボタンです。アナログトリガーはこの位置まで引くと押され、少し手前で離されます。トリガークリックをオンにすると、押したときと離したときに同じ側のトラックパッドが短くクリックし、本物の ZL/ZR のような感触になります。"
 };

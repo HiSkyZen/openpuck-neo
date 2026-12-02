@@ -21,7 +21,7 @@ lzh_field = web[web.index('\t\t\t\tif (f >= 156 && f < 156 + LZH_COUNT) {'):web.
 lzh_frame = web[web.index('\tmemcpy(p + 50, g_lizardHaptic'):web.index('\t// drop-on-full, same anti-hang rule as the status blob')]
 load = cfg_c[cfg_c.index('\t// per-type haptic settings; one missing'):cfg_c.index('\tif (c.hdPadScale2 <= 250)')]
 load += cfg_c[cfg_c.index('\tfor (uint8_t et = 0; et < ET_COUNT; et++) {\n\t\tif (c.typeQamSelect'):cfg_c.index('\t// bits 1 and 2 were')]
-field = web[web.index('\t\t\t\tif (f >= 120 && f < 120 + 4 * HAP_COUNT) {'):web.index('\t\t\t\t// fields 190..229 were')]
+field = web[web.index('\t\t\t\tif (f >= 120 && f < 120 + 4 * HAP_COUNT) {'):web.index('\t\t\t\t// 190 / 191: the Switch type')]
 blob = web[web.index('\tfor (uint8_t et = 0; et < ET_COUNT; et++) {\n\t\tp[212 + et]'):web.index('\t// CRITICAL: usb_web.write()')]
 
 src = '''#include <cassert>

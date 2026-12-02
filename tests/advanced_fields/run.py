@@ -10,7 +10,7 @@ a = web.index('\t\t\t\t// fields 170..188: advanced settings')
 b = web.index('\t\t\t\tswitch (f) {\n\t\t\t\t// the Switch-only D-pad', a)
 field = web[a:b]
 fa = web.index('#define ADV_FRAME_LEN')
-fb = web.index('// ---- binds frames', fa)
+fb = web.index('// 0xBD: Joy-Con 2 mode', fa)
 frame = web[fa:fb]
 defs = cfg_h[cfg_h.index('#define GYRO_ALWAYS 0'):cfg_h.index('extern uint8_t g_hitchEnable;')]
 defs = '\n'.join(l for l in defs.splitlines() if not l.startswith('extern') and not l.startswith('\tg_'))
@@ -33,6 +33,9 @@ static inline bool wakeKeyValid(uint8_t k) { return k >= 0x04u && k <= 0xE7u; }
 bool g_blobRequest = false, g_advRequest = false;
 int saves = 0;
 void saveCfgSoon() { ++saves; }
+int applies = 0;
+// the gyro gate field refreshes the live mirrors (config.cpp; Joy-Con 2 mode is not active here)
+void applyActiveType() { ++applies; g_gyroGate = g_gyroGateCfg[g_etype]; }
 bool kbmFwSetHostSetting(uint8_t v) { if (v > 2) return false; g_hostSetting = v; return true; }
 uint8_t kbmFwHostByte() { return (uint8_t)(1u | (g_hostSetting << 2) | (3u << 4)); }
 static uint8_t s_out[64]; static unsigned s_outLen = 0;

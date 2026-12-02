@@ -228,6 +228,9 @@ void rumbleStoreActive()
 		g_typeRumbleScale[g_etype] = g_rumbleScale;
 }
 
+uint8_t g_swDigTrig[2] = { 1, DTRIG_PCT_DEFAULT };
+uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT;
+
 uint8_t g_jc2Set[J2_COUNT];
 const uint8_t g_jc2SetField[J2_COUNT] = {
 	40 + ET_SWITCH * 9 + 6,
@@ -245,8 +248,10 @@ const uint8_t g_jc2SetField[J2_COUNT] = {
 	152 + ET_SWITCH,
 	170 + ET_SWITCH,
 	231,
+	190,
+	191,
 };
-static_assert(J2_COUNT == 15 && J2_COUNT <= J2_STORE,
+static_assert(J2_COUNT == 17 && J2_COUNT <= J2_STORE,
 	      "g_jc2SetField lists every J2_* entry");
 
 static bool jc2SetInRange(uint8_t i, uint8_t v)
@@ -273,6 +278,10 @@ static bool jc2SetInRange(uint8_t i, uint8_t v)
 		return v <= GYRO_GATE_MAX;
 	case J2_HD_PAD2:
 		return v <= 250;
+	case J2_DTRIG_CLICK:
+		return v <= 1;
+	case J2_DTRIG_PCT:
+		return v >= DTRIG_PCT_MIN && v <= DTRIG_PCT_MAX;
 	}
 	return false;
 }
@@ -297,6 +306,10 @@ static uint8_t jc2SetFromSwitch(uint8_t i)
 		return g_gyroGateCfg[ET_SWITCH];
 	case J2_HD_PAD2:
 		return (uint8_t)(g_hdPadScale / 2);
+	case J2_DTRIG_CLICK:
+		return g_swDigTrig[0];
+	case J2_DTRIG_PCT:
+		return g_swDigTrig[1];
 	}
 	return 0;
 }
@@ -413,6 +426,17 @@ void applyActiveType()
 		g_qamSelect = g_jc2Set[J2_QAM_SELECT];
 		g_gyroGate = g_jc2Set[J2_GYRO_GATE];
 	}
+	// the modes whose ZL/ZR are buttons
+	if (g_usbMode == MODE_SW_JC2) {
+		g_digTrigClick = g_jc2Set[J2_DTRIG_CLICK];
+		g_digTrigPct = g_jc2Set[J2_DTRIG_PCT];
+	} else if (g_etype == ET_SWITCH) {
+		g_digTrigClick = g_swDigTrig[0];
+		g_digTrigPct = g_swDigTrig[1];
+	} else {
+		g_digTrigClick = 0;
+		g_digTrigPct = DTRIG_PCT_DEFAULT;
+	}
 	// the active profile, or until the profiles are loaded the map the settings above describe. Joy-Con 2 runs
 	// its own profiles: their map and trackpads replace the Switch type's.
 	MapProfile jc2;
@@ -511,6 +535,8 @@ struct Cfg {
 	uint8_t stickDzOuter[2];
 	// Joy-Con 2 mode's own settings (g_jc2Set, J2_*); 0xFF (older file) or out of range -> the Switch type's
 	uint8_t jc2Set[J2_STORE];
+	// the Switch type's digital triggers (g_swDigTrig); 0xFF (older file) or out of range -> the default
+	uint8_t swDigTrig[2];
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 
 // Shortest cfg.bin we still accept: the layout as of CFG_MAGIC 0xCF, i.e. everything before the appended tail.
@@ -646,6 +672,8 @@ void saveCfg()
 	c.stickDzOuter[1] = g_stickDzOuter[1];
 	memset(c.jc2Set, 0xFF, sizeof c.jc2Set);
 	memcpy(c.jc2Set, g_jc2Set, sizeof g_jc2Set);
+	c.swDigTrig[0] = g_swDigTrig[0];
+	c.swDigTrig[1] = g_swDigTrig[1];
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -916,6 +944,10 @@ void loadCfg()
 	else
 		g_audioSpeakerOut = g_audioSpeaker ? SPK_OUT_GRIPS :
 						     SPK_OUT_PADS;
+	if (c.swDigTrig[0] <= 1)
+		g_swDigTrig[0] = c.swDigTrig[0];
+	if (c.swDigTrig[1] >= DTRIG_PCT_MIN && c.swDigTrig[1] <= DTRIG_PCT_MAX)
+		g_swDigTrig[1] = c.swDigTrig[1];
 	// after every Switch setting it may copy
 	memcpy(g_jc2Set, c.jc2Set, sizeof g_jc2Set);
 	jc2SetSeed();

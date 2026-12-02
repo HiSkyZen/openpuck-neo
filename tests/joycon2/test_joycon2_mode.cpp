@@ -31,6 +31,21 @@ uint8_t g_back[4] = {};
 uint8_t g_qamMap = 0;
 uint8_t g_padStick[2] = { PS_OFF, PS_MOUSE };
 uint8_t g_qamSelect = 0;
+// gamepad_util.cpp's digTrigButtons without the trackpad click (counted instead)
+uint8_t g_digTrigPct = DTRIG_PCT_DEFAULT;
+static uint8_t g_digTrigHeld[NSLOT] = {};
+static int g_digTrigEdges = 0;
+uint8_t digTrigButtons(uint8_t slot, uint8_t lt, uint8_t rt)
+{
+	const uint8_t was = g_digTrigHeld[slot];
+	const uint8_t now =
+		(uint8_t)((digTrigStep(was & 1u, lt, g_digTrigPct) ? 1u : 0u) |
+			  (digTrigStep(was & 2u, rt, g_digTrigPct) ? 2u : 0u));
+	g_digTrigHeld[slot] = now;
+	if (now != was)
+		g_digTrigEdges++;
+	return now;
+}
 uint8_t g_usbMode = MODE_SW_JC2;
 // stands in for gyro_gate.cpp: true = the grip gate is closed
 static bool g_gyroGateClosed = false;
@@ -84,6 +99,7 @@ void slotSticks(uint8_t slot, int16_t *lx, int16_t *ly, int16_t *rx,
 static void reset_globals(void)
 {
 	memset(g_in, 0, sizeof(g_in));
+	memset(g_digTrigHeld, 0, sizeof(g_digTrigHeld));
 	for (int i = 0; i < NSLOT; i++) {
 		g_battery[i] = 0;
 		g_batteryState[i] = 0;
@@ -328,6 +344,37 @@ static void test_input_mapping_imu_sticks_and_battery(void)
 
 // Quick Access + Select presses Joy-Con 2 mode's own target instead of
 // either button, a Joy-Con 2-only button included
+// ZL/ZR press at the set point and let go DTRIG_HYST under it, so a trigger resting there does not chatter
+static void test_digital_trigger_point(void)
+{
+	// the default point is the old fixed one
+	assert(digTrigStep(false, SW_TRIG_ON, DTRIG_PCT_DEFAULT));
+	assert(!digTrigStep(false, SW_TRIG_ON - 1, DTRIG_PCT_DEFAULT));
+	reset_globals();
+	g_digTrigPct = 50; // 127 of 255
+	g_in[0].lt = 126;
+	assert((jc2InputFromSlot(0).buttons & JC2_BTN_ZL) == 0u);
+	g_in[0].lt = 127;
+	assert((jc2InputFromSlot(0).buttons & JC2_BTN_ZL) != 0u);
+	// wobbling just under the point keeps it held, with no new edge
+	const int edges = g_digTrigEdges;
+	for (int i = 0; i < 6; i++) {
+		g_in[0].lt = (i & 1) ? 127 : 120;
+		assert((jc2InputFromSlot(0).buttons & JC2_BTN_ZL) != 0u);
+	}
+	assert(g_digTrigEdges == edges);
+	g_in[0].lt = 127 - DTRIG_HYST;
+	assert((jc2InputFromSlot(0).buttons & JC2_BTN_ZL) == 0u);
+	assert(g_digTrigEdges == edges + 1);
+	// the right trigger is its own
+	g_in[0].rt = 200;
+	const jc2_input_t out = jc2InputFromSlot(0);
+	assert((out.buttons & JC2_BTN_ZR) != 0u &&
+	       (out.buttons & JC2_BTN_ZL) == 0u);
+	g_digTrigPct = DTRIG_PCT_DEFAULT;
+	printf("PASS: digital trigger point and hysteresis\n");
+}
+
 static void test_qam_select_chord(void)
 {
 	reset_globals();
@@ -978,6 +1025,7 @@ int main(void)
 	test_input_mapping_buttons_and_chords();
 	test_back_buttons_to_rail_sl_sr();
 	test_qam_select_chord();
+	test_digital_trigger_point();
 	test_mode14_uses_remap_table();
 	test_input_mapping_imu_sticks_and_battery();
 	test_pad_mouse_settle_deadband_and_scale();
@@ -990,6 +1038,6 @@ int main(void)
 	test_report0708_carries_live_motion();
 	test_rumble_decode();
 	test_stick_calibrated_range();
-	printf("PASS: OpenPuck Joy-Con 2 host tests (16/16 suites)\n");
+	printf("PASS: OpenPuck Joy-Con 2 host tests (17/17 suites)\n");
 	return 0;
 }
