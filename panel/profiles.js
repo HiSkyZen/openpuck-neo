@@ -7,6 +7,7 @@ import { iconEl } from './icons.js';
 import { glyphSelect, repaintGlyphSelects } from './glyphselect.js';
 import { lzIsDirty, lzV2Load } from './lizard.js';
 import { JC2_QAM_FIELD, jc2SetSend } from './jc2set.js';
+import { tagCard } from './profnav.js';
 
 // ---- Mapping profiles (firmware status v30+: ops 0x2C..0x33, frame 0xB0) ----
 // Each emulated type keeps three profiles; one is active. A profile gives every button (a "source") the button it
@@ -119,7 +120,7 @@ function applyFrame(p){
     if(!p[3]) return false;
     S.profiles[LZ_TYPE] = {active: p[2], count: p[3]};
     if(p.length >= 8) S.gesture = {enabled: p[5], prev: p[6], next: p[7]};
-    if(S.profileSel[LZ_TYPE] === undefined || S.profileSel[LZ_TYPE] >= p[3]) S.profileSel[LZ_TYPE] = p[2];
+    if(S.profileSel[LZ_TYPE] === undefined || S.profileSel[LZ_TYPE] >= p[3]){ S.profileSel[LZ_TYPE] = p[2]; document.dispatchEvent(new CustomEvent("profctx")); }
     renderLizardProfiles(); renderGesture();
     return true;
   }
@@ -129,8 +130,10 @@ function applyFrame(p){
   for(let i = 0; i < np; i++){ const b = 5 + i * per; maps.push(Array.from(p.slice(b, b + ns))); pads.push([p[b + ns], p[b + ns + 1]]); }
   S.profiles[et] = {active: p[2], maps, pads};
   if(p.length >= 5 + np * per + 3){ const g = 5 + np * per; S.gesture = {enabled: p[g], prev: p[g + 1], next: p[g + 2]}; }
-  if(S.profileSel[et] === undefined || S.profileSel[et] >= np) S.profileSel[et] = p[2];
+  const first = S.profileSel[et] === undefined || S.profileSel[et] >= np;
+  if(first) S.profileSel[et] = p[2];
   renderProfiles(et);
+  if(first) document.dispatchEvent(new CustomEvent("profctx"));
   return true;
 }
 // Send one op and take the frame it answers with. Like a setting write, it waits for the status poll to finish
@@ -208,7 +211,7 @@ function qamSelectRow(et, def, rec){
 }
 export function buildProfileCards(sec, et, def){
   const card = cls => { const c = document.createElement("div"); c.className = "card prof-card " + (cls || ""); sec.appendChild(c); return c; };
-  const head = (c, text) => { const h = document.createElement("div"); h.className = "card-head"; const t = document.createElement("h2"); t.textContent = text; h.appendChild(t); c.appendChild(h); return t; };
+  const head = (c, text) => { const h = document.createElement("div"); h.className = "card-head"; const t = document.createElement("h2"); t.textContent = text; h.appendChild(t); c.appendChild(h); tagCard(c, text); return t; };
   const ps = def.key === "DS4" || def.key === "DS5";
   const rec = {sources: [], cards: [], def};
 
@@ -219,7 +222,7 @@ export function buildProfileCards(sec, et, def){
   rec.tabs = [0, 1, 2].map(i => {
     const b = document.createElement("button"); b.className = "slot-tab"; b.dataset.profile = i;
     b.innerHTML = '<span>Profile ' + (i + 1) + '</span><span class="active-dot" style="display:none" title="In use">●</span>';
-    b.onclick = () => { S.profileSel[et] = i; renderProfiles(et); };
+    b.onclick = () => { S.profileSel[et] = i; renderProfiles(et); document.dispatchEvent(new CustomEvent("profctx")); };
     strip.appendChild(b); return b;
   });
   const acts = document.createElement("div"); acts.className = "row prof-acts"; cA.appendChild(acts);
@@ -356,7 +359,7 @@ async function lzOpen(i){
   if(lzIsDirty() && !confirm(i18nDialog("Discard your unsaved changes to Lizard profile " + (sel0(LZ_TYPE) + 1) + "?"))) return;
   const prev = sel0(LZ_TYPE);
   S.profileSel[LZ_TYPE] = i;
-  if(await profileOp([0x34, i])) await lzV2Load();
+  if(await profileOp([0x34, i])) { await lzV2Load(); document.dispatchEvent(new CustomEvent("profctx")); }
   else { S.profileSel[LZ_TYPE] = prev; renderLizardProfiles(); }
 }
 export function lizardProfileSel(){ return profilesCapable() && S.profiles[LZ_TYPE] ? sel0(LZ_TYPE) : null; }

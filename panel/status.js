@@ -12,6 +12,7 @@ import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
 import { jc2SetApply, jc2SetNoteBlob } from './jc2set.js';
 import { JC2_TYPE, QAM_SELECT_INDEX0, jc2ProfilesCapable, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility } from './profiles.js';
+import { psCapable, psReset } from './profset.js';
 
 export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","PS4 DualShock","PS5 DualSense (single HID)","PS4 DualShock (single HID)","PS3 DualShock","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
@@ -51,12 +52,12 @@ export function applySw(s){
   profilesNoteSw(s);
   $("#shortcutToggles").classList.toggle("hide",!s);
   $("#hdPadBlock").classList.toggle("hide",!s);
-  if(!s) $("#swDigTrigBlock").classList.add("hide");
+  if(!s && !psCapable()) $("#swDigTrigBlock").classList.add("hide");
   if(!s) return;
   if(!held($("#hdPadScale"))) $("#hdPadScale").value=s[40]*2;
   // the digital ZL/ZR: byte 1 is 0 on firmware without them
-  $("#swDigTrigBlock").classList.toggle("hide",!s[1]);
-  if(s[1]){
+  if(!psCapable()) $("#swDigTrigBlock").classList.toggle("hide",!s[1]);
+  if(s[1] && !psCapable()){
     if(!held($("#swDigTrigClick"))) $("#swDigTrigClick").value=s[1]-1;
     if(!held($("#swDigTrigPct"))) $("#swDigTrigPct").value=s[2];
   }
@@ -126,7 +127,9 @@ export function applyBlob(p){
   // its bit is set, so a v30 puck shows exactly what it showed before.
   const v31cap = p[0]>=31 && p.length>251;
   S.cap = v31cap ? p[250] : 0;
-  S.cap2 = v31cap ? p[251] : 0;
+  { const was = S.cap2; S.cap2 = v31cap ? p[251] : 0;
+    // other firmware: the per-profile records read so far are not its own
+    if(was !== S.cap2){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
   for(const b of document.querySelectorAll(".modebtn")){ const m=+b.dataset.mode; if(m>=13) b.classList.toggle("hide", !(S.cap & (1<<(m-9)))); }
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
   advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
@@ -158,7 +161,7 @@ export function applyBlob(p){
   // Reconciled firmware advertises RF recovery in the append-only v22 byte (firmware p[196] -> JS p[194]).
   // Keep the old p[179] check so the same panel can still talk to the hardware-validated pre-reconcile RF build.
   S.rfCapable=(p.length>194 && p[194]===0x52) || (p.length>179 && p[179]===0x52);
-  const rfCard=$("#rfRecoveryCard"); if(rfCard) rfCard.classList.toggle("hide", !S.rfCapable);
+  $("#rfRecoveryBody").classList.toggle("hide", !S.rfCapable); syncRfCard();
   if(S.rfCapable&&Date.now()-S.rfLastRefresh>(S.rfHandoffActive||S.rfHopPending||S.rfSurveyRunning||S.rfSurveyPending?100:S.rfBuilderActive?500:2000)) refreshRfStatus(false);
   const rssi=(p.length>37?p[37]:0);
 
@@ -519,7 +522,8 @@ export function applyBlob(p){
     }); }
   { const trigCap=(p[0]>=24 && p.length>205), ti=$("#trigInner"), to=$("#trigOuter");
     $("#trigCard").classList.toggle("hide", !trigCap);
-    if(trigCap){
+    // per-profile firmware: the card shows the profile picked on the Profiles page (profset.js), not the live value
+    if(trigCap && !psCapable()){
       if(!held(ti)) ti.value=p[204];
       if(!held(to)) to.value=p[205];
     } }
@@ -564,3 +568,9 @@ export function applyBlob(p){
   syncNav(); // cards above may have appeared or hidden (lizard, triggers, RF, logging build)
 }
 export const SC_BITS=[['scQam',1],['scFeedback',8],['scEnabled',32]];
+
+// RF channels (Advanced): the recovery readout and the hitch-aware moves share one card, shown while either is
+export function syncRfCard(){
+  const c=$("#rfRecoveryCard");
+  if(c) c.classList.toggle("hide", $("#rfRecoveryBody").classList.contains("hide") && $("#advHitchCard").classList.contains("hide"));
+}

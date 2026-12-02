@@ -2,9 +2,10 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
 import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
-import { applyBlob } from './status.js';
+import { applyBlob, syncRfCard } from './status.js';
 import { syncNav } from './nav.js';
 import { JC2_GATE_FIELD, jc2SetSend } from './jc2set.js';
+import { PSF, PS_JC2, fieldPsf, onProfset, pressModeOf, psCapable, psCtx, psCtxRec, psSet, psWriteField } from './profset.js';
 
 // ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
 // Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
@@ -107,6 +108,8 @@ async function readAdvRaw() {
 
 // ---- settings (fields 170..186) ----
 async function setAdv(f, v) {
+  // on firmware with per-profile settings these are the shown profile's (profset.js)
+  if (psCapable() && fieldPsf(f)) { await psWriteField(f, v); return; }
   const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
   if (r) { advVals = r; renderAdv(); }
   else log("advanced setting: no readback from the puck");
@@ -118,8 +121,23 @@ export async function advLoad() {
 }
 function opt(sel, items) { sel.innerHTML = ""; items.forEach((t, i) => { const o = document.createElement("option"); o.value = i; o.textContent = t; sel.appendChild(o); }); }
 function setVal(el, v) { if (document.activeElement !== el) el.value = v; }
+// the values the cards show: the puck-wide ones (0xBC), with the shown profile's record over them where it has one
+function advView() {
+  const r = psCapable() ? psCtxRec() : null;
+  if (!r) return advVals;
+  const c = psCtx(), base = advVals || { gate: [0, 0, 0, 0], hitch: 0, host: 0, wake: null };
+  const gate = base.gate.slice(); if (c.kind < ET_COUNT) gate[c.kind] = r[PSF.GATE];
+  return { ...base, gate, dampBtns: r[PSF.DAMP_BTNS], dampPct: r[PSF.DAMP_PCT], dampHold: r[PSF.DAMP_HOLD],
+    lzFlags: r[PSF.LZ_FLAGS], lzDots: r[PSF.LZ_DOTS], lzSens: r[PSF.LZ_SENS], lzMix: r[PSF.LZ_MIX], lzDz: r[PSF.LZ_DZ], lzPrec: r[PSF.LZ_PREC],
+    stickDz: [r[PSF.DZ_L], r[PSF.DZ_R]], stickDzOuter: [r[PSF.DZO_L], r[PSF.DZO_R]], jc2Gate: r[PSF.GATE] };
+}
 function renderAdv() {
-  const a = advVals; if (!a) return;
+  const a = advView(); if (!a) return;
+  // one profile shows one gate: its own type's (Joy-Con 2's has its own row)
+  const per = psCapable(), k = psCtx().kind;
+  for (let et = 0; et < ET_COUNT; et++) $("#advGate" + et).closest(".row").classList.toggle("kind-off", per && et !== k);
+  $("#advGateJc2").closest(".row").classList.toggle("kind-off", per && k !== PS_JC2);
+  if (per && k === PS_JC2) setVal($("#advGateJc2"), a.jc2Gate);
   for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
   for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
   setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
@@ -245,7 +263,19 @@ function buildBinds(c) {
   b[o++] = s & 0xff; b[o++] = s >> 8;
   return b;
 }
+// firmware with per-profile binds: point the chunk ops at the shown profile's (op 0x4A -> 0xB3 ack)
+async function bindsSelectRaw() {
+  if (!psCapable()) return true;
+  if (!(await send([0x4A, psCtx().prof]))) return false;
+  const a = await readExact(0xB3, 3);
+  return !!(a && a[0] === 0x4A && a[1]);
+}
+const bindsCtxKey = () => psCapable() ? psCtx().kind + "/" + psCtx().prof : "";
+let bindsKey = "";
+// the binds table of the shown kind: a controller type, or Joy-Con 2 mode's (table 4)
+const bindsTableOf = kind => kind < ET_COUNT ? kind : kind === PS_JC2 ? ET_COUNT : -1;
 async function bindsReadRaw() {
+  if (!(await bindsSelectRaw())) return null;
   // chunk 0 carries the version, and with it the length
   let blob = null, len = 0, chunks = 1;
   for (let i = 0; i < chunks; i++) {
@@ -264,8 +294,10 @@ async function bindsReadRaw() {
 async function bindsLoad() {
   const c = await withPipe(bindsReadRaw);
   if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
-  binds = c; bindsTypeOptions(); renderBinds(); renderPressure();
-  $("#advBindsState").textContent = "Loaded from the puck.";
+  binds = c; bindsKey = bindsCtxKey();
+  if (psCapable()) { const t = bindsTableOf(psCtx().kind); if (t >= 0) { bindsType = t; $("#advBindsType").value = t; } }
+  bindsTypeOptions(); renderBinds(); renderPressure();
+  $("#advBindsState").textContent = psCapable() ? "Loaded profile " + (psCtx().prof + 1) + " from the puck." : "Loaded from the puck.";
   return true;
 }
 async function bindsWrite() {
@@ -289,7 +321,7 @@ async function bindsWrite() {
     return true;
   });
   renderBinds(); renderPressure();
-  $("#advBindsState").textContent = ok ? "Saved to the puck (/binds.bin) and read back." : "The puck refused the binds (nothing changed). Check the values and try again.";
+  $("#advBindsState").textContent = ok ? (psCapable() ? "Saved to profile " + (psCtx().prof + 1) + " and read back." : "Saved to the puck (/binds.bin) and read back.") : "The puck refused the binds (nothing changed). Check the values and try again.";
   log(ok ? "binds saved" : "binds save refused");
 }
 
@@ -434,15 +466,22 @@ function renderPressure() {
     const src = $("#advPress" + m + "src"), pads = src.querySelector('option[value="2"]');
     if (pads) pads.hidden = pads.disabled = !pressPadsCapable();
   }
-  if (!binds) return;
+  // per profile: the shown type's mode only (Xbox: Original Xbox, DS4: PS3), from its record
+  const r = psCapable() ? psCtxRec() : null, pm = pressModeOf(psCtx().kind);
+  const cols = document.querySelectorAll("#advPressCard .adv-press > div");
+  cols.forEach((col, m) => col.classList.toggle("kind-off", !!r && m !== pm));
+  const vals = r ? [0, 1].map(m => m === pm ? [r[PSF.PRESS_ON], r[PSF.PRESS_SRC], r[PSF.PRESS_TGT]] : null) : binds ? binds.pressure : null;
+  if (!vals) return;
   for (let m = 0; m < 2; m++) {
-    setVal($("#advPress" + m + "on"), binds.pressure[m][0]);
-    setVal($("#advPress" + m + "src"), binds.pressure[m][1]);
-    setVal($("#advPress" + m + "tgt"), binds.pressure[m][2]);
-    $("#advPress" + m + "tgt").closest(".row").classList.toggle("hide", binds.pressure[m][1] === 2);
+    if (!vals[m]) continue;
+    setVal($("#advPress" + m + "on"), vals[m][0]);
+    setVal($("#advPress" + m + "src"), vals[m][1]);
+    setVal($("#advPress" + m + "tgt"), vals[m][2]);
+    $("#advPress" + m + "tgt").closest(".row").classList.toggle("hide", vals[m][1] === 2);
   }
 }
 async function setPressure(m, k, v) {
+  if (psCapable()) { const c = psCtx(); if (pressModeOf(c.kind) === m) await psSet(c.kind, c.prof, PSF.PRESS_ON + k, v); return; }
   const c = await withPipe(async () => { await fieldRaw(164 + m * 3 + k, v); return bindsReadRaw(); });
   if (c) {
     // keep unsaved bind edits: only the pressure tail comes from the puck
@@ -458,14 +497,18 @@ export function advApplyCaps() {
   if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
   const adv = !!(c2 & CAP2_ADV);
   for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard"]) $("#" + id).classList.toggle("hide", !adv);
+  // per profile, the binds editor shows the shown type's table only
+  $("#advBindsType").classList.toggle("hide", psCapable());
+  $("#advBindsTypeLabel").classList.toggle("hide", psCapable());
   $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
   $("#advHitchSet").classList.toggle("hide", !adv);
+  syncRfCard();
   $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
   $("#advOld").classList.toggle("hide", adv || !S.dev);
   if (c2 !== lastCap2) { lastCap2 = c2; advVals = null; binds = null; }
   // the page was opened from the URL (no nav click): load once the puck has said what it supports
-  const pg = $("#pgAdv");
-  if (adv && pg && !pg.classList.contains("hide") && (!advVals || !binds)) setTimeout(advOnShow, 0);
+  const shown = ["pgAdv", "pgMap"].some(id => $("#" + id) && !$("#" + id).classList.contains("hide"));
+  if (adv && shown && (!advVals || !binds)) setTimeout(advOnShow, 0);
 }
 // first visit of the page on this connection: read everything once
 export async function advOnShow() {
@@ -480,7 +523,7 @@ export async function advOnShow() {
 export function initAdvanced() {
   for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
   // Joy-Con 2 mode's is one of its own settings (jc2set.js), shown on firmware that has them
-  { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => jc2SetSend(JC2_GATE_FIELD, +s.value); }
+  { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => psCapable() ? psSet(PS_JC2, psCtx().prof, PSF.GATE, +s.value) : jc2SetSend(JC2_GATE_FIELD, +s.value); }
   const dg = $("#advDampGroups");
   for (const [bit, n] of DAMP_GROUPS) {
     const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;
@@ -539,8 +582,14 @@ export function initAdvanced() {
   $("#advBindsSave").onclick = bindsWrite;
   $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
   $("#advTbNames").textContent = Object.keys(TB).join("  ");
-  const nav = document.querySelector('#nav [data-page="pgAdv"]');
-  if (nav) nav.addEventListener("click", () => { advOnShow(); });
+  // the gyro, stick, Lizard gyro mouse, pressure and binds cards live on the Profiles page
+  document.addEventListener("pagechange", ev => { if (ev.detail === "pgAdv" || ev.detail === "pgMap") advOnShow(); });
+  onProfset(() => { renderAdv(); renderPressure(); });
+  // another kind or profile shown: its binds are another file
+  document.addEventListener("profctx", () => {
+    renderAdv(); renderPressure();
+    if (psCapable() && binds && bindsKey !== bindsCtxKey()) { binds = null; renderBinds(); if ($("#pgMap") && !$("#pgMap").classList.contains("hide")) bindsLoad(); }
+  });
   advApplyCaps();
   syncNav();
 }

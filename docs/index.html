@@ -283,6 +283,20 @@
   .slot-tab{display:flex;align-items:center;gap:7px;padding:5px 14px;border-radius:8px;font-size:12px;font-weight:600;background:#0e1017;border:1px solid #232a3a;color:var(--mut);cursor:pointer;transition:border-color .15s,color .15s,background .15s}
   .slot-tab:hover{border-color:var(--acc2);color:var(--fg)}
   .slot-tab.active{background:#111c2e;border-color:var(--acc2);color:var(--fg)}
+  /* Profiles page: the category tabs under the profile bar (profnav.js) and what they leave out */
+  .mapgrid > .cat-tabs{grid-column:1/-1;margin:0}
+  #mapLizardPane > .cat-tabs{margin:0 0 14px}
+  .cat-tabs{padding:4px;background:#0e1017;border:1px solid #232a3a;border-radius:10px;gap:4px}
+  .cat-tabs .slot-tab{border-color:transparent;background:none;padding:6px 14px}
+  .cat-tabs .slot-tab.active{background:#111c2e;border-color:var(--acc2)}
+  .cat-off,.kind-off{display:none!important}
+  .mapgrid .stack:not(:has(> .card:not(.hide):not(.cat-off):not(.kind-off))){display:none}
+  #lzProfBar:not(:has(.prof-lz:not(.hide))){display:none}
+  #lzProfBar .prof-lz{margin:0}
+  .scope-pill{margin-left:8px;vertical-align:middle;font-size:10px;font-weight:600;background:#1d2433;color:var(--mut);border:1px solid #2b3347}
+  #profShared{margin-top:14px}
+  #profShared:not(:has(> .card:not(.hide):not(.cat-off):not(.kind-off))){display:none}
+  .rf-hitch{margin-top:14px;padding-top:12px;border-top:1px solid #272d3d}
   .slot-tab .dot{width:7px;height:7px;border-radius:50%;background:var(--bad);flex-shrink:0;transition:background .3s}
   .slot-tab .dot.up{background:var(--acc);animation:pulse-link 2.2s ease-in-out infinite}
   @keyframes pulse-link{
@@ -374,10 +388,9 @@
       <button class="nav-item" data-page="pgPaired">Paired pucks</button>
       <button class="nav-item" data-page="pgStatus">Status</button>
       <button class="nav-item" data-page="pgMode">Mode</button>
-      <button class="nav-item" data-page="pgMap">Button mapping</button>
+      <button class="nav-item" data-page="pgMap">Profiles</button>
       <button class="nav-item" data-page="pgInput">Inputs &amp; feedback</button>
       <button class="nav-item" data-page="pgAdv">Advanced</button>
-      <button class="nav-item" data-page="pgRf">RF channels</button>
       <button class="nav-item" data-page="pgDevice">Device</button>
       <button class="nav-item" data-page="pgUpdate" id="navUpdate">Firmware update <span class="pill pre">beta</span></button>
       <button class="nav-item" data-page="pgLog">Log <span class="pill log-badge hide" id="navLogBadge" title="New warnings and errors"></span></button>
@@ -569,13 +582,13 @@
     <div class="slot-tabs map-tabs" id="mapTabs"></div>
     <div id="mapTypesPane">
     <div class="card wide" id="mapIntro">
-      <div class="card-head"><h2>Button mapping <span id="mapTypeName"></span></h2><button id="mapReset" title="Put every setting of this controller type back to its factory value">Reset to defaults</button></div>
+      <div class="card-head"><h2>Profiles <span id="mapTypeName"></span></h2><button id="mapReset" title="Put every setting of this controller type back to its factory value">Reset to defaults</button></div>
       <p class="note" style="margin-top:0"><span id="mapUsedBy"></span> Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.</p>
     </div>
     <div id="typeCfgs"></div>
     </div>
     <div id="mapLizardPane" class="hide">
-    <div class="card wide" id="lizardCard">
+    <div class="card wide" id="lizardCard" data-cat="map">
       <h2>Lizard (desktop) bindings</h2>
       <p class="note" style="margin-top:0">Keyboard, mouse &amp; media bindings for <strong>Lizard</strong> mode: each binding maps a controller input to a desktop action, checked top to bottom. Steam-mode seamless lizard (Steam closed) keeps the built-in default behavior and is not affected by this map. Pointer speed and glide are in <em>Trackpad mouse</em> below. Edits apply after <strong>Save to device</strong>. With current firmware there are three profiles of bindings, chosen below.</p>
       <div id="lzModeNote" class="lz-note hide">
@@ -595,7 +608,7 @@
         <p class="note" id="lzStatus" style="margin-top:8px">—</p>
       </div>
     </div>
-    <div class="card" id="lzHapCard">
+    <div class="card" id="lzHapCard" data-cat="pads" data-scope="type">
       <h2><span data-ic="padR"></span> Trackpad feedback</h2>
       <p class="note hide" id="lzHapOld" style="margin-top:0">This puck's firmware predates the Lizard trackpad haptics — update it to set them.</p>
       <div id="lzHapControls">
@@ -606,7 +619,7 @@
         <p class="note">For Lizard mode; Steam mode's lizard (Steam closed) leaves the trackpads to Steam. On plays the controller's own ticks and clicks at a fixed strength; choose a tick spacing and the puck plays both itself, at the Tick and Click strengths. Clicks only has no ticks and the puck pulses each click at the Click strength.</p>
       </div>
     </div>
-    <div class="card" id="mouseCard">
+    <div class="card" id="mouseCard" data-cat="pads" data-scope="type">
       <h2><span data-ic="padR"></span> Trackpad mouse</h2>
       <div class="row"><label>Sensitivity</label><input type="range" id="mDiv" min="4" max="200" step="1"><span class="val" id="mDivV"></span></div>
       <div class="row"><label>Glide / friction</label><input type="range" id="mFric" min="0" max="99" step="1"><span class="val" id="mFricV"></span></div>
@@ -614,7 +627,86 @@
     </div>
     </div>
 
-    <!-- Switch Pro-only controls: buildTypeCfgs() moves these into the Switch tab of "Button mapping". -->
+    <!-- The settings each profile carries besides its map (one set of cards for every type, profset.js), filtered by
+         the category tabs like the type's own cards. -->
+    <div class="mapgrid" id="profShared">
+    <div class="card hide" id="trigCard" data-cat="trig" data-kinds="0,1,2,3,5">
+      <h2>Triggers</h2>
+      <div class="row"><label for="trigInner">Deadzone</label><input id="trigInner"></div>
+      <div class="row"><label for="trigOuter">Full press at</label><input id="trigOuter"></div>
+      <p class="note">Emulated modes only; Steam mode passes the triggers to Steam Input untouched. Travel up to the deadzone reads as released, and travel at or past "Full press at" reads as a complete pull. Lower "Full press at" if a game made for DualSense resistive triggers doesn't register a full pull (firing while aiming, for example).</p>
+      <div id="swDigTrigBlock" class="hide trig-dig">
+        <div class="row"><label for="swDigTrigClick">Trigger click</label><select id="swDigTrigClick"><option value="1">On (default)</option><option value="0">Off</option></select></div>
+        <div class="row"><label for="swDigTrigPct">ZL/ZR press at</label><input id="swDigTrigPct"></div>
+        <p class="note">ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.</p>
+      </div>
+    </div>
+    <div class="card hide" id="advGyroCard" data-cat="gyro">
+      <h2>Gyro: grip activation and dampening</h2>
+      <div data-kinds="0,1,2,3,5">
+      <h3 class="sub">Gyro active (per controller type)</h3>
+      <div class="row"><label>Xbox</label><select id="advGate0"></select></div>
+      <div class="row"><label>Switch</label><select id="advGate1"></select></div>
+      <div class="row"><label>PS4 (DualShock 4)</label><select id="advGate2"></select></div>
+      <div class="row"><label>PS5 (DualSense)</label><select id="advGate3"></select></div>
+      <div class="row hide"><label>Joy-Con 2</label><select id="advGateJc2"></select></div>
+      <p class="note">While the grip condition isn't met the emulated controller reports zero gyro rates (the accelerometer still passes, so the host keeps gravity). Steam mode forwards the raw controller and uses Steam's own setting; Lizard gates its gyro mouse per binding on the Lizard tab.</p>
+      </div>
+      <h3 class="sub">Gyro dampening</h3>
+      <div class="adv-checks" id="advDampGroups"></div>
+      <div class="row"><label>Gyro strength while dampened</label><input type="range" id="advDampPct" min="0" max="100"><span class="val" id="advDampPctV"></span></div>
+      <div class="row"><label>Keep dampening after release</label><input type="range" id="advDampHold" min="0" max="50"><span class="val" id="advDampHoldV"></span></div>
+      <p class="note">While any ticked button group is held (and for the hold time after release) gyro is scaled to the strength above, so a trigger pull or button press doesn't kick the aim. No group ticked = dampening off. Applies to every emulated mode, SInput/DInput and the Lizard gyro mouse; not to Steam mode.</p>
+    </div>
+    <div class="card hide" id="advLzCard" data-cat="gyro" data-kinds="4">
+      <h2>Lizard gyro mouse</h2>
+      <div class="row"><label>Turn style</label><select id="advLzStyle"></select></div>
+      <div class="adv-checks"><label><input type="checkbox" id="advLzInvX"> Invert horizontal</label><label><input type="checkbox" id="advLzInvY"> Invert vertical</label></div>
+      <div class="row"><label>Dots per 360°</label><input type="range" id="advLzDots" min="4" max="200"><span class="val" id="advLzDotsV"></span></div>
+      <div class="row"><label>Sensitivity</label><input type="range" id="advLzSens" min="1" max="100"><span class="val" id="advLzSensV"></span></div>
+      <div class="row"><label>Vertical mix</label><input type="range" id="advLzMix" min="0" max="200"><span class="val" id="advLzMixV"></span></div>
+      <div class="row"><label>Speed deadzone</label><input type="range" id="advLzDz" min="0" max="50"><span class="val" id="advLzDzV"></span></div>
+      <div class="row"><label>Precision speed</label><input type="range" id="advLzPrec" min="0" max="100"><span class="val" id="advLzPrecV"></span></div>
+      <p class="note">Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).</p>
+    </div>
+    <div class="card hide" id="advStickCard" data-cat="sticks" data-kinds="0,1,2,3,5">
+      <h2>Stick deadzone</h2>
+      <div class="row"><label>Left inner (minimum cut-off)</label><input type="range" id="advStickDz0" min="0" max="50"><span class="val" id="advStickDz0V"></span></div>
+      <div class="row"><label>Left outer (reach max early)</label><input type="range" id="advStickDzO0" min="0" max="30"><span class="val" id="advStickDzO0V"></span></div>
+      <div class="row"><label>Right inner (minimum cut-off)</label><input type="range" id="advStickDz1" min="0" max="50"><span class="val" id="advStickDz1V"></span></div>
+      <div class="row"><label>Right outer (reach max early)</label><input type="range" id="advStickDzO1" min="0" max="30"><span class="val" id="advStickDzO1V"></span></div>
+      <p class="note hide" id="advStickOuterNote">Inner is the minimum cut-off: below it the stick reads centered, which hides drift. Outer reaches the maximum early: the last part of the travel already reads full, for a stick that never quite gets there. Between the two the travel is stretched over the whole range. Outer goes up to 30%.</p>
+      <p class="note">Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.</p>
+    </div>
+    <div class="card hide" id="advPressCard" data-cat="press" data-kinds="0,2">
+      <h2>Analog pressure (PS3 / Original Xbox)</h2>
+      <div class="adv-press">
+        <div><h3 class="sub">PS3 DualShock mode</h3>
+          <div class="row"><label>Pressure</label><select id="advPress0on"></select></div>
+          <div class="row"><label>From</label><select id="advPress0src"></select></div>
+          <div class="row"><label>Drives button</label><select id="advPress0tgt"></select></div></div>
+        <div><h3 class="sub">Original Xbox mode</h3>
+          <div class="row"><label>Pressure</label><select id="advPress1on"></select></div>
+          <div class="row"><label>From</label><select id="advPress1src"></select></div>
+          <div class="row"><label>Drives button</label><select id="advPress1tgt"></select></div></div>
+      </div>
+      <p class="note">Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.</p>
+      <p class="note">Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.</p>
+    </div>
+    <div class="card hide" id="advBindsCard" data-cat="binds" data-kinds="0,1,2,3,5">
+      <h2>Button binds and macros</h2>
+      <div class="row"><label id="advBindsTypeLabel">Controller type</label><select id="advBindsType"></select><button id="advBindsLoad">Reload</button><button id="advBindsSave" class="primary">Save to puck</button></div>
+      <p class="note" id="advBindsState"></p>
+      <div id="advBindsRows"></div>
+      <p class="note hide" id="advBindsNone">No binds for this controller type yet.</p>
+      <div class="row"><button id="advBindsAdd" disabled>Add bind</button></div>
+      <h3 class="sub">Macros</h3>
+      <div class="lz-fields" id="advMacros"></div>
+      <p class="note">Each bind is one button, or two held together (pick the second after +), and what it does. A one-button bind replaces what the button does in every mode of that controller type; a two-button bind takes both buttons only while both are held, each still works alone, and a one-button bind on either waits while the pair is held. Buttons with no bind are left to Button mapping. Joy-Con 2 mode has binds of its own (firmware with two-button binds). Combos and macro steps are button names joined with +, from: <span id="advTbNames" style="font-family:ui-monospace,Menlo,monospace"></span>. One macro step per line: buttons and how long to hold them in ms (for example <code>A+B 80</code>), or <code>pause 40</code>; up to 16 steps, played once per press. The back paddles can't be pressed by a combo or macro: holding all four is the mode-switch chord, which always passes through untouched. Keyboard and mouse binds need a PC host (see the card above). Nothing is sent until you press Save.</p>
+    </div>
+    </div>
+
+    <!-- Switch Pro-only controls: buildTypeCfgs() moves these into the Switch tab of "Profiles". -->
     <div id="swProParts" class="hide">
       <div id="swClickControls" class="hide"><div class="row"><label>Trackpad D-pad click feedback</label><select id="swClickFeedback"><option value="1">On</option><option value="0">Off</option></select></div>
         <p class="note">A short pulse on the clicked pad, once per press, in either trackpad D-pad mode. Independent of Trackpad haptics above.</p></div>
@@ -625,11 +717,6 @@
         <p class="note">Corrected (default) trims the gyro so Switch Pro mode matches a genuine Pro Controller and Steam mode (roll ×0.8, pitch/yaw ×0.9). Legacy sends the raw axes untrimmed — the pre-fix behavior, if you preferred the faster feel or tuned your in-game sensitivity around it.</p>
       </div>
       <p id="swGyroOld" class="note hide">This puck's firmware predates the gyro-mapping setting — update it to configure it.</p>
-      <div id="swDigTrigBlock" class="hide">
-        <div class="row"><label for="swDigTrigClick">Trigger click</label><select id="swDigTrigClick"><option value="1">On (default)</option><option value="0">Off</option></select></div>
-        <div class="row"><label for="swDigTrigPct">ZL/ZR press at</label><input id="swDigTrigPct"></div>
-        <p class="note">ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.</p>
-      </div>
       <div id="hdPadBlock" class="hide">
         <div class="row"><label for="hdPadScale">HD trackpad strength</label><input id="hdPadScale"></div>
         <p class="note">In Switch Pro mode the game's HD rumble plays at the game's frequencies: both bands as one waveform on each grip, and the high band as tones on the trackpads. Grip rumble strength and HD trackpad strength scale them separately. Trackpad output is capped at −15 dB from 250–300 Hz, with gradual transitions outside that range.</p>
@@ -638,12 +725,6 @@
     </section>
     <section class="page hide" id="pgInput">
 
-    <div class="card hide" id="trigCard">
-      <h2>Triggers</h2>
-      <div class="row"><label for="trigInner">Deadzone</label><input id="trigInner"></div>
-      <div class="row"><label for="trigOuter">Full press at</label><input id="trigOuter"></div>
-      <p class="note">Emulated modes only; Steam mode passes the triggers to Steam Input untouched. Travel up to the deadzone reads as released, and travel at or past "Full press at" reads as a complete pull. Lower "Full press at" if a game made for DualSense resistive triggers doesn't register a full pull (firing while aiming, for example).</p>
-    </div>
 
     <div class="card">
       <h2>Rumble</h2>
@@ -686,105 +767,9 @@
     <p class="note hide" id="advOld" style="margin-top:0">This puck's firmware predates the advanced settings. Update it to set the grip gyro gate, gyro dampening, Lizard gyro mouse, binds and macros, pressure, Joy-Con 2 pairing and hitch moves here.</p>
     <div class="row" style="margin-top:0"><button id="advReload">Reload from puck</button><span class="note" style="flex:1;margin:0">Every change here is sent and saved at once; the puck writes flash about 1.5 s after the last change.</span></div>
 
-    <div class="card hide" id="advGyroCard">
-      <h2>Gyro: grip activation and dampening</h2>
-      <h3 class="sub">Gyro active (per controller type)</h3>
-      <div class="row"><label>Xbox</label><select id="advGate0"></select></div>
-      <div class="row"><label>Switch</label><select id="advGate1"></select></div>
-      <div class="row"><label>PS4 (DualShock 4)</label><select id="advGate2"></select></div>
-      <div class="row"><label>PS5 (DualSense)</label><select id="advGate3"></select></div>
-      <div class="row hide"><label>Joy-Con 2</label><select id="advGateJc2"></select></div>
-      <p class="note">While the grip condition isn't met the emulated controller reports zero gyro rates (the accelerometer still passes, so the host keeps gravity). Steam mode forwards the raw controller and uses Steam's own setting; Lizard gates its gyro mouse per binding on the Lizard tab.</p>
-      <h3 class="sub">Gyro dampening</h3>
-      <div class="adv-checks" id="advDampGroups"></div>
-      <div class="row"><label>Gyro strength while dampened</label><input type="range" id="advDampPct" min="0" max="100"><span class="val" id="advDampPctV"></span></div>
-      <div class="row"><label>Keep dampening after release</label><input type="range" id="advDampHold" min="0" max="50"><span class="val" id="advDampHoldV"></span></div>
-      <p class="note">While any ticked button group is held (and for the hold time after release) gyro is scaled to the strength above, so a trigger pull or button press doesn't kick the aim. No group ticked = dampening off. Applies to every emulated mode, SInput/DInput and the Lizard gyro mouse; not to Steam mode.</p>
-    </div>
-
-    <div class="card hide" id="advStickCard">
-      <h2>Stick deadzone</h2>
-      <div class="row"><label>Left inner (minimum cut-off)</label><input type="range" id="advStickDz0" min="0" max="50"><span class="val" id="advStickDz0V"></span></div>
-      <div class="row"><label>Left outer (reach max early)</label><input type="range" id="advStickDzO0" min="0" max="30"><span class="val" id="advStickDzO0V"></span></div>
-      <div class="row"><label>Right inner (minimum cut-off)</label><input type="range" id="advStickDz1" min="0" max="50"><span class="val" id="advStickDz1V"></span></div>
-      <div class="row"><label>Right outer (reach max early)</label><input type="range" id="advStickDzO1" min="0" max="30"><span class="val" id="advStickDzO1V"></span></div>
-      <p class="note hide" id="advStickOuterNote">Inner is the minimum cut-off: below it the stick reads centered, which hides drift. Outer reaches the maximum early: the last part of the travel already reads full, for a stick that never quite gets there. Between the two the travel is stretched over the whole range. Outer goes up to 30%.</p>
-      <p class="note">Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.</p>
-    </div>
-
-    <div class="card hide" id="advLzCard">
-      <h2>Lizard gyro mouse</h2>
-      <div class="row"><label>Turn style</label><select id="advLzStyle"></select></div>
-      <div class="adv-checks"><label><input type="checkbox" id="advLzInvX"> Invert horizontal</label><label><input type="checkbox" id="advLzInvY"> Invert vertical</label></div>
-      <div class="row"><label>Dots per 360°</label><input type="range" id="advLzDots" min="4" max="200"><span class="val" id="advLzDotsV"></span></div>
-      <div class="row"><label>Sensitivity</label><input type="range" id="advLzSens" min="1" max="100"><span class="val" id="advLzSensV"></span></div>
-      <div class="row"><label>Vertical mix</label><input type="range" id="advLzMix" min="0" max="200"><span class="val" id="advLzMixV"></span></div>
-      <div class="row"><label>Speed deadzone</label><input type="range" id="advLzDz" min="0" max="50"><span class="val" id="advLzDzV"></span></div>
-      <div class="row"><label>Precision speed</label><input type="range" id="advLzPrec" min="0" max="100"><span class="val" id="advLzPrecV"></span></div>
-      <p class="note">Only used by Lizard mode bindings whose output is the gyro mouse. Dots per 360° is how far the pointer moves for one full turn (×100 px) before sensitivity; vertical mix scales vertical against horizontal movement; rotation slower than the deadzone is ignored; below the precision speed, movement is scaled down for fine aim (off = 0).</p>
-    </div>
-
-    <div class="card hide" id="advHitchCard">
-      <h2>RF: hitch-aware channel moves</h2>
-      <div id="advHitchSet">
-        <div class="row"><label>Move on stutter</label><select id="advHitch"></select></div>
-        <p class="note">The puck always moves the 2.4 GHz channel when average delivery drops (its automatic recovery). With this on, it also moves when a single controller's input keeps stalling; this is judged only while exactly one controller is connected and the signal isn't weak. It is off by default because it has no hardware measurement yet: a needless move costs a short handoff. Turn it on if you feel periodic stutter that the RF page's quality numbers confirm. It has no effect on Joy-Con 2 mode, which uses Bluetooth instead of this link.</p>
-      </div>
-      <div class="row"><button id="advHitchRead">Read connection quality</button><button id="advHitchReset">Reset counters</button></div>
-      <div class="adv-out" id="advHitchQ">—</div>
-    </div>
-
-    <div class="card hide" id="advJc2Card">
-      <h2>Joy-Con 2</h2>
-      <div class="row"><button id="advJc2Pair" class="primary">Pair Joy-Con 2</button><button id="advJc2Grip">Grip / order pulse</button><button id="advJc2Read">Read status</button></div>
-      <div class="adv-out" id="advJc2State">—</div>
-      <p class="note">Joy-Con 2 mode only. Pair clears the stored Joy-Con 2 bonds and starts a fresh left + right pairing: press it, then hold the sync button on each Joy-Con 2. The grip pulse sends the Switch 2 "Change Grip/Order" press for 3 s.</p>
-    </div>
-
-    <div class="card hide" id="advHostCard">
-      <h2>Keyboard and mouse host</h2>
-      <div class="row"><label>Host</label><select id="advHost"></select></div>
-      <p class="note">Keyboard-key and mouse binds only reach a PC: the puck adds its keyboard/mouse interface only when it believes the host is a PC, and only in PS5 DualSense and PS4 DualShock modes. Auto-detect usually gets this right; force it when a PC is taken for a console or the other way round. Saved on the puck.</p>
-    </div>
-
-    <div class="card hide" id="advWakeCard">
-      <h2>Wake keyboard (mode 16)</h2>
-      <div class="row"><label>Modifiers</label><span id="advWakeMods" class="adv-checks"></span></div>
-      <div class="row"><label>Key</label><select id="advWakeKey"></select></div>
-      <p class="note">The hotkey the Wake Keyboard mode types to power the PC on from a full shutdown (BIOS "smart power on", e.g. Lenovo ThinkCentre: Alt+P on the designated USB port). Switch to the Wake Keyboard mode, shut the PC down, then turn the controller on: the puck types the hotkey and reboots back into its normal mode. The panel can't connect while the puck is in that mode. Saved on the puck.</p>
-    </div>
-
-    <div class="card hide" id="advPressCard">
-      <h2>Analog pressure (PS3 / Original Xbox)</h2>
-      <div class="adv-press">
-        <div><h3 class="sub">PS3 DualShock mode</h3>
-          <div class="row"><label>Pressure</label><select id="advPress0on"></select></div>
-          <div class="row"><label>From</label><select id="advPress0src"></select></div>
-          <div class="row"><label>Drives button</label><select id="advPress0tgt"></select></div></div>
-        <div><h3 class="sub">Original Xbox mode</h3>
-          <div class="row"><label>Pressure</label><select id="advPress1on"></select></div>
-          <div class="row"><label>From</label><select id="advPress1src"></select></div>
-          <div class="row"><label>Drives button</label><select id="advPress1tgt"></select></div></div>
-      </div>
-      <p class="note">Turns the chosen trigger into a pressure-sensitive face/shoulder button for games that read button pressure; that trigger then stops acting as L2/R2 in that mode.</p>
-      <p class="note">Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.</p>
-    </div>
-
-    <div class="card hide" id="advBindsCard">
-      <h2>Button binds and macros</h2>
-      <div class="row"><label>Controller type</label><select id="advBindsType"></select><button id="advBindsLoad">Reload</button><button id="advBindsSave" class="primary">Save to puck</button></div>
-      <p class="note" id="advBindsState"></p>
-      <div id="advBindsRows"></div>
-      <p class="note hide" id="advBindsNone">No binds for this controller type yet.</p>
-      <div class="row"><button id="advBindsAdd" disabled>Add bind</button></div>
-      <h3 class="sub">Macros</h3>
-      <div class="lz-fields" id="advMacros"></div>
-      <p class="note">Each bind is one button, or two held together (pick the second after +), and what it does. A one-button bind replaces what the button does in every mode of that controller type; a two-button bind takes both buttons only while both are held, each still works alone, and a one-button bind on either waits while the pair is held. Buttons with no bind are left to Button mapping. Joy-Con 2 mode has binds of its own (firmware with two-button binds). Combos and macro steps are button names joined with +, from: <span id="advTbNames" style="font-family:ui-monospace,Menlo,monospace"></span>. One macro step per line: buttons and how long to hold them in ms (for example <code>A+B 80</code>), or <code>pause 40</code>; up to 16 steps, played once per press. The back paddles can't be pressed by a combo or macro: holding all four is the mode-switch chord, which always passes through untouched. Keyboard and mouse binds need a PC host (see the card above). Nothing is sent until you press Save.</p>
-    </div>
-    </section>
-    <section class="page hide" id="pgRf">
     <div class="card wide hide" id="rfRecoveryCard">
-      <h2>RF recovery &amp; channel journal</h2>
+      <h2>RF channels</h2>
+      <div id="rfRecoveryBody">
       <div class="statgrid">
         <div class="stat"><div class="k">Active channel</div><div class="v" id="rfActiveCh">—</div></div>
         <div class="stat"><div class="k">Recovery target</div><div class="v" id="rfTargetCh">—</div></div>
@@ -814,7 +799,43 @@
         </table>
       </div>
       <div id="rfAmbientBars" style="display:flex;gap:2px;align-items:flex-end;height:76px;margin-top:12px;padding:8px;background:#151821;border:1px solid #272d3d;border-radius:6px"></div>
+      </div>
+      <div class="hide rf-hitch" id="advHitchCard">
+      <h3 class="sub">Hitch-aware channel moves</h3>
+      <div id="advHitchSet">
+        <div class="row"><label>Move on stutter</label><select id="advHitch"></select></div>
+        <p class="note">The puck always moves the 2.4 GHz channel when average delivery drops (its automatic recovery). With this on, it also moves when a single controller's input keeps stalling; this is judged only while exactly one controller is connected and the signal isn't weak. It is off by default because it has no hardware measurement yet: a needless move costs a short handoff. Turn it on if you feel periodic stutter that the RF page's quality numbers confirm. It has no effect on Joy-Con 2 mode, which uses Bluetooth instead of this link.</p>
+      </div>
+      <div class="row"><button id="advHitchRead">Read connection quality</button><button id="advHitchReset">Reset counters</button></div>
+      <div class="adv-out" id="advHitchQ">—</div>
     </div>
+    </div>
+
+
+
+
+
+    <div class="card hide" id="advJc2Card">
+      <h2>Joy-Con 2</h2>
+      <div class="row"><button id="advJc2Pair" class="primary">Pair Joy-Con 2</button><button id="advJc2Grip">Grip / order pulse</button><button id="advJc2Read">Read status</button></div>
+      <div class="adv-out" id="advJc2State">—</div>
+      <p class="note">Joy-Con 2 mode only. Pair clears the stored Joy-Con 2 bonds and starts a fresh left + right pairing: press it, then hold the sync button on each Joy-Con 2. The grip pulse sends the Switch 2 "Change Grip/Order" press for 3 s.</p>
+    </div>
+
+    <div class="card hide" id="advHostCard">
+      <h2>Keyboard and mouse host</h2>
+      <div class="row"><label>Host</label><select id="advHost"></select></div>
+      <p class="note">Keyboard-key and mouse binds only reach a PC: the puck adds its keyboard/mouse interface only when it believes the host is a PC, and only in PS5 DualSense and PS4 DualShock modes. Auto-detect usually gets this right; force it when a PC is taken for a console or the other way round. Saved on the puck.</p>
+    </div>
+
+    <div class="card hide" id="advWakeCard">
+      <h2>Wake keyboard (mode 16)</h2>
+      <div class="row"><label>Modifiers</label><span id="advWakeMods" class="adv-checks"></span></div>
+      <div class="row"><label>Key</label><select id="advWakeKey"></select></div>
+      <p class="note">The hotkey the Wake Keyboard mode types to power the PC on from a full shutdown (BIOS "smart power on", e.g. Lenovo ThinkCentre: Alt+P on the designated USB port). Switch to the Wake Keyboard mode, shut the PC down, then turn the controller on: the puck types the hotkey and reboots back into its normal mode. The panel can't connect while the puck is in that mode. Saved on the puck.</p>
+    </div>
+
+
     </section>
     <section class="page hide" id="pgDevice">
     <div class="card" id="devSlotsCard">
@@ -2568,7 +2589,15 @@ const i18nEn = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -4102,7 +4131,15 @@ const i18nKo = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "아날로그 압력",
+  "Binds & macros": "바인드 & 매크로",
+  "Feedback": "피드백",
+  "All profiles": "모든 프로필",
+  "One setting for every profile of this controller type": "이 컨트롤러 유형의 모든 프로필에 공통인 설정",
+  "Hitch-aware channel moves": "끊김 감지 채널 이동",
+  "Loaded profile {0} from the puck.": "퍽에서 프로필 {0}을(를) 불러왔습니다.",
+  "Saved to profile {0} and read back.": "프로필 {0}에 저장하고 다시 읽었습니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5636,7 +5673,15 @@ const i18nJa = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -7170,7 +7215,15 @@ const i18nZhHans = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
 
 // ---- panel/i18n-es.js ----
@@ -8704,7 +8757,15 @@ const i18nEs = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
 
 // ---- panel/i18n-de.js ----
@@ -10238,7 +10299,15 @@ const i18nDe = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -11772,7 +11841,15 @@ const i18nFr = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -13306,7 +13383,15 @@ const i18nPtBR = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
 
 // ---- panel/i18n.js ----
@@ -14164,7 +14249,8 @@ function syncNav(){
   for(const el of document.querySelectorAll("#nav [data-page]")) el.classList.toggle("hide",!pageVisible(el.dataset.page));
   if(curPage && pageVisible(curPage)) return;
   // first load (or the shown page just emptied): the hash's page, else the first visible one
-  const h=location.hash.slice(1), want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
+  // #rf: the RF channels page is a card of Advanced now
+  const h0=location.hash.slice(1), h=h0==="rf"?"adv":h0, want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
   if(want && pageVisible(want.id)){
     const et=want.id==="pgMap"?mapKeys().indexOf(h.slice(4)):-1;
     // the lizard tab only exists on firmware with a lizard map (v16+), the Joy-Con 2 one with its own profiles
@@ -14899,6 +14985,142 @@ function lzV2Reload(){
 	lzV2Load();
 }
 
+// ---- panel/profset.js ----
+// ---- per-profile settings (firmware WB_CAP2 bit6: ops 0x48 / 0x49, frame 0xBE; docs/PROTOCOL.md 10.5) ----
+// Every mapping profile of every kind (the four controller types, Lizard 4, Joy-Con 2 5) carries the triggers,
+// gyro, stick deadzones, digital trigger, Lizard gyro mouse and pressure. The Profiles page edits the record of
+// the kind and profile it shows (S.mapKind, S.profileSel); on older firmware the same cards set the one value the
+// puck has, through the older fields.
+const CAP2_PROFSET = 0x40;
+const psCapable = () => !!(S.dev && (S.cap2 & CAP2_PROFSET));
+const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP_HOLD:5, DZ_L:6, DZ_R:7, DZO_L:8, DZO_R:9,
+  DT_CLICK:10, DT_PCT:11, LZ_FLAGS:12, LZ_DOTS:13, LZ_SENS:14, LZ_MIX:15, LZ_DZ:16, LZ_PREC:17, PRESS_ON:18, PRESS_SRC:19, PRESS_TGT:20};
+const PS_KINDS = 6, PS_LIZARD = 4, PS_JC2 = 5;
+// the pressure mode a kind's pressure fields drive: PS3 mode is the DS4 type, Original Xbox the Xbox type
+const pressModeOf = kind => kind === 2 ? 0 : kind === 0 ? 1 : -1;
+
+// The record behind an older field: [kind or null (the shown kind), PSF id]. Fields 170..173 are the gate of one
+// type, 164..169 the pressure of one mode.
+function fieldPsf(f){
+  if(f === 102) return [null, PSF.TRIG_IN];
+  if(f === 103) return [null, PSF.TRIG_OUT];
+  if(f >= 170 && f <= 173) return [f - 170, PSF.GATE];
+  if(f >= 174 && f <= 176) return [null, PSF.DAMP_BTNS + f - 174];
+  if(f >= 177 && f <= 182) return [PS_LIZARD, PSF.LZ_FLAGS + f - 177];
+  if(f === 187 || f === 188) return [null, PSF.DZ_L + f - 187];
+  if(f === 232 || f === 233) return [null, PSF.DZO_L + f - 232];
+  if(f === 190 || f === 191) return [null, PSF.DT_CLICK + f - 190];
+  if(f >= 164 && f <= 169){ const m = Math.floor((f - 164) / 3); return [m === 0 ? 2 : 0, PSF.PRESS_ON + (f - 164) % 3]; }
+  return null;
+}
+
+// what the Profiles page shows: the kind and the profile picked there
+const psCtx = () => ({kind: S.mapKind | 0, prof: (S.profileSel[S.mapKind | 0] | 0)});
+const psRec = (kind, prof) => { const k = S.profset && S.profset[kind]; return k && k.recs[prof] ? k.recs[prof] : null; };
+const psCtxRec = () => { const c = psCtx(); return psRec(c.kind, c.prof); };
+
+const listeners = [];
+const onProfset = fn => listeners.push(fn);
+const notify = () => { for(const fn of listeners) try{ fn(); }catch(e){ log("profile settings: " + e.message); } };
+
+const psSleep = ms => new Promise(r => setTimeout(r, ms));
+function take(p){
+  if(!p || p[0] !== 1 || p.length < 5) return false;
+  const kind = p[1], n = p[2], fields = p[3];
+  if(kind >= PS_KINDS || p.length < 5 + n * fields) return false;
+  if(!S.profset) S.profset = [];
+  S.profset[kind] = {active: p[4], recs: [...Array(n).keys()].map(i => Array.from(p.slice(5 + i * fields, 5 + (i + 1) * fields)))};
+  return true;
+}
+// raw: the caller already holds the pipe (a backup export or import)
+async function psOp(bytes, raw){
+  if(!psCapable()) return false;
+  if(raw){
+    try{ await send(bytes); return take(await readFrame(0xBE, 5, 384)); }
+    catch(e){ log("profile settings err: " + e.message); return false; }
+  }
+  for(let i = 0; i < 400 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy); i++) await psSleep(5);
+  if(S.fieldBusy) return false;
+  S.fieldBusy = true;
+  try{
+    await send(bytes);
+    const ok = take(await readFrame(0xBE, 5, 384));
+    if(!ok) log("profile settings: no answer from the puck");
+    return ok;
+  }catch(e){ log("profile settings err: " + e.message); return false; }
+  finally{ S.fieldBusy = false; }
+}
+const psLoad = async kind => { const ok = await psOp([0x48, kind]); if(ok) notify(); return ok; };
+async function psSet(kind, prof, id, v){
+  const ok = await psOp([0x49, kind, prof, id, v & 0xff]);
+  notify();
+  return ok;
+}
+// a write from one of the shared cards: the record of the shown kind and profile, or the older field
+async function psWriteField(f, v, legacy){
+  const m = psCapable() ? fieldPsf(f) : null;
+  if(!m) return legacy(f, v);
+  const c = psCtx();
+  return psSet(m[0] === null ? c.kind : m[0], c.prof, m[1], v);
+}
+// every kind's records, for a backup (the caller holds the pipe); null when the firmware has none
+async function psReadAll(){
+  if(!psCapable()) return null;
+  for(let k = 0; k < PS_KINDS; k++) if(!await psOp([0x48, k], true)) return null;
+  return S.profset.map(k => k.recs.map(r => r.slice()));
+}
+// a backup's records back onto the puck (the caller holds the pipe): only the bytes that differ, each checked by
+// the record the puck answers with. Returns [written, refused]; a field the kind does not use is refused.
+async function psRestore(all, onStep){
+  let written = 0, refused = 0;
+  if(!psCapable() || !await psReadAll()) return null;
+  for(let k = 0; k < Math.min(all.length, PS_KINDS); k++){
+    for(let p = 0; p < Math.min(all[k].length, S.profset[k].recs.length); p++){
+      const want = all[k][p], have = S.profset[k].recs[p];
+      for(let f = 0; f < Math.min(want.length, have.length); f++){
+        if(want[f] === S.profset[k].recs[p][f]) continue;
+        if(!await psOp([0x49, k, p, f, want[f] & 0xff], true)) return null;
+        if(S.profset[k].recs[p][f] === want[f]) written++; else refused++;
+        if(onStep) onStep();
+      }
+    }
+  }
+  notify();
+  return [written, refused];
+}
+
+// ---- the Triggers card: deadzone / full press, and the Switch and Joy-Con 2 digital ZL/ZR ----
+function psRenderTrig(){
+  const c = psCtx(), dig = c.kind === 1 || c.kind === PS_JC2;
+  const r = psCapable() ? psRec(c.kind, c.prof) : null;
+  if(psCapable()){
+    $("#trigCard").classList.toggle("hide", c.kind === PS_LIZARD);
+    $("#swDigTrigBlock").classList.toggle("hide", !dig);
+  }
+  if(!r) return;
+  const set = (id, v) => { const el = $("#" + id); if(!held(el)) el.value = v; };
+  set("trigInner", r[PSF.TRIG_IN]); set("trigOuter", r[PSF.TRIG_OUT]);
+  if(dig){ set("swDigTrigClick", r[PSF.DT_CLICK]); set("swDigTrigPct", r[PSF.DT_PCT]); }
+}
+
+let loading = null;
+// the Profiles page shows another kind or profile (or the puck reconnected): read that kind's records once
+async function psRefresh(force){
+  if(!psCapable()){ notify(); return; }
+  const k = psCtx().kind;
+  if(!force && S.profset && S.profset[k]){ notify(); return; }
+  if(loading === k) return;
+  loading = k;
+  try{ await psLoad(k); } finally{ loading = null; }
+}
+function initProfset(){
+  onProfset(psRenderTrig);
+  document.addEventListener("profctx", () => psRefresh(false));
+  document.addEventListener("pagechange", ev => { if(ev.detail === "pgMap") psRefresh(true); });
+}
+// a new connection or firmware: nothing read yet
+function psReset(){ S.profset = null; }
+
 // ---- panel/advanced.js ----
 // ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
 // Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
@@ -15001,6 +15223,8 @@ async function readAdvRaw() {
 
 // ---- settings (fields 170..186) ----
 async function setAdv(f, v) {
+  // on firmware with per-profile settings these are the shown profile's (profset.js)
+  if (psCapable() && fieldPsf(f)) { await psWriteField(f, v); return; }
   const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
   if (r) { advVals = r; renderAdv(); }
   else log("advanced setting: no readback from the puck");
@@ -15012,8 +15236,23 @@ async function advLoad() {
 }
 function opt(sel, items) { sel.innerHTML = ""; items.forEach((t, i) => { const o = document.createElement("option"); o.value = i; o.textContent = t; sel.appendChild(o); }); }
 function setVal(el, v) { if (document.activeElement !== el) el.value = v; }
+// the values the cards show: the puck-wide ones (0xBC), with the shown profile's record over them where it has one
+function advView() {
+  const r = psCapable() ? psCtxRec() : null;
+  if (!r) return advVals;
+  const c = psCtx(), base = advVals || { gate: [0, 0, 0, 0], hitch: 0, host: 0, wake: null };
+  const gate = base.gate.slice(); if (c.kind < ET_COUNT) gate[c.kind] = r[PSF.GATE];
+  return { ...base, gate, dampBtns: r[PSF.DAMP_BTNS], dampPct: r[PSF.DAMP_PCT], dampHold: r[PSF.DAMP_HOLD],
+    lzFlags: r[PSF.LZ_FLAGS], lzDots: r[PSF.LZ_DOTS], lzSens: r[PSF.LZ_SENS], lzMix: r[PSF.LZ_MIX], lzDz: r[PSF.LZ_DZ], lzPrec: r[PSF.LZ_PREC],
+    stickDz: [r[PSF.DZ_L], r[PSF.DZ_R]], stickDzOuter: [r[PSF.DZO_L], r[PSF.DZO_R]], jc2Gate: r[PSF.GATE] };
+}
 function renderAdv() {
-  const a = advVals; if (!a) return;
+  const a = advView(); if (!a) return;
+  // one profile shows one gate: its own type's (Joy-Con 2's has its own row)
+  const per = psCapable(), k = psCtx().kind;
+  for (let et = 0; et < ET_COUNT; et++) $("#advGate" + et).closest(".row").classList.toggle("kind-off", per && et !== k);
+  $("#advGateJc2").closest(".row").classList.toggle("kind-off", per && k !== PS_JC2);
+  if (per && k === PS_JC2) setVal($("#advGateJc2"), a.jc2Gate);
   for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
   for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
   setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
@@ -15139,7 +15378,19 @@ function buildBinds(c) {
   b[o++] = s & 0xff; b[o++] = s >> 8;
   return b;
 }
+// firmware with per-profile binds: point the chunk ops at the shown profile's (op 0x4A -> 0xB3 ack)
+async function bindsSelectRaw() {
+  if (!psCapable()) return true;
+  if (!(await send([0x4A, psCtx().prof]))) return false;
+  const a = await readExact(0xB3, 3);
+  return !!(a && a[0] === 0x4A && a[1]);
+}
+const bindsCtxKey = () => psCapable() ? psCtx().kind + "/" + psCtx().prof : "";
+let bindsKey = "";
+// the binds table of the shown kind: a controller type, or Joy-Con 2 mode's (table 4)
+const bindsTableOf = kind => kind < ET_COUNT ? kind : kind === PS_JC2 ? ET_COUNT : -1;
 async function bindsReadRaw() {
+  if (!(await bindsSelectRaw())) return null;
   // chunk 0 carries the version, and with it the length
   let blob = null, len = 0, chunks = 1;
   for (let i = 0; i < chunks; i++) {
@@ -15158,8 +15409,10 @@ async function bindsReadRaw() {
 async function bindsLoad() {
   const c = await withPipe(bindsReadRaw);
   if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
-  binds = c; bindsTypeOptions(); renderBinds(); renderPressure();
-  $("#advBindsState").textContent = "Loaded from the puck.";
+  binds = c; bindsKey = bindsCtxKey();
+  if (psCapable()) { const t = bindsTableOf(psCtx().kind); if (t >= 0) { bindsType = t; $("#advBindsType").value = t; } }
+  bindsTypeOptions(); renderBinds(); renderPressure();
+  $("#advBindsState").textContent = psCapable() ? "Loaded profile " + (psCtx().prof + 1) + " from the puck." : "Loaded from the puck.";
   return true;
 }
 async function bindsWrite() {
@@ -15183,7 +15436,7 @@ async function bindsWrite() {
     return true;
   });
   renderBinds(); renderPressure();
-  $("#advBindsState").textContent = ok ? "Saved to the puck (/binds.bin) and read back." : "The puck refused the binds (nothing changed). Check the values and try again.";
+  $("#advBindsState").textContent = ok ? (psCapable() ? "Saved to profile " + (psCtx().prof + 1) + " and read back." : "Saved to the puck (/binds.bin) and read back.") : "The puck refused the binds (nothing changed). Check the values and try again.";
   log(ok ? "binds saved" : "binds save refused");
 }
 
@@ -15328,15 +15581,22 @@ function renderPressure() {
     const src = $("#advPress" + m + "src"), pads = src.querySelector('option[value="2"]');
     if (pads) pads.hidden = pads.disabled = !pressPadsCapable();
   }
-  if (!binds) return;
+  // per profile: the shown type's mode only (Xbox: Original Xbox, DS4: PS3), from its record
+  const r = psCapable() ? psCtxRec() : null, pm = pressModeOf(psCtx().kind);
+  const cols = document.querySelectorAll("#advPressCard .adv-press > div");
+  cols.forEach((col, m) => col.classList.toggle("kind-off", !!r && m !== pm));
+  const vals = r ? [0, 1].map(m => m === pm ? [r[PSF.PRESS_ON], r[PSF.PRESS_SRC], r[PSF.PRESS_TGT]] : null) : binds ? binds.pressure : null;
+  if (!vals) return;
   for (let m = 0; m < 2; m++) {
-    setVal($("#advPress" + m + "on"), binds.pressure[m][0]);
-    setVal($("#advPress" + m + "src"), binds.pressure[m][1]);
-    setVal($("#advPress" + m + "tgt"), binds.pressure[m][2]);
-    $("#advPress" + m + "tgt").closest(".row").classList.toggle("hide", binds.pressure[m][1] === 2);
+    if (!vals[m]) continue;
+    setVal($("#advPress" + m + "on"), vals[m][0]);
+    setVal($("#advPress" + m + "src"), vals[m][1]);
+    setVal($("#advPress" + m + "tgt"), vals[m][2]);
+    $("#advPress" + m + "tgt").closest(".row").classList.toggle("hide", vals[m][1] === 2);
   }
 }
 async function setPressure(m, k, v) {
+  if (psCapable()) { const c = psCtx(); if (pressModeOf(c.kind) === m) await psSet(c.kind, c.prof, PSF.PRESS_ON + k, v); return; }
   const c = await withPipe(async () => { await fieldRaw(164 + m * 3 + k, v); return bindsReadRaw(); });
   if (c) {
     // keep unsaved bind edits: only the pressure tail comes from the puck
@@ -15352,14 +15612,18 @@ function advApplyCaps() {
   if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
   const adv = !!(c2 & CAP2_ADV);
   for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard"]) $("#" + id).classList.toggle("hide", !adv);
+  // per profile, the binds editor shows the shown type's table only
+  $("#advBindsType").classList.toggle("hide", psCapable());
+  $("#advBindsTypeLabel").classList.toggle("hide", psCapable());
   $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
   $("#advHitchSet").classList.toggle("hide", !adv);
+  syncRfCard();
   $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
   $("#advOld").classList.toggle("hide", adv || !S.dev);
   if (c2 !== lastCap2) { lastCap2 = c2; advVals = null; binds = null; }
   // the page was opened from the URL (no nav click): load once the puck has said what it supports
-  const pg = $("#pgAdv");
-  if (adv && pg && !pg.classList.contains("hide") && (!advVals || !binds)) setTimeout(advOnShow, 0);
+  const shown = ["pgAdv", "pgMap"].some(id => $("#" + id) && !$("#" + id).classList.contains("hide"));
+  if (adv && shown && (!advVals || !binds)) setTimeout(advOnShow, 0);
 }
 // first visit of the page on this connection: read everything once
 async function advOnShow() {
@@ -15374,7 +15638,7 @@ async function advOnShow() {
 function initAdvanced() {
   for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
   // Joy-Con 2 mode's is one of its own settings (jc2set.js), shown on firmware that has them
-  { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => jc2SetSend(JC2_GATE_FIELD, +s.value); }
+  { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => psCapable() ? psSet(PS_JC2, psCtx().prof, PSF.GATE, +s.value) : jc2SetSend(JC2_GATE_FIELD, +s.value); }
   const dg = $("#advDampGroups");
   for (const [bit, n] of DAMP_GROUPS) {
     const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;
@@ -15433,11 +15697,115 @@ function initAdvanced() {
   $("#advBindsSave").onclick = bindsWrite;
   $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
   $("#advTbNames").textContent = Object.keys(TB).join("  ");
-  const nav = document.querySelector('#nav [data-page="pgAdv"]');
-  if (nav) nav.addEventListener("click", () => { advOnShow(); });
+  // the gyro, stick, Lizard gyro mouse, pressure and binds cards live on the Profiles page
+  document.addEventListener("pagechange", ev => { if (ev.detail === "pgAdv" || ev.detail === "pgMap") advOnShow(); });
+  onProfset(() => { renderAdv(); renderPressure(); });
+  // another kind or profile shown: its binds are another file
+  document.addEventListener("profctx", () => {
+    renderAdv(); renderPressure();
+    if (psCapable() && binds && bindsKey !== bindsCtxKey()) { binds = null; renderBinds(); if ($("#pgMap") && !$("#pgMap").classList.contains("hide")) bindsLoad(); }
+  });
   advApplyCaps();
   syncNav();
 }
+
+// ---- panel/profnav.js ----
+// ---- Profiles page, third level: category tabs ----
+// Type tabs (#mapTabs) pick the kind, the profile bar the profile, and these the part of it on screen. Every card
+// of the page carries data-cat (its category) and, when only some kinds have it, data-kinds; cards that hold one
+// setting for every profile of the type carry data-scope="type" and an "All profiles" pill.
+const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
+  ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"]];
+// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2): the categories it has
+const KIND_CATS = {
+  0: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
+  1: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  2: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
+  3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  4: ["map", "pads", "gyro"],
+  5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+};
+// the built cards, by their (English) title: [category, scope]
+const TITLE_CAT = {
+  "Mapping profile": ["bar"], "Switch profiles from the controller": ["map"], "Button map": ["map"],
+  "Back buttons": ["map"], "Buttons": ["map"], "Trackpads": ["pads"], "Trackpad feedback": ["pads", "type"],
+  "Rumble": ["feel", "type"], "Haptics": ["feel", "type"], "Adaptive triggers": ["feel", "type"], "Lights": ["feel", "type"],
+  "Switch Pro mode only": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
+};
+// Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
+const PS_DUP = new Set(["Triggers", "Gyro"]);
+
+function scopePill(el){
+  if(el.querySelector(":scope > .scope-pill, :scope > h2 > .scope-pill, :scope > .card-head .scope-pill")) return;
+  const h = el.querySelector("h2"); if(!h) return;
+  const p = document.createElement("span"); p.className = "pill scope-pill"; p.textContent = "All profiles";
+  p.title = "One setting for every profile of this controller type";
+  h.appendChild(p);
+}
+// tag a card a builder made (types.js, jc2set.js, profiles.js); jc2 = one of the Joy-Con 2 settings cards
+function tagCard(el, title, jc2){
+  const t = TITLE_CAT[title]; if(!t) return el;
+  el.dataset.cat = t[0];
+  if(t[1]) el.dataset.scope = t[1];
+  if(jc2 && PS_DUP.has(title)) el.classList.add("ps-dup");
+  return el;
+}
+
+const KEY = "opk.profCat";
+let cur = null;
+try{ cur = localStorage.getItem(KEY); }catch(e){ /* storage blocked: the first category */ }
+let bar = null, lzBar = null;
+
+const visibleSec = () => [...document.querySelectorAll("#typeCfgs > .mapgrid")].find(s => s.style.display !== "none");
+function profNavApply(){
+  if(!bar) return;
+  const kind = S.mapKind | 0, lizard = kind === 4, cats = KIND_CATS[kind] || KIND_CATS[0];
+  const cat = cats.includes(cur) ? cur : cats[0];
+  // the tabs
+  bar.textContent = "";
+  for(const [id, name] of CATS){
+    if(!cats.includes(id)) continue;
+    const b = document.createElement("button"); b.className = "slot-tab" + (id === cat ? " active" : ""); b.dataset.cat = id;
+    b.textContent = name;
+    b.onclick = () => { cur = id; try{ localStorage.setItem(KEY, id); }catch(e){ /* not remembered */ } profNavApply(); };
+    bar.appendChild(b);
+  }
+  // right below the profile bar of what is shown
+  const sec = lizard ? null : visibleSec();
+  if(lizard){ if(lzBar.nextSibling !== bar) lzBar.after(bar); }
+  else if(sec){ const pb = sec.querySelector('[data-cat="bar"]'); if(pb){ if(pb.nextSibling !== bar) pb.after(bar); } else if(sec.firstChild !== bar) sec.prepend(bar); }
+  // the Switch digital ZL/ZR: Joy-Con 2's too when its record carries them
+  const dig = $("#swDigTrigBlock"); if(dig) dig.dataset.kinds = psCapable() ? "1,5" : "1";
+  const per = psCapable();
+  for(const host of [sec, lizard ? $("#mapLizardPane") : null, $("#profShared")]){
+    if(!host) continue;
+    for(const el of host.querySelectorAll("[data-cat]")){
+      if(el.parentElement === bar) continue;
+      const c = el.dataset.cat;
+      el.classList.toggle("cat-off", c !== "bar" && c !== cat);
+    }
+    for(const el of host.querySelectorAll("[data-kinds]")) el.classList.toggle("kind-off", !el.dataset.kinds.split(",").includes(String(kind)));
+    for(const el of host.querySelectorAll(".ps-dup")) el.classList.toggle("kind-off", per);
+  }
+  // "All profiles" only means something where there are profiles
+  const profs = lizard ? !!document.querySelector("#lzProfBar .prof-lz:not(.hide)") : !!(sec && sec.querySelector('[data-cat="bar"]:not(.hide)'));
+  for(const p of document.querySelectorAll("#pgMap .scope-pill")) p.classList.toggle("hide", !profs);
+}
+
+function initProfNav(){
+  bar = document.createElement("div"); bar.id = "profCats"; bar.className = "slot-tabs cat-tabs";
+  // Lizard: its profile strip becomes the bar above the categories
+  lzBar = document.createElement("div"); lzBar.className = "card wide"; lzBar.id = "lzProfBar"; lzBar.dataset.cat = "bar";
+  const h = document.createElement("h2"); h.textContent = "Mapping profile"; lzBar.appendChild(h);
+  const lzBox = document.querySelector("#lizardCard .prof-lz"); if(lzBox) lzBar.appendChild(lzBox);
+  $("#mapLizardPane").prepend(lzBar);
+  for(const el of document.querySelectorAll('#pgMap [data-scope="type"]')) scopePill(el);
+  document.addEventListener("profctx", profNavApply);
+  document.addEventListener("pagechange", ev => { if(ev.detail === "pgMap") profNavApply(); });
+  profNavApply();
+}
+// firmware capabilities changed (profiles, per-profile settings): the pills and duplicates follow
+const profNavSync = () => profNavApply();
 
 // ---- panel/jc2set.js ----
 // ---- Joy-Con 2 mode's own settings (firmware WB_CAP2 bit4: ops 0x46 / 0x47, frame 0xBD) ----
@@ -15488,7 +15856,7 @@ const j2Els = {};
 // limiter and soft boost that shape that stream are not offered.
 function buildJc2Settings(sec, after){
   const cards = [];
-  const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return g; };
+  const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return tagCard(g, title, true); };
   const row = (g, label, ...el) => { const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label"); l.textContent = label; r.append(l, ...el); g.appendChild(r); return r; };
   const note = (g, text) => { const n = document.createElement("p"); n.className = "note"; n.textContent = text; g.appendChild(n); return n; };
   const select = (items, field, dflt) => {
@@ -15568,7 +15936,8 @@ function jc2SetApply(){
   const s = jc2SetCapable() ? S.jc2Set : null;
   for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT));
   const gate = $("#advGateJc2");
-  if(gate) gate.closest(".row").classList.toggle("hide", !s);
+  // per-profile firmware keeps it in the profile's record, which the Gyro card shows on the Joy-Con 2 tab
+  if(gate) gate.closest(".row").classList.toggle("hide", !s && !psCapable());
   const qam = jc2El.prof && jc2El.prof.qamSelect;
   if(qam) qam.closest(".row").classList.toggle("hide", !s);
   if(!s) return;
@@ -15707,7 +16076,7 @@ function applyFrame(p){
     if(!p[3]) return false;
     S.profiles[LZ_TYPE] = {active: p[2], count: p[3]};
     if(p.length >= 8) S.gesture = {enabled: p[5], prev: p[6], next: p[7]};
-    if(S.profileSel[LZ_TYPE] === undefined || S.profileSel[LZ_TYPE] >= p[3]) S.profileSel[LZ_TYPE] = p[2];
+    if(S.profileSel[LZ_TYPE] === undefined || S.profileSel[LZ_TYPE] >= p[3]){ S.profileSel[LZ_TYPE] = p[2]; document.dispatchEvent(new CustomEvent("profctx")); }
     renderLizardProfiles(); renderGesture();
     return true;
   }
@@ -15717,8 +16086,10 @@ function applyFrame(p){
   for(let i = 0; i < np; i++){ const b = 5 + i * per; maps.push(Array.from(p.slice(b, b + ns))); pads.push([p[b + ns], p[b + ns + 1]]); }
   S.profiles[et] = {active: p[2], maps, pads};
   if(p.length >= 5 + np * per + 3){ const g = 5 + np * per; S.gesture = {enabled: p[g], prev: p[g + 1], next: p[g + 2]}; }
-  if(S.profileSel[et] === undefined || S.profileSel[et] >= np) S.profileSel[et] = p[2];
+  const first = S.profileSel[et] === undefined || S.profileSel[et] >= np;
+  if(first) S.profileSel[et] = p[2];
   renderProfiles(et);
+  if(first) document.dispatchEvent(new CustomEvent("profctx"));
   return true;
 }
 // Send one op and take the frame it answers with. Like a setting write, it waits for the status poll to finish
@@ -15796,7 +16167,7 @@ function qamSelectRow(et, def, rec){
 }
 function buildProfileCards(sec, et, def){
   const card = cls => { const c = document.createElement("div"); c.className = "card prof-card " + (cls || ""); sec.appendChild(c); return c; };
-  const head = (c, text) => { const h = document.createElement("div"); h.className = "card-head"; const t = document.createElement("h2"); t.textContent = text; h.appendChild(t); c.appendChild(h); return t; };
+  const head = (c, text) => { const h = document.createElement("div"); h.className = "card-head"; const t = document.createElement("h2"); t.textContent = text; h.appendChild(t); c.appendChild(h); tagCard(c, text); return t; };
   const ps = def.key === "DS4" || def.key === "DS5";
   const rec = {sources: [], cards: [], def};
 
@@ -15807,7 +16178,7 @@ function buildProfileCards(sec, et, def){
   rec.tabs = [0, 1, 2].map(i => {
     const b = document.createElement("button"); b.className = "slot-tab"; b.dataset.profile = i;
     b.innerHTML = '<span>Profile ' + (i + 1) + '</span><span class="active-dot" style="display:none" title="In use">●</span>';
-    b.onclick = () => { S.profileSel[et] = i; renderProfiles(et); };
+    b.onclick = () => { S.profileSel[et] = i; renderProfiles(et); document.dispatchEvent(new CustomEvent("profctx")); };
     strip.appendChild(b); return b;
   });
   const acts = document.createElement("div"); acts.className = "row prof-acts"; cA.appendChild(acts);
@@ -15944,7 +16315,7 @@ async function lzOpen(i){
   if(lzIsDirty() && !confirm(i18nDialog("Discard your unsaved changes to Lizard profile " + (sel0(LZ_TYPE) + 1) + "?"))) return;
   const prev = sel0(LZ_TYPE);
   S.profileSel[LZ_TYPE] = i;
-  if(await profileOp([0x34, i])) await lzV2Load();
+  if(await profileOp([0x34, i])) { await lzV2Load(); document.dispatchEvent(new CustomEvent("profctx")); }
   else { S.profileSel[LZ_TYPE] = prev; renderLizardProfiles(); }
 }
 function lizardProfileSel(){ return profilesCapable() && S.profiles[LZ_TYPE] ? sel0(LZ_TYPE) : null; }
@@ -16151,6 +16522,8 @@ let curTab=0;
 function setTab(et){
   if(et===JC2_TYPE && !jc2ProfilesCapable()) et=1;
   curTab=et;
+  // the Profiles page's kind (profset.js, profnav.js): told once the panes below have switched
+  S.mapKind=et; queueMicrotask(()=>document.dispatchEvent(new CustomEvent("profctx")));
   typeEls.forEach((rec,i)=>{ rec.sec.style.display = (i===et) ? "" : "none"; rec.tab.classList.toggle("active", i===et); });
   if(jc2El.sec){ jc2El.sec.style.display = et===JC2_TYPE ? "" : "none"; jc2El.tab.classList.toggle("active", et===JC2_TYPE); }
   $("#mapTabLizard").classList.toggle("active", et===LIZARD_TAB);
@@ -16305,7 +16678,7 @@ function initTypes(){
       const rec={sec,tab,activeDot:tab.querySelector(".active-dot"),back:[],qam:null,abSwap:null,pad:null,led:null,ledV:null,rumble:null,audioHaptics:null,audioStyle:null,audioGain:null,audioGainV:null,padStick:[]};
       // firmware with mapping profiles (status v30+) shows these first and hides the single-mapping controls below
       rec.prof=buildProfileCards(sec,et,def);
-      const group=title=>{ const g=document.createElement("div"); g.className="card"; const h=document.createElement("h2"); h.textContent=title; g.appendChild(h); sec.appendChild(g); return g; };
+      const group=title=>{ const g=document.createElement("div"); g.className="card"; const h=document.createElement("h2"); h.textContent=title; g.appendChild(h); sec.appendChild(g); return tagCard(g,title); };
       const row=(g,label,...els)=>{ const r=document.createElement("div"); r.className="row"; const l=document.createElement("label"); l.textContent=label; r.append(l,...els); g.appendChild(r); return r; };
       const toggle=(g,label,txt)=>{ const b=document.createElement("button"); b.textContent=txt; row(g,label,b); return b; };
       // a toggle's label made of glyphs and words, like the back-button labels
@@ -16533,7 +16906,7 @@ function initTypes(){
       Object.assign(jc2El,{sec,tab,activeDot:tab.querySelector(".active-dot")});
       jc2El.prof=buildProfileCards(sec,JC2_TYPE,JC2_DEF);
       const cards=jc2El.prof.cards;
-      const gPad=document.createElement("div"); gPad.className="card span hide";
+      const gPad=document.createElement("div"); gPad.className="card span hide"; tagCard(gPad,"Trackpads");
       const h2=document.createElement("h2"); h2.textContent="Trackpads"; gPad.appendChild(h2);
       const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
       // right below the Button map card, like the Trackpads card of the other types
@@ -17701,12 +18074,12 @@ function applySw(s){
   profilesNoteSw(s);
   $("#shortcutToggles").classList.toggle("hide",!s);
   $("#hdPadBlock").classList.toggle("hide",!s);
-  if(!s) $("#swDigTrigBlock").classList.add("hide");
+  if(!s && !psCapable()) $("#swDigTrigBlock").classList.add("hide");
   if(!s) return;
   if(!held($("#hdPadScale"))) $("#hdPadScale").value=s[40]*2;
   // the digital ZL/ZR: byte 1 is 0 on firmware without them
-  $("#swDigTrigBlock").classList.toggle("hide",!s[1]);
-  if(s[1]){
+  if(!psCapable()) $("#swDigTrigBlock").classList.toggle("hide",!s[1]);
+  if(s[1] && !psCapable()){
     if(!held($("#swDigTrigClick"))) $("#swDigTrigClick").value=s[1]-1;
     if(!held($("#swDigTrigPct"))) $("#swDigTrigPct").value=s[2];
   }
@@ -17776,7 +18149,9 @@ function applyBlob(p){
   // its bit is set, so a v30 puck shows exactly what it showed before.
   const v31cap = p[0]>=31 && p.length>251;
   S.cap = v31cap ? p[250] : 0;
-  S.cap2 = v31cap ? p[251] : 0;
+  { const was = S.cap2; S.cap2 = v31cap ? p[251] : 0;
+    // other firmware: the per-profile records read so far are not its own
+    if(was !== S.cap2){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
   for(const b of document.querySelectorAll(".modebtn")){ const m=+b.dataset.mode; if(m>=13) b.classList.toggle("hide", !(S.cap & (1<<(m-9)))); }
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
   advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
@@ -17808,7 +18183,7 @@ function applyBlob(p){
   // Reconciled firmware advertises RF recovery in the append-only v22 byte (firmware p[196] -> JS p[194]).
   // Keep the old p[179] check so the same panel can still talk to the hardware-validated pre-reconcile RF build.
   S.rfCapable=(p.length>194 && p[194]===0x52) || (p.length>179 && p[179]===0x52);
-  const rfCard=$("#rfRecoveryCard"); if(rfCard) rfCard.classList.toggle("hide", !S.rfCapable);
+  $("#rfRecoveryBody").classList.toggle("hide", !S.rfCapable); syncRfCard();
   if(S.rfCapable&&Date.now()-S.rfLastRefresh>(S.rfHandoffActive||S.rfHopPending||S.rfSurveyRunning||S.rfSurveyPending?100:S.rfBuilderActive?500:2000)) refreshRfStatus(false);
   const rssi=(p.length>37?p[37]:0);
 
@@ -18169,7 +18544,8 @@ function applyBlob(p){
     }); }
   { const trigCap=(p[0]>=24 && p.length>205), ti=$("#trigInner"), to=$("#trigOuter");
     $("#trigCard").classList.toggle("hide", !trigCap);
-    if(trigCap){
+    // per-profile firmware: the card shows the profile picked on the Profiles page (profset.js), not the live value
+    if(trigCap && !psCapable()){
       if(!held(ti)) ti.value=p[204];
       if(!held(to)) to.value=p[205];
     } }
@@ -18214,6 +18590,12 @@ function applyBlob(p){
   syncNav(); // cards above may have appeared or hidden (lizard, triggers, RF, logging build)
 }
 const SC_BITS=[['scQam',1],['scFeedback',8],['scEnabled',32]];
+
+// RF channels (Advanced): the recovery readout and the hitch-aware moves share one card, shown while either is
+function syncRfCard(){
+  const c=$("#rfRecoveryCard");
+  if(c) c.classList.toggle("hide", $("#rfRecoveryBody").classList.contains("hide") && $("#advHitchCard").classList.contains("hide"));
+}
 
 // ---- panel/dongle.js ----
 // ---- ReversePuck controller dongle: paired-pucks list (0xAC frame) ----
@@ -18345,6 +18727,8 @@ function buildBackup(p, bp){
   }
   // RF channel data (v2 RF status only); older files simply lack the key
   const rf=rfBackupSnapshot(); if(rf) cfg.rf=rf;
+  // per-profile settings (profset.js): [kind][profile][field], read by exportBackup
+  if(Array.isArray(S.profsetBackup)) cfg.profileSettings=S.profsetBackup;
   return { magic:"openpuck-backup", version:(cfg.profiles?3:cfg.lizardMap?2:1), bonds, config:cfg };
 }
 function downloadBackup(obj){
@@ -18364,8 +18748,9 @@ async function exportBackup(){
     let bp=null;
     for(let t=0; t<8 && !bp; t++) bp=await readFrame(0xA7, 2+4*24);
     if(!bp){ log("export: no bond data (firmware too old for 0x09 export — reflash)"); return; }
-    S.lizardProfileMaps=null;
+    S.lizardProfileMaps=null; S.profsetBackup=null;
     if(profilesCapable()){
+      S.profsetBackup=await psReadAll();
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2SetCapable() && !await jc2SetLoad()){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
@@ -18413,6 +18798,8 @@ async function importBackup(file){
        Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
   if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
      (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
+     (hc.profileSettings!==undefined && !(Array.isArray(hc.profileSettings) && hc.profileSettings.length<=8 &&
+       hc.profileSettings.every(k=>Array.isArray(k) && k.length<=3 && k.every(r=>Array.isArray(r) && r.length<=64 && r.every(byte))))) ||
      (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
@@ -18573,6 +18960,13 @@ async function importBackup(file){
       await send([0x14]); // commit + persist to flash
       await readLizard(); // drain the 0xAA echo so the pipe is clean for bond writes
       log("lizard map restored — "+map.length+" bindings");
+    }
+    // per-profile settings last: the older fields above land in the active profile's record, which this sets
+    if(Array.isArray(c.profileSettings)){
+      stage="Restoring profile settings"; tick();
+      const r=await psRestore(c.profileSettings, tick);
+      if(r) log("profile settings restored — "+r[0]+" changed"+(r[1]?", "+r[1]+" not used by this firmware":""));
+      else log("profile settings not restored (this firmware keeps one set for every profile)");
     }
     if(c.rf){
       stage="Restoring RF channel set"; tick();
@@ -19293,6 +19687,8 @@ initNav();
 initProtocol();
 initMotion();
 initAdvanced();
+initProfset();
+initProfNav();
 
 // UI wiring
 $("#connectBtn").onclick=connect;
@@ -19386,11 +19782,12 @@ $("#rumbleTest").onclick=async()=>{ if(S.dev){ await send([0x16]); log("test rum
 $("#rumbleHdTest").onclick=async()=>{ if(S.dev){ await send([0x36]); log("HD pan test sent"); } };
 for(const [id,bit] of SC_BITS)$('#'+id).onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);};
 $("#hdPadScale").addEventListener("change",()=>setField(231,+$("#hdPadScale").value/2));
-$("#swDigTrigClick").addEventListener("change",()=>setField(190,+$("#swDigTrigClick").value));
-$("#swDigTrigPct").addEventListener("change",()=>setField(191,+$("#swDigTrigPct").value));
+// the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
+$("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
+$("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
 $("#rumbleScale").addEventListener("change", ()=>setField(22, (+$("#rumbleScale").value)/2));
-$("#trigInner").addEventListener("change", ()=>setField(102, +$("#trigInner").value));
-$("#trigOuter").addEventListener("change", ()=>setField(103, +$("#trigOuter").value));
+$("#trigInner").addEventListener("change", ()=>psWriteField(102, +$("#trigInner").value, setField));
+$("#trigOuter").addEventListener("change", ()=>psWriteField(103, +$("#trigOuter").value, setField));
 $("#swGyroMap").addEventListener("change", ()=>setField(38, +$("#swGyroMap").value));
 $("#ledMode").addEventListener("change", ()=>{
   const v = +$("#ledMode").value;

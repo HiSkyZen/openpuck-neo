@@ -5,6 +5,8 @@ import { DIG_TRIG_DEFAULT, DIG_TRIG_RANGE, HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD
 import { makeStepper } from './stepper.js';
 import { GATE_NAMES } from './advanced.js';
 import { repaintGlyphSelects } from './glyphselect.js';
+import { tagCard } from './profnav.js';
+import { psCapable } from './profset.js';
 
 // ---- Joy-Con 2 mode's own settings (firmware WB_CAP2 bit4: ops 0x46 / 0x47, frame 0xBD) ----
 // Mode 14 is a Switch controller to the firmware, but plays these instead of the Switch type's haptics, gyro and
@@ -54,7 +56,7 @@ const j2Els = {};
 // limiter and soft boost that shape that stream are not offered.
 export function buildJc2Settings(sec, after){
   const cards = [];
-  const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return g; };
+  const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return tagCard(g, title, true); };
   const row = (g, label, ...el) => { const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label"); l.textContent = label; r.append(l, ...el); g.appendChild(r); return r; };
   const note = (g, text) => { const n = document.createElement("p"); n.className = "note"; n.textContent = text; g.appendChild(n); return n; };
   const select = (items, field, dflt) => {
@@ -134,7 +136,8 @@ export function jc2SetApply(){
   const s = jc2SetCapable() ? S.jc2Set : null;
   for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT));
   const gate = $("#advGateJc2");
-  if(gate) gate.closest(".row").classList.toggle("hide", !s);
+  // per-profile firmware keeps it in the profile's record, which the Gyro card shows on the Joy-Con 2 tab
+  if(gate) gate.closest(".row").classList.toggle("hide", !s && !psCapable());
   const qam = jc2El.prof && jc2El.prof.qamSelect;
   if(qam) qam.closest(".row").classList.toggle("hide", !s);
   if(!s) return;

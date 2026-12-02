@@ -1527,5 +1527,13 @@ export const i18nKo = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "아날로그 압력",
+  "Binds & macros": "바인드 & 매크로",
+  "Feedback": "피드백",
+  "All profiles": "모든 프로필",
+  "One setting for every profile of this controller type": "이 컨트롤러 유형의 모든 프로필에 공통인 설정",
+  "Hitch-aware channel moves": "끊김 감지 채널 이동",
+  "Loaded profile {0} from the puck.": "퍽에서 프로필 {0}을(를) 불러왔습니다.",
+  "Saved to profile {0} and read back.": "프로필 {0}에 저장하고 다시 읽었습니다."
 };

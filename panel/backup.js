@@ -8,6 +8,7 @@ import { LZ_MAX, lizardCapable, lzReadProfile, lzWriteProfile, readLizard } from
 import { modalDone, modalOpen, modalStage } from './firmware.js';
 import { rfBackupSnapshot, rfRestoreEnabled } from './rf.js';
 import { jc2SetBackup, jc2SetCapable, jc2SetFieldOk, jc2SetLoad } from './jc2set.js';
+import { psReadAll, psRestore } from './profset.js';
 import { JC2_TYPE, LZ_TYPE, QAM_SELECT_FIELD0, QAM_SELECT_INDEX0, jc2ProfilesCapable, profilesCapable, profilesLoad } from './profiles.js';
 
 // ---- Backup / clone ----
@@ -77,6 +78,8 @@ export function buildBackup(p, bp){
   }
   // RF channel data (v2 RF status only); older files simply lack the key
   const rf=rfBackupSnapshot(); if(rf) cfg.rf=rf;
+  // per-profile settings (profset.js): [kind][profile][field], read by exportBackup
+  if(Array.isArray(S.profsetBackup)) cfg.profileSettings=S.profsetBackup;
   return { magic:"openpuck-backup", version:(cfg.profiles?3:cfg.lizardMap?2:1), bonds, config:cfg };
 }
 function downloadBackup(obj){
@@ -96,8 +99,9 @@ export async function exportBackup(){
     let bp=null;
     for(let t=0; t<8 && !bp; t++) bp=await readFrame(0xA7, 2+4*24);
     if(!bp){ log("export: no bond data (firmware too old for 0x09 export — reflash)"); return; }
-    S.lizardProfileMaps=null;
+    S.lizardProfileMaps=null; S.profsetBackup=null;
     if(profilesCapable()){
+      S.profsetBackup=await psReadAll();
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2SetCapable() && !await jc2SetLoad()){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
@@ -145,6 +149,8 @@ export async function importBackup(file){
        Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
   if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
      (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
+     (hc.profileSettings!==undefined && !(Array.isArray(hc.profileSettings) && hc.profileSettings.length<=8 &&
+       hc.profileSettings.every(k=>Array.isArray(k) && k.length<=3 && k.every(r=>Array.isArray(r) && r.length<=64 && r.every(byte))))) ||
      (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
@@ -305,6 +311,13 @@ export async function importBackup(file){
       await send([0x14]); // commit + persist to flash
       await readLizard(); // drain the 0xAA echo so the pipe is clean for bond writes
       log("lizard map restored — "+map.length+" bindings");
+    }
+    // per-profile settings last: the older fields above land in the active profile's record, which this sets
+    if(Array.isArray(c.profileSettings)){
+      stage="Restoring profile settings"; tick();
+      const r=await psRestore(c.profileSettings, tick);
+      if(r) log("profile settings restored — "+r[0]+" changed"+(r[1]?", "+r[1]+" not used by this firmware":""));
+      else log("profile settings not restored (this firmware keeps one set for every profile)");
     }
     if(c.rf){
       stage="Restoring RF channel set"; tick();

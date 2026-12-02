@@ -1527,5 +1527,13 @@ export const i18nEn = {
   "Empty": "Empty",
   "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.",
   "Steam Controller button": "Steam Controller button",
-  "Sends as": "Sends as"
+  "Sends as": "Sends as",
+  "Analog pressure": "Analog pressure",
+  "Binds & macros": "Binds & macros",
+  "Feedback": "Feedback",
+  "All profiles": "All profiles",
+  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
+  "Hitch-aware channel moves": "Hitch-aware channel moves",
+  "Loaded profile {0} from the puck.": "Loaded profile {0} from the puck.",
+  "Saved to profile {0} and read back.": "Saved to profile {0} and read back."
 };
