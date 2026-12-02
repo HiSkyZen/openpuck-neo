@@ -974,7 +974,8 @@ void jc2_proto_build_report0708(jc2_proto_state_t *st, uint8_t side,
 	 * and rotation spike that kicks Horizon OS out of mouse mode.
 	 */
 	mouse_fifo = mouse_on_surface;
-	short_fifo = (delta_ticks <= 6u) || mouse_fifo;
+	/* OpenPuck-Neo local patch: live samples always use the 0x0C layout */
+	short_fifo = (delta_ticks <= 6u) || mouse_fifo || in->motion_live;
 	mlen = short_fifo ? 0x1Eu : 0x28u;
 	if (s == JC2_SIDE_RIGHT) {
 		out63[14] = 0x00u;
@@ -992,7 +993,11 @@ void jc2_proto_build_report0708(jc2_proto_state_t *st, uint8_t side,
 	m[2] = (uint8_t)((delta_ticks >> 4) & 0xFFu);
 	if (short_fifo) {
 		m[3] = 0x0Cu;
-		memcpy(&m[4], mouse_fifo ? imu_mouse_26 : imu_flat_26, 26);
+		if (in->motion_live)
+			memcpy(&m[4], in->motion0c[s], 26);
+		else
+			memcpy(&m[4], mouse_fifo ? imu_mouse_26 : imu_flat_26,
+			       26);
 	} else {
 		m[3] = (delta_ticks <= 10u) ?
 			       0x0Du :
