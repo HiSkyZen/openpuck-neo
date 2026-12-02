@@ -20,6 +20,8 @@ import { initLangMenu } from './langmenu.js';
 import { initLogView } from './logview.js';
 import { initDevSlots } from './devslots.js';
 import { renderSlotTabs } from './slots.js';
+import { initProfset, psWriteField } from './profset.js';
+import { initProfNav } from './profnav.js';
 
 initDiag();
 initIcons();
@@ -34,6 +36,8 @@ initNav();
 initProtocol();
 initMotion();
 initAdvanced();
+initProfset();
+initProfNav();
 
 // UI wiring
 $("#connectBtn").onclick=connect;
@@ -127,11 +131,12 @@ $("#rumbleTest").onclick=async()=>{ if(S.dev){ await send([0x16]); log("test rum
 $("#rumbleHdTest").onclick=async()=>{ if(S.dev){ await send([0x36]); log("HD pan test sent"); } };
 for(const [id,bit] of SC_BITS)$('#'+id).onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);};
 $("#hdPadScale").addEventListener("change",()=>setField(231,+$("#hdPadScale").value/2));
-$("#swDigTrigClick").addEventListener("change",()=>setField(190,+$("#swDigTrigClick").value));
-$("#swDigTrigPct").addEventListener("change",()=>setField(191,+$("#swDigTrigPct").value));
+// the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
+$("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
+$("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
 $("#rumbleScale").addEventListener("change", ()=>setField(22, (+$("#rumbleScale").value)/2));
-$("#trigInner").addEventListener("change", ()=>setField(102, +$("#trigInner").value));
-$("#trigOuter").addEventListener("change", ()=>setField(103, +$("#trigOuter").value));
+$("#trigInner").addEventListener("change", ()=>psWriteField(102, +$("#trigInner").value, setField));
+$("#trigOuter").addEventListener("change", ()=>psWriteField(103, +$("#trigOuter").value, setField));
 $("#swGyroMap").addEventListener("change", ()=>setField(38, +$("#swGyroMap").value));
 $("#ledMode").addEventListener("change", ()=>{
   const v = +$("#ledMode").value;

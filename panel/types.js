@@ -9,6 +9,7 @@ import { glyphSelect } from './glyphselect.js';
 import { makeStepper } from './stepper.js';
 import { JC2_TYPE, buildPadClick, buildProfileCards, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick } from './profiles.js';
 import { buildJc2Settings, jc2SetCapable } from './jc2set.js';
+import { tagCard } from './profnav.js';
 
 // Per-emulated-type config (must match firmware ET_* order: Xbox=0, Switch=1, DS4=2, DS5=3). Each type lists
 // only the remap targets that exist on that controller. Field id sent to firmware = 40 + et*9 + k
@@ -104,6 +105,8 @@ let curTab=0;
 export function setTab(et){
   if(et===JC2_TYPE && !jc2ProfilesCapable()) et=1;
   curTab=et;
+  // the Profiles page's kind (profset.js, profnav.js): told once the panes below have switched
+  S.mapKind=et; queueMicrotask(()=>document.dispatchEvent(new CustomEvent("profctx")));
   typeEls.forEach((rec,i)=>{ rec.sec.style.display = (i===et) ? "" : "none"; rec.tab.classList.toggle("active", i===et); });
   if(jc2El.sec){ jc2El.sec.style.display = et===JC2_TYPE ? "" : "none"; jc2El.tab.classList.toggle("active", et===JC2_TYPE); }
   $("#mapTabLizard").classList.toggle("active", et===LIZARD_TAB);
@@ -258,7 +261,7 @@ export function initTypes(){
       const rec={sec,tab,activeDot:tab.querySelector(".active-dot"),back:[],qam:null,abSwap:null,pad:null,led:null,ledV:null,rumble:null,audioHaptics:null,audioStyle:null,audioGain:null,audioGainV:null,padStick:[]};
       // firmware with mapping profiles (status v30+) shows these first and hides the single-mapping controls below
       rec.prof=buildProfileCards(sec,et,def);
-      const group=title=>{ const g=document.createElement("div"); g.className="card"; const h=document.createElement("h2"); h.textContent=title; g.appendChild(h); sec.appendChild(g); return g; };
+      const group=title=>{ const g=document.createElement("div"); g.className="card"; const h=document.createElement("h2"); h.textContent=title; g.appendChild(h); sec.appendChild(g); return tagCard(g,title); };
       const row=(g,label,...els)=>{ const r=document.createElement("div"); r.className="row"; const l=document.createElement("label"); l.textContent=label; r.append(l,...els); g.appendChild(r); return r; };
       const toggle=(g,label,txt)=>{ const b=document.createElement("button"); b.textContent=txt; row(g,label,b); return b; };
       // a toggle's label made of glyphs and words, like the back-button labels
@@ -486,7 +489,7 @@ export function initTypes(){
       Object.assign(jc2El,{sec,tab,activeDot:tab.querySelector(".active-dot")});
       jc2El.prof=buildProfileCards(sec,JC2_TYPE,JC2_DEF);
       const cards=jc2El.prof.cards;
-      const gPad=document.createElement("div"); gPad.className="card span hide";
+      const gPad=document.createElement("div"); gPad.className="card span hide"; tagCard(gPad,"Trackpads");
       const h2=document.createElement("h2"); h2.textContent="Trackpads"; gPad.appendChild(h2);
       const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
       // right below the Button map card, like the Trackpads card of the other types
