@@ -13,6 +13,7 @@
 //               0x41                 (v31) Joy-Con 2 status detail request -> 0xBA frame (9 bytes)
 //               0x43                 (v31) hitch/connection-quality detail request -> 0xBB frame
 //               0x44                 (v31) reset the quality counters/move log (acks with a blob)
+//               0x45                 (v31) advanced-settings readback -> 0xBC frame (fields 170..184)
 //               0x37                 (v31) paddle-profiles dump -> 0xB6 frame
 //               0x38 <et> <prof> <L4> <R4> <L5> <R5>   (v31) replace one profile's paddle codes -> 0xB6
 //               0x39 <et> <prof>     (v31) make a paddle profile active -> 0xB6
@@ -35,6 +36,7 @@
 //               0xAB 5 <status> <nextOff u32>  firmware-update ack, one per 0x20/0x21/0x22/0x24 (fw_update.h)
 //               0xBA 9 <payload>      (v31) Joy-Con 2 status detail, answering 0x41
 //               0xBB <len> <payload>  (v31) hitch/connection-quality readout, answering 0x43
+//               0xBC 16 <payload>     (v31) advanced settings, answering 0x45 (docs/PROTOCOL.md 10.3)
 //               0xB2 <2+n> <idx> <total> <data>  (v31) binds blob chunk, answering 0x3B
 //               0xB3 3 <op> <ok> <profile>       (v31) ack for 0x3D / 0x3E / 0x3F
 //               0xB6 <len> <payload>  (v31) paddle profiles (ver, profile count, active per type, then

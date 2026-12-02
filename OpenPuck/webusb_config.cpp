@@ -95,6 +95,8 @@ static volatile uint8_t g_mapDumpType = 0xFF;
 static volatile bool g_jc2StatusRequest = false;
 // Hitch/connection-quality detail request (op 0x43 -> one 0xBB frame, v31), same deferral.
 static volatile bool g_hitchQRequest = false;
+// Advanced-settings readback request (op 0x45 -> one 0xBC frame), same deferral.
+static volatile bool g_advRequest = false;
 // Paddle-profile dump request (ops 0x37..0x39 -> one 0xB6 frame, v31), same deferral.
 static volatile bool g_paddleDumpRequest = false;
 // Binds frames (ops 0x3B..0x3F, v31), deferred to the usbd task like the blob so usb_web.write()/flush() never
@@ -135,10 +137,13 @@ static uint8_t webusbCapBits(void)
 }
 // WB_CAP2 (blob p[253]): bit0 = the Joy-Con 2 USB interface speaks ops 0x40/0x41 -- only in mode 14,
 // because the pairing trigger starts Bluetooth and the ops are refused elsewhere (audit #2, finding 1);
+// bit1 = advanced settings: fields 170..184 and op 0x45 (frame 0xBC) -- grip gyro gate, gyro dampening, Lizard
+// gyro mouse, hitch moves on/off, keyboard host setting;
 // bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB). The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
-	uint8_t cap2 = (uint8_t)(1u << 3); // hitch quality
+	uint8_t cap2 = (uint8_t)((1u << 3) |
+				 (1u << 1)); // hitch quality, advanced settings
 	if (g_usbMode == MODE_SW_JC2)
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;
@@ -248,11 +253,11 @@ static void webusbSendBlob()
 	// clang-format off
 	// protocol version
 	// (31 = +capability tail p[252..259]: p[252] WB_CAP mode-exists bits 4..7 (modes 13..16), p[253] WB_CAP2
-	// (bit0 Joy-Con 2 USB interface, bit3 hitch/quality readout), p[254..255] reserved wake hotkeys, p[256] reserved
+	// (bit0 Joy-Con 2 USB interface, bit1 advanced settings, bit3 hitch/quality readout), p[254..255] reserved wake hotkeys, p[256] reserved
 	// JC2 status nibble, p[257] reserved mode LED, p[258] reserved hitch channel-move marker, p[259] reserved; parser
-	// accepts ops 0x37..0x44 -- 0x37..0x39 paddle profiles (0xB6 frame), 0x3B..0x3F binds
+	// accepts ops 0x37..0x45 -- 0x37..0x39 paddle profiles (0xB6 frame), 0x3B..0x3F binds
 	// (frames 0xB2/0xB3/0xB8/0xB9), 0x40 JC2 pairing command, 0x41 JC2 status request (0xBA
-	// frame), 0x43/0x44 hitch quality (0xBB frame), the rest reserved no-ops;
+	// frame), 0x43/0x44 hitch quality (0xBB frame), the rest reserved no-ops; 0x45 advanced settings (0xBC frame);
 	// p[0..251] unchanged, append-only. See docs/PROTOCOL.md section 10.2);
 	// (30 = +mapping profiles: ops 0x2C..0x34 and the 0xB0 frame (see docs/PROTOCOL.md), Lizard profiles included;
 	// the older paddle / QAM / swap fields and lizard ops keep working and now edit the active profile;
@@ -970,6 +975,37 @@ static void webusbSendHitchQuality(void)
 	}
 }
 
+// 0x45: advanced-settings readback, written from the usbd task like the blob (drop-on-full):
+//   [0xBC][16][ver=1][gyro gate x4 (per type, GYRO_*)][damp groups][damp %][damp hold]
+//   [lizard gyro flags][dots][sens][mix][dz][prec][hitch moves 0/1][host setting HOSTSET_*]
+// Every value is the one the matching 0x02 field (170..184) writes.
+#define ADV_FRAME_LEN 16
+static void webusbSendAdvanced(void)
+{
+	static uint8_t f[2 + ADV_FRAME_LEN];
+	uint8_t *p = f + 2;
+	p[0] = 1;
+	for (int et = 0; et < ET_COUNT; et++)
+		p[1 + et] = g_gyroGateCfg[et];
+	p[5] = g_gyroDampBtns;
+	p[6] = g_gyroDampPct;
+	p[7] = g_gyroDampHold;
+	p[8] = g_lzGyroFlags;
+	p[9] = g_lzGyroDots;
+	p[10] = g_lzGyroSens;
+	p[11] = g_lzGyroMix;
+	p[12] = g_lzGyroDz;
+	p[13] = g_lzGyroPrec;
+	p[14] = g_hitchEnable;
+	p[15] = (uint8_t)((kbmFwHostByte() >> 2) & 0x03u);
+	f[0] = 0xBC;
+	f[1] = ADV_FRAME_LEN;
+	if (tud_vendor_write_available() >= sizeof f) {
+		usb_web.write(f, sizeof f);
+		usb_web.flush();
+	}
+}
+
 // ---- binds frames (v31, written from the usbd task in webusbSofDrain, drop-on-full like the blob) ----
 //   0xB2 <2+n> <idx> <total> <n data>   binds blob chunk (answers op 0x3B)
 //   0xB3 3 <op> <ok 1/0> <profile>     ack for ops 0x3D / 0x3E / 0x3F
@@ -1074,6 +1110,10 @@ static void webusbSofDrain(void)
 	if (g_hitchQRequest) {
 		g_hitchQRequest = false;
 		webusbSendHitchQuality();
+	}
+	if (g_advRequest) {
+		g_advRequest = false;
+		webusbSendAdvanced();
 	}
 	if (g_paddleDumpRequest && webusbSendPaddleDump())
 		g_paddleDumpRequest = false;
@@ -1335,10 +1375,11 @@ void webusbPoll()
 			// (v28), 0x2B = RF channel set (v29), 0x2C..0x34 = mapping profiles (v30), 0x35 = PCM counters,
 			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x37..0x39 paddle
 			// profiles, 0x3B..0x3F binds, 0x40/0x41 JC2, 0x43/0x44 hitch quality implemented,
-			// the rest reserved no-ops, see docs/PROTOCOL.md section 10.2); extend this
+			// the rest reserved no-ops, see docs/PROTOCOL.md section 10.2), 0x45 = advanced
+			// settings readback (frame 0xBC); extend this
 			// range whenever a new opcode is added, or the parser drops it as garbage.
 			if ((op < 0x01 || op > 0x1A) &&
-			    (op < 0x20 || op > 0x44)) { // resync: drop one byte
+			    (op < 0x20 || op > 0x45)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
 				continue;
 			}
@@ -1485,6 +1526,9 @@ void webusbPoll()
 			} else if (op == 0x44) {
 				hitchStatsReset();
 				g_blobRequest = true;
+				// 0x45: advanced-settings readback -- one 0xBC frame from the usbd task.
+			} else if (op == 0x45) {
+				g_advRequest = true;
 			}
 			// 0x37..0x39 (v31): caden's paddle-profile ops on the consolidated profiles
 			// (btnmap.bin). 0x37: dump. 0x38 [et][prof][L4][R4][L5][R5]: replace the
@@ -1927,6 +1971,87 @@ void webusbPoll()
 						// deferred like saveCfgSoon: a slider drag is one flash write, not one per step
 						bindsFwSaveSoon();
 					}
+					g_blobRequest = true;
+					memmove(buf, buf + need, n - need);
+					n -= need;
+					continue;
+				}
+				// fields 170..184: advanced settings (WB_CAP2 bit1; read back with op 0x45 -> 0xBC).
+				// An out-of-range value is refused (the setting keeps its value) but still answered.
+				if (f >= 170 && f <= 184) {
+					bool ok = true, cfg = true;
+					if (f <=
+					    173) { // grip gyro gate, field 170 + type
+						const uint8_t et =
+							(uint8_t)(f - 170);
+						ok = v <= GYRO_GATE_MAX;
+						if (ok) {
+							g_gyroGateCfg[et] = v;
+							if (et == g_etype)
+								g_gyroGate = v;
+						}
+					} else if (f ==
+						   174) { // gyro dampening button groups, 0 = off
+						ok = (v & ~GYRO_DAMP_ALL) == 0;
+						if (ok)
+							g_gyroDampBtns = v;
+					} else if (f ==
+						   175) { // gyro strength while dampened, %
+						ok = v <= 100;
+						if (ok)
+							g_gyroDampPct = v;
+					} else if (f ==
+						   176) { // dampening hold after release, x10 ms
+						ok = v <= GYRO_DAMP_HOLD_MAX;
+						if (ok)
+							g_gyroDampHold = v;
+					} else if (f ==
+						   177) { // Lizard gyro style + invert bits
+						ok = (v & ~LZG_FLAGS_ALL) ==
+							     0 &&
+						     (v & LZG_STYLE_MASK) <=
+							     LZG_STYLE_PLAYER;
+						if (ok)
+							g_lzGyroFlags = v;
+					} else if (f ==
+						   178) { // dots per 360 / 100
+						ok = v >= 4 && v <= 200;
+						if (ok)
+							g_lzGyroDots = v;
+					} else if (f ==
+						   179) { // sensitivity, tenths
+						ok = v >= 1 && v <= 100;
+						if (ok)
+							g_lzGyroSens = v;
+					} else if (f ==
+						   180) { // vertical mixer, 100 = neutral
+						ok = v <= 200;
+						if (ok)
+							g_lzGyroMix = v;
+					} else if (f ==
+						   181) { // speed deadzone, tenths of deg/s
+						ok = v <= 50;
+						if (ok)
+							g_lzGyroDz = v;
+					} else if (f ==
+						   182) { // precision speed, tenths of deg/s
+						ok = v <= 100;
+						if (ok)
+							g_lzGyroPrec = v;
+					} else if (f ==
+						   183) { // hitch-aware channel moves (config.h g_hitchEnable)
+						ok = v <= 1;
+						if (ok)
+							g_hitchEnable = v;
+					} else { // 184: keyboard host setting, saved by kbm_fw in its own file
+						cfg = false;
+						ok = kbmFwSetHostSetting(v);
+					}
+					if (ok && cfg)
+						saveCfgSoon();
+					// answered with the status blob like every field; the panel re-reads the values
+					// with op 0x45 afterwards (not queued here: two frames in one read could let a
+					// payload byte pass for the 0xA5 marker the panel scans for)
 					g_blobRequest = true;
 					memmove(buf, buf + need, n - need);
 					n -= need;
