@@ -267,7 +267,7 @@
 </head>
 <body>
 <div class="topbar">
-  <span class="brand">OpenPuck-Neo Config <small>SC2 puck · WebUSB</small></span>
+  <span class="brand">OpenPuck-Neo Config <small>Puck · WebUSB</small></span>
   <span id="connState" class="pill dn">disconnected</span>
   <button id="connectBtn" class="primary">Connect</button>
   <span id="hdrInfo" class="hdr-info hide">
@@ -493,7 +493,7 @@
     <div id="mapTypesPane">
     <div class="card wide" id="mapIntro">
       <div class="card-head"><h2>Button mapping <span id="mapTypeName"></span></h2><button id="mapReset" title="Put every setting of this controller type back to its factory value">Reset to defaults</button></div>
-      <p class="note" style="margin-top:0"><span id="mapUsedBy"></span> Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.</p>
+      <p class="note" style="margin-top:0"><span id="mapUsedBy"></span> Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.</p>
     </div>
     <div id="typeCfgs"></div>
     </div>
@@ -704,11 +704,6 @@
       <div class="lz-fields" id="advMacros"></div>
       <p class="note">Each bind is one button, or two held together (pick the second after +), and what it does. A one-button bind replaces what the button does in every mode of that controller type; a two-button bind takes both buttons only while both are held, each still works alone, and a one-button bind on either waits while the pair is held. Buttons with no bind are left to Button mapping. Joy-Con 2 mode has binds of its own (firmware with two-button binds). Combos and macro steps are button names joined with +, from: <span id="advTbNames" style="font-family:ui-monospace,Menlo,monospace"></span>. One macro step per line: buttons and how long to hold them in ms (for example <code>A+B 80</code>), or <code>pause 40</code>; up to 16 steps, played once per press. The back paddles can't be pressed by a combo or macro: holding all four is the mode-switch chord, which always passes through untouched. Keyboard and mouse binds need a PC host (see the card above). Nothing is sent until you press Save.</p>
     </div>
-
-    <div class="card hide" id="advPaddleCard">
-      <h2>Paddle profiles</h2>
-      <p class="note" style="margin-top:0">The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its <button class="linkbtn" id="advGoMap">Button mapping</button> page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.</p>
-    </div>
     </section>
     <section class="page hide" id="pgRf">
     <div class="card wide hide" id="rfRecoveryCard">
@@ -870,7 +865,7 @@
       <div class="card fwupcard dongle-ok" id="relCard">
         <h2>Update from a release</h2>
         <div class="row" style="margin-top:0">
-          <span class="note" style="flex:1;margin:0">Official builds from <a id="relRepoLink" href="https://github.com/HiSkyZen/openpuck-neo/releases" target="_blank" rel="noopener" style="color:var(--acc2)">github.com/HiSkyZen/openpuck-neo/releases</a> &nbsp;·&nbsp; installed: <b id="updInstalled" style="color:var(--acc)">—</b></span>
+          <span class="note" style="flex:1;margin:0">Neo builds: <a id="relRepoLink" href="https://github.com/HiSkyZen/openpuck-neo/releases" target="_blank" rel="noopener" style="color:var(--acc2)">github.com/HiSkyZen/openpuck-neo/releases</a> &nbsp;·&nbsp; installed: <b id="updInstalled" style="color:var(--acc)">—</b></span>
           <button id="relRefresh">Refresh</button>
         </div>
         <div id="relList" class="note" style="margin:0">loading…</div>
@@ -1205,7 +1200,6 @@ const i18nEn = {
   "Dump from boot": "Dump from boot",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.",
   "Editing profile": "Editing profile",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).",
   "Emulate Steam Machine": "Emulate Steam Machine",
@@ -1486,7 +1480,6 @@ const i18nEn = {
   "Off (default): only the average-delivery recovery moves the channel": "Off (default): only the average-delivery recovery moves the channel",
   "Off (hard clip)": "Off (hard clip)",
   "Off (real data)": "Off (real data)",
-  "Official builds from": "Official builds from",
   "On": "On",
   "On (default)": "On (default)",
   "On D-pad on click, the click presses the D-pad instead.": "On D-pad on click, the click presses the D-pad instead.",
@@ -1516,7 +1509,6 @@ const i18nEn = {
   "PS5 Auth (console)": "PS5 Auth (console)",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense (single HID)",
-  "Paddle profiles": "Paddle profiles",
   "Page Down": "Page Down",
   "Page Up": "Page Up",
   "Pair Joy-Con 2": "Pair Joy-Con 2",
@@ -1692,7 +1684,6 @@ const i18nEn = {
   "Rolling back": "Rolling back",
   "Rumble": "Rumble",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.",
-  "SC2 puck · WebUSB": "SC2 puck · WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "STALLED @",
@@ -1797,7 +1788,6 @@ const i18nEn = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "The Trackpad mouse settings are shared with Lizard mode and stay as they are.",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.",
   "The button mapping, trackpad, rumble and light settings": "The button mapping, trackpad, rumble and light settings",
@@ -2177,7 +2167,6 @@ const i18nEn = {
   "open the releases page": "open the releases page",
   "or all four back paddles": "or all four back paddles",
   "overwrites": "overwrites",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.",
   "pairing(s) — ready to write to OpenPuck": "pairing(s) — ready to write to OpenPuck",
@@ -2450,7 +2439,10 @@ const i18nEn = {
   "A second button held together with the first (— for one button)": "A second button held together with the first (— for one button)",
   "This puck's firmware binds one button at a time — update it for two.": "This puck's firmware binds one button at a time — update it for two.",
   "nightly · experimental": "nightly · experimental",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it."
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n-ko.js ----
@@ -2713,7 +2705,6 @@ const i18nKo = {
   "Dump from boot": "부팅부터 덤프",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "덤프는 전체 링 버퍼를 오래된 항목부터 최신 항목 순으로 스트리밍한 뒤 '중지'를 누를 때까지 실시간으로 계속 업데이트합니다.",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "각 컨트롤러 유형은 해당 컨트롤러에 실제로 존재하는 버튼만 제공하며, 현재 모드의 유형에는 탭에 점이 표시됩니다. Steam 모드는 자체적으로 버튼을 재매핑하므로 여기에는 탭이 없습니다.",
   "Editing profile": "편집 중인 프로필",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "프로필 {0}{1} 편집 중{2} 컨트롤러에서 단축키 보조 버튼과 프로필 전환 버튼(모든 컨트롤러 유형 탭에서 설정)으로 프로필을 전환할 수 있습니다.",
   "Emulate Steam Machine": "Steam Machine 에뮬레이션",
@@ -2994,7 +2985,6 @@ const i18nKo = {
   "Off (default): only the average-delivery recovery moves the channel": "꺼짐 (기본값): 평균 전송률 기반 자동 복구 시에만 채널을 이동합니다",
   "Off (hard clip)": "꺼짐 (하드 클립)",
   "Off (real data)": "꺼짐 (실제 데이터)",
-  "Official builds from": "공식 빌드:",
   "On": "켜짐",
   "On (default)": "켜짐 (기본값)",
   "On D-pad on click, the click presses the D-pad instead.": "'클릭 시 D-패드' 모드에서는 클릭이 D-패드 입력으로 작동합니다.",
@@ -3024,7 +3014,6 @@ const i18nKo = {
   "PS5 Auth (console)": "PS5 인증 (콘솔)",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense (단일 HID)",
-  "Paddle profiles": "패들 프로필",
   "Page Down": "Page Down",
   "Page Up": "Page Up",
   "Pair Joy-Con 2": "Joy-Con 2 페어링",
@@ -3200,7 +3189,6 @@ const i18nKo = {
   "Rolling back": "롤백 중",
   "Rumble": "진동",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "진동은 현재 모드를 따릅니다. Switch Pro 모드에서는 HD 진동, 그 외 모드에서는 일반 진동으로 동작합니다. 버튼 매핑에서 모드별 진동 켜기/끄기와 강도를 설정할 수 있으며 HD 트랙패드 강도는 Switch 탭에 있습니다. '그립 진동 강도'는 게임의 진동 세기를 조절합니다. Switch Pro 모드에서는 HD 진동의 '파형' 스타일도 포함되며 100%를 넘으면 그립이 왜곡되고 갈리는 소리가 나므로 100%까지만 강해집니다. 100% 초과 강도는 '톤', '분리', '진동' 스타일에만 적용됩니다. DualSense 오디오 햅틱에는 이 설정이 쓰이지 않으며 강도는 DS5 탭의 햅틱 카드에서 조절합니다.",
-  "SC2 puck · WebUSB": "SC2 수신기 · WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "멈춤 @",
@@ -3305,7 +3293,6 @@ const i18nKo = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "Steam Controller에는 트리거 모터가 없으므로 게임의 적응형 트리거 효과를 이 위치의 진동으로 재현합니다. 트리거가 저항 구간을 통과할 때 단계마다 틱 진동을 내고, 무기 트리거의 격발 지점을 넘을 때 뚜렷한 클릭 진동을 냅니다. 트리거 진동은 연속 진동으로 재현합니다. R2는 오른쪽, L2는 왼쪽에서 재생합니다. 트리거를 움직이지 않고 유지하면 진동하지 않습니다.",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "Steam Controller 수신기 모드입니다. Steam Input이 정품 Steam Controller로 인식하며, Steam이 실행 중이 아닐 때는 키보드와 마우스로 동작합니다.",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "트랙패드 마우스 설정은 Lizard 모드와 공유되며 그대로 유지됩니다.",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "후면 패들 할당은 매핑 프로필에 포함됩니다. 각 컨트롤러 유형마다 3개의 프로필이 있으며",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "보드가 펌웨어 없이 재부팅되어 UF2 부트로더 드라이브로 마운트됩니다. OpenPuck(.uf2)을 다시 플래시할 때까지 부팅할 때마다 이 상태가 유지됩니다. 그때까지 이 패널은 연결이 끊어지며 다시 연결되지 않습니다.",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "보드가 완전히 비워집니다. 복구하는 유일한 방법은 마운트되는 UF2 드라이브에 .uf2 펌웨어 파일을 끌어다 놓는 것입니다.",
   "The button mapping, trackpad, rumble and light settings": "버튼 매핑, 트랙패드, 진동 및 조명 설정",
@@ -3685,7 +3672,6 @@ const i18nKo = {
   "open the releases page": "릴리스 페이지 열기",
   "or all four back paddles": "또는 후면 패들 4개 모두",
   "overwrites": "덮어쓰기",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": "페이지에서 편집·활성화하고 컨트롤러에서 프로필 전환 제스처로 바꿀 수 있습니다. 위의 바인딩은 현재 활성 프로필보다 우선 적용됩니다.",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "개 페어링을 공식 수신기에서 보관 중입니다. 공식 수신기를 분리하고 OpenPuck을 연결한 뒤 '연결'을 클릭하세요.",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "개 페어링 보관 중 — 기록하려면 ReversePuck 동글이 아닌 OpenPuck을 연결하세요.",
   "pairing(s) — ready to write to OpenPuck": "개 페어링 보관 중 — 다음 OpenPuck에 기록할 준비가 되었습니다:",
@@ -3958,7 +3944,10 @@ const i18nKo = {
   "A second button held together with the first (— for one button)": "첫 번째 버튼과 함께 누르는 두 번째 버튼 (버튼 하나면 —)",
   "This puck's firmware binds one button at a time — update it for two.": "이 퍽의 펌웨어는 버튼 하나씩만 바인딩합니다. 두 버튼 바인딩은 업데이트가 필요합니다.",
   "nightly · experimental": "nightly · 실험적",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main의 최신 빌드로, 펌웨어가 바뀔 때마다 교체됩니다. 실험적: 실기 테스트를 거치지 않았습니다. 다른 릴리스처럼 플래시할 수 있으며, 업데이트 알림은 이 빌드를 가리키지 않습니다."
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main의 최신 빌드로, 펌웨어가 바뀔 때마다 교체됩니다. 실험적: 실기 테스트를 거치지 않았습니다. 다른 릴리스처럼 플래시할 수 있으며, 업데이트 알림은 이 빌드를 가리키지 않습니다.",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "각 컨트롤러 유형은 해당 컨트롤러에 실제로 존재하는 버튼만 제공하며, 현재 모드의 유형에는 탭에 점이 표시됩니다.",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n-ja.js ----
@@ -4221,7 +4210,6 @@ const i18nJa = {
   "Dump from boot": "起動時からダンプ",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "ダンプはリング全体（古い順→新しい順）をストリーミングし、「停止」を押すまでライブ更新を続けます。",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "各コントローラー種別にはそのコントローラーに存在するボタンのみ表示され、現在のモードの種別タブには点が付きます。SteamモードはSteam側でリマッピングを行うため、ここにはタブがありません。",
   "Editing profile": "編集中プロファイル",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "プロファイル {0}{1}{2} を編集中。コントローラー上でショートカット修飾ボタンとプロファイル切替ボタン（いずれかのコントローラー種別タブで設定）を使って切り替えられます。",
   "Emulate Steam Machine": "Steam Machineをエミュレート",
@@ -4502,7 +4490,6 @@ const i18nJa = {
   "Off (default): only the average-delivery recovery moves the channel": "オフ（デフォルト）: 平均到達率による自動回復のみでチャンネルを移動します",
   "Off (hard clip)": "オフ（ハードクリップ）",
   "Off (real data)": "オフ（実データ）",
-  "Official builds from": "公式ビルド提供元:",
   "On": "オン",
   "On (default)": "オン（デフォルト）",
   "On D-pad on click, the click presses the D-pad instead.": "「クリックで十字キー」では、クリック操作が十字キー入力になります。",
@@ -4532,7 +4519,6 @@ const i18nJa = {
   "PS5 Auth (console)": "PS5認証（ゲーム機）",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense（単一HID）",
-  "Paddle profiles": "パドルプロファイル",
   "Page Down": "Page Down",
   "Page Up": "Page Up",
   "Pair Joy-Con 2": "Joy-Con 2をペアリング",
@@ -4708,7 +4694,6 @@ const i18nJa = {
   "Rolling back": "ロールバック中",
   "Rumble": "振動",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "振動はモードに従います（Switch ProモードではHD振動、その他では通常振動）。振動のオン/オフとモードごとの強さは「ボタンマッピング」で設定でき、HDトラックパッドの強さはSwitchタブにあります。「グリップ振動の強さ」はゲームの振動を調整します。Switch ProモードのHD振動「波形」スタイルでは100%が上限で、それを超えるとグリップが歪んで異音が出るため、100%超の強さは「単音」「帯域分離」「振動」スタイルにのみ適用されます。DualSenseオーディオハプティクスには適用されず、強さはDS5タブのハプティクスカードで設定します。",
-  "SC2 puck · WebUSB": "SC2レシーバー・WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "ストール @",
@@ -4813,7 +4798,6 @@ const i18nJa = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "Steam Controllerにはトリガーモーターがないため、ゲームのアダプティブトリガー効果をここで振動として再現します。抵抗領域を進む各段階で小さな振動、武器のトリガーが発射点の抵抗を抜ける瞬間に鋭いクリック振動、トリガー振動には連続振動を使います。R2は右側、L2は左側で再生します。トリガーを動かさず保持している間は振動しません。",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "Steam Controllerレシーバーとして動作し、Steam Inputからは純正Steam Controllerとして認識されます。Steam非実行時はキーボードとマウスとして動作します。",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "トラックパッドマウス設定はLizardモードと共有されているためそのまま維持されます。",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "背面パドルの割り当てはマッピングプロファイルに含まれます。各コントローラー種別に3つのプロファイルがあり、それぞれの",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "ボードはファームウェアがない状態で再起動し、UF2ブートローダードライブとしてマウントされます。OpenPuck（.uf2）を再び書き込むまで、起動のたびにこの状態になります。その間、このパネルは切断され再接続できません。",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "ボードは完全に空になります。復旧する唯一の方法は、マウントされるUF2ドライブに .uf2 ファームウェアファイルをドラッグすることです。",
   "The button mapping, trackpad, rumble and light settings": "ボタンマッピング、トラックパッド、振動、ライトの設定",
@@ -5193,7 +5177,6 @@ const i18nJa = {
   "open the releases page": "リリースページ",
   "or all four back paddles": "または4つの背面パドルすべて",
   "overwrites": "上書きします:",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": "ページで編集・有効化し、コントローラーのプロファイル切替ジェスチャーで切り替えられます。上のバインドは有効なプロファイルより優先されます。",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "件のペアリングを公式レシーバーから保持中。公式レシーバーを外し、OpenPuckを接続して「接続」をクリックしてください。",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "件のペアリングを保持中 — 書き込むにはOpenPuck（ReversePuckドングル以外）を接続してください。",
   "pairing(s) — ready to write to OpenPuck": "件のペアリングを保持中 — 書き込み先OpenPuck:",
@@ -5466,7 +5449,10 @@ const i18nJa = {
   "A second button held together with the first (— for one button)": "一つ目と同時に押す二つ目のボタン(一つなら —)",
   "This puck's firmware binds one button at a time — update it for two.": "このパックのファームウェアは一度に一つのボタンしかバインドできません。二つにはアップデートしてください。",
   "nightly · experimental": "nightly · 実験的",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main の最新ビルドで、ファームウェアの変更ごとに置き換わります。実験的: 実機では未テストです。他のリリースと同様に書き込めますが、更新通知はこれを指しません。"
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main の最新ビルドで、ファームウェアの変更ごとに置き換わります。実験的: 実機では未テストです。他のリリースと同様に書き込めますが、更新通知はこれを指しません。",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "各コントローラー種別にはそのコントローラーに存在するボタンのみ表示され、現在のモードの種別タブには点が付きます。",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -5729,7 +5715,6 @@ const i18nZhHans = {
   "Dump from boot": "从启动起转储",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "转储会先输出整个环形缓冲区（从最旧到最新），随后持续实时更新，直到按下“停止”。",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "每种控制器类型仅提供该控制器实际拥有的按键，标签页上的圆点标记当前模式对应的类型。Steam 模式由 Steam 自行处理映射，因此此处不设标签页。",
   "Editing profile": "正在编辑配置文件",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "正在编辑配置文件 {0}{1}{2} 可在控制器上按住快捷修饰键并按配置文件切换按键进行切换（可在任意控制器类型的标签页中设置）。",
   "Emulate Steam Machine": "模拟 Steam Machine",
@@ -6010,7 +5995,6 @@ const i18nZhHans = {
   "Off (default): only the average-delivery recovery moves the channel": "关闭（默认）：仅在平均送达率恢复机制触发时切换信道",
   "Off (hard clip)": "关闭（硬削波）",
   "Off (real data)": "关闭（真实数据）",
-  "Official builds from": "官方发布版本来自",
   "On": "开启",
   "On (default)": "开启（默认）",
   "On D-pad on click, the click presses the D-pad instead.": "设为“点击触发方向键”时，点击将改为触发方向键。",
@@ -6040,7 +6024,6 @@ const i18nZhHans = {
   "PS5 Auth (console)": "PS5 认证（主机）",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense（单 HID）",
-  "Paddle profiles": "背键配置文件",
   "Page Down": "向下翻页",
   "Page Up": "向上翻页",
   "Pair Joy-Con 2": "配对 Joy-Con 2",
@@ -6216,7 +6199,6 @@ const i18nZhHans = {
   "Rolling back": "正在回滚",
   "Rumble": "Rumble",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "振动模式随当前工作模式而定：Switch Pro 模式下为 HD 振动，其他模式下为常规振动。可在“按钮映射”中按模式开关振动并设置强度；“HD 触控板强度”位于 Switch 标签页。“握把振动强度”用于缩放游戏振动。在 Switch Pro 模式下，它也作用于 HD 振动的 Wave 风格，但 Wave 风格在 100% 时即达上限（超过后握把会失真并产生摩擦异响），因此更高的强度仅对 Tone、Split 和 Rumble 风格生效。DualSense 音频触觉反馈不受此项影响，其强度位于 DS5 标签页的“触觉反馈”卡片中。",
-  "SC2 puck · WebUSB": "SC2 接收器 · WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "停滞 @",
@@ -6321,7 +6303,6 @@ const i18nZhHans = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "Steam Controller 没有扳机马达，因此在此处以触觉反馈模拟游戏的自适应扳机效果：扳机每推进一级阻力区会产生一次刻度脉冲，武器扳机越过击发点时产生一次清脆的点击反馈，扳机振动则转为持续蜂鸣。R2 在右侧播放，L2 在左侧播放，扳机保持不动时无振动。",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "Steam Controller 接收器模式：Steam Input 会将其识别为原装 Steam Controller。未运行 Steam 时则作为键盘和鼠标使用。",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "触控板鼠标设置与 Lizard 模式共享，将保持不变。",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "背键分配属于映射配置文件的一部分：每种控制器类型都有三套配置，可在",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "开发板将在无固件状态下重启，并挂载为 UF2 引导加载程序驱动器。在您重新刷入 OpenPuck（.uf2）之前，每次启动都会如此。本面板将断开连接，且在此之前不会重连。",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "开发板将被完全清空。唯一的恢复方式是将 .uf2 固件文件拖入其挂载的 UF2 驱动器中。",
   "The button mapping, trackpad, rumble and light settings": "按钮映射、触控板、振动和灯光设置",
@@ -6701,7 +6682,6 @@ const i18nZhHans = {
   "open the releases page": "打开 Releases 页面",
   "or all four back paddles": "或全部四个背键",
   "overwrites": "会覆盖",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": "页面编辑并启用，也可在控制器上通过配置切换手势切换。上方的绑定优先级高于当前启用的任意配置文件。",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "条来自官方接收器的配对信息。请拔下官方接收器，插入 OpenPuck 并点击“连接”。",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "条配对信息——请连接 OpenPuck（而非 ReversePuck 加密狗）以写入。",
   "pairing(s) — ready to write to OpenPuck": "条配对信息——已准备好写入 OpenPuck",
@@ -6974,7 +6954,10 @@ const i18nZhHans = {
   "A second button held together with the first (— for one button)": "与第一个键同时按住的第二个键（单键选 —）",
   "This puck's firmware binds one button at a time — update it for two.": "此 puck 的固件每次只能绑定一个键，更新后可绑定两个。",
   "nightly · experimental": "nightly · 实验性",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main 的最新构建，每次固件改动都会替换。实验性：未经实机测试。可像其他版本一样刷入，更新提示不会指向它。"
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main 的最新构建，每次固件改动都会替换。实验性：未经实机测试。可像其他版本一样刷入，更新提示不会指向它。",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "每种控制器类型仅提供该控制器实际拥有的按键，标签页上的圆点标记当前模式对应的类型。",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n-es.js ----
@@ -7237,7 +7220,6 @@ const i18nEs = {
   "Dump from boot": "Volcar desde el arranque",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "El volcado transmite todo el búfer circular (del más antiguo al más reciente) y luego sigue actualizándose en vivo hasta que pulses Detener.",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "Cada tipo de mando solo ofrece los botones que existen en ese mando, y un punto en su pestaña marca el tipo del modo actual. El modo Steam hace su propia reasignación, por lo que no tiene pestaña aquí.",
   "Editing profile": "Editando perfil",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "Editando el perfil {0}{1}{2} Cambia entre perfiles desde el mando con el modificador de atajo y los botones de cambio de perfil (configurados en la pestaña de cualquier tipo de mando).",
   "Emulate Steam Machine": "Emular Steam Machine",
@@ -7518,7 +7500,6 @@ const i18nEs = {
   "Off (default): only the average-delivery recovery moves the channel": "Desactivado (predeterminado): solo la recuperación por entrega promedio cambia de canal",
   "Off (hard clip)": "Desactivado (recorte brusco)",
   "Off (real data)": "Desactivado (datos reales)",
-  "Official builds from": "Compilaciones oficiales de",
   "On": "Activado",
   "On (default)": "Activado (predeterminado)",
   "On D-pad on click, the click presses the D-pad instead.": "En D-pad al hacer clic, el clic pulsa el D-pad en su lugar.",
@@ -7548,7 +7529,6 @@ const i18nEs = {
   "PS5 Auth (console)": "Autenticación PS5 (consola)",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense (HID único)",
-  "Paddle profiles": "Perfiles de palancas",
   "Page Down": "Av Pág",
   "Page Up": "Re Pág",
   "Pair Joy-Con 2": "Emparejar Joy-Con 2",
@@ -7724,7 +7704,6 @@ const i18nEs = {
   "Rolling back": "Revirtiendo",
   "Rumble": "Rumble",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "La vibración sigue el modo: vibración HD en modo Switch Pro y vibración normal en los demás modos. Activa o desactiva la vibración y ajusta su intensidad por modo en Mapeo de botones; la intensidad HD del trackpad está en la pestaña Switch. La intensidad de vibración de las empuñaduras escala la vibración del juego. En modo Switch Pro esto incluye el estilo Wave de la vibración HD, que deja de aumentar de intensidad al 100%: por encima de ese punto las empuñaduras distorsionan y chirrían, por lo que las intensidades superiores solo se aplican a los estilos Tone, Split y Rumble. La háptica de audio del DualSense no usa este ajuste: su intensidad está en la tarjeta Háptica de la pestaña DS5.",
-  "SC2 puck · WebUSB": "Receptor SC2 · WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "ATASCADO @",
@@ -7829,7 +7808,6 @@ const i18nEs = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "El Steam Controller no tiene motores en los gatillos, por lo que los efectos de gatillos adaptativos del juego se reproducen aquí: un pulso por cada paso dentro de una zona de resistencia, un clic marcado al superar el punto de disparo de un arma y un zumbido para la vibración del gatillo. R2 se reproduce a la derecha y L2 a la izquierda. Un gatillo mantenido inmóvil permanece en silencio.",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "El receptor del Steam Controller: Steam Input lo ve como un Steam Controller genuino. Sin Steam abierto funciona como teclado y ratón.",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "Los ajustes de Ratón con trackpad se comparten con el modo Lizard y permanecen sin cambios.",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "Las asignaciones de las palancas traseras forman parte de los perfiles de mapeo: cada tipo de mando tiene tres, que se editan y activan en su página de",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "La placa se reinicia SIN firmware y se monta como la unidad del bootloader UF2. Lo hará en CADA arranque hasta que vuelvas a flashear OpenPuck (un archivo .uf2) en ella. Este panel se desconectará y NO se reconectará hasta entonces.",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "La placa quedará vacía. La ÚNICA forma de recuperarla será arrastrar un archivo de firmware .uf2 a la unidad UF2 que se monte.",
   "The button mapping, trackpad, rumble and light settings": "El mapeo de botones y los ajustes del trackpad, la vibración y las luces",
@@ -8209,7 +8187,6 @@ const i18nEs = {
   "open the releases page": "abre la página de versiones",
   "or all four back paddles": "o las cuatro palancas traseras",
   "overwrites": "sobrescribe",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": ", y se cambian en el mando con el gesto de perfil. Las asignaciones de arriba tienen prioridad sobre el perfil que esté activo.",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "emparejamiento(s) del receptor oficial. Desenchúfalo, conecta el OpenPuck y haz clic en Conectar.",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "emparejamiento(s) — conecta un OpenPuck (no un dongle ReversePuck) para escribirlos.",
   "pairing(s) — ready to write to OpenPuck": "emparejamiento(s) — listo para escribir en el OpenPuck",
@@ -8482,7 +8459,10 @@ const i18nEs = {
   "A second button held together with the first (— for one button)": "Un segundo botón pulsado junto con el primero (— para uno solo)",
   "This puck's firmware binds one button at a time — update it for two.": "El firmware de este puck asigna un botón cada vez; actualízalo para usar dos.",
   "nightly · experimental": "nightly · experimental",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La compilación más reciente de main, reemplazada con cada cambio de firmware. Experimental: no probada en hardware. Se flashea como cualquier otra versión y el aviso de actualización nunca apunta a ella."
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La compilación más reciente de main, reemplazada con cada cambio de firmware. Experimental: no probada en hardware. Se flashea como cualquier otra versión y el aviso de actualización nunca apunta a ella.",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Cada tipo de mando solo ofrece los botones que existen en ese mando, y un punto en su pestaña marca el tipo del modo actual.",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n-de.js ----
@@ -8745,7 +8725,6 @@ const i18nDe = {
   "Dump from boot": "Ab Start auslesen",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "„Ab Start auslesen“ überträgt den gesamten Ringpuffer (ältester→neuester Eintrag) und aktualisiert danach live weiter, bis Sie auf „Stopp“ klicken.",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "Jeder Controller-Typ bietet nur Tasten an, die auf diesem Controller tatsächlich vorhanden sind; ein Punkt im Tab markiert den Typ des aktuellen Modus. Der Steam-Modus übernimmt die Neubelegung selbst und hat daher hier keinen eigenen Tab.",
   "Editing profile": "Profil wird bearbeitet",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "Profil {0}{1}{2} wird bearbeitet. Wechseln Sie am Controller mit der Modifikatortaste und den Profilwechseltasten zwischen den Profilen (auf dem Tab eines beliebigen Controller-Typs einstellbar).",
   "Emulate Steam Machine": "Steam Machine emulieren",
@@ -9026,7 +9005,6 @@ const i18nDe = {
   "Off (default): only the average-delivery recovery moves the channel": "Aus (Standard): Nur die Wiederherstellung bei sinkender Zustellrate wechselt den Kanal",
   "Off (hard clip)": "Aus (hartes Clipping)",
   "Off (real data)": "Aus (Echtdaten)",
-  "Official builds from": "Offizielle Builds von",
   "On": "Ein",
   "On (default)": "Ein (Standard)",
   "On D-pad on click, the click presses the D-pad instead.": "Bei „D-Pad bei Klick“ betätigt der Klick stattdessen das D-Pad.",
@@ -9056,7 +9034,6 @@ const i18nDe = {
   "PS5 Auth (console)": "PS5 Auth (Konsole)",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense (Single-HID)",
-  "Paddle profiles": "Rückseitentasten-Profile",
   "Page Down": "Bild ab",
   "Page Up": "Bild auf",
   "Pair Joy-Con 2": "Joy-Con 2 koppeln",
@@ -9232,7 +9209,6 @@ const i18nDe = {
   "Rolling back": "Wird zurückgesetzt",
   "Rumble": "Vibration",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "Die Vibration richtet sich nach dem Modus: HD-Vibration im Switch-Pro-Modus, normale Vibration überall sonst. Aktivieren oder deaktivieren Sie die Vibration und stellen Sie ihre Stärke pro Modus unter „Tastenbelegung“ ein; die HD-Trackpad-Stärke befindet sich im Switch-Tab. Die Vibrationsstärke der Griffe skaliert die Vibration eines Spiels. Im Switch-Pro-Modus gilt das auch für den Stil Wave der HD-Vibration, der ab 100 % nicht mehr stärker wird: darüber hinaus verzerren und kratzen die Griffe, weshalb höhere Werte nur für die Stile Tone, Split und Vibration gelten. Die DualSense-Audiohaptik nutzt diese Einstellung nicht – ihre Stärke finden Sie in der Karte „Haptik“ im DS5-Tab.",
-  "SC2 puck · WebUSB": "SC2-Empfänger · WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "BLOCKIERT @",
@@ -9337,7 +9313,6 @@ const i18nDe = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "Der Steam Controller hat keine Trigger-Motoren; adaptive Trigger-Effekte werden deshalb hier wiedergegeben: ein Impuls je Stufe im Widerstandsbereich, ein deutlicher Klick beim Überwinden des Druckpunkts einer Waffe und Trigger-Vibrationen als Summen. R2 wird rechts wiedergegeben, L2 links. Ein ruhig gehaltener Trigger bleibt still.",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "Der Steam-Controller-Empfänger: Steam Input erkennt einen echten Steam Controller. Ohne laufendes Steam funktioniert er als Tastatur und Maus.",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "Die Einstellungen unter „Trackpad-Maus“ werden mit dem Lizard-Modus geteilt und bleiben unverändert.",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "Die Belegungen der Rückseitentasten sind Teil der Belegungsprofile: Jeder Controller-Typ hat drei Profile, die auf seiner Seite",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "Das Board startet ohne Firmware neu und erscheint als UF2-Bootloader-Laufwerk. Dies geschieht bei jedem Start, bis Sie wieder OpenPuck (eine .uf2-Datei) darauf flashen. Dieses Panel trennt die Verbindung und verbindet sich bis dahin nicht erneut.",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "Das Board wird vollständig leer sein. Der einzige Weg zurück besteht darin, eine .uf2-Firmware-Datei auf das eingebundene UF2-Laufwerk zu ziehen.",
   "The button mapping, trackpad, rumble and light settings": "Die Einstellungen für Tastenbelegung, Trackpad, Vibration und Beleuchtung",
@@ -9717,7 +9692,6 @@ const i18nDe = {
   "open the releases page": "Release-Seite öffnen",
   "or all four back paddles": "oder alle vier Rückseitentasten",
   "overwrites": "überschreibt",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": "bearbeitet und aktiviert sowie am Controller per Profilgeste umgeschaltet werden. Die Belegungen oben haben Vorrang vor dem jeweils aktiven Profil.",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "Kopplung(en) vom offiziellen Empfänger. Stecken Sie ihn ab, schließen Sie den OpenPuck an und klicken Sie auf „Verbinden“.",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "Kopplung(en) – verbinden Sie einen OpenPuck (keinen ReversePuck-Dongle), um sie zu schreiben.",
   "pairing(s) — ready to write to OpenPuck": "Kopplung(en) – bereit zum Schreiben auf OpenPuck",
@@ -9990,7 +9964,10 @@ const i18nDe = {
   "A second button held together with the first (— for one button)": "Eine zweite Taste, zusammen mit der ersten gehalten (— für eine)",
   "This puck's firmware binds one button at a time — update it for two.": "Die Firmware dieses Pucks belegt nur eine Taste auf einmal – aktualisiere sie für zwei.",
   "nightly · experimental": "nightly · experimentell",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "Der neueste Build von main, ersetzt bei jeder Firmware-Änderung. Experimentell: nicht auf Hardware getestet. Er lässt sich wie jedes andere Release flashen, und der Update-Hinweis verweist nie darauf."
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "Der neueste Build von main, ersetzt bei jeder Firmware-Änderung. Experimentell: nicht auf Hardware getestet. Er lässt sich wie jedes andere Release flashen, und der Update-Hinweis verweist nie darauf.",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Jeder Controller-Typ bietet nur Tasten an, die auf diesem Controller tatsächlich vorhanden sind; ein Punkt im Tab markiert den Typ des aktuellen Modus.",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n-fr.js ----
@@ -10253,7 +10230,6 @@ const i18nFr = {
   "Dump from boot": "Vidage depuis le démarrage",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "Le vidage diffuse l'intégralité du tampon circulaire (du plus ancien au plus récent), puis poursuit en direct jusqu'à ce que vous appuyiez sur Arrêter.",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "Chaque type de manette ne propose que les boutons existant sur cette manette, et un point sur son onglet indique le type du mode actuel. Le mode Steam gère son propre remappage et n'a donc pas d'onglet ici.",
   "Editing profile": "Modification du profil",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "Modification du profil {0}{1}{2} Changez de profil sur la manette avec le modificateur de raccourci et les boutons de changement de profil (définis dans l'onglet de n'importe quel type de manette).",
   "Emulate Steam Machine": "Émuler Steam Machine",
@@ -10534,7 +10510,6 @@ const i18nFr = {
   "Off (default): only the average-delivery recovery moves the channel": "Désactivé (par défaut) : seule la récupération sur livraison moyenne change de canal",
   "Off (hard clip)": "Désactivé (écrêtage franc)",
   "Off (real data)": "Désactivé (données réelles)",
-  "Official builds from": "Builds officiels sur",
   "On": "Activé",
   "On (default)": "Activé (par défaut)",
   "On D-pad on click, the click presses the D-pad instead.": "En mode D-pad au clic, le clic actionne le D-pad à la place.",
@@ -10564,7 +10539,6 @@ const i18nFr = {
   "PS5 Auth (console)": "PS5 Auth (console)",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense (HID unique)",
-  "Paddle profiles": "Profils des palettes",
   "Page Down": "Page suivante",
   "Page Up": "Page précédente",
   "Pair Joy-Con 2": "Appairer Joy-Con 2",
@@ -10740,7 +10714,6 @@ const i18nFr = {
   "Rolling back": "Annulation",
   "Rumble": "Vibration",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "La vibration suit le mode : vibration HD en mode Switch Pro, vibration classique partout ailleurs. Activez ou désactivez la vibration et réglez son intensité par mode dans Mappage des boutons ; l'intensité HD des trackpads se trouve dans l'onglet Switch. L'intensité des vibrations des poignées ajuste les vibrations du jeu. En mode Switch Pro, cela inclut le style Onde de la vibration HD, qui cesse d'augmenter à 100 % : au-delà, les poignées saturent et grésillent, donc les intensités supérieures ne s'appliquent qu'aux styles Tonalité, Bandes séparées et Vibration. L'audio haptique DualSense ne l'utilise pas : son intensité se règle dans la carte Retour haptique de l'onglet DS5.",
-  "SC2 puck · WebUSB": "Récepteur SC2 · WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "BLOQUÉ @",
@@ -10845,7 +10818,6 @@ const i18nFr = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "Le Steam Controller n'a pas de moteurs dans les gâchettes. Les effets adaptatifs du jeu sont donc reproduits ici : une impulsion à chaque palier de résistance, un clic net au franchissement du point de déclenchement d'une arme, et une vibration continue pour les vibrations de gâchette. R2 est reproduit à droite, L2 à gauche. Une gâchette maintenue immobile ne produit pas de vibration.",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "Le récepteur Steam Controller : Steam Input voit un véritable Steam Controller. Lorsque Steam est fermé, il fonctionne comme un clavier et une souris.",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "Les paramètres de Souris trackpad sont partagés avec le mode Lizard et restent inchangés.",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "Les assignations des palettes arrière font partie des profils de mappage : chaque type de manette en possède trois, modifiés et activés dans",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "La carte redémarre SANS firmware et se monte en lecteur du bootloader UF2. Elle le fera à CHAQUE démarrage jusqu'à ce que vous y flashiez OpenPuck (un fichier .uf2). Ce panneau se déconnectera et ne se reconnectera PAS d'ici là.",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "La carte sera entièrement vide. Le SEUL moyen de la récupérer est de glisser un fichier firmware .uf2 sur le lecteur UF2 monté.",
   "The button mapping, trackpad, rumble and light settings": "Les paramètres de mappage des boutons, des trackpads, des vibrations et des voyants",
@@ -11225,7 +11197,6 @@ const i18nFr = {
   "open the releases page": "ouvrir la page des versions",
   "or all four back paddles": "ou les quatre palettes arrière",
   "overwrites": "écrase",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": "et changés sur la manette via le geste de profil. Les assignations ci-dessus s'appliquent par-dessus le profil actif.",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "appairage(s) depuis le récepteur officiel. Débranchez-le, branchez l'OpenPuck et cliquez sur Connecter.",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "appairage(s) — connectez un OpenPuck (et non un dongle ReversePuck) pour les écrire.",
   "pairing(s) — ready to write to OpenPuck": "appairage(s) — prêt à écrire sur l'OpenPuck",
@@ -11498,7 +11469,10 @@ const i18nFr = {
   "A second button held together with the first (— for one button)": "Un second bouton tenu avec le premier (— pour un seul)",
   "This puck's firmware binds one button at a time — update it for two.": "Le firmware de ce puck ne lie qu'un bouton à la fois — mettez-le à jour pour deux.",
   "nightly · experimental": "nightly · expérimental",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La dernière compilation de main, remplacée à chaque changement du firmware. Expérimental : non testé sur le matériel. Elle se flashe comme toute autre version, et l'avis de mise à jour ne la propose jamais."
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "La dernière compilation de main, remplacée à chaque changement du firmware. Expérimental : non testé sur le matériel. Elle se flashe comme toute autre version, et l'avis de mise à jour ne la propose jamais.",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Chaque type de manette ne propose que les boutons existant sur cette manette, et un point sur son onglet indique le type du mode actuel.",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -11761,7 +11735,6 @@ const i18nPtBR = {
   "Dump from boot": "Despejar desde a inicialização",
   "Dump streams the whole ring (oldest→newest) and then keeps live-updating until you press Stop.": "Despejar desde a inicialização transmite todo o buffer circular (do mais antigo ao mais recente) e continua atualizando em tempo real até você clicar em Parar.",
   "ERASE": "ERASE",
-  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode. Steam mode does its own remapping, so it has no tab here.": "Cada tipo de controle oferece apenas os botões existentes nele, e um ponto na aba marca o tipo do modo atual. O modo Steam faz o próprio remapeamento, por isso não tem aba aqui.",
   "Editing profile": "Editando o perfil",
   "Editing profile {0}{1}{2} Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).": "Editando o perfil {0}{1}{2} Alterne entre eles no controle com o modificador de atalho e os botões de troca de perfil (definidos na aba de qualquer tipo de controle).",
   "Emulate Steam Machine": "Emular Steam Machine",
@@ -12042,7 +12015,6 @@ const i18nPtBR = {
   "Off (default): only the average-delivery recovery moves the channel": "Desativado (padrão): apenas a recuperação por média de entrega troca o canal",
   "Off (hard clip)": "Desativado (ceifamento seco)",
   "Off (real data)": "Desativado (dados reais)",
-  "Official builds from": "Compilações oficiais de",
   "On": "Ativado",
   "On (default)": "Ativado (padrão)",
   "On D-pad on click, the click presses the D-pad instead.": "Em D-pad ao clicar, o clique aciona o D-pad.",
@@ -12072,7 +12044,6 @@ const i18nPtBR = {
   "PS5 Auth (console)": "PS5 Auth (console)",
   "PS5 DualSense": "PS5 DualSense",
   "PS5 DualSense (single HID)": "PS5 DualSense (HID único)",
-  "Paddle profiles": "Perfis de paddles",
   "Page Down": "Page Down",
   "Page Up": "Page Up",
   "Pair Joy-Con 2": "Parear Joy-Con 2",
@@ -12248,7 +12219,6 @@ const i18nPtBR = {
   "Rolling back": "Revertendo",
   "Rumble": "Rumble",
   "Rumble follows the mode: HD rumble in Switch Pro mode, normal rumble everywhere else. Turn rumble on or off and set its strength per mode in Button mapping; HD trackpad strength is on the Switch tab. Grip rumble strength scales a game's rumble. In Switch Pro mode that includes HD rumble's Wave style, which stops getting stronger at 100%: past that the grips distort and grind, so higher strengths only apply to the Tone, Split and Rumble styles. DualSense audio haptics don't use it: their strength is in the Haptics card on the DS5 tab.": "A vibração segue o modo: vibração HD no modo Switch Pro e vibração comum nos demais. Ative ou desative a vibração e ajuste sua intensidade por modo em Mapeamento de botões; a Intensidade HD do trackpad fica na aba Switch. Intensidade de vibração das empunhaduras ajusta a vibração do jogo. No modo Switch Pro isso inclui o estilo Wave da vibração HD, que para de ficar mais forte em 100%: acima disso as empunhaduras distorcem e rangem, então valores maiores se aplicam apenas aos estilos Tone, Split e Rumble. A resposta tátil por áudio do DualSense não usa este ajuste: sua intensidade fica na seção Resposta tátil na aba DS5.",
-  "SC2 puck · WebUSB": "Receptor SC2 · WebUSB",
   "SET": "SET",
   "SInput": "SInput",
   "STALLED @": "TRAVADO @",
@@ -12353,7 +12323,6 @@ const i18nPtBR = {
   "The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.": "O Steam Controller não tem motores nos gatilhos, por isso os efeitos adaptativos do jogo são reproduzidos aqui: um pulso a cada etapa na zona de resistência, um clique nítido ao superar o ponto de disparo de uma arma e uma vibração contínua para a vibração do gatilho. R2 é reproduzido à direita e L2 à esquerda. Um gatilho mantido imóvel não gera vibração.",
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.": "O receptor do Steam Controller: o Steam Input vê um Steam Controller genuíno. Sem o Steam aberto, funciona como teclado e mouse.",
   "The Trackpad mouse settings are shared with Lizard mode and stay as they are.": "As configurações de Mouse no trackpad são compartilhadas com o modo Lizard e permanecem como estão.",
-  "The back paddles' assignments are part of the mapping profiles: each controller type has three, edited and activated on its": "As atribuições dos paddles traseiros fazem parte dos perfis de mapeamento: cada tipo de controle tem três, editados e ativados na página",
   "The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.": "A placa reinicia SEM firmware e é montada como a unidade do bootloader UF2. Isso acontecerá em TODA inicialização até você gravar o OpenPuck (um arquivo .uf2) de volta nela. Este painel vai desconectar e NÃO reconectará até lá.",
   "The board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as.": "A placa ficará vazia. A ÚNICA forma de recuperá-la é arrastar um arquivo de firmware .uf2 para a unidade UF2 que será montada.",
   "The button mapping, trackpad, rumble and light settings": "As configurações de mapeamento de botões, trackpad, vibração e luzes",
@@ -12733,7 +12702,6 @@ const i18nPtBR = {
   "open the releases page": "abra a página de versões",
   "or all four back paddles": "ou todos os quatro paddles traseiros",
   "overwrites": "sobrescreve",
-  "page, and switched on the controller with the profile gesture. Binds above sit on top of whichever profile is active.": ", e alternados no controle com o gesto de perfil. As atribuições acima se sobrepõem a qualquer perfil ativo.",
   "pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.": "pareamento(s) do receptor oficial. Desconecte-o, conecte o OpenPuck e clique em Conectar.",
   "pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.": "pareamento(s) — conecte um OpenPuck (não um dongle ReversePuck) para gravá-los.",
   "pairing(s) — ready to write to OpenPuck": "pareamento(s) — pronto para gravar no OpenPuck",
@@ -13006,7 +12974,10 @@ const i18nPtBR = {
   "A second button held together with the first (— for one button)": "Um segundo botão segurado junto com o primeiro (— para um só)",
   "This puck's firmware binds one button at a time — update it for two.": "O firmware deste puck atribui um botão por vez — atualize-o para usar dois.",
   "nightly · experimental": "nightly · experimental",
-  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "A compilação mais recente do main, substituída a cada mudança de firmware. Experimental: não testada no hardware. Ela é gravada como qualquer outra versão, e o aviso de atualização nunca aponta para ela."
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "A compilação mais recente do main, substituída a cada mudança de firmware. Experimental: não testada no hardware. Ela é gravada como qualquer outra versão, e o aviso de atualização nunca aponta para ela.",
+  "Each controller type only offers buttons that exist on that controller, and a dot on its tab marks the type of the current mode.": "Cada tipo de controle oferece apenas os botões existentes nele, e um ponto na aba marca o tipo do modo atual.",
+  "Puck · WebUSB": "Puck · WebUSB",
+  "Neo builds:": "Neo builds:"
 };
 
 // ---- panel/i18n.js ----
@@ -15035,7 +15006,7 @@ function advApplyCaps() {
   const c2 = cap2();
   if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
   const adv = !!(c2 & CAP2_ADV);
-  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard", "advPaddleCard"]) $("#" + id).classList.toggle("hide", !adv);
+  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard"]) $("#" + id).classList.toggle("hide", !adv);
   $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
   $("#advHitchSet").classList.toggle("hide", !adv);
   $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
@@ -15116,7 +15087,6 @@ function initAdvanced() {
   $("#advBindsLoad").onclick = bindsLoad;
   $("#advBindsSave").onclick = bindsWrite;
   $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
-  $("#advGoMap").onclick = () => { const b = document.querySelector('#nav [data-page="pgMap"]'); if (b) b.click(); };
   $("#advTbNames").textContent = Object.keys(TB).join("  ");
   const nav = document.querySelector('#nav [data-page="pgAdv"]');
   if (nav) nav.addEventListener("click", () => { advOnShow(); });

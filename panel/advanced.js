@@ -457,7 +457,7 @@ export function advApplyCaps() {
   const c2 = cap2();
   if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
   const adv = !!(c2 & CAP2_ADV);
-  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard", "advPaddleCard"]) $("#" + id).classList.toggle("hide", !adv);
+  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard"]) $("#" + id).classList.toggle("hide", !adv);
   $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
   $("#advHitchSet").classList.toggle("hide", !adv);
   $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
@@ -538,7 +538,6 @@ export function initAdvanced() {
   $("#advBindsLoad").onclick = bindsLoad;
   $("#advBindsSave").onclick = bindsWrite;
   $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
-  $("#advGoMap").onclick = () => { const b = document.querySelector('#nav [data-page="pgMap"]'); if (b) b.click(); };
   $("#advTbNames").textContent = Object.keys(TB).join("  ");
   const nav = document.querySelector('#nav [data-page="pgAdv"]');
   if (nav) nav.addEventListener("click", () => { advOnShow(); });
