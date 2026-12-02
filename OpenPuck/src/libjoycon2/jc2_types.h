@@ -155,6 +155,13 @@ typedef struct {
 	uint16_t battery_mv;
 	uint8_t charge_state;
 	bool mouse_on_surface;
+	/*
+	 * OpenPuck-Neo local patch: when motion_live is set, report 0x07/0x08
+	 * carries these 26-byte type-0x0C motion samples (indexed by JC2_SIDE_*)
+	 * instead of the captured stationary / mouse-rail blobs.
+	 */
+	bool motion_live;
+	uint8_t motion0c[JC2_MAX_LINKS][26];
 } jc2_input_t;
 
 typedef struct {

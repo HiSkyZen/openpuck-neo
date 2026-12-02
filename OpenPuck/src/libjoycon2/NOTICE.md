@@ -5,7 +5,8 @@ Upstream: https://github.com/bmmund/libjoycon2
 Pinned release: **v0.1.0**
 Pinned git revision: **aef70cb3a4ff42c65b887a62afebdc56895eeea9**
 
-Vendored unmodified into OpenPuck on **2026-11-22** via `tools/sync-libjoycon2.sh`.
+Vendored into OpenPuck on **2026-11-22** via `tools/sync-libjoycon2.sh`, with one
+local patch (below).
 Only `src/*.c`, `src/*.h`, and [LICENSE](LICENSE) are vendored; upstream tests,
 examples, and protocol docs live in the upstream repository.
 
@@ -28,3 +29,16 @@ Protocol notes and Switch 2 Joy-Con 2 BLE / GATT / report documentation live in
   for 2.4 GHz Steam Controller ESB coexistence.
 - To update to a newer upstream release, run:
   `./tools/sync-libjoycon2.sh https://github.com/bmmund/libjoycon2.git <tag>`
+
+## Local patch (OpenPuck-Neo, 2026-12-02)
+
+`tools/sync-libjoycon2.sh` overwrites these; re-apply after a sync:
+
+- `jc2_types.h`: `jc2_input_t` gains `bool motion_live` and
+  `uint8_t motion0c[JC2_MAX_LINKS][26]`.
+- `jc2_proto.c` `jc2_proto_build_report0708`: with `motion_live` set, the
+  motion block always uses the 30-byte type-0x0C layout and copies
+  `motion0c[side]` into bytes 4..29 instead of the captured blobs.
+
+OpenPuck fills them from `OpenPuck/jc2_motion.cpp` (live gyro/accel and the
+mouse pose lock, docs/JOYCON2_BLE_MODE.md).
