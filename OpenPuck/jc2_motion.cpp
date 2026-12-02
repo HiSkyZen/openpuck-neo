@@ -4,6 +4,7 @@
 #include <string.h>
 
 int8_t g_jc2ImuSign[JC2_MOTION_SIDES][3] = { { 1, 1, 1 }, { 1, -1, -1 } };
+int8_t g_jc2MousePoseX[JC2_MOTION_SIDES] = { 1, -1 };
 
 // rad/s per SC2 gyro count: 2000 deg/s full scale over int16
 #define JC2_GYRO_RAD_PER_COUNT (3.14159265f / 180.0f / 16.384f)
@@ -54,13 +55,14 @@ static void integrate(float q[4], const int32_t g[3], float dt)
 	q[3] = n3 / n;
 }
 
-void jc2MotionStep(Jc2Motion *m, const int16_t gyr[3], bool lock,
-		   uint32_t nowUs)
+void jc2MotionStep(Jc2Motion *m, const int16_t gyr[3],
+		   const bool lock[JC2_MOTION_SIDES], uint32_t nowUs)
 {
 	if (!m->started) {
 		m->started = true;
 		m->lastUs = nowUs;
-		m->lock = lock ? 1.0f : 0.0f;
+		for (uint8_t s = 0; s < JC2_MOTION_SIDES; s++)
+			m->lock[s] = lock[s] ? 1.0f : 0.0f;
 		return;
 	}
 	uint32_t dtUs = nowUs - m->lastUs;
@@ -72,16 +74,17 @@ void jc2MotionStep(Jc2Motion *m, const int16_t gyr[3], bool lock,
 	// The pose eases in and out instead of stepping: an instant jump in
 	// the reported gravity reads to the console as a jolt.
 	float step = (float)dtUs / JC2_MOUSE_POSE_BLEND_US;
-	if (lock)
-		m->lock = m->lock + step > 1.0f ? 1.0f : m->lock + step;
-	else
-		m->lock = m->lock - step < 0.0f ? 0.0f : m->lock - step;
-
 	for (uint8_t s = 0; s < JC2_MOTION_SIDES; s++) {
-		// A mouse lying on the table does not turn: hold the right side's
+		float *l = &m->lock[s];
+		if (lock[s])
+			*l = *l + step > 1.0f ? 1.0f : *l + step;
+		else
+			*l = *l - step < 0.0f ? 0.0f : *l - step;
+
+		// A mouse lying on the table does not turn: hold that side's
 		// orientation while locked, and continue from it on release so
 		// the console sees no rotation spike either way.
-		if (s == JC2_MOTION_RIGHT && lock)
+		if (lock[s])
 			continue;
 		int32_t g[3];
 		jc2MotionAxes(s, gyr, g);
@@ -135,11 +138,14 @@ void jc2MotionEncode(const Jc2Motion *m, uint8_t side, const int16_t acc[3],
 
 	int32_t a[3];
 	jc2MotionAxes(s, acc, a);
-	float lock = s == JC2_MOTION_RIGHT ? m->lock : 0.0f;
+	float lock = m->lock[s];
 	for (uint8_t i = 0; i < 3; i++) {
 		// SC2 16384 = 1 g -> Q16.16 at 4096 = 1 g: x/4 * 65536
 		float live = (float)a[i] * 16384.0f;
-		float v = live + (MOUSE_ACC_Q16[i] - live) * lock;
+		float pose = (float)MOUSE_ACC_Q16[i];
+		if (i == 0)
+			pose *= g_jc2MousePoseX[s];
+		float v = live + (pose - live) * lock;
 		put32(&out[12 + 4 * i], (uint32_t)(int32_t)lrintf(v));
 	}
 	out[24] = (uint8_t)(JC2_TEMP_WORD & 0xFFu);

@@ -18,14 +18,18 @@
 #define JC2_MOTION_LEFT 1
 
 // The console turns a Joy-Con 2 into a mouse only when it lies on its side.
-// While the pad drives the mouse the right side reports this pose: gravity on
-// body +X (the captured libjoycon2 mouse-rail sample) and no rotation.
+// While a pad drives a side's mouse that side reports this pose: the rail
+// (where the optical sensor is) on the table and no rotation. For the right
+// side that is gravity on body +X, the captured libjoycon2 mouse-rail sample.
+// Joy-Con L's rail is on its other edge, so with the default axis signs (same
+// X as the right side when both are held upright) its pose is gravity on -X.
+// The left pose has no capture behind it: unverified, see g_jc2MousePoseX.
 #define JC2_MOUSE_POSE_BLEND_US 32000u
 
 struct Jc2Motion {
 	float q[JC2_MOTION_SIDES][4];
-	// 0 = live accelerometer, 1 = mouse pose (right side only)
-	float lock;
+	// per side: 0 = live accelerometer, 1 = mouse pose
+	float lock[JC2_MOTION_SIDES];
 	uint32_t lastUs;
 	bool started;
 };
@@ -35,12 +39,16 @@ struct Jc2Motion {
 // until checked on a console, adjustable with the JC2_IMU console command.
 extern int8_t g_jc2ImuSign[JC2_MOTION_SIDES][3];
 
+// Per-side sign of the mouse pose's gravity on body X: right +1, left -1.
+// Also adjustable with JC2_IMU (fourth sign character).
+extern int8_t g_jc2MousePoseX[JC2_MOTION_SIDES];
+
 void jc2MotionReset(Jc2Motion *m);
 
 // SC2 frame in: gyro 16.384 counts per deg/s, accel 16384 = 1 g.
-// lock = the right Joy-Con is acting as a mouse this frame.
-void jc2MotionStep(Jc2Motion *m, const int16_t gyr[3], bool lock,
-		   uint32_t nowUs);
+// lock[side] = that Joy-Con (JC2_MOTION_*) is acting as a mouse this frame.
+void jc2MotionStep(Jc2Motion *m, const int16_t gyr[3],
+		   const bool lock[JC2_MOTION_SIDES], uint32_t nowUs);
 
 void jc2MotionEncode(const Jc2Motion *m, uint8_t side, const int16_t acc[3],
 		     uint8_t out[JC2_MOTION_LEN]);
