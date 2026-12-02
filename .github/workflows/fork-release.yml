@@ -207,10 +207,20 @@ jobs:
           fi
           cp release_assets/OpenPuck-"${VERSION}"-standard.uf2 release_assets/OpenPuck-"${VERSION}"-factory-reset.uf2 \
              release_assets/OpenPuck-"${VERSION}"-debug.uf2 "$NEW"/
-          KEEP="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=15" --jq '.[].assets[].name')"
+          # The releases list can lag a release created a moment ago (the nightly is deleted and re-created), so wait
+          # for this build's assets to show, and keep this build's files whatever the list says: an empty mirror
+          # leaves the panel nothing to flash.
+          KEEP=""
+          for i in 1 2 3 4 5 6; do
+            KEEP="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=15" --jq '.[].assets[].name' || true)"
+            echo "$KEEP" | grep -qxF "OpenPuck-${VERSION}-standard.uf2" && break
+            sleep 10
+          done
           for f in "$NEW"/OpenPuck-*.uf2; do
+            case "$(basename "$f")" in OpenPuck-"${VERSION}"-*) continue ;; esac
             echo "$KEEP" | grep -qxF "$(basename "$f")" || rm -f "$f"
           done
+          ls "$NEW"/OpenPuck-"${VERSION}"-standard.uf2 >/dev/null
           printf '%s\n' '# firmware mirror' '' \
             'OpenPuck .uf2 files from the newest releases, for the config panel to download in-page.' \
             'Rewritten by .github/workflows/fork-release.yml on every build; do not edit by hand.' > "$NEW/README.md"

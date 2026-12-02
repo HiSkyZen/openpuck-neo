@@ -1499,5 +1499,7 @@ export const i18nDe = {
   "Remove this bind": "Diese Belegung entfernen",
   "No binds for this controller type yet.": "Für diesen Controllertyp gibt es noch keine Belegungen.",
   "A second button held together with the first (— for one button)": "Eine zweite Taste, zusammen mit der ersten gehalten (— für eine)",
-  "This puck's firmware binds one button at a time — update it for two.": "Die Firmware dieses Pucks belegt nur eine Taste auf einmal – aktualisiere sie für zwei."
+  "This puck's firmware binds one button at a time — update it for two.": "Die Firmware dieses Pucks belegt nur eine Taste auf einmal – aktualisiere sie für zwei.",
+  "nightly · experimental": "nightly · experimentell",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "Der neueste Build von main, ersetzt bei jeder Firmware-Änderung. Experimentell: nicht auf Hardware getestet. Er lässt sich wie jedes andere Release flashen, und der Update-Hinweis verweist nie darauf."
 };

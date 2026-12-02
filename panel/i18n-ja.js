@@ -1499,5 +1499,7 @@ export const i18nJa = {
   "Remove this bind": "このバインドを削除",
   "No binds for this controller type yet.": "このコントローラー種別にはまだバインドがありません。",
   "A second button held together with the first (— for one button)": "一つ目と同時に押す二つ目のボタン(一つなら —)",
-  "This puck's firmware binds one button at a time — update it for two.": "このパックのファームウェアは一度に一つのボタンしかバインドできません。二つにはアップデートしてください。"
+  "This puck's firmware binds one button at a time — update it for two.": "このパックのファームウェアは一度に一つのボタンしかバインドできません。二つにはアップデートしてください。",
+  "nightly · experimental": "nightly · 実験的",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main の最新ビルドで、ファームウェアの変更ごとに置き換わります。実験的: 実機では未テストです。他のリリースと同様に書き込めますが、更新通知はこれを指しません。"
 };

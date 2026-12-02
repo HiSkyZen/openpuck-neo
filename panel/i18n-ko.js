@@ -1499,5 +1499,7 @@ export const i18nKo = {
   "Remove this bind": "이 바인딩 삭제",
   "No binds for this controller type yet.": "이 컨트롤러 유형에는 아직 바인딩이 없습니다.",
   "A second button held together with the first (— for one button)": "첫 번째 버튼과 함께 누르는 두 번째 버튼 (버튼 하나면 —)",
-  "This puck's firmware binds one button at a time — update it for two.": "이 퍽의 펌웨어는 버튼 하나씩만 바인딩합니다. 두 버튼 바인딩은 업데이트가 필요합니다."
+  "This puck's firmware binds one button at a time — update it for two.": "이 퍽의 펌웨어는 버튼 하나씩만 바인딩합니다. 두 버튼 바인딩은 업데이트가 필요합니다.",
+  "nightly · experimental": "nightly · 실험적",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main의 최신 빌드로, 펌웨어가 바뀔 때마다 교체됩니다. 실험적: 실기 테스트를 거치지 않았습니다. 다른 릴리스처럼 플래시할 수 있으며, 업데이트 알림은 이 빌드를 가리키지 않습니다."
 };

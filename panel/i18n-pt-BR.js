@@ -1499,5 +1499,7 @@ export const i18nPtBR = {
   "Remove this bind": "Remover esta atribuição",
   "No binds for this controller type yet.": "Ainda não há atribuições para este tipo de controle.",
   "A second button held together with the first (— for one button)": "Um segundo botão segurado junto com o primeiro (— para um só)",
-  "This puck's firmware binds one button at a time — update it for two.": "O firmware deste puck atribui um botão por vez — atualize-o para usar dois."
+  "This puck's firmware binds one button at a time — update it for two.": "O firmware deste puck atribui um botão por vez — atualize-o para usar dois.",
+  "nightly · experimental": "nightly · experimental",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "A compilação mais recente do main, substituída a cada mudança de firmware. Experimental: não testada no hardware. Ela é gravada como qualquer outra versão, e o aviso de atualização nunca aponta para ela."
 };

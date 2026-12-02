@@ -1499,5 +1499,7 @@ export const i18nEn = {
   "Remove this bind": "Remove this bind",
   "No binds for this controller type yet.": "No binds for this controller type yet.",
   "A second button held together with the first (— for one button)": "A second button held together with the first (— for one button)",
-  "This puck's firmware binds one button at a time — update it for two.": "This puck's firmware binds one button at a time — update it for two."
+  "This puck's firmware binds one button at a time — update it for two.": "This puck's firmware binds one button at a time — update it for two.",
+  "nightly · experimental": "nightly · experimental",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it."
 };

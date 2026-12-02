@@ -1499,5 +1499,7 @@ export const i18nZhHans = {
   "Remove this bind": "删除此绑定",
   "No binds for this controller type yet.": "此手柄类型还没有绑定。",
   "A second button held together with the first (— for one button)": "与第一个键同时按住的第二个键（单键选 —）",
-  "This puck's firmware binds one button at a time — update it for two.": "此 puck 的固件每次只能绑定一个键，更新后可绑定两个。"
+  "This puck's firmware binds one button at a time — update it for two.": "此 puck 的固件每次只能绑定一个键，更新后可绑定两个。",
+  "nightly · experimental": "nightly · 实验性",
+  "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "main 的最新构建，每次固件改动都会替换。实验性：未经实机测试。可像其他版本一样刷入，更新提示不会指向它。"
 };
