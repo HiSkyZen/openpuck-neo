@@ -354,7 +354,7 @@ each element's own text is a key (whitespace collapsed, child elements written a
 dictionary per language maps it to the translation (`panel/i18n_ko.js` for Korean, with regex patterns for text
 that has numbers in it). A MutationObserver translates what the panel writes later, and `alert` / `confirm` /
 `prompt` texts go through the same dictionary. Text with no entry stays English. The page starts in the language
-the browser prefers (Korean when any of `navigator.languages` is Korean, English otherwise); the menu in the top
+the browser prefers (the first of `navigator.languages` the panel has, English otherwise); the menu in the top
 bar switches it and the choice is kept in `localStorage`.
 
 After changing the page's static text, list what the Korean dictionary is missing:
