@@ -21,9 +21,9 @@
 // While a pad drives a side's mouse that side reports this pose: the rail
 // (where the optical sensor is) on the table and no rotation. For the right
 // side that is gravity on body +X, the captured libjoycon2 mouse-rail sample.
-// Joy-Con L's rail is on its other edge, so with the default axis signs (same
-// X as the right side when both are held upright) its pose is gravity on -X.
-// The left pose has no capture behind it: unverified, see g_jc2MousePoseX.
+// Both Joy-Con 2 report in one body frame (see g_jc2ImuSign) and Joy-Con L's
+// rail is on its other edge, so its pose is gravity on -X. No Joy-Con 2 L
+// mouse-rail capture exists to confirm it; see g_jc2MousePoseX.
 #define JC2_MOUSE_POSE_BLEND_US 32000u
 
 struct Jc2Motion {
@@ -34,9 +34,14 @@ struct Jc2Motion {
 	bool started;
 };
 
-// Per-side sign of the Switch-frame X/Y/Z axes, +1 or -1. Defaults: right
-// +X +Y +Z, left +X -Y -Z (the Switch 1 Joy-Con L convention); provisional
-// until checked on a console, adjustable with the JC2_IMU console command.
+// Per-side sign of the Switch-frame X/Y/Z axes, +1 or -1. Default +X +Y +Z
+// on both sides: unlike Switch 1 Joy-Con, Joy-Con 2 L and R share one IMU
+// frame. SDL's Switch 2 driver applies the identical transform to both sides,
+// and libjoycon2's captured stationary L and R samples both read gravity on
+// +Z (face up). The earlier left default (+X -Y -Z, the Switch 1 Joy-Con L
+// convention) showed the left Joy-Con upside down and turning the wrong way,
+// so the console never saw it lying on its rail and ignored its mouse.
+// Adjustable with the JC2_IMU console command.
 extern int8_t g_jc2ImuSign[JC2_MOTION_SIDES][3];
 
 // Per-side sign of the mouse pose's gravity on body X: right +1, left -1.

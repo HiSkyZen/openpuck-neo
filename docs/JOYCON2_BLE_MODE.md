@@ -30,17 +30,17 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   4096 = 1 g, temperature word. The layout is the Switch 2 Pro Controller's
   0x09 motion block (crazynoob458/openpuck, AGPL-3.0) and decodes libjoycon2's
   captured blobs to unit quaternions with |a| = 1 g. Axes: Switch frame X ←
-  +SC2 y, Y ← −SC2 x, Z ← +SC2 z; the left Joy-Con additionally flips Y and Z
-  (Switch 1 Joy-Con L convention). Signs are provisional; `JC2_IMU` on the
-  serial console prints them and `JC2_IMU R +--` / `JC2_IMU L +--` changes
-  them for the session. Mode 14 is now also in the IMU-on keepalive list.
+  +SC2 y, Y ← −SC2 x, Z ← +SC2 z, the same on both Joy-Con. `JC2_IMU` on the
+  serial console prints the signs and `JC2_IMU R +--` / `JC2_IMU L +--`
+  changes them for the session. Mode 14 is now also in the IMU-on keepalive list.
   Until the controller streams IMU (all-zero accel) the captured blobs stay.
 - **One mouse per Joy-Con.** Joy-Con 2 L and R each have an optical mouse.
   The right trackpad (set to Mouse) drives Joy-Con 2 R's mouse fields and the
   left trackpad drives Joy-Con 2 L's, each through its own filter, so both
-  can be used at once. The left side's fields in report 0x07 (bytes 9..13)
-  and 0x05 (`JC2_OFF05_MOUSE_*`) mirror the right side's layout; no Joy-Con
-  2 L mouse capture confirms them. Before this the left pad was fed into the
+  can be used at once. The left side's fields in report 0x07 (bytes 9..13,
+  motion length at 0x0E) match libjoy2's decoder fixture for a Joy-Con 2 L
+  report (mouse dx/dy at 0x09/0x0B, surface at 0x0D, +dx to the right as on
+  R); the 0x05 ones (`JC2_OFF05_MOUSE_*`) mirror the right side's layout. Before this the left pad was fed into the
   right Joy-Con's mouse and the left Joy-Con never reported mouse input.
 - **Mouse pose lock, per side.** The console accepts Joy-Con 2 mouse input
   only while the Joy-Con lies on its side. While a pad drives a side's mouse
@@ -49,8 +49,18 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   on release rotation resumes from the held orientation, so neither edge
   shows a rotation spike. The other Joy-Con keeps reporting live motion. The
   right pose is the captured mouse-rail sample (+X ≈ 1 g); the left pose is
-  gravity on -X, since its rail is on the opposite edge (an assumption under
-  the default axis signs: `JC2_IMU L +--+` switches it to +X).
+  gravity on -X, since its rail is on the opposite edge (`JC2_IMU L ++++`
+  switches it to +X).
+- **Left Joy-Con 2 mouse fix (left IMU frame).** The left Joy-Con flipped Y
+  and Z as a Switch 1 Joy-Con L does, so with the controller face up it
+  reported gravity on −Z (upside down) and its rotation about Y and Z ran
+  backwards; the console never saw it lying on its rail and dropped its mouse
+  input. Joy-Con 2 L and R share one IMU frame: SDL's Switch 2 HID driver
+  (`SDL_hidapi_switch2.c`) uses the identical raw transform for both sides,
+  and decoding libjoycon2's captured stationary motion blobs gives gravity on
+  +Z for both (R ≈ (−0.57, −0.13, +0.79) g, L ≈ (+0.45, +0.22, +0.85) g). The
+  left side now uses +X +Y +Z; its rail-down pose stays −X. Not yet checked
+  on a console.
 - **Joy-Con 2 profiles.** Mode 14 has three button-map profiles of its own
   (`btnmap.h` `BM_JC2`, type 5 in the profile ops; the panel's Joy-Con 2 tab),
   separate from the Switch type's, which Switch Pro keeps using. They add the
