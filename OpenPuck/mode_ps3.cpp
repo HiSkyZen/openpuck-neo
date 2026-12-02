@@ -254,8 +254,14 @@ static void ds3Build(uint8_t slot, uint8_t out[48])
 {
 	// A trigger set as the pressure source is taken out of the L2/R2 path before the remap, so a paddle
 	// remapped to L2/R2 still works (pressure.h).
-	uint32_t raw = padDpadApplyIn(g_in[slot]);
-	uint8_t lt = g_in[slot].lt, rt = g_in[slot].rt;
+	// Trackpads as the pressure source take the pads out of their D-pad / stick roles first.
+	PuckInput in = g_in[slot];
+	PadPress pp;
+	const bool padsPress =
+		pressurePadsTake(&g_pressCfg[PRESS_PS3], &in.buttons, in.lpx,
+				 in.lpy, in.lpp, in.rpx, in.rpy, in.rpp, &pp);
+	uint32_t raw = padDpadApplyIn(in);
+	uint8_t lt = in.lt, rt = in.rt;
 	const uint8_t pv = pressureTake(&g_pressCfg[PRESS_PS3], &raw, &lt, &rt);
 	uint32_t b = psButtonsFromSteam(slot, raw);
 	bool l2 = (lt > SW_TRIG_ON) || (b & TB_L2);
@@ -284,7 +290,7 @@ static void ds3Build(uint8_t slot, uint8_t out[48])
 
 	// out[5..8] (rd[6..9]): LX LY RX RY, center 0x80
 	int16_t lx, ly, rx, ry;
-	slotSticks(slot, &lx, &ly, &rx, &ry);
+	inSticks(in, &lx, &ly, &rx, &ry);
 	out[5] = swStick(lx, false);
 	out[6] = swStick(ly, true);
 	out[7] = swStick(rx, false);
@@ -305,6 +311,8 @@ static void ds3Build(uint8_t slot, uint8_t out[48])
 	out[24] = sqr ? 0xFF : 0;
 	// the pressure source drives one button's pressure byte (and its digital bit) instead
 	pressurePs3Apply(&g_pressCfg[PRESS_PS3], pv, out);
+	if (padsPress)
+		pressurePadsPs3Apply(&pp, out);
 
 	// out[28..30] (rd[29..31]): genuine DS3 link/power state.
 	// 0x02 = plugged, 0x05 = full power, 0x10 = wired + rumble capable.

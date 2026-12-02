@@ -314,7 +314,6 @@ export const i18nZhHans = {
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.": "适用于飞行和太空模拟游戏：所有模拟输入同时生效，分配到两个摇杆设备（摇杆、扳机和按键；触控板和陀螺仪）。触控板轴会保持当前位置，点击触控板后回中。",
   "Forget": "放弃",
   "Forward button": "前进键",
-  "From trigger": "源扳机",
   "Full press at": "完全按下判定点",
   "GPIO Pin": "GPIO 引脚",
   "Gamepad": "游戏手柄",
@@ -1493,5 +1492,7 @@ export const i18nZhHans = {
   "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "未触摸所选握把时，Joy-Con 2 报告为静止，手松开也不会移动准星。高级设置中的陀螺仪减弱也适用于此。",
   "Trigger click": "扳机点击感",
   "ZL/ZR press at": "ZL/ZR 按下位置",
-  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch 手柄的 ZL 和 ZR 是普通按键。模拟扳机扣到这个位置时按下，略早于该位置时松开。开启扳机点击感后，每次按下和松开时同侧触控板都会短促点击一下，手感如同真正的 ZL/ZR。"
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "Switch 手柄的 ZL 和 ZR 是普通按键。模拟扳机扣到这个位置时按下，略早于该位置时松开。开启扳机点击感后，每次按下和松开时同侧触控板都会短促点击一下，手感如同真正的 ZL/ZR。",
+  "From": "来源",
+  "Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.": "选择触控板后，每块触控板按 X 形分成四个区域。左触控板的上、右、下、左为方向键，右触控板为相同位置的面键（△、○、✕、□ / Y、B、A、X），按压力度即按键力度。按到触控板点击即为完全按下。该模式下触控板不再有其他功能，扳机仍为 L2/R2。Original Xbox 的方向键没有压力，只有按下与松开。"
 };

@@ -500,6 +500,18 @@ uint8_t psHatNibble(uint32_t b)
 		return 6;
 	return 8;
 }
+void inSticks(const PuckInput &in, int16_t *lx, int16_t *ly, int16_t *rx,
+	      int16_t *ry)
+{
+	*lx = in.lx;
+	*ly = in.ly;
+	*rx = in.rx;
+	*ry = in.ry;
+	stickDeadzone(lx, ly, g_stickDz[0], g_stickDzOuter[0]);
+	stickDeadzone(rx, ry, g_stickDz[1], g_stickDzOuter[1]);
+	padStickBlend(in.buttons, in.lpx, in.lpy, in.rpx, in.rpy, lx, ly, rx,
+		      ry);
+}
 uint8_t digTrigButtons(uint8_t slot, uint8_t lt, uint8_t rt)
 {
 	static uint8_t held[NSLOT] = {};

@@ -314,7 +314,6 @@ export const i18nFr = {
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.": "Pour les simulateurs de vol et spatiaux : toutes les entrées analogiques sont actives simultanément, réparties sur deux joysticks (sticks, gâchettes et boutons ; trackpads et gyroscope). Les axes des trackpads conservent leur position jusqu'à ce qu'un clic du trackpad les recentre.",
   "Forget": "Oublier",
   "Forward button": "Bouton Suivant",
-  "From trigger": "Depuis la gâchette",
   "Full press at": "Seuil de pression complète",
   "GPIO Pin": "Broche GPIO",
   "Gamepad": "Manette de jeu",
@@ -1493,5 +1492,7 @@ export const i18nFr = {
   "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Tant que la poignée choisie n'est pas touchée, les Joy-Con 2 restent immobiles, donc une main relâchée ne bouge pas la visée. L'amortissement du gyroscope (Avancé) s'applique aussi ici.",
   "Trigger click": "Clic de gâchette",
   "ZL/ZR press at": "ZL/ZR s'enfonce à",
-  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL et ZR sont de simples boutons sur une manette Switch. Les gâchettes analogiques les enfoncent à ce point de leur course et les relâchent un peu avant. Clic de gâchette fait cliquer brièvement le pavé tactile du même côté à chaque appui et relâchement, comme un vrai ZL/ZR."
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL et ZR sont de simples boutons sur une manette Switch. Les gâchettes analogiques les enfoncent à ce point de leur course et les relâchent un peu avant. Clic de gâchette fait cliquer brièvement le pavé tactile du même côté à chaque appui et relâchement, comme un vrai ZL/ZR.",
+  "From": "Source",
+  "Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.": "Pavés tactiles coupe chaque pavé en quatre par un X. Le haut, la droite, le bas et la gauche du pavé gauche sont la croix directionnelle, et ceux du pavé droit les boutons d'action à ces places (Triangle, Rond, Croix, Carré ; Y, B, A, X), enfoncés aussi fort que vous appuyez sur le pavé. Appuyer jusqu'au clic est un appui complet. Les pavés ne font rien d'autre dans ce mode et les gâchettes restent L2/R2. La croix de la Xbox originale n'a pas de pression : elle y est seulement enfoncée ou non."
 };

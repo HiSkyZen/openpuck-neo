@@ -314,7 +314,6 @@ export const i18nDe = {
   "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.": "Für Flug- und Weltraumsimulationen: Alle analogen Eingaben stehen gleichzeitig bereit, verteilt auf zwei Joystick-Geräte (Sticks, Trigger und Tasten; Trackpads und Gyro). Die Trackpad-Achsen halten ihre Position, bis ein Klick sie wieder zentriert.",
   "Forget": "Verwerfen",
   "Forward button": "Vorwärtstaste",
-  "From trigger": "Aus Trigger",
   "Full press at": "Vollständig gedrückt ab",
   "GPIO Pin": "GPIO-Pin",
   "Gamepad": "Gamepad",
@@ -1493,5 +1492,7 @@ export const i18nDe = {
   "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Solange der gewählte Griff nicht berührt wird, halten die Joy-Con 2 still, sodass eine lockere Hand das Zielen nicht bewegt. Die Gyro-Dämpfung (Erweitert) gilt auch hier.",
   "Trigger click": "Trigger-Klick",
   "ZL/ZR press at": "ZL/ZR drückt bei",
-  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL und ZR sind bei einem Switch-Controller einfache Tasten. Die analogen Trigger drücken sie an diesem Punkt ihres Wegs und lassen sie kurz davor wieder los. Trigger-Klick lässt das Trackpad auf dieser Seite beim Drücken und Loslassen kurz klicken, wie bei einem echten ZL/ZR."
+  "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.": "ZL und ZR sind bei einem Switch-Controller einfache Tasten. Die analogen Trigger drücken sie an diesem Punkt ihres Wegs und lassen sie kurz davor wieder los. Trigger-Klick lässt das Trackpad auf dieser Seite beim Drücken und Loslassen kurz klicken, wie bei einem echten ZL/ZR.",
+  "From": "Quelle",
+  "Trackpads cuts each pad into four with an X. The left pad's top, right, bottom and left are the D-pad, and the right pad's are the face buttons in those places (Triangle, Circle, Cross, Square; Y, B, A, X), each pressed as hard as you press the pad. Pressing the pad down to its click is a full press. The pads do nothing else in that mode, and the triggers stay L2/R2. The Original Xbox D-pad has no pressure, so there it is on or off.": "Trackpads teilt jedes Pad mit einem X in vier Bereiche. Oben, rechts, unten und links auf dem linken Pad sind das Steuerkreuz, auf dem rechten die Aktionstasten an diesen Stellen (Dreieck, Kreis, Kreuz, Quadrat; Y, B, A, X), so stark gedrückt, wie du das Pad drückst. Bis zum Klick gedrückt ist voll gedrückt. Die Pads tun in diesem Modus sonst nichts, und die Trigger bleiben L2/R2. Das Steuerkreuz der Original Xbox hat keinen Druck, dort ist es nur an oder aus."
 };

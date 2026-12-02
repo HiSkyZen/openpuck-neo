@@ -270,11 +270,16 @@ static void decode_esb_reply(int slot, const uint8_t *buf,
 				g_in[slot].lpy = (int16_t)s16off(rep, 20);
 				g_in[slot].rpx = (int16_t)s16off(rep, 24);
 				g_in[slot].rpy = (int16_t)s16off(rep, 26);
+				g_in[slot].lpp = u16off(rep, 22);
+				g_in[slot].rpp = tlen >= 30 ? u16off(rep, 28) :
+							      0;
 			} else {
 				g_in[slot].lpx = (int16_t)s16off(rep, 16);
 				g_in[slot].lpy = (int16_t)s16off(rep, 18);
 				g_in[slot].rpx = (int16_t)s16off(rep, 22);
 				g_in[slot].rpy = (int16_t)s16off(rep, 24);
+				g_in[slot].lpp = u16off(rep, 20);
+				g_in[slot].rpp = u16off(rep, 26);
 			}
 			if (tlen >= 46 && idx + 2 + 46 <= end) {
 				if (rep[0] ==
