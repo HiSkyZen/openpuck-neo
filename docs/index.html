@@ -13494,7 +13494,7 @@ function setFwupEnabled(on){
 // The level and kind of a line come from its words (or are given): call sites stay one-argument log(msg).
 const LOG_ERR=/\b(err(or)?|fail(ed|s|ure)?|refused|couldn't|could not|didn't|did not|cannot|can't|no answer|timed? ?out|bad|invalid|rejected|abort(ed)?|corrupt|crash|hang|wedge)\b|⚠/i;
 const LOG_WARN=/\b(warn(ing)?|retry(ing)?|again|stale|too old|predates|not supported|unsupported|skipp(ed|ing)|ignored|lost|dropped|unsaved|missing|stall(ed)?)\b/i;
-const LOG_KIND=[["firmware",/\b(flash|firmware|update|uf2|release|dfu|bootloader|image|fwup)/i],["backup",/\b(backup|export|import|clone|restore|bond)/i],
+const LOG_KIND=[["backup",/\b(backup|export|import|clone|restore|bond)/i],["firmware",/\b(flash|firmware|update|uf2|release|dfu|bootloader|image|fwup)/i],
   ["profile",/\b(profile|bind|macro|mapping|map|lizard|paddle|remap|gesture)/i],["rf",/\b(rf|channel|journal|survey|hitch|radio|ambient|handoff)\b/i],
   ["mode",/\bmode\b/i],["conn",/\b(connect|disconnect|reconnect|webusb|serial|usb|device|picker|interface|claim)/i],
   ["device",/\b(led|reset|erase|wipe|reboot|imu|rumble|haptic|controller|battery)/i]];
