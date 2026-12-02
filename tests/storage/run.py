@@ -128,6 +128,7 @@ uint8_t g_lzGyroSens = 10;
 uint8_t g_lzGyroMix = 100;
 uint8_t g_lzGyroDz = 15;
 uint8_t g_lzGyroPrec = 0;
+uint8_t g_hitchEnable = 0;
 bool g_isMachineInternal = false;
 uint16_t g_rumbleScale = RUMBLE_SCALE_PCT;
 uint8_t g_suspendOff = 1;
@@ -207,6 +208,7 @@ static void resetAll(const Snapshot &d)
 	g_lzGyroMix = 100;
 	g_lzGyroDz = 15;
 	g_lzGyroPrec = 0;
+	g_hitchEnable = 0;
 	g_isMachineInternal = false;
 	g_rumbleScale = RUMBLE_SCALE_PCT;
 	g_suspendOff = 1;
@@ -336,6 +338,7 @@ static std::vector<uint8_t> makeFull()
 	c.lzGyroMix = 150;
 	c.lzGyroDz = 51; // past the 50 cap -> the default 15
 	c.lzGyroPrec = 30;
+	c.hitchEnable = 1;
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -480,6 +483,7 @@ int main(int argc, char **argv)
 	       g_lzGyroSens == 25 && g_lzGyroMix == 150);
 	assert(g_lzGyroDz == 15); // 51 past the cap -> the default
 	assert(g_lzGyroPrec == 30);
+	assert(g_hitchEnable == 1);
 	assert(!g_debugCdcThisBoot);
 	assert(s_btnmapLoads == 1 && s_applies == 1 && s_saves == 0);
 
@@ -522,6 +526,7 @@ int main(int argc, char **argv)
 	assert(g_lzGyroFlags == LZG_STYLE_YAW && g_lzGyroDots == 43 &&
 	       g_lzGyroSens == 10 && g_lzGyroMix == 100 && g_lzGyroDz == 15 &&
 	       g_lzGyroPrec == 0);
+	assert(g_hitchEnable == 0); // hitch moves stay opt-in on an older file
 	assert(!s_ledCalled);
 	// a pre-tail file forces one rewrite (the missing ext region is added)
 	assert(s_saves == 1);

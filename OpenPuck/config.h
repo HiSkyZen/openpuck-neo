@@ -569,3 +569,9 @@ extern uint8_t
 	g_lzGyroDz; // speed deadzone, tenths of deg/s, 0..50 (default 15 = 1.5 deg/s)
 extern uint8_t
 	g_lzGyroPrec; // precision speed, tenths of deg/s, 0..100 (default 0 = off)
+
+// Hitch-aware channel moves (#332, hitch_policy.h). 0 = off (the default): the link statistics and the panel's
+// quality readout keep running, but only the average-delivery recovery (g_qos) moves the channel. 1 = the
+// hitch policy may also move the channel when a single controller's input stutters. Opt-in because it has no
+// hardware measurement yet; it never runs in mode 14 (Joy-Con 2), where rfLinkTask is not stepped at all.
+extern uint8_t g_hitchEnable;

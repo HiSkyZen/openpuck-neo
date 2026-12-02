@@ -74,6 +74,8 @@ uint8_t g_lzGyroMix = 100;
 uint8_t g_lzGyroDz = 15;
 uint8_t g_lzGyroPrec = 0;
 
+uint8_t g_hitchEnable = 0;
+
 // Live mirrors of the active type (puck modes use the harmless defaults below).
 uint8_t g_abSwap = 0;
 uint8_t g_back[4] = { 5, 6, 7, 8 };
@@ -354,6 +356,8 @@ struct Cfg {
 	// lizard gyro mouse (g_lzGyro*); 0xFF (an older cfg.bin) -> compiled defaults
 	uint8_t lzGyroFlags, lzGyroDots, lzGyroSens, lzGyroMix, lzGyroDz,
 		lzGyroPrec;
+	// hitch-aware channel moves (g_hitchEnable); 0xFF (an older cfg.bin) -> off
+	uint8_t hitchEnable;
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 
 // Shortest cfg.bin we still accept: the layout as of CFG_MAGIC 0xCF, i.e. everything before the appended tail.
@@ -476,6 +480,7 @@ void saveCfg()
 	c.lzGyroMix = g_lzGyroMix;
 	c.lzGyroDz = g_lzGyroDz;
 	c.lzGyroPrec = g_lzGyroPrec;
+	c.hitchEnable = g_hitchEnable;
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -712,6 +717,9 @@ void loadCfg()
 		g_lzGyroDz = c.lzGyroDz;
 	if (c.lzGyroPrec <= 100)
 		g_lzGyroPrec = c.lzGyroPrec;
+	// Hitch-aware channel moves: only 0/1 are valid; 0xFF (older file) keeps the default (off).
+	if (c.hitchEnable <= 1)
+		g_hitchEnable = c.hitchEnable;
 	// resolve the active emulated type's settings into the live mirrors the mode builders read, after the
 	// stored mapping profiles (built from the settings above on the first boot) are loaded
 	btnmapLoad();
