@@ -1,3 +1,5 @@
+// The panel log: log() (util.js) appends here, the Log page (logview.js) draws it.
+export const LOG = { entries: [], onAdd: null };
 // Mutable state shared across modules (an imported binding can't be reassigned, so it lives on one object).
 // State used by a single module stays a module-local `let` there.
 export const S = {

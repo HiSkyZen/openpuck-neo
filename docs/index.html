@@ -211,7 +211,26 @@
   .chord-cols .row label{flex:0 0 108px}
   .colhead{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:2px 0 0}
   .note{color:var(--mut);font-size:12px;margin-top:10px}
-  #log{font:12px ui-monospace,Menlo,monospace;color:var(--mut);white-space:pre-wrap;margin-top:8px;max-height:140px;overflow:auto}
+  /* Log page */
+  .log-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .log-tools input[type=search]{flex:1 1 220px;min-width:0;background:#0e1017;border:1px solid #2b3347;border-radius:8px;color:var(--fg);padding:7px 10px;font:inherit}
+  .segs{display:inline-flex;border:1px solid #2b3347;border-radius:8px;overflow:hidden}
+  .segs .seg{border:0;border-radius:0;background:#0e1017;color:var(--mut);padding:6px 11px;font-size:12px}
+  .segs .seg + .seg{border-left:1px solid #2b3347}
+  .segs .seg.active{background:#111c2e;color:var(--fg)}
+  .log-cats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 6px;border:1px solid #2b3347;border-radius:99px;font-size:12px;color:var(--mut);cursor:pointer}
+  .chip:has(input:checked){color:var(--fg);border-color:#3d4a66;background:#151b28}
+  .log-list{font:12px/1.45 ui-monospace,Menlo,monospace;background:#0e1017;border:1px solid #232a3a;border-radius:8px;max-height:60vh;overflow:auto}
+  .log-row{display:grid;grid-template-columns:auto auto auto 1fr;gap:10px;padding:4px 10px;border-bottom:1px solid #161b26;align-items:baseline}
+  .log-row:last-child{border-bottom:0}
+  .log-t{color:var(--mut)}
+  .log-lv,.log-cat{font:600 10px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:0 6px;border-radius:4px;background:#1b2130;color:var(--mut);white-space:nowrap}
+  .lv-error .log-lv{background:#3a1822;color:var(--bad)} .lv-warn .log-lv{background:#3a2f14;color:var(--warn)}
+  .lv-error .log-msg{color:#f0a3ae}
+  .log-msg{color:var(--fg);white-space:pre-wrap;word-break:break-word}
+  .log-badge:not(.hide){background:#3a1822;color:var(--bad)}
+  @media(max-width:560px){.log-row{grid-template-columns:auto 1fr}.log-cat{display:none}}
   .hide{display:none}
   /* number box with -/+ (panel/stepper.js) */
   .stepper{display:inline-flex;align-items:stretch;flex:0 0 auto;border:1px solid #313a4f;border-radius:8px;overflow:hidden;background:#0e1017}
@@ -345,6 +364,7 @@
       <button class="nav-item" data-page="pgRf">RF channels</button>
       <button class="nav-item" data-page="pgDevice">Device</button>
       <button class="nav-item" data-page="pgUpdate" id="navUpdate">Firmware update <span class="pill pre">beta</span></button>
+      <button class="nav-item" data-page="pgLog">Log <span class="pill log-badge hide" id="navLogBadge" title="New warnings and errors"></span></button>
       <button class="nav-item" data-page="pgDebug">Debug</button>
     </nav>
     <main id="pages">
@@ -959,7 +979,21 @@
     </div>
     </section>
 
-    <div id="log"></div>
+    <section class="page hide" id="pgLog">
+    <div class="card wide dongle-ok" id="logCard">
+      <div class="card-head"><h2>Log</h2><span class="note" id="logCount" style="margin:0" data-i18n-skip>0 / 0</span></div>
+      <div class="log-tools">
+        <input type="search" id="logSearch" placeholder="Search the log" aria-label="Search the log">
+        <div class="segs" id="logLevel" role="group" aria-label="Level"></div>
+        <button id="logSave">Download</button>
+        <button id="logClear">Clear</button>
+      </div>
+      <div class="log-cats" id="logCats" role="group" aria-label="Kind"></div>
+      <div class="log-list" id="logList" role="log" aria-live="off"></div>
+      <p class="note hide" id="logEmpty" style="margin:10px 0 0">Nothing matches the filters.</p>
+      <p class="note">What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.</p>
+    </div>
+    </section>
     </main>
   </div>
 </div>
@@ -2487,7 +2521,26 @@ const i18nEn = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3996,7 +4049,26 @@ const i18nKo = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5505,7 +5577,26 @@ const i18nJa = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -7014,7 +7105,26 @@ const i18nZhHans = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n-es.js ----
@@ -8523,7 +8633,26 @@ const i18nEs = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n-de.js ----
@@ -10032,7 +10161,26 @@ const i18nDe = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n-fr.js ----
@@ -11541,7 +11689,26 @@ const i18nFr = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -13050,7 +13217,26 @@ const i18nPtBR = {
   "Nintendo Switch": "Nintendo Switch",
   "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
   "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
-  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
+  "Log": "Log",
+  "New warnings and errors": "New warnings and errors",
+  "Search the log": "Search the log",
+  "Download": "Download",
+  "Nothing matches the filters.": "Nothing matches the filters.",
+  "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.": "What the panel did and heard from the puck in this tab, newest first. It is kept until the page is closed or reloaded.",
+  "All levels": "All levels",
+  "Errors": "Errors",
+  "Warnings": "Warnings",
+  "Info": "Info",
+  "Connection": "Connection",
+  "Profiles": "Profiles",
+  "RF": "RF",
+  "Backup": "Backup",
+  "Other": "Other",
+  "Error": "Error",
+  "Warning": "Warning",
+  "Level": "Level",
+  "Kind": "Kind"
 };
 
 // ---- panel/i18n.js ----
@@ -13155,7 +13341,7 @@ function i18nDialog(source) {
 
 function i18nSkip(node) {
   const el = node.nodeType === 1 ? node : node.parentElement;
-  return !el || !!el.closest('script, style, code, pre, textarea, #log, '
+  return !el || !!el.closest('script, style, code, pre, textarea, '
     + '#languageSelect option, .rel-notes .body, .rel-item .ver, '
     + '#hdrFw, #stVersionBuild, [data-i18n-skip]');
 }
@@ -13237,6 +13423,8 @@ function initI18n() {
 }
 
 // ---- panel/state.js ----
+// The panel log: log() (util.js) appends here, the Log page (logview.js) draws it.
+const LOG = { entries: [], onAdd: null };
 // Mutable state shared across modules (an imported binding can't be reassigned, so it lives on one object).
 // State used by a single module stays a module-local `let` there.
 const S = {
@@ -13303,7 +13491,20 @@ function setFwupEnabled(on){
   try{ if(on) localStorage.setItem(FWUP_KEY,"1"); else localStorage.removeItem(FWUP_KEY); }catch(e){}
   if(!on){ const u=new URL(location.href); if(u.searchParams.has("beta")){ u.searchParams.delete("beta"); history.replaceState(null,"",u); } }
 }
-function log(m){ const l=$("#log"); l.textContent=(new Date().toLocaleTimeString()+"  "+m+"\n"+l.textContent).slice(0,2000); }
+// The level and kind of a line come from its words (or are given): call sites stay one-argument log(msg).
+const LOG_ERR=/\b(err(or)?|fail(ed|s|ure)?|refused|couldn't|could not|didn't|did not|cannot|can't|no answer|timed? ?out|bad|invalid|rejected|abort(ed)?|corrupt|crash|hang|wedge)\b|⚠/i;
+const LOG_WARN=/\b(warn(ing)?|retry(ing)?|again|stale|too old|predates|not supported|unsupported|skipp(ed|ing)|ignored|lost|dropped|unsaved|missing|stall(ed)?)\b/i;
+const LOG_KIND=[["firmware",/\b(flash|firmware|update|uf2|release|dfu|bootloader|image|fwup)/i],["backup",/\b(backup|export|import|clone|restore|bond)/i],
+  ["profile",/\b(profile|bind|macro|mapping|map|lizard|paddle|remap|gesture)/i],["rf",/\b(rf|channel|journal|survey|hitch|radio|ambient|handoff)\b/i],
+  ["mode",/\bmode\b/i],["conn",/\b(connect|disconnect|reconnect|webusb|serial|usb|device|picker|interface|claim)/i],
+  ["device",/\b(led|reset|erase|wipe|reboot|imu|rumble|haptic|controller|battery)/i]];
+function log(m, kind){
+  const msg=String(m), level=LOG_ERR.test(msg)?"error":LOG_WARN.test(msg)?"warn":"info";
+  const cat=kind||(LOG_KIND.find(([,re])=>re.test(msg))||["other"])[0];
+  const e={t:new Date(), level, cat, msg};
+  LOG.entries.push(e); if(LOG.entries.length>1000) LOG.entries.splice(0, LOG.entries.length-1000);
+  if(LOG.onAdd) LOG.onAdd(e);
+}
 function fmtSlider(id,v){ return id==="hapBlockS" ? v+" s" : ""+v; }
 function setSlider(id,v){ const el=$("#"+id); if(document.activeElement!==el){ el.value=v; } $("#"+id+"V").textContent=fmtSlider(id,el.value); }
 
@@ -13882,6 +14083,7 @@ function showPage(id,et){
   for(const sec of document.querySelectorAll("#pages > .page")) sec.classList.toggle("hide",sec.id!==id);
   markNav();
   history.replaceState(null,"","#"+hashFor(id,currentType()));
+  document.dispatchEvent(new CustomEvent("pagechange",{detail:id}));
   if(id==="pgUpdate" && fwupEnabled()) loadReleases(false); // lazy: first visit fetches the list
 }
 
@@ -18868,6 +19070,71 @@ function initLangMenu(){
   render();
 }
 
+// ---- panel/logview.js ----
+// ---- the Log page: every log() line, filterable by level and kind, searchable ----
+// log() (util.js) records {t, level, cat, msg} into LOG.entries and calls LOG.onAdd; this module draws them.
+const LOG_LEVELS = [["all","All levels"],["error","Errors"],["warn","Warnings"],["info","Info"]];
+const LOG_CATS = [["conn","Connection"],["mode","Mode"],["profile","Profiles"],["rf","RF"],["firmware","Firmware"],["backup","Backup"],["device","Device"],["other","Other"]];
+const catName = Object.fromEntries(LOG_CATS);
+const levelName = {error:"Error", warn:"Warning", info:"Info"};
+const lf = { level: "all", cats: new Set(LOG_CATS.map(c => c[0])), q: "" };
+let shown = false, unseen = 0;
+
+const pad2 = n => String(n).padStart(2, "0");
+const stamp = t => pad2(t.getHours()) + ":" + pad2(t.getMinutes()) + ":" + pad2(t.getSeconds());
+const match = e => (lf.level === "all" || e.level === lf.level) && lf.cats.has(e.cat) && (!lf.q || e.msg.toLowerCase().includes(lf.q));
+
+function row(e){
+  const r = document.createElement("div"); r.className = "log-row lv-" + e.level;
+  const t = document.createElement("span"); t.className = "log-t"; t.textContent = stamp(e.t);
+  const lv = document.createElement("span"); lv.className = "log-lv"; lv.textContent = levelName[e.level];
+  const c = document.createElement("span"); c.className = "log-cat"; c.textContent = catName[e.cat];
+  const m = document.createElement("span"); m.className = "log-msg"; m.textContent = e.msg; m.dataset.i18nSkip = "";
+  r.append(t, lv, c, m);
+  return r;
+}
+function render(){
+  const list = $("#logList"), rows = LOG.entries.filter(match);
+  list.replaceChildren(...rows.slice(-500).reverse().map(row));
+  $("#logEmpty").classList.toggle("hide", rows.length > 0);
+  $("#logCount").textContent = rows.length + " / " + LOG.entries.length;
+}
+function badge(){
+  const b = $("#navLogBadge");
+  b.textContent = unseen > 99 ? "99+" : unseen;
+  b.classList.toggle("hide", !unseen);
+}
+
+function initLogView(){
+  const lv = $("#logLevel");
+  for(const [v, n] of LOG_LEVELS){
+    const b = document.createElement("button"); b.type = "button"; b.className = "seg"; b.dataset.v = v; b.textContent = n;
+    b.onclick = () => { lf.level = v; for(const x of lv.children) x.classList.toggle("active", x === b); render(); };
+    if(v === "all") b.classList.add("active");
+    lv.appendChild(b);
+  }
+  const cats = $("#logCats");
+  for(const [v, n] of LOG_CATS){
+    const l = document.createElement("label"); l.className = "chip";
+    const i = document.createElement("input"); i.type = "checkbox"; i.checked = true;
+    i.onchange = () => { i.checked ? lf.cats.add(v) : lf.cats.delete(v); render(); };
+    l.append(i, " " + n); cats.appendChild(l);
+  }
+  $("#logSearch").addEventListener("input", e => { lf.q = e.target.value.trim().toLowerCase(); render(); });
+  $("#logClear").onclick = () => { LOG.entries.length = 0; render(); };
+  $("#logSave").onclick = () => {
+    const txt = LOG.entries.filter(match).map(e => stamp(e.t) + "  " + e.level.toUpperCase().padEnd(5) + "  " + e.cat.padEnd(8) + "  " + e.msg).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt + "\n"], {type: "text/plain"}));
+    a.download = "openpuck-log.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  LOG.onAdd = e => {
+    if(shown){ if(match(e)) render(); }
+    else if(e.level !== "info"){ unseen++; badge(); }
+  };
+  document.addEventListener("pagechange", ev => { shown = ev.detail === "pgLog"; if(shown){ unseen = 0; badge(); render(); } });
+  render();
+}
+
 // ---- panel/app.js ----
 initDiag();
 initIcons();
@@ -19100,13 +19367,14 @@ updateUf2UI();
 updateFwGate(); // start gated: stays inert until the first status blob proves the firmware speaks v15+
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
 window.addEventListener("focus", ()=>{ if(S.dev && !S.inflight) refresh(); });
+initLogView();
 initI18n();
 initLangMenu();
 initPwa();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)
 // ?preview: layout checks without a puck (screenshots); exposes the state, nothing is sent
-if(new URLSearchParams(location.search).has("preview")) window.__opk = { S, applyBlob, renderSlotTabs };
+if(new URLSearchParams(location.search).has("preview")) window.__opk = { S, applyBlob, renderSlotTabs, log };
 })();
 </script>
 </body>

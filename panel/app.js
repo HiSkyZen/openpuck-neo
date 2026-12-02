@@ -17,6 +17,7 @@ import { buildLizardProfiles } from './profiles.js';
 import { initAdvanced } from './advanced.js';
 import { initPwa } from './pwa.js';
 import { initLangMenu } from './langmenu.js';
+import { initLogView } from './logview.js';
 import { renderSlotTabs } from './slots.js';
 
 initDiag();
@@ -250,10 +251,11 @@ updateUf2UI();
 updateFwGate(); // start gated: stays inert until the first status blob proves the firmware speaks v15+
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
 window.addEventListener("focus", ()=>{ if(S.dev && !S.inflight) refresh(); });
+initLogView();
 initI18n();
 initLangMenu();
 initPwa();
 if(!("usb" in navigator)) $("#connectBtn").outerHTML='<b style="color:var(--bad)">WebUSB not supported — use Chrome or Edge.</b>';
 else autoConnect(); // reopen an already-authorized puck on load, no picker (first-ever connect still needs the button)
 // ?preview: layout checks without a puck (screenshots); exposes the state, nothing is sent
-if(new URLSearchParams(location.search).has("preview")) window.__opk = { S, applyBlob, renderSlotTabs };
+if(new URLSearchParams(location.search).has("preview")) window.__opk = { S, applyBlob, renderSlotTabs, log };

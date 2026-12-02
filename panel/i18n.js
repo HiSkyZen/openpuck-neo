@@ -108,7 +108,7 @@ export function i18nDialog(source) {
 
 function i18nSkip(node) {
   const el = node.nodeType === 1 ? node : node.parentElement;
-  return !el || !!el.closest('script, style, code, pre, textarea, #log, '
+  return !el || !!el.closest('script, style, code, pre, textarea, '
     + '#languageSelect option, .rel-notes .body, .rel-item .ver, '
     + '#hdrFw, #stVersionBuild, [data-i18n-skip]');
 }
