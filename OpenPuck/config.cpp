@@ -275,9 +275,10 @@ void applyActiveType()
 	g_abSwap = t.abSwap;
 	g_padHaptics = t.padHaptics;
 	g_rumble = t.rumble;
-	// HD rumble where the mode supports it (Switch Pro), plain rumble everywhere else
-	g_rumbleStyle = g_usbMode == MODE_SW_PRO ? RUMBLE_STYLE_HD :
-						   RUMBLE_STYLE_NORMAL;
+	// HD rumble where the mode supports it (Switch Pro, Joy-Con 2), plain rumble everywhere else
+	g_rumbleStyle = (g_usbMode == MODE_SW_PRO || g_usbMode == MODE_SW_JC2) ?
+				RUMBLE_STYLE_HD :
+				RUMBLE_STYLE_NORMAL;
 	g_rumbleScale = g_typeRumbleScale[g_etype];
 	g_hapticLimitKnee = g_typeHaptic[HAP_KNEE][g_etype];
 	g_hapticLift = g_typeHaptic[HAP_LIFT][g_etype];

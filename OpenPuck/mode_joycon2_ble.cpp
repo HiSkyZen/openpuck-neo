@@ -3,7 +3,10 @@
 #include "bonds.h"
 #include "config.h"
 #include "gamepad_util.h"
+#include "haptics.h"
 #include "jc2_esb_coex.h"
+#include "jc2_motion.h"
+#include "jc2_rumble.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_ll.h"
 #include "triton.h"
@@ -34,6 +37,17 @@ static unsigned long s_last_stream_ms = 0u;
 static unsigned long s_lr_hold_start_ms = 0u;
 static unsigned long s_pair_chord_start_ms = 0u;
 static bool s_pair_chord_fired = false;
+static Jc2Motion s_motion;
+
+// Latest HD Rumble 2 bands per Joy-Con (JC2_SIDE_*). The console streams a
+// write every connection event while a pulse plays; a side that goes quiet
+// longer than JC2_RUMBLE_IDLE_MS without a silent block is treated as stopped.
+#define JC2_RUMBLE_IDLE_MS 250u
+static Jc2RumbleBands s_rumble[JC2_MAX_LINKS];
+static unsigned long s_rumble_ms[JC2_MAX_LINKS];
+static bool s_rumble_new = false;
+static bool s_rumble_on = false;
+static uint16_t s_rumble_last[2];
 
 // Bond persistence. jc2_types.h's callback contract: save_bond runs inside an
 // acquired radio coexistence gap (>= 1500 us while a Joy-Con 2 link is up), and
@@ -92,11 +106,65 @@ static bool save_bond_fs(const jc2_bond_t *bond, void *ctx)
 	return false;
 }
 
+static void on_jc2_rumble(uint8_t side, const uint8_t *data, uint16_t len,
+			  void *ctx)
+{
+	(void)ctx;
+	Jc2RumbleBands b;
+	if (!jc2RumbleDecode(data, len, &b))
+		return;
+	side &= 1u;
+	s_rumble[side] = b;
+	s_rumble_ms[side] = millis();
+	s_rumble_new = true;
+}
+
+// Plays the two Joy-Cons' bands on the controller: left Joy-Con -> left
+// grip/pad, right -> right. HD style feeds the HD renderer (which stops by
+// itself 600 ms after the last update); the other styles go through the
+// 0x80 rumble path, sent only on change.
+static void rumble_task(uint8_t slot, unsigned long now)
+{
+	for (uint8_t s = 0; s < JC2_MAX_LINKS; s++) {
+		if (s_rumble_ms[s] &&
+		    now - s_rumble_ms[s] > JC2_RUMBLE_IDLE_MS) {
+			memset(&s_rumble[s], 0, sizeof(s_rumble[s]));
+			s_rumble_ms[s] = 0;
+			s_rumble_new = true;
+		}
+	}
+	if (!s_rumble_new)
+		return;
+	s_rumble_new = false;
+	const Jc2RumbleBands &l = s_rumble[JC2_SIDE_LEFT];
+	const Jc2RumbleBands &r = s_rumble[JC2_SIDE_RIGHT];
+	if (g_rumbleStyle == RUMBLE_STYLE_HD) {
+		hapticSwitchPitch(slot, l.lowAmp, l.highAmp, r.lowAmp,
+				  r.highAmp, l.lowHz ? l.lowHz : 160,
+				  l.highHz ? l.highHz : 320,
+				  r.lowHz ? r.lowHz : 160,
+				  r.highHz ? r.highHz : 320);
+		return;
+	}
+	uint16_t left = l.lowAmp > l.highAmp ? l.lowAmp : l.highAmp;
+	uint16_t right = r.lowAmp > r.highAmp ? r.lowAmp : r.highAmp;
+	if (left == s_rumble_last[0] && right == s_rumble_last[1] &&
+	    (left || right || !s_rumble_on))
+		return;
+	if (hapticSteamRumble(left, right, slot)) {
+		s_rumble_last[0] = left;
+		s_rumble_last[1] = right;
+		s_rumble_on = left || right;
+	}
+}
+
 static void on_jc2_disconnected(uint8_t side, uint8_t reason, void *ctx)
 {
-	(void)side;
 	(void)reason;
 	(void)ctx;
+	// a Joy-Con that drops mid-pulse sends no silent block
+	memset(&s_rumble[side & 1u], 0, sizeof(s_rumble[0]));
+	s_rumble_new = true;
 	// A link just dropped: safe window for the deferred bond flush.
 	flush_pending_bond();
 }
@@ -136,10 +204,10 @@ static void ensure_ble_started(unsigned long now_ms)
 		cfg.cbs.load_bond = load_bond_fs;
 		cfg.cbs.save_bond = save_bond_fs;
 		cfg.cbs.on_disconnected = on_jc2_disconnected;
-		// on_rumble / on_rumble_isr stay UNREGISTERED on purpose: the HD-rumble
-		// reverse path (Switch 2 -> Joy-Con 2 -> SC2 haptics) is not supported
-		// in this port (docs/audit/joycon2-ble.md §1, docs/JOYCON2_BLE_MODE.md).
+		// task context (jc2_poll), so it may call into the haptics engine
+		cfg.cbs.on_rumble = on_jc2_rumble;
 		jc2_init(&s_jc2, &cfg);
+		jc2MotionReset(&s_motion);
 		s_jc2_inited = true;
 	}
 	jc2_start(&s_jc2, (uint32_t)now_ms);
@@ -448,6 +516,26 @@ bool jc2HandleConsoleCmd(const char *line)
 		print_ble_status();
 		return true;
 	}
+	// JC2_IMU prints the per-side axis signs; JC2_IMU R +-- (or L) sets
+	// them for this session, for checking the IMU directions on a console
+	if (!strncmp(line, "JC2_IMU", 7)) {
+		const char *a = line + 7;
+		while (*a == ' ')
+			a++;
+		if ((a[0] == 'R' || a[0] == 'L') && a[1] == ' ') {
+			uint8_t side = a[0] == 'R' ? JC2_MOTION_RIGHT :
+						     JC2_MOTION_LEFT;
+			for (uint8_t i = 0; i < 3 && a[2 + i]; i++)
+				g_jc2ImuSign[side][i] = a[2 + i] == '-' ? -1 :
+									  1;
+		}
+		for (uint8_t s = 0; s < JC2_MOTION_SIDES; s++)
+			Serial.printf("# JC2_IMU %c %c%c%c\n", s ? 'L' : 'R',
+				      g_jc2ImuSign[s][0] < 0 ? '-' : '+',
+				      g_jc2ImuSign[s][1] < 0 ? '-' : '+',
+				      g_jc2ImuSign[s][2] < 0 ? '-' : '+');
+		return true;
+	}
 	if (!strcmp(line, "JC2_PAIR")) {
 		jc2TriggerPairing(true);
 		jc2PulseGripLR(3000u);
@@ -562,6 +650,23 @@ void JoyCon2BleController::task()
 	} else {
 		jc2PadMouseReset(&s_pad_mouse[slot]);
 	}
+
+	// Live IMU in the console report. The right Joy-Con is the mouse, and
+	// the console accepts mouse input only while it lies on its side, so
+	// while the pad drives the mouse that side reports the lying-on-its-side
+	// pose (jc2_motion.cpp). All-zero accel = the controller is not
+	// streaming IMU yet: keep libjoycon2's captured samples.
+	const int16_t gyr[3] = { raw_in.gx, raw_in.gy, raw_in.gz };
+	const int16_t acc[3] = { raw_in.ax, raw_in.ay, raw_in.az };
+	jc2MotionStep(&s_motion, gyr, in.mouse_on_surface, (uint32_t)micros());
+	in.motion_live = raw_in.ax || raw_in.ay || raw_in.az;
+	if (in.motion_live) {
+		jc2MotionEncode(&s_motion, JC2_SIDE_RIGHT, acc,
+				in.motion0c[JC2_SIDE_RIGHT]);
+		jc2MotionEncode(&s_motion, JC2_SIDE_LEFT, acc,
+				in.motion0c[JC2_SIDE_LEFT]);
+	}
+	rumble_task(slot, now);
 
 	jc2_set_input(&s_jc2, &in);
 #endif
