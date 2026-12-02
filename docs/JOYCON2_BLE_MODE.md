@@ -35,17 +35,26 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   serial console prints them and `JC2_IMU R +--` / `JC2_IMU L +--` changes
   them for the session. Mode 14 is now also in the IMU-on keepalive list.
   Until the controller streams IMU (all-zero accel) the captured blobs stay.
-- **Mouse pose lock.** The console accepts Joy-Con 2 mouse input only while
-  the Joy-Con lies on its side. While a pad set to Mouse drives the mouse
-  (`mouse_on_surface`, including its linger), the right Joy-Con reports that
-  pose: its orientation is held (no rotation) and its gravity eases over
-  32 ms to the captured mouse-rail sample (+X ≈ 1 g); on release rotation
-  resumes from the held orientation, so neither edge shows a rotation spike.
-  Before this change the lock existed only as the captured mouse-rail blob
-  replacing the captured flat blob, i.e. with no live motion at all.
+- **One mouse per Joy-Con.** Joy-Con 2 L and R each have an optical mouse.
+  The right trackpad (set to Mouse) drives Joy-Con 2 R's mouse fields and the
+  left trackpad drives Joy-Con 2 L's, each through its own filter, so both
+  can be used at once. The left side's fields in report 0x07 (bytes 9..13)
+  and 0x05 (`JC2_OFF05_MOUSE_*`) mirror the right side's layout; no Joy-Con
+  2 L mouse capture confirms them. Before this the left pad was fed into the
+  right Joy-Con's mouse and the left Joy-Con never reported mouse input.
+- **Mouse pose lock, per side.** The console accepts Joy-Con 2 mouse input
+  only while the Joy-Con lies on its side. While a pad drives a side's mouse
+  (including its linger), that Joy-Con reports the pose: its orientation is
+  held (no rotation) and its gravity eases over 32 ms to the rail-down pose;
+  on release rotation resumes from the held orientation, so neither edge
+  shows a rotation spike. The other Joy-Con keeps reporting live motion. The
+  right pose is the captured mouse-rail sample (+X ≈ 1 g); the left pose is
+  gravity on -X, since its rail is on the opposite edge (an assumption under
+  the default axis signs: `JC2_IMU L +--+` switches it to +X).
 - **libjoycon2 local patch** (see `OpenPuck/src/libjoycon2/NOTICE.md`):
   `jc2_input_t.motion_live` + `motion0c[2][26]`, used by
-  `jc2_proto_build_report0708`, which then always emits the 0x0C layout.
+  `jc2_proto_build_report0708`, which then always emits the 0x0C layout;
+  `mouse_l_dx` / `mouse_l_dy` / `mouse_l_on_surface` for the left mouse.
 - **NFC / amiibo: NOT supported.** No NFC code exists anywhere in the port
   or in libjoycon2 v0.1.0 (docs/FUTURE_PLAN.md).
 
@@ -87,4 +96,5 @@ unverified: on-device L+R pairing, the 200 Hz notification rate at the 5.0 ms
 connection interval (ci=4), BLE/ESB coexistence behavior (gap grants/skips,
 SC2 poll rate ~200–270 Hz), supervision-timer survival, bond auto-reconnect
 across reboot. Also unverified: HD Rumble 2 playback and its amplitude scale,
-live gyro/accel acceptance and axis signs, and the mouse pose lock.
+live gyro/accel acceptance and axis signs, the mouse pose lock, and the left
+Joy-Con's mouse (its report fields and its pose).
