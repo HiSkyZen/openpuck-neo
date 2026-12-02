@@ -14,7 +14,6 @@ import { currentType, initTypes, resetTypeDefaults } from './types.js';
 import { initIcons } from './icons.js';
 import { buildLizardProfiles } from './profiles.js';
 import { initAdvanced } from './advanced.js';
-import { initI18n } from './i18n.js';
 
 initDiag();
 initIcons();
@@ -29,7 +28,6 @@ initNav();
 initProtocol();
 initMotion();
 initAdvanced();
-initI18n();
 
 // UI wiring
 $("#connectBtn").onclick=connect;
