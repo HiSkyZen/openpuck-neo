@@ -102,7 +102,9 @@ def main():
 
     c_sources = sorted(LIB_DIR.glob("*.c"))
     cpp_sources = [
+        OPENPUCK_DIR / "jc2_motion.cpp",
         OPENPUCK_DIR / "jc2_pad_mouse.cpp",
+        OPENPUCK_DIR / "jc2_rumble.cpp",
         OPENPUCK_DIR / "jc2_esb_coex.cpp",
         OPENPUCK_DIR / "mode_joycon2_ble.cpp",
         TEST_SRC,
