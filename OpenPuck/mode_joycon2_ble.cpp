@@ -7,6 +7,7 @@
 #include "jc2_esb_coex.h"
 #include "jc2_motion.h"
 #include "jc2_rumble.h"
+#include "remap.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_ll.h"
 #include "triton.h"
@@ -230,68 +231,16 @@ static void ensure_ble_started(unsigned long now_ms)
 }
 #endif
 
-static uint32_t code_to_jc2_btn(uint8_t c, uint32_t fA, uint32_t fB,
-				uint32_t fX, uint32_t fY)
-{
-	switch (c) {
-	case 1:
-		return fA;
-	case 2:
-		return fB;
-	case 3:
-		return fX;
-	case 4:
-		return fY;
-	case 5:
-		return JC2_BTN_L;
-	case 6:
-		return JC2_BTN_R;
-	case 7:
-		return JC2_BTN_L3;
-	case 8:
-		return JC2_BTN_R3;
-	case 9:
-		return JC2_BTN_MINUS;
-	case 10:
-		return JC2_BTN_PLUS;
-	case 11:
-		return JC2_BTN_HOME;
-	case 12:
-		return JC2_BTN_UP;
-	case 13:
-		return JC2_BTN_DOWN;
-	case 14:
-		return JC2_BTN_LEFT;
-	case 15:
-		return JC2_BTN_RIGHT;
-	case 18:
-		return JC2_BTN_CAPTURE;
-	case 19:
-		return JC2_BTN_ZL;
-	case 20:
-		return JC2_BTN_ZR;
-	default:
-		return 0u;
-	}
-}
-
-// Back buttons: L4, R4, L5, R5 (g_back order). Joy-Con 2 has its own buttons
-// in those spots, the SL/SR on each rail: R4 -> R's SR, R5 -> R's SL,
-// L4 -> L's SL, L5 -> L's SR. Mode 14 shares the Switch type's back codes
-// with Switch Pro, whose defaults (L, R, L3, R3 = g_typeDefault[ET_SWITCH])
-// suit a Pro Controller; so a back code still at that default means SL/SR
-// here, and any other code is the user's remap and is used as is.
+// Back buttons: Joy-Con 2 has its own buttons in those spots, the SL/SR on
+// each rail: R4 -> R's SR, R5 -> R's SL, L4 -> L's SL, L5 -> L's SR. Mode 14
+// shares the Switch profiles with Switch Pro, whose paddle defaults (L, R,
+// L3, R3) suit a Pro Controller; so a paddle still at that default means
+// SL/SR here, and any other target is the user's remap and goes through the
+// map like every other button.
+static const uint8_t JC2_BACK_SOURCE[4] = { RS_L4, RS_R4, RS_L5, RS_R5 };
 static const uint8_t JC2_BACK_DEFAULT_CODE[4] = { 5, 6, 7, 8 };
 static const uint32_t JC2_BACK_RAIL_BTN[4] = { JC2_BTN_L_SL, JC2_BTN_R_SR,
 					       JC2_BTN_L_SR, JC2_BTN_R_SL };
-
-static uint32_t back_to_jc2_btn(uint8_t i, uint32_t fA, uint32_t fB,
-				uint32_t fX, uint32_t fY)
-{
-	if (g_back[i] == JC2_BACK_DEFAULT_CODE[i])
-		return JC2_BACK_RAIL_BTN[i];
-	return code_to_jc2_btn(g_back[i], fA, fB, fX, fY);
-}
 
 jc2_input_t jc2InputFromSlot(uint8_t slot)
 {
@@ -302,70 +251,70 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 	memset(&out, 0, sizeof(out));
 
 	uint32_t raw_b = in.buttons;
-	bool qam_mapped = g_qamMap && (raw_b & TB_QAM);
 	if ((raw_b & CHORD_BACK4) == CHORD_BACK4)
 		raw_b &= ~(uint32_t)(TB_A | TB_B | TB_X | TB_Y | TB_DUP |
 				     TB_DDN | TB_DLF | TB_DRT);
 
-	uint32_t fA = g_abSwap ? JC2_BTN_B : JC2_BTN_A;
-	uint32_t fB = g_abSwap ? JC2_BTN_A : JC2_BTN_B;
-	uint32_t fX = g_abSwap ? JC2_BTN_Y : JC2_BTN_X;
-	uint32_t fY = g_abSwap ? JC2_BTN_X : JC2_BTN_Y;
-
 	uint32_t b = 0u;
-	if (raw_b & TB_A)
-		b |= fA;
-	if (raw_b & TB_B)
-		b |= fB;
-	if (raw_b & TB_X)
-		b |= fX;
-	if (raw_b & TB_Y)
-		b |= fY;
-	if (raw_b & TB_LB)
-		b |= JC2_BTN_L;
-	if (raw_b & TB_RB)
-		b |= JC2_BTN_R;
-	if ((raw_b & TB_L2) || in.lt >= SW_TRIG_ON)
-		b |= JC2_BTN_ZL;
-	if ((raw_b & TB_R2) || in.rt >= SW_TRIG_ON)
-		b |= JC2_BTN_ZR;
-	if (raw_b & TB_VIEW)
-		b |= JC2_BTN_PLUS;
-	if (raw_b & TB_MENU)
-		b |= JC2_BTN_MINUS;
-	if (raw_b & TB_L3)
-		b |= JC2_BTN_L3;
-	if (raw_b & TB_R3)
-		b |= JC2_BTN_R3;
-	if (raw_b & TB_STEAM)
-		b |= JC2_BTN_HOME;
-	if (!qam_mapped && (raw_b & TB_QAM))
+	for (uint8_t i = 0; i < 4; i++) {
+		uint32_t tb = remapSourceTb(JC2_BACK_SOURCE[i]);
+		if ((raw_b & tb) && g_btnMap.target[JC2_BACK_SOURCE[i]] ==
+					    JC2_BACK_DEFAULT_CODE[i]) {
+			b |= JC2_BACK_RAIL_BTN[i];
+			raw_b &= ~tb;
+		}
+	}
+	// Quick Access with no target is the Joy-Con 2 R's GameChat (C) button
+	if ((raw_b & TB_QAM) && g_btnMap.target[RS_QAM] == 0u)
 		b |= JC2_BTN_CHAT;
-	if (raw_b & TB_DUP)
+
+	// The common remap table (the active Switch profile), as Switch Pro
+	// uses it; the Nintendo layout is part of the map, so the Steam
+	// positions below map straight to the Joy-Con 2 buttons.
+	bool capture = false;
+	uint32_t m = remapButtons(raw_b, &capture);
+	if (m & TB_A)
+		b |= JC2_BTN_A;
+	if (m & TB_B)
+		b |= JC2_BTN_B;
+	if (m & TB_X)
+		b |= JC2_BTN_X;
+	if (m & TB_Y)
+		b |= JC2_BTN_Y;
+	if (m & TB_LB)
+		b |= JC2_BTN_L;
+	if (m & TB_RB)
+		b |= JC2_BTN_R;
+	if ((m & TB_L2) || in.lt >= SW_TRIG_ON)
+		b |= JC2_BTN_ZL;
+	if ((m & TB_R2) || in.rt >= SW_TRIG_ON)
+		b |= JC2_BTN_ZR;
+	if (m & TB_VIEW)
+		b |= JC2_BTN_PLUS;
+	if (m & TB_MENU)
+		b |= JC2_BTN_MINUS;
+	if (m & TB_L3)
+		b |= JC2_BTN_L3;
+	if (m & TB_R3)
+		b |= JC2_BTN_R3;
+	if (m & TB_STEAM)
+		b |= JC2_BTN_HOME;
+	if (m & TB_DUP)
 		b |= JC2_BTN_UP;
-	if (raw_b & TB_DDN)
+	if (m & TB_DDN)
 		b |= JC2_BTN_DOWN;
-	if (raw_b & TB_DLF)
+	if (m & TB_DLF)
 		b |= JC2_BTN_LEFT;
-	if (raw_b & TB_DRT)
+	if (m & TB_DRT)
 		b |= JC2_BTN_RIGHT;
-	if (raw_b & TB_RPADC)
+	if (capture)
+		b |= JC2_BTN_CAPTURE;
+	if (m & TB_RPADC)
 		b |= JC2_BTN_R;
 	// a left pad set to Mouse is Joy-Con 2 L's mouse, so its click is L,
 	// mirroring the right pad's click on R
-	if (raw_b & TB_LPADC)
+	if (m & TB_LPADC)
 		b |= (g_padStick[0] == PS_MOUSE) ? JC2_BTN_L : JC2_BTN_L3;
-
-	if (raw_b & TB_L4)
-		b |= back_to_jc2_btn(0, fA, fB, fX, fY);
-	if (raw_b & TB_R4)
-		b |= back_to_jc2_btn(1, fA, fB, fX, fY);
-	if (raw_b & TB_L5)
-		b |= back_to_jc2_btn(2, fA, fB, fX, fY);
-	if (raw_b & TB_R5)
-		b |= back_to_jc2_btn(3, fA, fB, fX, fY);
-	if (qam_mapped)
-		b |= code_to_jc2_btn(g_qamMap, fA, fB, fX, fY);
 	out.buttons = b;
 
 	int16_t lx = in.lx;
