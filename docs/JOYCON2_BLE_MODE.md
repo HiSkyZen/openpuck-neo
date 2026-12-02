@@ -1,21 +1,53 @@
-# Mode 14 (MODE_SW_JC2) — Joy-Con 2 BLE: port notes and unsupported items
+# Mode 14 (MODE_SW_JC2) — Joy-Con 2 BLE: port notes, Neo additions and gaps
 
 Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
 = libjoycon2 v0.1.0) onto the consolidated mode table
 (`docs/analysis/0002-mode-consolidation-design.md`, C3). Audit:
 `docs/audit/joycon2-ble.md`.
 
-## Deliberately NOT supported in this port
+## HD Rumble 2, gyro and the mouse pose (added in Neo, unverified on hardware)
 
-- **HD rumble reverse path (Switch 2 → Joy-Con 2 → SC2 haptics): NOT
-  supported.** libjoycon2 receives and parses the rumble frames
-  (`JC2_HDL_VIB_VAL` 0x0012 / `JC2_HDL_RUMBLE_CMD_VAL` 0x0016) and would
-  dispatch them to `cbs.on_rumble` / `cbs.on_rumble_isr`, but
-  `mode_joycon2_ble.cpp` intentionally leaves both **unregistered**, so a
-  Switch 2 rumble command is received and dropped — the SC2 never buzzes.
-  Registering `on_rumble` and relaying to the ESB gap TX is future work.
+- **HD Rumble 2 (Switch 2 → Joy-Con 2 → SC2 haptics).** `on_rumble` is
+  registered (task context). `jc2_rumble.cpp` decodes each write (0x0012, or
+  the 17/33-byte prefix on 0x0016): one 16-byte LRA block after a flag byte,
+  `0x50|seq` playing / `0x10|seq` silent, three 5-byte frames of four 10-bit
+  fields (low freq, low amp, high freq, high amp; freq code c →
+  10·2^((c−1)/96) Hz), per aomona/libjoy2 `joy2-protocol` (verified on
+  Joy-Con 2 hardware). Per band the peak of the three frames is played; codes
+  below 9 are silence; code 512 and up is full strength (provisional, the
+  console's full-strength code is not measured). Left Joy-Con → left
+  grip/pad, right → right. The HD style feeds the existing HD renderer
+  (`hapticSwitchPitch`, Switch Pro's path; the wave style plays as tones in
+  mode 14 because the time-sliced radio has no room for a PCM stream); the
+  other rumble styles go through 0x80 rumble. Stops: a silent block, 250 ms
+  without a write from that side, a disconnect, and the renderer's own 600 ms
+  timeout.
+- **Live gyro/accel in the console report.** libjoycon2 v0.1.0 sent captured
+  stationary / mouse-rail motion blobs in report 0x07/0x08, so motion never
+  reached the console. `jc2_motion.cpp` now builds the 26-byte type-0x0C
+  sample every 1 ms from the SC2 IMU: the gyro integrated into a quaternion
+  (projective encoding: pivot index + three Q1.24 ratios), Q16.16 accel at
+  4096 = 1 g, temperature word. The layout is the Switch 2 Pro Controller's
+  0x09 motion block (crazynoob458/openpuck, AGPL-3.0) and decodes libjoycon2's
+  captured blobs to unit quaternions with |a| = 1 g. Axes: Switch frame X ←
+  +SC2 y, Y ← −SC2 x, Z ← +SC2 z; the left Joy-Con additionally flips Y and Z
+  (Switch 1 Joy-Con L convention). Signs are provisional; `JC2_IMU` on the
+  serial console prints them and `JC2_IMU R +--` / `JC2_IMU L +--` changes
+  them for the session. Mode 14 is now also in the IMU-on keepalive list.
+  Until the controller streams IMU (all-zero accel) the captured blobs stay.
+- **Mouse pose lock.** The console accepts Joy-Con 2 mouse input only while
+  the Joy-Con lies on its side. While a pad set to Mouse drives the mouse
+  (`mouse_on_surface`, including its linger), the right Joy-Con reports that
+  pose: its orientation is held (no rotation) and its gravity eases over
+  32 ms to the captured mouse-rail sample (+X ≈ 1 g); on release rotation
+  resumes from the held orientation, so neither edge shows a rotation spike.
+  Before this change the lock existed only as the captured mouse-rail blob
+  replacing the captured flat blob, i.e. with no live motion at all.
+- **libjoycon2 local patch** (see `OpenPuck/src/libjoycon2/NOTICE.md`):
+  `jc2_input_t.motion_live` + `motion0c[2][26]`, used by
+  `jc2_proto_build_report0708`, which then always emits the 0x0C layout.
 - **NFC / amiibo: NOT supported.** No NFC code exists anywhere in the port
-  or in libjoycon2 v0.1.0.
+  or in libjoycon2 v0.1.0 (docs/FUTURE_PLAN.md).
 
 ## Port deviations from PR #343
 
@@ -54,4 +86,5 @@ All items in `docs/audit/joycon2-ble.md` §1 Acceptance 1–7 remain
 unverified: on-device L+R pairing, the 200 Hz notification rate at the 5.0 ms
 connection interval (ci=4), BLE/ESB coexistence behavior (gap grants/skips,
 SC2 poll rate ~200–270 Hz), supervision-timer survival, bond auto-reconnect
-across reboot, and the expected no-op HD rumble reverse path.
+across reboot. Also unverified: HD Rumble 2 playback and its amplitude scale,
+live gyro/accel acceptance and axis signs, and the mouse pose lock.
