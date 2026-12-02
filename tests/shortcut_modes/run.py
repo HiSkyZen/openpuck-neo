@@ -9,7 +9,9 @@ head='''#include <stdint.h>
 uint8_t g_shortcutFlags=63;
 uint8_t g_usbMode=4;unsigned long now=100;
 unsigned long millis(){return now;}
-bool modeValid(uint8_t m){return m<11;}
+bool modeValid(uint8_t m){return m<17;}
+bool modeSwitchable(uint8_t m){return modeValid(m);}
+bool modeIsWake(uint8_t m){return m==16;}
 struct {bool sleep=false;bool suspended(){return sleep;}} USBDevice;
 int pulses=0,reboots=0;uint8_t target=255;
 void hapticShortcutFeedback(uint8_t slot,uint8_t count){assert(slot<4 && count==1);++pulses;}
@@ -23,6 +25,10 @@ body='''int main(){
  int before=pulses;shortcutModeRequest(255,0);assert(pulses==before);shortcutModeRequest(4,0);assert(pulses==before+1 && g_shortcutMode==255);
  g_shortcutFlags=32;shortcutModeRequest(2,0);shortcutModeTask();assert(reboots==2 && target==2);g_shortcutFlags=63;shortcutModeRequest(3,0);g_shortcutFlags=0;now+=500;shortcutModeTask();assert(reboots==2);g_shortcutFlags=63;
  now=0xfffffff0u;shortcutModeRequest(5,0);now+=350;shortcutModeTask();assert(reboots==3 && target==5);
+ // MODE_WAKE: a suspended bus does not block a switch into wake mode, nor out of it
+ USBDevice.sleep=true;now+=10;shortcutModeRequest(16,0);now+=350;shortcutModeTask();assert(reboots==4 && target==16);
+ g_usbMode=16;now+=10;shortcutModeRequest(0,0);now+=350;shortcutModeTask();assert(reboots==5 && target==0);
+ g_usbMode=4;now+=10;shortcutModeRequest(1,0);assert(g_shortcutMode==255);USBDevice.sleep=false;
 }'''
 with tempfile.TemporaryDirectory() as td:
  p=Path(td)/'test.cpp';p.write_text(head+s[a:b]+body)

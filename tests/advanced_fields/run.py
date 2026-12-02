@@ -1,4 +1,4 @@
-# WebUSB fields 170..184 (advanced settings) and the 0xBC readback: the field block and the frame builder are
+# WebUSB fields 170..186 (advanced settings) and the 0xBC readback: the field block and the frame builder are
 # sliced verbatim out of webusb_config.cpp and run against stubs, so range checks and the frame layout stay pinned.
 from pathlib import Path
 import subprocess, tempfile
@@ -6,7 +6,7 @@ import subprocess, tempfile
 root = Path(__file__).resolve().parents[2]
 web = (root / 'OpenPuck/webusb_config.cpp').read_text()
 cfg_h = (root / 'OpenPuck/config.h').read_text()
-a = web.index('\t\t\t\t// fields 170..184: advanced settings')
+a = web.index('\t\t\t\t// fields 170..186: advanced settings')
 b = web.index('\t\t\t\tswitch (f) {\n\t\t\t\t// the Switch-only D-pad', a)
 field = web[a:b]
 fa = web.index('#define ADV_FRAME_LEN')
@@ -24,6 +24,8 @@ uint8_t g_gyroGateCfg[ET_COUNT] = {}, g_gyroGate = 0, g_etype = 1;
 uint8_t g_gyroDampBtns = 0, g_gyroDampPct = GYRO_DAMP_PCT_DEFAULT, g_gyroDampHold = GYRO_DAMP_HOLD_DEFAULT;
 uint8_t g_lzGyroFlags = 0, g_lzGyroDots = 43, g_lzGyroSens = 10, g_lzGyroMix = 100, g_lzGyroDz = 15, g_lzGyroPrec = 0;
 uint8_t g_hitchEnable = 0, g_hostSetting = 0;
+uint8_t g_wakeMod = 0x04, g_wakeKey = 0x13;
+static inline bool wakeKeyValid(uint8_t k) { return k >= 0x04u && k <= 0xE7u; }
 bool g_blobRequest = false, g_advRequest = false;
 int saves = 0;
 void saveCfgSoon() { ++saves; }
@@ -65,9 +67,14 @@ int main()
 	int before = saves;
 	field(184, 3); assert(g_hostSetting == 0); field(184, 2); assert(g_hostSetting == 2);
 	assert(saves == before); // the host setting is saved by kbm_fw, not cfg.bin
+	// wake hotkey: any modifier but the 0xFF unset fill, keys limited to the defined keyboard usages
+	field(185, 0xFF); assert(g_wakeMod == 0x04); field(185, 0); assert(g_wakeMod == 0);
+	field(185, 0x05); assert(g_wakeMod == 0x05);
+	field(186, 0x03); field(186, 0xE8); assert(g_wakeKey == 0x13); field(186, 0x3A); assert(g_wakeKey == 0x3A);
+	assert(saves == before + 3);
 	webusbSendAdvanced();
-	const uint8_t want[18] = { 0xBC, 16, 1, GYRO_GRIP_BOTH, GYRO_GRIP_LEFT, 0, 0, GYRO_DAMP_ALL, 0, GYRO_DAMP_HOLD_MAX,
-				   LZG_STYLE_PLAYER | LZG_INVERT_Y, 200, 100, 0, 50, 100, 1, 2 };
+	const uint8_t want[20] = { 0xBC, 18, 1, GYRO_GRIP_BOTH, GYRO_GRIP_LEFT, 0, 0, GYRO_DAMP_ALL, 0, GYRO_DAMP_HOLD_MAX,
+				   LZG_STYLE_PLAYER | LZG_INVERT_Y, 200, 100, 0, 50, 100, 1, 2, 0x05, 0x3A };
 	assert(s_outLen == sizeof want && memcmp(s_out, want, sizeof want) == 0);
 	return 0;
 }
@@ -77,4 +84,4 @@ with tempfile.TemporaryDirectory() as td:
 	p.write_text(src)
 	subprocess.run(['g++', '-std=c++11', '-Wall', '-Wextra', '-Werror', '-Wno-unused-variable', '-fsanitize=address,undefined', str(p), '-o', td + '/test'], check=True)
 	subprocess.run([td + '/test'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
-print('Advanced WebUSB fields 170..184 and the 0xBC readback frame tests passed')
+print('Advanced WebUSB fields 170..186 and the 0xBC readback frame tests passed')

@@ -35,7 +35,7 @@ const MODE_DESC = [
   "A real PS5 console, via the P5General authentication handshake over a MAX3421E host adapter. The panel can't connect in this mode.",
   "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the Joy-Con 2 card on the Advanced page.",
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
-  "Keyboard only: sends a wake hotkey to bring a sleeping PC back (lands with the wake-mode port).",
+  "A bare USB keyboard that powers the PC on from a full shutdown: it types the BIOS smart-power-on hotkey (set on the Advanced page, default Alt+P) when a controller turns on, then reboots back into the normal mode. The panel can't connect in this mode.",
 ];
 export function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }

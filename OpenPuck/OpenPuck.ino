@@ -39,6 +39,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "paddle_learn.h"
 #include "binds_fw.h"
 #include "kbm_fw.h"
+#include "mode_wake.h" // wakeAutoRearmTask(), wakeHandoffActive()
 #include "serial_console.h"
 #include "wake_hid.h"
 #include "status_led.h"
@@ -137,9 +138,8 @@ void usbReenumerate(uint8_t k)
 void modeSwitchReboot(uint8_t mode)
 {
 	uartPrintf("[UART] modeSwitchReboot to mode %u\r\n", mode);
-	// switchable, not just valid: an allocated-but-unported mode (16/wake) refuses the
-	// switch and keeps the current mode -- its placeholder boots with clean-mode gates
-	// that assume a real controller (audit #2, finding 5)
+	// switchable, not just valid: an allocated-but-unported mode would refuse the switch
+	// and keep the current mode (audit #2, finding 5); every allocated mode is ported now
 	if (modeSwitchable(mode))
 		saveMode(
 			mode); // 0xFF / invalid => keep the current mode (bond-import reboot)
@@ -239,6 +239,9 @@ void setup()
 	// Xbox 360 console mode presents a genuine pad to the console: no wake mouse, no WebUSB panel (same gating
 	// as the clean-PS modes -- the console would reject the extra interfaces).
 	const bool xboxClean = g_usbMode == MODE_XBOX360;
+	// MODE_WAKE: one boot-protocol keyboard and nothing else (the S5 embedded controller watching the port runs a
+	// minimal USB stack written against real keyboards). Keeps remote wakeup in bmAttributes like a real keyboard.
+	const bool wakeKbd = modeIsWake(g_usbMode);
 	const bool dynamic = g_active->dynamicMount();
 
 	if (dynamic) {
@@ -320,12 +323,12 @@ void setup()
 		// no endpoint room for wake mouse on a normal puck boot -- wake is registered above instead). Skipped for PS
 		// modes so the device stays a genuine PlayStation controller without an unexpected mouse interface.
 		if (!puckMode && !keepCdc && !psClean && !modeIsPS(g_usbMode) &&
-		    !xboxClean)
+		    !xboxClean && !wakeKbd)
 			wakeHidBegin();
 
 		// WebUSB config panel -- every mode EXCEPT the PlayStation modes. Puck: registered above (IF 0) before wake +
 		// slots; other clean modes after controller. PS modes omit it to present a genuine single-HID PS controller.
-		if (!puckMode && !psClean && !xboxClean)
+		if (!puckMode && !psClean && !xboxClean && !wakeKbd)
 			usb_web.begin();
 		// bmAttributes: required(0x80) | remote_wakeup(0x20). Remote Wakeup lets us signal wake-from-sleep.
 		// The PS3/Sixaxis (the only clean-PS mode on this static path) advertises 0x80 only -- match it so a
@@ -337,11 +340,20 @@ void setup()
 		USBDevice.attach();
 	}
 	Serial.begin(115200);
-	for (int i = 0; i < 300 && !USBDevice.mounted(); i++)
-		delay(10); // wait up to 3s for USB mount, but NEVER hang
+	// Post-wake-fire boot: the machine is in POST and will not mount us for seconds; waiting here only extends
+	// the RF outage for the controller that triggered the wake (it gives up and powers off). Open the connect
+	// cooldown so the first beacons go out on the first loop() pass. Auto-rearm boots take the same path: the
+	// host is proven down, and a rearm-on-connect boot has a controller mid-search (mode_wake.h).
+	if (wakeHandoffActive() || g_wakeRearmBoot)
+		rfConnectOpenNow();
+	else
+		for (int i = 0; i < 300 && !USBDevice.mounted(); i++)
+			delay(10); // wait up to 3s for USB mount, but NEVER hang
 	if (USBDevice.suspended()) {
 		USBDevice.remoteWakeup();
-		ledWakePulse();
+		// wake mode keeps the LED for hotkey presses (its diagnostic)
+		if (!modeIsWake(g_usbMode))
+			ledWakePulse();
 	} // wake host if bus was sleeping when we (re-)attached
 	// Route all device->host HID sends through the usbd task (SOF drain) so loop() never calls tud_* directly
 	// -> the cross-task blocking-defer that deadlocked the loop under comms load can no longer happen.
@@ -435,6 +447,8 @@ void loop()
 	hapticStabTask(); // stability-test keepalive buzz (no-op unless armed via WebUSB)
 	// cross-check HFCLK(micros) vs LFCLK(millis) once a second -- cheap, both builds (clone clock diagnostic)
 	clockDiagTick();
+	// opt-in auto re-arm of the smart-power-on wake mode (no-op unless built with WAKE_AUTO_REARM)
+	wakeAutoRearmTask();
 	if (g_dirty) {
 		g_dirty = false;
 		// A bond flash write erases+programs a page with interrupts effectively stalled for ms -- a known

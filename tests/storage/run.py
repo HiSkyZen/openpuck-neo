@@ -129,6 +129,10 @@ uint8_t g_lzGyroMix = 100;
 uint8_t g_lzGyroDz = 15;
 uint8_t g_lzGyroPrec = 0;
 uint8_t g_hitchEnable = 0;
+uint8_t g_wakeHandoffArm = 0;
+bool g_wakeHandoffBoot = false, g_wakeRearmBoot = false;
+uint8_t g_wakeMod = WAKE_MOD_DEFAULT, g_wakeKey = WAKE_KEY_DEFAULT;
+static uint8_t g_modePersist = 0;
 bool g_isMachineInternal = false;
 uint16_t g_rumbleScale = RUMBLE_SCALE_PCT;
 uint8_t g_suspendOff = 1;
@@ -209,6 +213,11 @@ static void resetAll(const Snapshot &d)
 	g_lzGyroDz = 15;
 	g_lzGyroPrec = 0;
 	g_hitchEnable = 0;
+	g_wakeHandoffArm = 0;
+	g_wakeHandoffBoot = g_wakeRearmBoot = false;
+	g_wakeMod = WAKE_MOD_DEFAULT;
+	g_wakeKey = WAKE_KEY_DEFAULT;
+	g_modePersist = 0;
 	g_isMachineInternal = false;
 	g_rumbleScale = RUMBLE_SCALE_PCT;
 	g_suspendOff = 1;
@@ -339,6 +348,9 @@ static std::vector<uint8_t> makeFull()
 	c.lzGyroDz = 51; // past the 50 cap -> the default 15
 	c.lzGyroPrec = 30;
 	c.hitchEnable = 1;
+	c.wakeHandoff = 0; // no one-shot pending
+	c.wakeMod = 0x01; // left Ctrl
+	c.wakeKey = 0x3A; // F1
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -484,8 +496,41 @@ int main(int argc, char **argv)
 	assert(g_lzGyroDz == 15); // 51 past the cap -> the default
 	assert(g_lzGyroPrec == 30);
 	assert(g_hitchEnable == 1);
+	assert(g_wakeMod == 0x01 && g_wakeKey == 0x3A);
+	assert(!g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!g_debugCdcThisBoot);
 	assert(s_btnmapLoads == 1 && s_applies == 1 && s_saves == 0);
+
+	// ---- wake one-shots: honored for this boot, consumed (one rewrite) ----
+	{
+		std::vector<uint8_t> v = fullFx;
+		Cfg *pc = (Cfg *)v.data();
+		pc->wakeHandoff = 0xA5;
+		resetAll(d);
+		files["/cfg.bin"] = v;
+		loadCfg();
+		assert(g_wakeHandoffBoot && !g_wakeRearmBoot);
+		assert(g_wakeHandoffArm == 0 && s_saves == 1);
+		pc->wakeHandoff = 0xC3;
+		resetAll(d);
+		files["/cfg.bin"] = v;
+		loadCfg();
+		assert(!g_wakeHandoffBoot && g_wakeRearmBoot && s_saves == 1);
+		pc->wakeHandoff = 7; // a stray value: not honored, still scrubbed
+		resetAll(d);
+		files["/cfg.bin"] = v;
+		loadCfg();
+		assert(!g_wakeHandoffBoot && !g_wakeRearmBoot && s_saves == 1);
+		// an invalid key keeps the default; a wake mode persisted by an older build boots the last real mode
+		pc->wakeHandoff = 0;
+		pc->wakeKey = 0xF0;
+		pc->persistMode = 1;
+		pc->mode = MODE_WAKE;
+		resetAll(d);
+		files["/cfg.bin"] = v;
+		loadCfg();
+		assert(g_wakeKey == WAKE_KEY_DEFAULT && g_usbMode == 0);
+	}
 
 	// ---- short file: the head loads, the tail stays at defaults ----
 	resetAll(d);
@@ -527,6 +572,8 @@ int main(int argc, char **argv)
 	       g_lzGyroSens == 10 && g_lzGyroMix == 100 && g_lzGyroDz == 15 &&
 	       g_lzGyroPrec == 0);
 	assert(g_hitchEnable == 0); // hitch moves stay opt-in on an older file
+	assert(g_wakeMod == WAKE_MOD_DEFAULT && g_wakeKey == WAKE_KEY_DEFAULT &&
+	       !g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!s_ledCalled);
 	// a pre-tail file forces one rewrite (the missing ext region is added)
 	assert(s_saves == 1);

@@ -28,6 +28,16 @@ uint8_t g_chordDpad[4] = { MODE_PS3, MODE_DS4_GAME, MODE_PS5_GAME,
 bool g_touchpadDisabled = false;
 bool g_persistMode = false;
 uint8_t g_bootMode = 0xFF;
+// wake-mode one-shots (Cfg.wakeHandoff) and hotkey, see config.h / mode_wake.h
+uint8_t g_wakeHandoffArm = 0;
+bool g_wakeHandoffBoot = false;
+bool g_wakeRearmBoot = false;
+uint8_t g_wakeMod = WAKE_MOD_DEFAULT;
+uint8_t g_wakeKey = WAKE_KEY_DEFAULT;
+// The mode saveCfg persists as Cfg.mode: the last REAL (non-wake) personality. While the live mode is
+// MODE_WAKE every saveCfg (the loadCfg consume-save included) writes this instead, or a persist-last-mode
+// puck would boot into the panel-less keyboard on every replug.
+static uint8_t g_modePersist = 0;
 
 bool g_isMachineInternal = false;
 
@@ -359,6 +369,12 @@ struct Cfg {
 		lzGyroPrec;
 	// hitch-aware channel moves (g_hitchEnable); 0xFF (an older cfg.bin) -> off
 	uint8_t hitchEnable;
+	// MODE_WAKE one-shot boot marker: 0xA5 = the next boot follows a wake-hotkey fire, 0xC3 = the next boot is an
+	// auto re-arm against a host proven down. Honored exactly, consumed when nonzero; 0xFF (older file) and 0 =
+	// none. Flash, not .noinit: this board class's bootloader wipes .noinit RAM on every reset.
+	uint8_t wakeHandoff;
+	// MODE_WAKE hotkey: modifier bitmask + HID key usage; 0xFF (older file) -> Alt+P
+	uint8_t wakeMod, wakeKey;
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 
 // Shortest cfg.bin we still accept: the layout as of CFG_MAGIC 0xCF, i.e. everything before the appended tail.
@@ -428,7 +444,7 @@ void saveCfg()
 	cfgExtWrite(9u, g_ledModeB);
 	cfgExtWrite(10u, g_ledActiveLevelB);
 	Cfg c = { CFG_MAGIC,
-		  g_usbMode,
+		  modeIsWake(g_usbMode) ? g_modePersist : g_usbMode,
 		  (uint8_t)g_mDiv,
 		  (uint8_t)g_mFric,
 		  g_debugCdc,
@@ -484,6 +500,9 @@ void saveCfg()
 	c.lzGyroDz = g_lzGyroDz;
 	c.lzGyroPrec = g_lzGyroPrec;
 	c.hitchEnable = g_hitchEnable;
+	c.wakeHandoff = g_wakeHandoffArm;
+	c.wakeMod = g_wakeMod;
+	c.wakeKey = g_wakeKey;
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -541,6 +560,12 @@ void loadCfg()
 								     c.mode :
 								     0) :
 							    0;
+			// the persisted-mode slot must survive a trip through MODE_WAKE (see g_modePersist)
+			if (modeValid(c.mode) && !modeIsWake(c.mode))
+				g_modePersist = c.mode;
+			if (modeIsWake(g_usbMode) && g_persistMode)
+				g_usbMode =
+					g_modePersist; // an older build may have persisted 16
 			static const uint8_t CHORD_DEF[3] = { MODE_LIZARD,
 							      MODE_XBOX,
 							      MODE_SW_PRO };
@@ -723,6 +748,19 @@ void loadCfg()
 	// Hitch-aware channel moves: only 0/1 are valid; 0xFF (older file) keeps the default (off).
 	if (c.hitchEnable <= 1)
 		g_hitchEnable = c.hitchEnable;
+	// Wake one-shot: honor the exact sentinels for THIS boot, consume anything else that is set so a stale value
+	// is scrubbed, not resurrected later. 0xFF is an older file's unset tail (grown by the save below anyway).
+	g_wakeHandoffBoot = c.wakeHandoff == 0xA5;
+	g_wakeRearmBoot = c.wakeHandoff == 0xC3;
+	if (c.wakeHandoff != 0 && c.wakeHandoff != 0xFF) {
+		g_wakeHandoffArm = 0;
+		consume = true;
+	}
+	// wake hotkey: any modifier byte but the 0xFF unset fill; the key must be a defined keyboard usage
+	if (c.wakeMod != 0xFF)
+		g_wakeMod = c.wakeMod;
+	if (wakeKeyValid(c.wakeKey))
+		g_wakeKey = c.wakeKey;
 	// resolve the active emulated type's settings into the live mirrors the mode builders read, after the
 	// stored mapping profiles (built from the settings above on the first boot) are loaded
 	btnmapLoad();
@@ -736,8 +774,11 @@ void loadCfg()
 
 void saveMode(uint8_t m)
 {
-	if (g_persistMode) {
+	// MODE_WAKE is transient (one wake, then back): always a one-shot bootMode, even with persist-last-mode,
+	// so a wake trip never overwrites the persisted personality and the return reboot lands in the user's mode.
+	if (g_persistMode && !modeIsWake(m)) {
 		g_usbMode = m;
+		g_modePersist = m;
 		g_bootMode = 0xFF;
 	} else {
 		g_bootMode = m;

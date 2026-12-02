@@ -92,8 +92,11 @@
 // Xbox 360 console mode with the xSM3 auth handshake (upstream #296; mode 1
 // stays the PC XInput pad)
 #define MODE_XBOX360 15
-// Keyboard-only wake hotkey for a sleeping host (upstream #235, renumbered
-// from that fork's 10, which collides with MODE_XBOX_OG)
+// Boot-keyboard-only wake personality (upstream safijari/openpuck#235, renumbered from that PR's 10,
+// which collides with MODE_XBOX_OG): types the firmware smart-power-on hotkey (default Alt+P, Lenovo
+// ThinkCentre) when a controller connects, then reboots back into the normal mode. One bare HID keyboard,
+// no wake mouse / WebUSB / CDC, because the EC that watches the port in S5 runs a minimal USB stack.
+// See mode_wake.h.
 #define MODE_WAKE 16
 // 17 is reserved for a Switch 2 Pro port (deferred); mode numbers are never
 // renumbered or reused
@@ -123,14 +126,19 @@ static inline bool modeValid(uint8_t m)
 	return m <= MODE_MAX;
 }
 
-// A mode whose controller port has landed and is safe to SWITCH into. Mode 16 (wake) is
-// allocated but unported: booting it lands in the Steam-puck placeholder whose clean-mode
-// gates expect a real controller (audit #2, finding 5), so the switch is refused until its
-// port lands. Stored chord targets may still hold 16 for when it does (modeValid stays true
-// so the config keeps loading) -- only the activation refuses.
+// Wake mode is a one-shot utility personality, not a controller: it forwards no input and enumerates as a
+// bare keyboard, so setup() gates it out of the wake-mouse / WebUSB interfaces like the clean-PS modes.
+static inline bool modeIsWake(uint8_t m)
+{
+	return m == MODE_WAKE;
+}
+
+// A mode that is safe to SWITCH into. Every allocated mode has its port now (16 = wake landed with
+// mode_wake.cpp); kept as its own predicate so a future allocated-but-unported mode can be refused here
+// while stored chord targets holding it still load (modeValid).
 static inline bool modeSwitchable(uint8_t m)
 {
-	return modeValid(m) && m != MODE_WAKE;
+	return modeValid(m);
 }
 
 // ---- Emulated controller TYPES. Button-remap config (back paddles / QAM / A-B swap / trackpad haptics) is kept
@@ -196,6 +204,24 @@ extern bool g_touchpadDisabled;
 extern bool g_persistMode;
 // one-shot: boot into this mode once then clear (!persistMode + explicit switch)
 extern uint8_t g_bootMode;
+// One-shot wake-mode boot markers, both persisted in Cfg.wakeHandoff (flash: this board class's bootloader
+// wipes .noinit RAM on reset). g_wakeHandoffArm is what the next saveCfg writes; g_wakeHandoffBoot = this boot
+// follows a wake-hotkey fire (0xA5); g_wakeRearmBoot = this MODE_WAKE boot came from the auto re-arm against a
+// host already proven down (0xC3). See mode_wake.h.
+extern uint8_t g_wakeHandoffArm;
+extern bool g_wakeHandoffBoot;
+extern bool g_wakeRearmBoot;
+// MODE_WAKE hotkey: modifier bitmask (HID boot-keyboard modifier byte) + HID key usage. Default Alt+P (Lenovo
+// Smart Power On); WebUSB fields 185/186, persisted in cfg.bin.
+#define WAKE_MOD_DEFAULT 0x04u // KEYBOARD_MODIFIER_LEFTALT
+#define WAKE_KEY_DEFAULT 0x13u // HID_KEY_P
+extern uint8_t g_wakeMod, g_wakeKey;
+// A byte the wake press may type: the defined HID keyboard usages, A (0x04) .. right GUI (0xE7). Shared by
+// loadCfg and the WebUSB setter so the two accept policies cannot drift apart.
+static inline bool wakeKeyValid(uint8_t k)
+{
+	return k >= 0x04u && k <= 0xE7u;
+}
 
 extern bool g_isMachineInternal;
 
@@ -466,6 +492,13 @@ void swProSaveCfg();
 // (host idle power-management) resumes in <1s and must not trigger a self-inflicted power-off -> the
 // resulting disconnect/reconnect churn looked like random controller drops. Real host sleep persists.
 #define SUSPEND_OFF_MS 4000u
+// Reset-style shutdowns: some ECs RESET the bus when they take the port for S5 instead of suspending it, so
+// suspended() never reads true and the edge above never fires. "Was mounted, then the bus stayed dead this
+// long" is the equivalent signal (mode_wake.h: only acted on around the wake flow). Long past a normal
+// reboot's re-enumeration gap.
+#define SUSPEND_OFF_LOST_MS 30000u
+// re-check window for the lost-bus / never-booted power-offs (see hapticTask)
+#define SUSPEND_OFF_RETRY_MS 4000u
 // RF poll cadence (us). Defaults to POLL_US_DEFAULT; live-adjustable via the console "PR<hz>" command
 // (session-only -- NOT persisted; loadCfg always forces the default on boot) so the sweet spot can be
 // swept on hardware while watching the delivered report rate.

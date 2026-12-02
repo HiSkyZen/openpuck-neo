@@ -582,11 +582,24 @@ static unsigned long g_lastStream = 0;
 // Used for the "we're connected to at least one controller" decisions (beacon pacing, wake detect).
 bool anySlotLinkUp()
 {
+	// != 0: a bonded slot that never replied since boot holds g_connReplyMs == 0, which would read "up" for
+	// RF_LINK_UP_MS after every millis() wrap -- and MODE_WAKE would turn that into an unattended power-on.
 	for (int s = 0; s < NSLOT; s++)
-		if (g_slot[s].used &&
+		if (g_slot[s].used && g_connReplyMs[s] != 0 &&
 		    millis() - g_connReplyMs[s] < RF_LINK_UP_MS)
 			return true;
 	return false;
+}
+
+bool rfConnectOpen()
+{
+	return millis() - g_connCooldown > 2500;
+}
+
+void rfConnectOpenNow()
+{
+	// backdate rather than zero: wrap-safe against the same unsigned arithmetic the gate uses
+	g_connCooldown = millis() - 2501u;
 }
 
 // True if a controller recently responded or handshook but hasn't reached
@@ -3591,12 +3604,21 @@ bool rfRecoveryRequestHop(uint8_t channel)
 }
 
 static uint8_t g_shortcutMode = 0xFF;
+// a mode switch involving MODE_WAKE (either direction) is allowed on a suspended bus, see shortcutModeRequest
+static bool wakeSwitchOk(uint8_t mode)
+{
+	return modeIsWake(mode) || modeIsWake(g_usbMode);
+}
 static unsigned long g_shortcutModeAt;
 static uint16_t g_shortcutModeDelay;
 
 void shortcutModeRequest(uint8_t mode, uint8_t slot)
 {
-	if (!modeValid(mode) || USBDevice.suspended())
+	// No switch while suspended, so a sleeping host never resumes to a different device -- except into or out
+	// of MODE_WAKE: a suspended bus is that mode's normal environment (host off), and the chord is its only
+	// exit (no WebUSB, no CDC) and the only panel-less way in once the machine is already off.
+	if (!modeSwitchable(mode) ||
+	    (USBDevice.suspended() && !wakeSwitchOk(mode)))
 		return;
 	hapticShortcutFeedback(slot, 1);
 	g_shortcutMode = mode != g_usbMode ? mode : 0xFF;
@@ -3613,7 +3635,7 @@ void shortcutModeTask()
 		return;
 	uint8_t mode = g_shortcutMode;
 	g_shortcutMode = 0xFF;
-	if (!USBDevice.suspended())
+	if (!USBDevice.suspended() || wakeSwitchOk(mode))
 		modeSwitchReboot(mode);
 }
 
@@ -3877,7 +3899,10 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 									    .suspended()) {
 									USBDevice
 										.remoteWakeup();
-									ledWakePulse();
+									// wake mode: LED = presses only
+									if (!modeIsWake(
+										    g_usbMode))
+										ledWakePulse();
 									if (g_active)
 										g_active->wakeEvent();
 								}
@@ -4748,7 +4773,7 @@ void rfLinkTask()
 	// Poll before beacons: the cycle gate must fire as close to its
 	// 4 ms deadline as possible; beacon TX (up to 3.6 ms for 4 slots)
 	// runs after so it never delays the current poll.
-	if (g_connOn && millis() - g_connCooldown > 2500) {
+	if (g_connOn && rfConnectOpen()) {
 		rfConnStep();
 	} // connected-mode: poll controller, read input
 
@@ -4756,7 +4781,7 @@ void rfLinkTask()
 	// real puck's per-hop-cycle announce) to stay synced and keep answering polls at full rate; suppressing it
 	// drops the reply rate from ~210/s to ~38/s. Paused only during the post-disconnect cooldown so a controller
 	// that's powering off isn't immediately re-woken/reconnected.
-	if (g_rfHost && millis() - g_connCooldown > 2500) {
+	if (g_rfHost && rfConnectOpen()) {
 		bool connNow = anySlotLinkUp();
 		// session keepalive on the clean channel: every loop while connecting (fast), every 25ms once connected
 		// (every-loop beaconing also hammers the session ch and steals reply slots from the poll). The real puck
@@ -4828,7 +4853,7 @@ void rfLinkTask()
 	// connected slot being stalled, so one controller walking off (others still live) never trips it; the
 	// cooldown gate keeps it from firing while a controller is intentionally powering off; rate-limited so it
 	// cannot thrash. g_rfStallRecover is surfaced to the panel so the wedge -- and its recovery -- is observable.
-	if (g_connOn && g_curSlot >= 0 && millis() - g_connCooldown > 2500) {
+	if (g_connOn && g_curSlot >= 0 && rfConnectOpen()) {
 		static unsigned long lastRecoverMs = 0;
 		static uint8_t consecStall = 0;
 		unsigned long nowMs2 = millis();
@@ -4876,7 +4901,9 @@ void rfLinkTask()
 		bool nowRfConn = anySlotLinkUp();
 		if (nowRfConn && !wasRfConn && USBDevice.suspended()) {
 			USBDevice.remoteWakeup();
-			ledWakePulse();
+			// wake mode keeps the LED for hotkey presses (its diagnostic); the resume itself is still wanted
+			if (!modeIsWake(g_usbMode))
+				ledWakePulse();
 			// post-resume nudge (host needs real input to actually wake)
 			if (g_active)
 				g_active->wakeEvent();
