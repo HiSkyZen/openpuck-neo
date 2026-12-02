@@ -32,8 +32,28 @@ static void pressureSyncFromFw()
 				g_binds.pressure[m]);
 }
 
+static bool s_savePending;
+static uint32_t s_saveRequestedMs;
+
+void bindsFwSaveSoon()
+{
+	s_savePending = true;
+	s_saveRequestedMs = millis();
+}
+
+void bindsFwSaveTask(bool flush)
+{
+	if (!s_savePending)
+		return;
+	if (flush ||
+	    (!ps5AudioStreaming() &&
+	     (uint32_t)(millis() - s_saveRequestedMs) >= CFG_SAVE_QUIET_MS))
+		bindsFwSave();
+}
+
 void bindsFwSave()
 {
+	s_savePending = false;
 	for (int m = 0; m < PRESS_MODES; m++) {
 		g_binds.pressure[m][0] = g_pressCfg[m].on;
 		g_binds.pressure[m][1] = g_pressCfg[m].src;

@@ -29,6 +29,8 @@ src = '''#include <cassert>
 #include <cstring>
 #include "pressure.h"
 void bindsFwSave() {}
+void bindsFwSaveSoon() {}
+struct { uint8_t pressure[PRESS_MODES][3]; } g_binds;
 #define ET_XBOX 0
 #define ET_SWITCH 1
 #define ET_DS4 2
