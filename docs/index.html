@@ -190,6 +190,20 @@
   .stat .k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
   .stat .v{font-size:18px;margin-top:2px}
   .modes{display:flex;gap:10px;flex-wrap:wrap}
+  /* Mode picker: families in rows; each button = circled mode number, name, WebUSB mark */
+  .mode-groups{display:flex;flex-direction:column;gap:12px}
+  .mode-group .colhead{margin:0 0 6px}
+  .modebtn{display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 8px}
+  .modebtn .mnum{display:inline-grid;place-items:center;flex-shrink:0;width:21px;height:21px;border-radius:50%;
+    border:1.5px solid currentColor;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;opacity:.85}
+  .modebtn.active .mnum{background:#0b1020;border-color:#0b1020;color:var(--acc);opacity:1}
+  .modebtn.active .wu{color:#0b1020}
+  .wu{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .wu svg{width:14px;height:14px}
+  .wu.yes{color:var(--acc)} .wu.no{color:var(--warn)}
+  .modebtn .wu{margin-left:2px}
+  .mode-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;color:var(--mut);font-size:12px}
+  .mode-legend > span{display:inline-flex;align-items:center;gap:6px}
   /* back4 chords: face buttons in the left column, D-pad in the right; auto-fit collapses to one column on a
      narrow viewport, and also when the D-pad column is hidden on pre-v18 firmware (display:none drops the item) */
   .chord-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0 24px}
@@ -442,23 +456,38 @@
     <section class="page hide" id="pgMode">
     <div class="card">
       <h2>USB mode</h2>
-      <div class="modes" style="flex-wrap:wrap">
-        <button data-mode="0" class="modebtn">Steam</button>
-        <button data-mode="3" class="modebtn">Lizard</button>
-        <button data-mode="1" class="modebtn">Xbox 360</button>
-        <button data-mode="10" class="modebtn">Original Xbox</button>
-        <button data-mode="4" class="modebtn">Switch Pro</button>
-        <button data-mode="2" class="modebtn">Switch HORIPAD</button>
-        <button data-mode="9" class="modebtn">PS3 DualShock</button>
-        <button data-mode="6" class="modebtn">PS4 DualShock</button>
-        <button data-mode="8" class="modebtn">PS4 DualShock (single HID)</button>
-        <button data-mode="5" class="modebtn">PS5 DualSense</button>
-        <button data-mode="7" class="modebtn">PS5 DualSense (single HID)</button>
-        <button data-mode="11" class="modebtn">DirectInput</button>
-        <button data-mode="12" class="modebtn">SInput</button>
+      <!-- grouped by family; the circled number is the mode's number (shortcuts, docs). modes.js decorates each
+           button with it and with the WebUSB mark; modes 13..16 stay hidden unless the firmware advertises them -->
+      <div class="mode-groups">
+        <div class="mode-group"><div class="colhead">Steam</div><div class="modes">
+          <button data-mode="0" class="modebtn">Steam</button>
+          <button data-mode="3" class="modebtn">Lizard</button></div></div>
+        <div class="mode-group"><div class="colhead">Xbox</div><div class="modes">
+          <button data-mode="1" class="modebtn">Xbox 360</button>
+          <button data-mode="15" class="modebtn hide">Xbox 360 (console)</button>
+          <button data-mode="10" class="modebtn">Original Xbox</button></div></div>
+        <div class="mode-group"><div class="colhead">Nintendo Switch</div><div class="modes">
+          <button data-mode="4" class="modebtn">Switch Pro</button>
+          <button data-mode="2" class="modebtn">Switch HORIPAD</button>
+          <button data-mode="14" class="modebtn hide">Joy-Con 2</button></div></div>
+        <div class="mode-group"><div class="colhead">PlayStation</div><div class="modes">
+          <button data-mode="5" class="modebtn">PS5 DualSense</button>
+          <button data-mode="7" class="modebtn">PS5 DualSense (single HID)</button>
+          <button data-mode="13" class="modebtn hide">PS5 Auth (console)</button>
+          <button data-mode="6" class="modebtn">PS4 DualShock</button>
+          <button data-mode="8" class="modebtn">PS4 DualShock (single HID)</button>
+          <button data-mode="9" class="modebtn">PS3 DualShock</button></div></div>
+        <div class="mode-group"><div class="colhead">PC</div><div class="modes">
+          <button data-mode="11" class="modebtn">DirectInput</button>
+          <button data-mode="12" class="modebtn">SInput</button>
+          <button data-mode="16" class="modebtn hide">Wake Keyboard</button></div></div>
+      </div>
+      <div class="mode-legend" aria-hidden="false">
+        <span><span class="wu yes"></span>WebUSB: the panel stays connected</span>
+        <span><span class="wu no"></span>No WebUSB: the panel disconnects in this mode</span>
       </div>
       <p class="note mode-desc" id="modeDesc"></p>
-      <p class="note">Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.</p>
+      <p class="note">Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.</p>
     </div>
 
     <div class="card">
@@ -1780,7 +1809,6 @@ const i18nEn = {
   "Switch to Steam mode to update": "Switch to Steam mode to update",
   "Switch to {0}? The copycat will reboot.{1}": "Switch to {0}? The copycat will reboot.{1}",
   "Switching": "Switching",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.",
   "System Settings → Privacy & Security → Input Monitoring": "System Settings → Privacy & Security → Input Monitoring",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -2455,7 +2483,11 @@ const i18nEn = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3286,7 +3318,6 @@ const i18nKo = {
   "Switch to Steam mode to update": "업데이트하려면 Steam 모드로 전환하세요",
   "Switch to {0}? The copycat will reboot.{1}": "{0} 모드로 전환하시겠습니까? 수신기가 재부팅됩니다.{1}",
   "Switching": "전환 중",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "모드를 바꾸면 수신기가 재부팅되고 USB가 다시 열거됩니다(약 2초). 모드 7, 8, 9, 13, 15, 16에는 WebUSB가 없습니다. Steam과 Lizard 모드에서는 Steam 실행 중에도 WebUSB를 사용할 수 있습니다. Switch HORIPAD + WebUSB는 PC 전용입니다.",
   "System Settings → Privacy & Security → Input Monitoring": "시스템 설정 → 개인 정보 보호 및 보안 → 입력 모니터링",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -3961,7 +3992,11 @@ const i18nKo = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -4792,7 +4827,6 @@ const i18nJa = {
   "Switch to Steam mode to update": "更新するにはSteamモードに切り替えてください",
   "Switch to {0}? The copycat will reboot.{1}": "{0} に切り替えますか？レシーバーが再起動します。{1}",
   "Switching": "切り替え中",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "モードを変えるとレシーバーが再起動し、USBが再認識されます（約2秒）。モード7、8、9、13、15、16にはWebUSBがありません。SteamとLizardでは、Steamの実行中もWebUSBを使えます。Switch HORIPAD + WebUSBはPC専用です。",
   "System Settings → Privacy & Security → Input Monitoring": "システム設定 → プライバシーとセキュリティ → 入力監視",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -5467,7 +5501,11 @@ const i18nJa = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -6298,7 +6336,6 @@ const i18nZhHans = {
   "Switch to Steam mode to update": "请先切换到 Steam 模式再更新",
   "Switch to {0}? The copycat will reboot.{1}": "切换到 {0}？接收器将重启。{1}",
   "Switching": "正在切换",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "切换模式会重启接收器并重新枚举 USB（约 2 秒）。模式 7、8、9、13、15 和 16 不含 WebUSB。在 Steam 和 Lizard 模式下，即使 Steam 正在运行也可使用 WebUSB。Switch HORIPAD + WebUSB 仅适用于 PC。",
   "System Settings → Privacy & Security → Input Monitoring": "系统设置 → 隐私与安全性 → 输入监控",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -6973,7 +7010,11 @@ const i18nZhHans = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n-es.js ----
@@ -7804,7 +7845,6 @@ const i18nEs = {
   "Switch to Steam mode to update": "Cambia al modo Steam para actualizar",
   "Switch to {0}? The copycat will reboot.{1}": "¿Cambiar a {0}? El receptor se reiniciará.{1}",
   "Switching": "Cambiando",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Cambiar de modo reinicia el receptor y vuelve a enumerar el USB (~2 s). Los modos 7, 8, 9, 13, 15 y 16 no tienen WebUSB. En Steam y Lizard, WebUSB funciona incluso con Steam abierto. Switch HORIPAD + WebUSB solo funciona en PC.",
   "System Settings → Privacy & Security → Input Monitoring": "Ajustes del Sistema → Privacidad y seguridad → Monitorización de entrada",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -8479,7 +8519,11 @@ const i18nEs = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n-de.js ----
@@ -9310,7 +9354,6 @@ const i18nDe = {
   "Switch to Steam mode to update": "Zum Aktualisieren in den Steam-Modus wechseln",
   "Switch to {0}? The copycat will reboot.{1}": "Zu {0} wechseln? Der Empfänger startet anschließend neu.{1}",
   "Switching": "Wechsel läuft",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Ein Moduswechsel startet den Empfänger neu und meldet USB erneut an (~2 s). Die Modi 7, 8, 9, 13, 15 und 16 haben kein WebUSB. In Steam und Lizard funktioniert WebUSB auch bei laufendem Steam. Switch HORIPAD + WebUSB funktioniert nur am PC.",
   "System Settings → Privacy & Security → Input Monitoring": "Systemeinstellungen → Datenschutz & Sicherheit → Eingabeüberwachung",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -9985,7 +10028,11 @@ const i18nDe = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -10816,7 +10863,6 @@ const i18nFr = {
   "Switch to Steam mode to update": "Passez en mode Steam pour mettre à jour",
   "Switch to {0}? The copycat will reboot.{1}": "Passer en mode {0} ? Le récepteur va redémarrer.{1}",
   "Switching": "Changement en cours",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Un changement de mode redémarre le récepteur et réénumère l’USB (~2 s). Les modes 7, 8, 9, 13, 15 et 16 n’ont pas de WebUSB. En modes Steam et Lizard, WebUSB fonctionne même si Steam est ouvert. Switch HORIPAD + WebUSB fonctionne uniquement sur PC.",
   "System Settings → Privacy & Security → Input Monitoring": "Réglages Système → Confidentialité et sécurité → Surveillance de l'entrée",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -11491,7 +11537,11 @@ const i18nFr = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -12322,7 +12372,6 @@ const i18nPtBR = {
   "Switch to Steam mode to update": "Alterne para o modo Steam para atualizar",
   "Switch to {0}? The copycat will reboot.{1}": "Alternar para {0}? O receptor será reiniciado.{1}",
   "Switching": "Alternando",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "A troca de modo reinicia o receptor e enumera o USB novamente (~2 s). Os modos 7, 8, 9, 13, 15 e 16 não têm WebUSB. Nos modos Steam e Lizard, WebUSB funciona mesmo com o Steam aberto. Switch HORIPAD + WebUSB funciona apenas no PC.",
   "System Settings → Privacy & Security → Input Monitoring": "Configurações do Sistema → Privacidade e Segurança → Monitoramento de Entrada",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -12997,7 +13046,11 @@ const i18nPtBR = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
 
 // ---- panel/i18n.js ----
@@ -18996,7 +19049,7 @@ for(const sel of document.querySelectorAll("select.chordD")){
 {
   const box=document.querySelector("#pgMode .modes");
   if(box) for(let m=13;m<=16;m++){
-    if(box.querySelector('.modebtn[data-mode="'+m+'"]')) continue;
+    if(document.querySelector('#pgMode .modebtn[data-mode="'+m+'"]')) continue;
     const b=document.createElement("button");
     b.className="modebtn hide"; b.dataset.mode=m; b.textContent=MODE_NAMES[m];
     box.appendChild(b);
@@ -19009,9 +19062,24 @@ for(const sel of document.querySelectorAll("select.chordD")){
     hdr.after(s);
   }
 }
+// Each mode button: its number in a circle, its name, and whether WebUSB (this panel) works in it. Icons: Lucide
+// "plug" / "unplug", ISC license (https://lucide.dev/license).
+const NO_WEBUSB=new Set([7,8,9,13,15,16]);
+const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
+const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
+for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
+for(const b of document.querySelectorAll(".modebtn")){
+  const m=+b.dataset.mode, name=b.textContent.trim(), web=!NO_WEBUSB.has(m);
+  b.textContent="";
+  const num=document.createElement("span"); num.className="mnum"; num.textContent=m; num.dataset.i18nSkip="";
+  const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=name;
+  const wu=document.createElement("span"); wu.className="wu "+(web?"yes":"no"); wu.innerHTML=web?WU_YES:WU_NO;
+  wu.title=web?"WebUSB: the panel stays connected":"No WebUSB: the panel disconnects in this mode";
+  b.append(num,lbl,wu);
+}
 for(const b of document.querySelectorAll(".modebtn")){
   b.onclick=()=>{ const m=+b.dataset.mode;
-    const clean=(m===7||m===8||m===9||m===13||m===15||m===16);
+    const clean=NO_WEBUSB.has(m);
     const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
     // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
     // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a

@@ -824,7 +824,6 @@ export const i18nPtBR = {
   "Switch to Steam mode to update": "Alterne para o modo Steam para atualizar",
   "Switch to {0}? The copycat will reboot.{1}": "Alternar para {0}? O receptor será reiniciado.{1}",
   "Switching": "Alternando",
-  "Switching reboots the puck and re-enumerates USB (~2 s). Modes 7, 8, 9, 13, 15 and 16 have no WebUSB. In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "A troca de modo reinicia o receptor e enumera o USB novamente (~2 s). Os modos 7, 8, 9, 13, 15 e 16 não têm WebUSB. Nos modos Steam e Lizard, WebUSB funciona mesmo com o Steam aberto. Switch HORIPAD + WebUSB funciona apenas no PC.",
   "System Settings → Privacy & Security → Input Monitoring": "Configurações do Sistema → Privacidade e Segurança → Monitoramento de Entrada",
   "TX→ctlr": "TX→ctlr",
   "Tab": "Tab",
@@ -1499,5 +1498,9 @@ export const i18nPtBR = {
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
   "No controller is paired.": "No controller is paired.",
-  "Turn off controllers": "Turn off controllers"
+  "Turn off controllers": "Turn off controllers",
+  "Nintendo Switch": "Nintendo Switch",
+  "WebUSB: the panel stays connected": "WebUSB: the panel stays connected",
+  "No WebUSB: the panel disconnects in this mode": "No WebUSB: the panel disconnects in this mode",
+  "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only.": "Switching reboots the puck and re-enumerates USB (~2 s). In Steam and Lizard, WebUSB works even while Steam runs. Switch HORIPAD + WebUSB is PC-only."
 };
