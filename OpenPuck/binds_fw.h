@@ -16,6 +16,11 @@
 void bindsFwInit();
 // Persist g_binds (incl. the pressure setting from g_pressCfg) to /binds.bin, atomically.
 void bindsFwSave();
+// Mark /binds.bin for a deferred save (the pressure fields 164..169): the write happens from cfgSaveTask() once
+// the changes have been quiet for CFG_SAVE_QUIET_MS, like saveCfgSoon, so a slider drag is one flash write.
+void bindsFwSaveSoon();
+// Loop task (called from cfgSaveTask / cfgSaveFlush): write a pending deferred save (flush = now).
+void bindsFwSaveTask(bool flush);
 
 // rf_link.cpp, once per decoded input report of `slot` (raw = decoded 0x45 buttons): remember the raw state,
 // apply the binds of the running type, hand the KEY / MOUSE state to kbm_fw, and return the buttons every mode

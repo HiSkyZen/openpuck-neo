@@ -1921,7 +1921,11 @@ void webusbPoll()
 							&g_pressCfg[m].target
 						};
 						*dst[k] = v;
-						bindsFwSave();
+						// the binds blob (op 0x3B) is the panel's readback of these values: keep its
+						// copy current now, not only when the deferred save runs
+						g_binds.pressure[m][k] = v;
+						// deferred like saveCfgSoon: a slider drag is one flash write, not one per step
+						bindsFwSaveSoon();
 					}
 					g_blobRequest = true;
 					memmove(buf, buf + need, n - need);

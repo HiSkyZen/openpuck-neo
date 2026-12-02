@@ -3,6 +3,7 @@
 #include "triton.h"
 #include "remap.h"
 #include "binds.h" // bindsChordValid (CHORD_NONE, binds.h)
+#include "binds_fw.h" // bindsFwSaveTask (deferred pressure saves)
 #include "btnmap.h"
 #include "radio.h"
 #include "rf_link.h" // g_rxWin (poll RX window persisted here)
@@ -398,12 +399,14 @@ void cfgSaveTask()
 	if (g_cfgSavePending && !ps5AudioStreaming() &&
 	    (uint32_t)(millis() - g_cfgSaveRequestedMs) >= CFG_SAVE_QUIET_MS)
 		saveCfg();
+	bindsFwSaveTask(false);
 }
 
 void cfgSaveFlush()
 {
 	if (g_cfgSavePending)
 		saveCfg();
+	bindsFwSaveTask(true);
 }
 
 void saveCfg()
