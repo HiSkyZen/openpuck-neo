@@ -70,8 +70,18 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   (reports 0x07/0x08 and 0x05) and Quick Access on GameChat. A profile also
   holds the two trackpads, where Mouse is the Joy-Con 2 mouse of that side; the
   pad's click presses that mouse's button (R, L) while the pad is the mouse and
-  that side's stick click (R-Stick, L-Stick) otherwise, unless Click is mapped to something else. Haptics, gyro and
-  the other per-type settings are still the Switch type's.
+  that side's stick click (R-Stick, L-Stick) otherwise, unless Click is mapped
+  to something else.
+- **Own haptics, gyro and other settings.** Mode 14 plays its own copy of the
+  Switch type's per-type settings (`config.h` `g_jc2Set`, ops 0x46/0x47 in
+  PROTOCOL.md section 10.4): trackpad haptics, click and tick strength, D-pad
+  feedback, HD trackpad strength, rumble, grip haptic style and strength, LED
+  brightness, the grip gyro gate and the Quick Access + Select target. A
+  `cfg.bin` from before copies them from the Switch type. The grip gyro gate
+  and gyro dampening now apply in mode 14 (the reported gyro and the
+  orientation sent to the console), and Quick Access + Select works here as in
+  the other emulated modes; neither did before. The gyro trim is always the
+  corrected one (the legacy option was never loaded in this mode).
 - **Migration.** A `btnmap.bin` from before (version 1-3) reads with copies of
   the Switch profiles turned into what mode 14 did with them: a back button on
   its Switch factory code becomes its rail button and an unmapped Quick Access

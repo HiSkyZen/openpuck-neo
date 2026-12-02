@@ -10,6 +10,7 @@ import { syncMotionCap } from './motion.js';
 import { advApplyCaps } from './advanced.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
+import { jc2SetApply, jc2SetNoteBlob } from './jc2set.js';
 import { JC2_TYPE, QAM_SELECT_INDEX0, jc2ProfilesCapable, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility } from './profiles.js';
 
 export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","PS4 DualShock","PS5 DualSense (single HID)","PS4 DualShock (single HID)","PS3 DualShock","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
@@ -383,6 +384,7 @@ export function applyBlob(p){
   const profCap=profilesCapable();
   syncProfileVisibility();
   profilesNoteBlob(p);
+  jc2SetNoteBlob(); jc2SetApply();
   // Joy-Con 2 mode's own profiles have their own tab; there the dot is on it rather than on the Switch tab
   const jc2Own=jc2ProfilesCapable();
   if(jc2El.tab){

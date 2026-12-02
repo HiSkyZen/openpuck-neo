@@ -3,6 +3,7 @@
 #include "bonds.h"
 #include "config.h"
 #include "gamepad_util.h"
+#include "gyro_gate.h"
 #include "haptics.h"
 #include "jc2_esb_coex.h"
 #include "jc2_motion.h"
@@ -248,6 +249,11 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 	if ((raw_b & CHORD_BACK4) == CHORD_BACK4)
 		raw_b &= ~(uint32_t)(TB_A | TB_B | TB_X | TB_Y | TB_DUP |
 				     TB_DDN | TB_DLF | TB_DRT);
+	// Quick Access + Select is its own button (g_qamSelect), as in the
+	// other emulated modes: neither of the two presses its own mapping
+	const bool qamSelect = qamSelectShortcut(slot, raw_b);
+	if (qamSelect)
+		raw_b &= ~(uint32_t)TB_QAM;
 
 	// A source set to a Joy-Con 2-only button (a rail button, GameChat)
 	// presses it here; remapButtons() reads those codes as none.
@@ -264,6 +270,17 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 	// Joy-Con 2 buttons.
 	bool capture = false;
 	uint32_t m = remapButtons(raw_b, &capture);
+	if (qamSelect) {
+		if (g_qamSelect >= REMAP_CODE_JC2_L_SL &&
+		    g_qamSelect <= REMAP_CODE_JC2_MAX) {
+			b |= JC2_ONLY_BTN[g_qamSelect - REMAP_CODE_JC2_L_SL];
+		} else {
+			const RemapTarget t = remapTarget(
+				g_qamSelect, remapFacesSwapped(g_btnMap));
+			m |= t.tb;
+			capture |= t.capture;
+		}
+	}
 	if (m & TB_A)
 		b |= JC2_BTN_A;
 	if (m & TB_B)
@@ -322,20 +339,19 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 
 	// Rotate SC2 IMU into Switch frame (SwitchX <- +gy, SwitchY <- -gx,
 	// SwitchZ <- +gz) and divide SC2 +/-2g accel by 4 so 1g == 4096.
+	// the grip gyro gate and dampening, as in the other emulated modes
+	const GyroRates gr = gyroSlotRates(slot);
 	int32_t neg_ax = -(int32_t)in.ax;
-	int32_t neg_gx = -(int32_t)in.gx;
+	int32_t neg_gx = -(int32_t)gr.gx;
 	out.accel_x = (int16_t)(in.ay / JC2_SW_ACCEL_DIV);
 	out.accel_y = (int16_t)(neg_ax / JC2_SW_ACCEL_DIV);
 	out.accel_z = (int16_t)(in.az / JC2_SW_ACCEL_DIV);
 
-	int32_t groll = in.gy;
-	int32_t gpitch = neg_gx;
-	int32_t gyaw = in.gz;
-	if (!g_swGyroLegacy) {
-		groll = (groll * 4) / 5;
-		gpitch = (gpitch * 9) / 10;
-		gyaw = (gyaw * 9) / 10;
-	}
+	// the Switch Pro mode's corrected trim; its legacy option was never
+	// loaded in this mode (swProLoadCfg runs in Switch Pro mode only)
+	int32_t groll = (gr.gy * 4) / 5;
+	int32_t gpitch = (neg_gx * 9) / 10;
+	int32_t gyaw = (gr.gz * 9) / 10;
 	out.gyro_x = (int16_t)groll;
 	out.gyro_y = (int16_t)gpitch;
 	out.gyro_z = (int16_t)gyaw;
@@ -633,7 +649,10 @@ void JoyCon2BleController::task()
 	// while a Joy-Con lies on its side, so while a pad drives a side's mouse
 	// that side reports the lying-on-its-side pose (jc2_motion.cpp). All-zero accel = the controller is not
 	// streaming IMU yet: keep libjoycon2's captured samples.
-	const int16_t gyr[3] = { raw_in.gx, raw_in.gy, raw_in.gz };
+	// the gated rates: with the grip gate closed the reported orientation
+	// holds still, which is what a gated gyro looks like to the console
+	const GyroRates gr = gyroSlotRates(slot);
+	const int16_t gyr[3] = { gr.gx, gr.gy, gr.gz };
 	const int16_t acc[3] = { raw_in.ax, raw_in.ay, raw_in.az };
 	bool mouse_lock[JC2_MOTION_SIDES];
 	mouse_lock[JC2_MOTION_RIGHT] = in.mouse_on_surface;

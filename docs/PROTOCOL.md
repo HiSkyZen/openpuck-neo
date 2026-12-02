@@ -734,7 +734,7 @@ Messages:
     47 of the `0xAE` payload, so a switch made on the controller shows on the next poll.
 
     Joy-Con 2 profiles (type `5`, firmware with `WB_CAP2` bit2): mode 14 runs these instead of the Switch type's
-    profiles, map and trackpads both; its haptics, gyro and other per-type settings stay the Switch type's. Every
+    profiles, map and trackpads both; its haptics, gyro and other per-type settings are its own (section 10.4). Every
     op above applies, with the Switch type's ranges, plus the Joy-Con 2 targets `23`-`27`, and a trackpad value
     of `6` (Mouse) makes that pad the Joy-Con 2 mouse of its side. In mode 14 target `22` presses R while the right pad is the mouse, R-Stick otherwise, and `21`
     presses L while the left pad is the mouse, L-Stick otherwise. The defaults (`0x2F`) are the Switch type's
@@ -936,7 +936,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | byte | name | bits / meaning |
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); all other bits reserved 0 |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
@@ -971,6 +971,8 @@ the op byte:
 | `0x43` | 1 | **hitch/connection-quality detail request** → one `0xBB` frame from `hitchQualitySnapshot()` (policy state, per-slot stutter/freeze/delivery, move log) | **implemented (v31)** |
 | `0x44` | 1 | **reset the quality counters and the move log** (`hitchStatsReset()`); acked with a status blob | **implemented (v31)** |
 | `0x45` | 1 | **advanced-settings readback** → one `0xBC` frame (section 10.3) | **implemented (v31, WB_CAP2 bit1)** |
+| `0x46` | 3 | **Joy-Con 2 setting** `[field][value]` → one `0xBD` frame (section 10.4) | **implemented (WB_CAP2 bit4)** |
+| `0x47` | 1 | **Joy-Con 2 settings readback** → one `0xBD` frame (section 10.4) | **implemented (WB_CAP2 bit4)** |
 
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
 unassigned ops inside the older ranges are treated. Nothing may be built on them.
@@ -1004,6 +1006,7 @@ Device→host frames (v31):
 | `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
 | `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 25 B ×4: flags (bit0 bonded, bit1 up), rssi, connected s, stutters u16, freezes u16, worst gap ms u16, delivery ‰ u16 (0xFFFF = no polls), total stutters u32, total freezes u32, connected s u32, worst gap u16][logN][moves 11 B ×8: age s u16, from, to, cause (bit7 = landed; 1 hitch, 2 other), before u16, beforeConn, after u16, afterConn]` | **implemented (v31)** |
 | `0xBC` | 18 | **advanced settings** (answers `0x45`), section 10.3 | **implemented (v31)** |
+| `0xBD` | 2 + n | **Joy-Con 2 settings** (answers `0x46`/`0x47`), section 10.4 | **implemented (WB_CAP2 bit4)** |
 
 `0x02` fields (v31) — the free range above 159:
 
@@ -1058,6 +1061,33 @@ advanced-settings path. See [WAKE_MODE.md](WAKE_MODE.md).
 
 The panel's Advanced page uses these, plus fields `164..169`, ops `0x3B/0x3D/0x3E` (binds and macros), `0x40/0x41`
 (Joy-Con 2) and `0x43/0x44` (quality readout).
+
+### 10.4 Joy-Con 2 mode's own settings (WB_CAP2 bit4)
+
+Mode 14 is the Switch type to `etypeForMode`, but plays a copy of the Switch type's per-type settings of its own
+(`config.h` `g_jc2Set`), so Switch Pro / HORIPAD and Joy-Con 2 are set apart. Each entry is named by the Switch
+type's field for the same setting: `0x46 [field][value]` sets it, with the same range as that field (the grip
+strength is clamped, the rest refused when out of range), and `0x47` reads them all. Both are answered with one
+frame:
+
+`[0xBD][2 + n][ver=1][n][value 0 .. value n-1]`
+
+| entry | field | setting |
+|---|---|---|
+| 0 | `55` | trackpad haptics (`PAD_HAPTICS_*`) |
+| 1 | `56` | LED brightness |
+| 2 | `57` | rumble on/off |
+| 3 | `109` | grip strength, percent / 2 |
+| 4..11 | `121`, `125`, ..., `149` | `HAP_KNEE` .. `HAP_DPAD` (field `120 + 4 * k + 1`); `HAP_TRIG` (entry 10) is the DualSense's and refused |
+| 12 | `153` | Quick Access + Select target; also `23`-`27`, the Joy-Con 2-only buttons |
+| 13 | `171` | grip-sense gyro gate (`GYRO_*`) |
+| 14 | `231` | HD trackpad strength, percent / 2 |
+
+They are kept in the `cfg.bin` tail (24 bytes, room for more entries); an entry a file does not hold (`0xFF`, or out
+of range) is copied from the Switch type's value at load, so a puck updated to this firmware plays mode 14 as
+before until they are edited. Writing the Switch type's own fields no longer changes mode 14. In mode 14 the grip
+gyro gate and gyro dampening apply to the reported motion (both the 0x05 gyro fields and the 0x07/0x08 orientation),
+and Quick Access + Select presses the entry 12 target as in the other emulated modes.
 
 ## 11. Timing notes
 

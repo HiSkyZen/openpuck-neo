@@ -608,6 +608,7 @@
       <div class="row"><label>Switch</label><select id="advGate1"></select></div>
       <div class="row"><label>PS4 (DualShock 4)</label><select id="advGate2"></select></div>
       <div class="row"><label>PS5 (DualSense)</label><select id="advGate3"></select></div>
+      <div class="row hide"><label>Joy-Con 2</label><select id="advGateJc2"></select></div>
       <p class="note">While the grip condition isn't met the emulated controller reports zero gyro rates (the accelerometer still passes, so the host keeps gravity). Steam mode forwards the raw controller and uses Steam's own setting; Lizard gates its gyro mouse per binding on the Lizard tab.</p>
       <h3 class="sub">Gyro dampening</h3>
       <div class="adv-checks" id="advDampGroups"></div>
@@ -2423,7 +2424,11 @@ const i18nEn = {
   "Increase": "Increase",
   "Default: {0}%": "Default: {0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "Right mouse click (R, or R-Stick without the mouse)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab."
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3916,7 +3921,11 @@ const i18nKo = {
   "Increase": "늘리기",
   "Default: {0}%": "기본값: {0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "오른쪽 마우스 클릭 (R, 마우스가 아니면 R-Stick)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "마우스로 설정하면 트랙패드가 그쪽 Joy-Con 2 마우스가 되고, 클릭은 그 마우스의 버튼(R, L)이 됩니다. 다른 설정에서는 클릭이 그쪽 스틱 클릭(R-Stick, L-Stick)입니다. 바꾸려면 클릭을 매핑하세요. 백 버튼은 레일 버튼(L4는 왼쪽 SL, L5는 왼쪽 SR, R4는 오른쪽 SR, R5는 오른쪽 SL)으로, Quick Access는 GameChat으로 시작하며, 어떤 버튼에든 이 버튼들을 지정할 수 있습니다. Joy-Con 2 모드의 햅틱, 자이로 등 나머지 설정은 Switch 탭에 있습니다."
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "마우스로 설정하면 트랙패드가 그쪽 Joy-Con 2 마우스가 되고, 클릭은 그 마우스의 버튼(R, L)이 됩니다. 다른 설정에서는 클릭이 그쪽 스틱 클릭(R-Stick, L-Stick)입니다. 바꾸려면 클릭을 매핑하세요. 백 버튼은 레일 버튼(L4는 왼쪽 SL, L5는 왼쪽 SR, R4는 오른쪽 SR, R5는 오른쪽 SL)으로, Quick Access는 GameChat으로 시작하며, 어떤 버튼에든 이 버튼들을 지정할 수 있습니다.",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2 모드는 버튼 맵, 트랙패드, 햅틱, 조명, 자이로를 Joy-Con 2 탭에서 따로 설정합니다.",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Switch 탭과 같은 트랙패드 설정이며, Joy-Con 2 모드에만 적용됩니다. HD 트랙패드 강도는 게임의 HD 진동 중 트랙패드에서 톤으로 재생되는 고음역대의 세기를 조절합니다.",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "그립이 게임의 HD 진동을 재생하는 방식입니다. 톤은 각 쪽의 더 강한 대역을 부드러운 톤으로 재생합니다. 분할은 저음역을 진동으로, 고음역을 톤으로 재생합니다. 진동은 더 강한 대역을 일반 모터 진동으로 재생합니다. Joy-Con 2 모드에는 웨이브 방식이 없습니다. Bluetooth가 남겨 주는 무선 시간에 스트림을 보낼 여유가 없어서, 웨이브는 이 모드에서 톤으로 재생됩니다.",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "선택한 그립을 잡고 있지 않으면 Joy-Con 2가 움직이지 않은 것으로 보고되어, 손이 느슨해도 조준이 흔들리지 않습니다. 고급 설정의 자이로 감쇠도 여기에 적용됩니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5409,7 +5418,11 @@ const i18nJa = {
   "Increase": "増やす",
   "Default: {0}%": "初期値: {0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "右マウスクリック（R。マウスでないときはR-Stick）",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "マウスにするとトラックパッドがその側のJoy-Con 2マウスになり、クリックはそのマウスのボタン（R、L）になります。それ以外の設定ではクリックはその側のスティック押し込み（R-Stick、L-Stick）です。変えるにはクリックを割り当ててください。背面ボタンはレールのボタン（L4が左SL、L5が左SR、R4が右SR、R5が右SL）、Quick AccessはGameChatから始まり、どのボタンにも割り当てられます。Joy-Con 2モードのハプティクス、ジャイロなどその他の設定はSwitchタブにあります。"
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "マウスにするとトラックパッドがその側のJoy-Con 2マウスになり、クリックはそのマウスのボタン（R、L）になります。それ以外の設定ではクリックはその側のスティック押し込み（R-Stick、L-Stick）です。変えるにはクリックを割り当ててください。背面ボタンはレールのボタン（L4が左SL、L5が左SR、R4が右SR、R5が右SL）、Quick AccessはGameChatから始まり、どのボタンにも割り当てられます。",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2モードのボタン配置、トラックパッド、ハプティクス、ライト、ジャイロはJoy-Con 2タブで別に設定します。",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Switchタブと同じトラックパッド設定で、Joy-Con 2モードだけに適用されます。HDトラックパッド強度は、ゲームのHD振動のうちトラックパッドでトーンとして鳴る高域の強さを調整します。",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "グリップがゲームのHD振動を再生する方法です。トーンは各側の強い方の帯域を滑らかなトーンで再生します。スプリットは低域を振動、高域をトーンで再生します。振動は強い方の帯域を通常のモーター振動で再生します。Joy-Con 2モードにはウェーブ方式がありません。Bluetoothが残す無線時間にストリームを送る余裕がないため、ここではウェーブはトーンとして再生されます。",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "選んだグリップに触れていない間、Joy-Con 2は静止しているものとして報告されるので、手がゆるんでも照準が動きません。詳細設定のジャイロ減衰もここに適用されます。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -6902,7 +6915,11 @@ const i18nZhHans = {
   "Increase": "增加",
   "Default: {0}%": "默认：{0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "鼠标右键（R；不是鼠标时为 R-Stick）",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "选择鼠标后，触控板成为该侧的 Joy-Con 2 鼠标，其按下即该鼠标的按键（R、L）；其他设置下按下为该侧摇杆按下（R-Stick、L-Stick）。要更改，请映射“按下”。背键默认对应侧轨按键（L4 为左 SL，L5 为左 SR，R4 为右 SR，R5 为右 SL），Quick Access 默认为 GameChat，任何按键都可映射到它们。Joy-Con 2 模式的触觉、陀螺仪等其他设置在 Switch 选项卡中。"
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "选择鼠标后，触控板成为该侧的 Joy-Con 2 鼠标，其按下即该鼠标的按键（R、L）；其他设置下按下为该侧摇杆按下（R-Stick、L-Stick）。要更改，请映射“按下”。背键默认对应侧轨按键（L4 为左 SL，L5 为左 SR，R4 为右 SR，R5 为右 SL），Quick Access 默认为 GameChat，任何按键都可映射到它们。",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Joy-Con 2 模式的按键映射、触控板、触觉、灯光和陀螺仪在 Joy-Con 2 选项卡中单独设置。",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "与 Switch 选项卡相同的触控板设置，仅用于 Joy-Con 2 模式。HD 触控板强度调节游戏 HD 震动中在触控板上以音调播放的高频段。",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "握把播放游戏 HD 震动的方式。音调将每侧较强的频段作为平滑音调播放。分频将低频段作为震动、高频段作为音调播放。震动将较强的频段作为普通马达震动播放。Joy-Con 2 模式没有波形样式：蓝牙留下的无线时间不足以传输该流，因此在此模式下波形按音调播放。",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "未触摸所选握把时，Joy-Con 2 报告为静止，手松开也不会移动准星。高级设置中的陀螺仪减弱也适用于此。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -8395,7 +8412,11 @@ const i18nEs = {
   "Increase": "Aumentar",
   "Default: {0}%": "Predeterminado: {0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "Clic derecho del ratón (R, o R-Stick sin el ratón)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Ratón convierte el panel en el ratón Joy-Con 2 de su lado, y su clic en el botón de ese ratón (R, L); con otro ajuste el clic es el clic del stick de ese lado (R-Stick, L-Stick). Asigna Clic para cambiarlo. Los botones traseros empiezan en los botones del riel (L4 el SL izquierdo, L5 el SR izquierdo, R4 el SR derecho, R5 el SL derecho) y Acceso rápido en GameChat, y cualquier botón puede tomarlos. Las vibraciones hápticas, el giroscopio y los demás ajustes del modo Joy-Con 2 están en la pestaña Switch."
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "Ratón convierte el panel en el ratón Joy-Con 2 de su lado, y su clic en el botón de ese ratón (R, L); con otro ajuste el clic es el clic del stick de ese lado (R-Stick, L-Stick). Asigna Clic para cambiarlo. Los botones traseros empiezan en los botones del riel (L4 el SL izquierdo, L5 el SR izquierdo, R4 el SR derecho, R5 el SL derecho) y Acceso rápido en GameChat, y cualquier botón puede tomarlos.",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "El modo Joy-Con 2 tiene su propio mapa de botones, trackpads, vibración háptica, luces y giroscopio en la pestaña Joy-Con 2.",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Los mismos ajustes de trackpad que en la pestaña Switch, solo para el modo Joy-Con 2. La intensidad HD del trackpad escala la banda alta de la vibración HD del juego, que suena en los trackpads como tonos.",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Cómo reproducen las empuñaduras la vibración HD del juego. Tono reproduce la banda más fuerte de cada lado como un tono suave. Dividido reproduce la banda baja como vibración y la alta como tono. Vibración reproduce la banda más fuerte como vibración de motor simple. El modo Joy-Con 2 no tiene el estilo Onda: el tiempo de radio que deja Bluetooth no alcanza para el flujo, así que allí Onda suena como Tono.",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Mientras no se toque la empuñadura elegida, los Joy-Con 2 se quedan quietos, así que una mano suelta no mueve la mira. La amortiguación del giroscopio (Avanzado) también se aplica aquí."
 };
 
 // ---- panel/i18n-de.js ----
@@ -9888,7 +9909,11 @@ const i18nDe = {
   "Increase": "Erhöhen",
   "Default: {0}%": "Standard: {0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "Rechte Maustaste (R, ohne Maus R-Stick)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Maus macht das Trackpad zur Joy-Con-2-Maus seiner Seite und seinen Klick zur Taste dieser Maus (R, L); bei einer anderen Einstellung ist der Klick der Stick-Klick dieser Seite (R-Stick, L-Stick). Belege Klick, um das zu ändern. Die Rücktasten beginnen auf den Schienentasten (L4 das linke SL, L5 das linke SR, R4 das rechte SR, R5 das rechte SL) und Schnellzugriff auf GameChat; jede Taste kann sie übernehmen. Haptik, Gyro und die übrigen Einstellungen des Joy-Con-2-Modus stehen im Switch-Tab."
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "Maus macht das Trackpad zur Joy-Con-2-Maus seiner Seite und seinen Klick zur Taste dieser Maus (R, L); bei einer anderen Einstellung ist der Klick der Stick-Klick dieser Seite (R-Stick, L-Stick). Belege Klick, um das zu ändern. Die Rücktasten beginnen auf den Schienentasten (L4 das linke SL, L5 das linke SR, R4 das rechte SR, R5 das rechte SL) und Schnellzugriff auf GameChat; jede Taste kann sie übernehmen.",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Der Joy-Con-2-Modus hat eigene Tastenbelegung, Trackpads, Haptik, Beleuchtung und Gyro im Joy-Con-2-Tab.",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Dieselben Trackpad-Einstellungen wie im Switch-Tab, nur für den Joy-Con-2-Modus. Die HD-Trackpad-Stärke skaliert das hohe Band des HD-Rumble des Spiels, das auf den Trackpads als Töne spielt.",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Wie die Griffe das HD-Rumble des Spiels spielen. Ton spielt das stärkere Band jeder Seite als weichen Ton. Geteilt spielt das tiefe Band als Rumble und das hohe als Ton. Rumble spielt das stärkere Band als einfaches Motor-Rumble. Der Joy-Con-2-Modus hat keinen Wellen-Stil: Die Funkzeit, die Bluetooth übrig lässt, reicht nicht für den Stream, daher spielt Welle dort als Ton.",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Solange der gewählte Griff nicht berührt wird, halten die Joy-Con 2 still, sodass eine lockere Hand das Zielen nicht bewegt. Die Gyro-Dämpfung (Erweitert) gilt auch hier."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -11381,7 +11406,11 @@ const i18nFr = {
   "Increase": "Augmenter",
   "Default: {0}%": "Par défaut : {0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "Clic droit de la souris (R, ou R-Stick sans la souris)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Souris fait du pavé la souris Joy-Con 2 de son côté, et de son clic le bouton de cette souris (R, L) ; avec un autre réglage le clic est le clic du stick de ce côté (R-Stick, L-Stick). Associez Clic pour le changer. Les boutons arrière commencent sur les boutons du rail (L4 le SL gauche, L5 le SR gauche, R4 le SR droit, R5 le SL droit) et Accès rapide sur GameChat, et n'importe quel bouton peut les prendre. Le retour haptique, le gyroscope et les autres réglages du mode Joy-Con 2 sont dans l'onglet Switch."
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "Souris fait du pavé la souris Joy-Con 2 de son côté, et de son clic le bouton de cette souris (R, L) ; avec un autre réglage le clic est le clic du stick de ce côté (R-Stick, L-Stick). Associez Clic pour le changer. Les boutons arrière commencent sur les boutons du rail (L4 le SL gauche, L5 le SR gauche, R4 le SR droit, R5 le SL droit) et Accès rapide sur GameChat, et n'importe quel bouton peut les prendre.",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "Le mode Joy-Con 2 a ses propres boutons, pavés tactiles, retour haptique, lumières et gyroscope dans l'onglet Joy-Con 2.",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "Les mêmes réglages de pavé tactile que dans l'onglet Switch, pour le mode Joy-Con 2 seulement. L'intensité HD des pavés règle la bande haute de la vibration HD du jeu, jouée en tons sur les pavés.",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Comment les poignées jouent la vibration HD du jeu. Tonalité joue la bande la plus forte de chaque côté en tonalité douce. Partagé joue la bande basse en vibration et la haute en tonalité. Vibration joue la bande la plus forte en simple vibration moteur. Le mode Joy-Con 2 n'a pas le style Onde : le temps radio que laisse le Bluetooth ne suffit pas au flux, donc Onde y joue comme Tonalité.",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Tant que la poignée choisie n'est pas touchée, les Joy-Con 2 restent immobiles, donc une main relâchée ne bouge pas la visée. L'amortissement du gyroscope (Avancé) s'applique aussi ici."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -12874,7 +12903,11 @@ const i18nPtBR = {
   "Increase": "Aumentar",
   "Default: {0}%": "Padrão: {0}%",
   "Right mouse click (R, or R-Stick without the mouse)": "Clique direito do mouse (R, ou R-Stick sem o mouse)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Mouse transforma o trackpad no mouse Joy-Con 2 do seu lado, e o clique no botão desse mouse (R, L); em outra configuração o clique é o clique do analógico desse lado (R-Stick, L-Stick). Mapeie Clique para mudar. Os botões traseiros começam nos botões do trilho (L4 o SL esquerdo, L5 o SR esquerdo, R4 o SR direito, R5 o SL direito) e o Acesso rápido no GameChat, e qualquer botão pode assumi-los. Hápticos, giroscópio e as demais configurações do modo Joy-Con 2 ficam na aba Switch."
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.": "Mouse transforma o trackpad no mouse Joy-Con 2 do seu lado, e o clique no botão desse mouse (R, L); em outra configuração o clique é o clique do analógico desse lado (R-Stick, L-Stick). Mapeie Clique para mudar. Os botões traseiros começam nos botões do trilho (L4 o SL esquerdo, L5 o SR esquerdo, R4 o SR direito, R5 o SL direito) e o Acesso rápido no GameChat, e qualquer botão pode assumi-los.",
+  "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab.": "O modo Joy-Con 2 tem mapa de botões, trackpads, hápticos, luzes e giroscópio próprios na aba Joy-Con 2.",
+  "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.": "As mesmas configurações de trackpad da aba Switch, só para o modo Joy-Con 2. A intensidade HD do trackpad ajusta a banda alta da vibração HD do jogo, que toca nos trackpads como tons.",
+  "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.": "Como as empunhaduras tocam a vibração HD do jogo. Tom toca a banda mais forte de cada lado como um tom suave. Dividido toca a banda baixa como vibração e a alta como tom. Vibração toca a banda mais forte como vibração de motor simples. O modo Joy-Con 2 não tem o estilo Onda: o tempo de rádio que o Bluetooth deixa não comporta o fluxo, então lá Onda toca como Tom.",
+  "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.": "Enquanto a empunhadura escolhida não é tocada, os Joy-Con 2 ficam parados, então uma mão solta não move a mira. O amortecimento do giroscópio (Avançado) também se aplica aqui."
 };
 
 // ---- panel/i18n.js ----
@@ -13094,7 +13127,7 @@ const S = {
   tabInited:false,
   // Mapping profiles (status v30+, panel/profiles.js): per type {active, maps[], pads[]} from the 0xB0 frame, the
   // profile each type's page is editing, the types still to be fetched, and the puck-wide profile-switch gesture.
-  profiles:[null,null,null,null,null,null], lizardProfileMaps:null, profileSel:[], profileLoadDue:new Set(), gesture:null,
+  profiles:[null,null,null,null,null,null], lizardProfileMaps:null, profileSel:[], profileLoadDue:new Set(), gesture:null, jc2Set:null, jc2SetDue:false,
   // RF recovery / journal status
   rfCapable:false, rfLastRefresh:0, rfHopPending:false, rfHandoffActive:false, rfBuilderActive:false,
   rfSurveyRunning:false, rfSurveyPending:false,
@@ -14439,6 +14472,609 @@ function lzV2Reload(){
 	lzV2Load();
 }
 
+// ---- panel/advanced.js ----
+// ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
+// Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
+// mouse, hitch-aware channel moves, the keyboard host setting, the stick deadzones (fields 170..188, read back
+// with op 0x45 -> 0xBC),
+// analog pressure (fields 164..169), button binds + macros (/binds.bin, ops 0x3B/0x3D/0x3E), Joy-Con 2 pairing
+// (ops 0x40/0x41, mode 14 only) and the hitch quality readout (ops 0x43/0x44).
+//
+// Every exchange here owns the bulk pipe for its whole request/reply sequence (S.fieldBusy pauses the status poll),
+// and only accepts a reply whose FIRST byte is the expected marker: a frame for something else is skipped whole,
+// never searched for the marker byte, so a payload byte can't pass for a frame header.
+
+const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
+const TYPE_NAMES = ["Xbox", "Switch", "PS4 (DualShock 4)", "PS5 (DualSense)"];
+const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
+const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
+// RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
+const adv_SOURCES = ["A", "B", "X", "Y", "LB", "RB", "L3", "R3", "Select", "Start", "Steam", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "L4", "R4", "L5", "R5", "Quick Access", "Left pad click", "Right pad click", "L2 click", "R2 click"];
+// output button names for combos and macro steps (triton.h TB_*). The four paddles are refused by the firmware:
+// they feed the mode chord. The grip-touch bits are inputs only.
+const TB = { A: 0x1, B: 0x2, X: 0x4, Y: 0x8, QAM: 0x10, R3: 0x20, SELECT: 0x40, RB: 0x200, DDOWN: 0x400, DRIGHT: 0x800, DLEFT: 0x1000, DUP: 0x2000, START: 0x4000, L3: 0x8000, STEAM: 0x10000, LB: 0x80000, RPADTOUCH: 0x200000, RPAD: 0x400000, R2: 0x800000, LPADTOUCH: 0x2000000, LPAD: 0x4000000, L2: 0x8000000, TOUCHPAD: 0x40000000, MUTE: 0x80000000 };
+const PADDLES = 0x20000 | 0x40000 | 0x80 | 0x100;
+const MOUSE_NAMES = ["", "Left button", "Right button", "Middle button", "Back button", "Forward button", "Wheel up (one notch)", "Wheel down (one notch)", "Wheel up (repeat while held)", "Wheel down (repeat while held)"];
+const MODS = [[0x01, "LCtrl"], [0x02, "LShift"], [0x04, "LAlt"], [0x08, "LWin"], [0x10, "RCtrl"], [0x20, "RShift"], [0x40, "RAlt"], [0x80, "RWin"]];
+const PRESS_TARGETS = [["Square", "Triangle", "Circle", "Cross", "L1", "R1", "D-pad up", "D-pad right", "D-pad down", "D-pad left"], ["A", "B", "X", "Y", "White", "Black"]];
+
+// binds blob (binds.h): [0xB1][3][payload len u16 LE][payload][sum16 LE]
+const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16;
+const ACT_BYTES = 6, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
+const PAYLOAD = ET_COUNT * RS_COUNT * ACT_BYTES + MACROS * MACRO_BYTES + 2 * 3;
+const BLOB = 4 + PAYLOAD + 2, CHUNK = 96, CHUNKS = Math.ceil(BLOB / CHUNK);
+const MACRO_BASE = 128;
+
+let binds = null; // {act[et][s]: {type,arg,mask}, macro[m]: {count, step[]: {mask,ms}}, pressure[2][3]}
+let bindsType = 0;
+let advVals = null;
+// wake hotkey keys (HID usage, label): letters, digits, F1..F12, the usual specials
+const WAKE_KEYS = [
+  ...Array.from({ length: 26 }, (_, i) => [0x04 + i, String.fromCharCode(65 + i)]),
+  ...Array.from({ length: 9 }, (_, i) => [0x1E + i, String(i + 1)]), [0x27, "0"],
+  [0x28, "Enter"], [0x29, "Esc"], [0x2A, "Backspace"], [0x2B, "Tab"], [0x2C, "Space"],
+  ...Array.from({ length: 12 }, (_, i) => [0x3A + i, "F" + (i + 1)]),
+  [0x46, "Print Screen"], [0x49, "Insert"], [0x4A, "Home"], [0x4B, "Page Up"], [0x4C, "Delete"], [0x4D, "End"], [0x4E, "Page Down"],
+  [0x66, "Power"],
+];
+
+const adv_sleep = ms => new Promise(r => setTimeout(r, ms));
+const cap2 = () => S.cap2 | 0;
+const advCapable = () => !!(cap2() & CAP2_ADV);
+
+// Run fn with the bulk pipe to ourselves: wait for the poll and any other owner to finish, then hold fieldBusy.
+async function withPipe(fn) {
+  if (!S.dev) { log("not connected"); return null; }
+  for (let i = 0; i < 800 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy || S.flightBusy || S.capturing); i++) await adv_sleep(5);
+  if (S.fieldBusy) { log("the puck is busy, try again"); return null; }
+  S.fieldBusy = true;
+  try { return await fn(); }
+  catch (e) { log("advanced: " + e.message); return null; }
+  finally { S.fieldBusy = false; }
+}
+// One frame that starts with `marker`; other frames are skipped whole. Payload (header stripped) or null.
+async function readExact(marker, minLen, timeoutMs = 1500) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const left = deadline - Date.now();
+    if (left <= 0) return null;
+    const d = await readIn(384, left);
+    if (!d) return null;
+    if (d.length < 2 || d[0] !== marker) continue;
+    const len = (marker === 0xA5 && d.length > 2 && d[2] >= 31) ? 260 : d[1];
+    if (d.length < 2 + len) continue;
+    const p = d.slice(2, 2 + len);
+    if (p.length >= minLen) return p;
+  }
+}
+async function fieldRaw(f, v) {
+  if (!(await send([0x02, f, v & 0xff]))) return false;
+  const p = await readExact(0xA5, 12);
+  if (p) applyBlob(p);
+  return true;
+}
+async function readAdvRaw() {
+  if (!(await send([0x45]))) return null;
+  const p = await readExact(0xBC, 16);
+  if (!p || p[0] !== 1) return null;
+  // bytes 16/17 (wake hotkey) arrived with mode 16; older firmware sends a 16-byte frame
+  const wake = p.length >= 18 ? { mod: p[16], key: p[17] } : null;
+  // bytes 18/19: left / right stick deadzone % (fields 187/188); absent on older firmware
+  const stickDz = p.length >= 20 ? [p[18], p[19]] : null;
+  // bytes 20/21: left / right outer stick deadzone % (fields 232/233)
+  const stickDzOuter = p.length >= 22 ? [p[20], p[21]] : null;
+  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake, stickDz, stickDzOuter };
+}
+
+// ---- settings (fields 170..186) ----
+async function setAdv(f, v) {
+  const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
+  if (r) { advVals = r; renderAdv(); }
+  else log("advanced setting: no readback from the puck");
+}
+async function advLoad() {
+  if (!advCapable()) return;
+  const r = await withPipe(readAdvRaw);
+  if (r) { advVals = r; renderAdv(); }
+}
+function opt(sel, items) { sel.innerHTML = ""; items.forEach((t, i) => { const o = document.createElement("option"); o.value = i; o.textContent = t; sel.appendChild(o); }); }
+function setVal(el, v) { if (document.activeElement !== el) el.value = v; }
+function renderAdv() {
+  const a = advVals; if (!a) return;
+  for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
+  for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
+  setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
+  setVal($("#advDampHold"), a.dampHold); $("#advDampHoldV").textContent = (a.dampHold * 10) + " ms";
+  setVal($("#advLzStyle"), a.lzFlags & 3);
+  $("#advLzInvX").checked = !!(a.lzFlags & 4); $("#advLzInvY").checked = !!(a.lzFlags & 8);
+  setVal($("#advLzDots"), a.lzDots); $("#advLzDotsV").textContent = (a.lzDots * 100) + "";
+  setVal($("#advLzSens"), a.lzSens); $("#advLzSensV").textContent = (a.lzSens / 10).toFixed(1) + "x";
+  setVal($("#advLzMix"), a.lzMix); $("#advLzMixV").textContent = (a.lzMix - 100 > 0 ? "+" : "") + (a.lzMix - 100) + "%";
+  setVal($("#advLzDz"), a.lzDz); $("#advLzDzV").textContent = (a.lzDz / 10).toFixed(1) + "°/s";
+  setVal($("#advLzPrec"), a.lzPrec); $("#advLzPrecV").textContent = a.lzPrec ? (a.lzPrec / 10).toFixed(1) + "°/s" : "off";
+  setVal($("#advHitch"), a.hitch);
+  setVal($("#advHost"), a.host);
+  $("#advStickCard").classList.toggle("hide", !a.stickDz);
+  if (a.stickDz) for (const i of [0, 1]) { setVal($("#advStickDz" + i), a.stickDz[i]); $("#advStickDz" + i + "V").textContent = a.stickDz[i] + "%"; }
+  // outer rows only where the firmware has them
+  for (const i of [0, 1]) $("#advStickDzO" + i).closest(".row").classList.toggle("hide", !a.stickDzOuter);
+  $("#advStickOuterNote").classList.toggle("hide", !a.stickDzOuter);
+  if (a.stickDzOuter) for (const i of [0, 1]) { setVal($("#advStickDzO" + i), a.stickDzOuter[i]); $("#advStickDzO" + i + "V").textContent = a.stickDzOuter[i] + "%"; }
+  $("#advWakeCard").classList.toggle("hide", !a.wake);
+  if (a.wake) {
+    for (const [bit] of MODS) $("#advWakeMod" + bit).checked = !!(a.wake.mod & bit);
+    const sel = $("#advWakeKey");
+    if (!WAKE_KEYS.some(([u]) => u === a.wake.key) && !sel.querySelector('option[value="' + a.wake.key + '"]')) {
+      const o = document.createElement("option"); o.value = a.wake.key; o.textContent = "HID 0x" + a.wake.key.toString(16).toUpperCase(); sel.appendChild(o);
+    }
+    setVal(sel, a.wake.key);
+  }
+}
+function slider(id, f, fmt) {
+  const el = $("#" + id);
+  el.addEventListener("input", () => { $("#" + id + "V").textContent = fmt(+el.value); });
+  el.addEventListener("change", () => setAdv(f, +el.value));
+}
+
+// ---- hitch quality readout (ops 0x43 / 0x44, frame 0xBB) ----
+const u16 = (p, o) => p[o] | (p[o + 1] << 8);
+const u32 = (p, o) => (p[o] | (p[o + 1] << 8) | (p[o + 2] << 16) | (p[o + 3] << 24)) >>> 0;
+async function hitchRead() {
+  const p = await withPipe(async () => { if (!(await send([0x43]))) return null; return readExact(0xBB, 198); });
+  if (!p || p[0] !== 1) { $("#advHitchQ").textContent = "No quality frame from the puck."; return; }
+  const fl = p[2], lines = [];
+  lines.push(`Channel ${p[1]}  ·  automatic moves ${fl & 8 ? "ON" : "off"}${fl & 1 ? "  ·  judging the link" : ""}${fl & 2 ? "  ·  weak signal, holding" : ""}${fl & 4 ? "  ·  move in flight" : ""}`);
+  lines.push(`Hitches in the last 20 s: ${p[4]}  ·  futile-move streak: ${p[3]}  ·  counting for ${u32(p, 5)} s`);
+  for (let k = 0; k < 4; k++) {
+    const o = 9 + k * 25; if (!(p[o] & 1)) continue;
+    const dl = u16(p, o + 9);
+    lines.push(`Controller ${k + 1}${p[o] & 2 ? "" : " (not connected)"}: last 60 s ${u16(p, o + 3)} stutters, ${u16(p, o + 5)} freezes, worst gap ${u16(p, o + 7)} ms, delivery ${dl === 0xFFFF ? "—" : (dl / 10).toFixed(1) + "%"}  ·  total ${u32(p, o + 11)} stutters / ${u32(p, o + 15)} freezes in ${u32(p, o + 19)} s connected`);
+  }
+  const n = p[109];
+  for (let i = 0; i < n && i < 8; i++) {
+    const o = 110 + i * 11, cause = p[o + 4];
+    lines.push(`move ${u16(p, o)} s ago: ch ${p[o + 2]} → ${p[o + 3]} by ${(cause & 0x7f) === 1 ? "hitch policy" : "recovery/manual"}, ${cause & 0x80 ? "landed" : "rolled back"}`);
+  }
+  $("#advHitchQ").textContent = lines.join("\n");
+}
+
+// ---- Joy-Con 2 (ops 0x40 / 0x41, mode 14 only) ----
+async function jc2Status() {
+  const p = await withPipe(async () => { if (!(await send([0x41]))) return null; return readExact(0xBA, 9); });
+  if (!p) { $("#advJc2State").textContent = "No status (Bluetooth not started yet: press Pair first)."; return; }
+  const side = (i, n) => `${n}: ${p[1 + i] ? "connected" : "not connected"}${p[3 + i] ? ", encrypted" : ""}${p[5 + i] ? ", bonded" : ""}${p[7 + i] ? `, interval ${(p[7 + i] * 1.25).toFixed(2)} ms` : ""}`;
+  $("#advJc2State").textContent = side(0, "Left") + "\n" + side(1, "Right");
+}
+async function jc2Cmd(cmd) {
+  await withPipe(async () => { await send([0x40, cmd]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; });
+}
+
+// ---- binds blob ----
+function emptyBinds() {
+  return {
+    act: Array.from({ length: ET_COUNT }, () => Array.from({ length: RS_COUNT }, () => ({ type: 0, arg: 0, mask: 0 }))),
+    macro: Array.from({ length: MACROS }, () => ({ count: 0, step: Array.from({ length: STEPS }, () => ({ mask: 0, ms: 0 })) })),
+    pressure: [[0, 0, 0], [0, 0, 0]],
+  };
+}
+function parseBinds(b) {
+  if (b.length !== BLOB || b[0] !== 0xB1 || b[1] !== 3 || u16(b, 2) !== PAYLOAD) return null;
+  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
+  if (s !== u16(b, 4 + PAYLOAD)) return null;
+  const c = emptyBinds(); let o = 4;
+  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { c.act[e][k] = { type: b[o], arg: b[o + 1], mask: u32(b, o + 2) }; o += ACT_BYTES; }
+  for (let m = 0; m < MACROS; m++) {
+    c.macro[m].count = b[o + 1]; o += 2;
+    for (let k = 0; k < STEPS; k++) { c.macro[m].step[k] = { mask: u32(b, o), ms: u16(b, o + 4) }; o += STEP_BYTES; }
+  }
+  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) c.pressure[m][k] = b[o++];
+  return c;
+}
+function buildBinds(c) {
+  const b = new Uint8Array(BLOB); b[0] = 0xB1; b[1] = 3; b[2] = PAYLOAD & 0xff; b[3] = PAYLOAD >> 8;
+  let o = 4;
+  const p32 = v => { b[o++] = v & 0xff; b[o++] = (v >>> 8) & 0xff; b[o++] = (v >>> 16) & 0xff; b[o++] = (v >>> 24) & 0xff; };
+  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { const a = c.act[e][k]; b[o++] = a.type; b[o++] = a.arg; p32(a.mask >>> 0); }
+  for (let m = 0; m < MACROS; m++) {
+    b[o++] = 0; b[o++] = c.macro[m].count;
+    for (let k = 0; k < STEPS; k++) { const st = c.macro[m].step[k]; p32(st.mask >>> 0); b[o++] = st.ms & 0xff; b[o++] = st.ms >> 8; }
+  }
+  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) b[o++] = c.pressure[m][k];
+  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
+  b[o++] = s & 0xff; b[o++] = s >> 8;
+  return b;
+}
+async function bindsReadRaw() {
+  const blob = new Uint8Array(BLOB);
+  for (let i = 0; i < CHUNKS; i++) {
+    if (!(await send([0x3B, i]))) return null;
+    const p = await readExact(0xB2, 2);
+    if (!p || p[0] !== i || p[1] !== CHUNKS) return null;
+    blob.set(p.slice(2), i * CHUNK);
+  }
+  return parseBinds(blob);
+}
+async function bindsLoad() {
+  const c = await withPipe(bindsReadRaw);
+  if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
+  binds = c; renderBinds(); renderPressure();
+  $("#advBindsState").textContent = "Loaded from the puck.";
+  return true;
+}
+async function bindsWrite() {
+  if (!binds) return;
+  const err = collectBinds();
+  if (err) { $("#advBindsState").textContent = err; return; }
+  const blob = buildBinds(binds);
+  const ok = await withPipe(async () => {
+    for (let i = 0; i < CHUNKS; i++) {
+      const part = blob.slice(i * CHUNK, Math.min(BLOB, (i + 1) * CHUNK));
+      if (!(await send([0x3D, i, part.length, ...part]))) return false;
+      const a = await readExact(0xB3, 3);
+      if (!a || a[0] !== 0x3D || !a[1]) return false;
+    }
+    if (!(await send([0x3E]))) return false;
+    const a = await readExact(0xB3, 3);
+    if (!a || a[0] !== 0x3E || !a[1]) return false;
+    const st = await readExact(0xA5, 12, 600); if (st) applyBlob(st);
+    // read back what the puck now holds
+    const c = await bindsReadRaw(); if (c) binds = c;
+    return true;
+  });
+  renderBinds(); renderPressure();
+  $("#advBindsState").textContent = ok ? "Saved to the puck (/binds.bin) and read back." : "The puck refused the binds (nothing changed). Check the values and try again.";
+  log(ok ? "binds saved" : "binds save refused");
+}
+
+// "A+LB" <-> TB mask
+function maskToText(m) { return Object.entries(TB).filter(([, b]) => (m >>> 0) & b).map(([n]) => n).join("+"); }
+function textToMask(t) {
+  let m = 0;
+  for (const raw of t.split("+").map(x => x.trim().toUpperCase()).filter(Boolean)) {
+    if (["L4", "R4", "L5", "R5"].includes(raw)) return PADDLES; // refused by the caller, with its own message
+    if (!(raw in TB)) return null;
+    m = (m | TB[raw]) >>> 0;
+  }
+  return m;
+}
+const KEY_NAMES = (() => {
+  const n = {};
+  for (let i = 0; i < 26; i++) n[0x04 + i] = String.fromCharCode(65 + i);
+  for (let i = 1; i <= 9; i++) n[0x1D + i] = "" + i;
+  n[0x27] = "0";
+  Object.assign(n, { 0x28: "Enter", 0x29: "Esc", 0x2A: "Backspace", 0x2B: "Tab", 0x2C: "Space", 0x2D: "- _", 0x2E: "= +", 0x2F: "[ {", 0x30: "] }", 0x31: "\\ |", 0x33: "; :", 0x34: "' \"", 0x35: "` ~", 0x36: ", <", 0x37: ". >", 0x38: "/ ?", 0x39: "Caps Lock",
+    0x46: "Print Screen", 0x47: "Scroll Lock", 0x48: "Pause", 0x49: "Insert", 0x4A: "Home", 0x4B: "Page Up", 0x4C: "Delete", 0x4D: "End", 0x4E: "Page Down", 0x4F: "Right", 0x50: "Left", 0x51: "Down", 0x52: "Up", 0x53: "Num Lock",
+    0x54: "Keypad /", 0x55: "Keypad *", 0x56: "Keypad -", 0x57: "Keypad +", 0x58: "Keypad Enter", 0x63: "Keypad .", 0x65: "Menu",
+    0xE0: "Left Ctrl", 0xE1: "Left Shift", 0xE2: "Left Alt", 0xE3: "Left Win", 0xE4: "Right Ctrl", 0xE5: "Right Shift", 0xE6: "Right Alt", 0xE7: "Right Win" });
+  for (let i = 0; i < 12; i++) n[0x3A + i] = "F" + (i + 1);
+  for (let i = 0; i < 12; i++) n[0x68 + i] = "F" + (i + 13);
+  for (let i = 1; i <= 9; i++) n[0x58 + i] = "Keypad " + i;
+  n[0x62] = "Keypad 0";
+  return n;
+})();
+
+function renderBinds() {
+  const box = $("#advBindsRows"); box.innerHTML = "";
+  if (!binds) return;
+  const acts = binds.act[bindsType];
+  adv_SOURCES.forEach((name, s) => {
+    const a = acts[s];
+    const row = document.createElement("div"); row.className = "row adv-bind"; row.dataset.s = s;
+    const lab = document.createElement("label"); lab.textContent = name; row.appendChild(lab);
+    const type = document.createElement("select"); type.className = "bt";
+    opt(type, ["Default (button mapping decides)", "Button combo", "Macro", "Keyboard key", "Mouse"]);
+    type.value = a.type; row.appendChild(type);
+    const arg = document.createElement("span"); arg.className = "barg"; row.appendChild(arg);
+    const draw = () => {
+      arg.innerHTML = "";
+      const t = +type.value;
+      if (t === 1) { const i = document.createElement("input"); i.className = "bmask"; i.placeholder = "e.g. A+LB"; i.value = a.type === 1 ? maskToText(a.mask) : ""; arg.appendChild(i); }
+      else if (t === 2) { const m = document.createElement("select"); m.className = "bmac"; opt(m, Array.from({ length: MACROS }, (_, i) => "Macro " + (i + 1))); m.value = a.type === 2 ? a.arg - MACRO_BASE : 0; arg.appendChild(m); }
+      else if (t === 3) {
+        const k = document.createElement("select"); k.className = "bkey";
+        for (let u = 0x04; u <= 0xE7; u++) { const o = document.createElement("option"); o.value = u; o.textContent = KEY_NAMES[u] || ("Usage 0x" + u.toString(16).toUpperCase()); k.appendChild(o); }
+        k.value = a.type === 3 ? a.arg : 0x04; arg.appendChild(k);
+        for (const [bit, n] of MODS) { const l = document.createElement("label"); l.className = "bmod"; const c = document.createElement("input"); c.type = "checkbox"; c.dataset.bit = bit; c.checked = a.type === 3 && !!(a.mask & bit); l.append(c, " " + n); arg.appendChild(l); }
+      } else if (t === 4) { const m = document.createElement("select"); m.className = "bmouse"; opt(m, MOUSE_NAMES); m.remove(0); m.value = a.type === 4 ? a.arg : 1; arg.appendChild(m); }
+    };
+    type.onchange = draw; draw();
+    box.appendChild(row);
+  });
+  binds.macro.forEach((m, i) => {
+    const ta = $("#advMacro" + i);
+    ta.value = m.step.slice(0, m.count).map(st => (st.mask ? maskToText(st.mask) : "pause") + " " + st.ms).join("\n");
+  });
+}
+// read the editors back into `binds` (the shown type + all macros); returns an error string or ""
+function collectBinds() {
+  const acts = binds.act[bindsType];
+  for (const row of document.querySelectorAll("#advBindsRows .adv-bind")) {
+    const s = +row.dataset.s, t = +row.querySelector(".bt").value, name = adv_SOURCES[s];
+    if (t === 0) acts[s] = { type: 0, arg: 0, mask: 0 };
+    else if (t === 1) {
+      const m = textToMask(row.querySelector(".bmask").value);
+      if (m === null || !m) return `${name}: write the combo as button names joined with +, from: ${Object.keys(TB).join(" ")}`;
+      if (m & PADDLES) return `${name}: the back paddles can't be part of a combo`;
+      acts[s] = { type: 1, arg: 0, mask: m };
+    } else if (t === 2) acts[s] = { type: 2, arg: MACRO_BASE + +row.querySelector(".bmac").value, mask: 0 };
+    else if (t === 3) {
+      let mods = 0; for (const c of row.querySelectorAll(".bmod input")) if (c.checked) mods |= +c.dataset.bit;
+      acts[s] = { type: 3, arg: +row.querySelector(".bkey").value, mask: mods };
+    } else if (t === 4) acts[s] = { type: 4, arg: +row.querySelector(".bmouse").value, mask: 0 };
+  }
+  for (let i = 0; i < MACROS; i++) {
+    const lines = $("#advMacro" + i).value.split("\n").map(l => l.trim()).filter(Boolean);
+    if (lines.length > STEPS) return `Macro ${i + 1}: at most ${STEPS} steps`;
+    const steps = [];
+    for (const l of lines) {
+      const mm = l.match(/^(.+?)\s+(\d+)$/);
+      if (!mm) return `Macro ${i + 1}: each line is "buttons ms", e.g. "A+B 80" or "pause 120"`;
+      const ms = +mm[2]; if (ms < 1 || ms > 65535) return `Macro ${i + 1}: step length is 1..65535 ms`;
+      const m = mm[1].toLowerCase() === "pause" ? 0 : textToMask(mm[1]);
+      if (m === null) return `Macro ${i + 1}: unknown button in "${l}"`;
+      if (m & PADDLES) return `Macro ${i + 1}: the back paddles can't be pressed by a macro`;
+      steps.push({ mask: m, ms });
+    }
+    binds.macro[i].count = steps.length;
+    for (let k = 0; k < STEPS; k++) binds.macro[i].step[k] = steps[k] || { mask: 0, ms: 0 };
+  }
+  return "";
+}
+
+// ---- pressure (fields 164..169; the values live in /binds.bin, so the readback is the binds blob tail) ----
+function renderPressure() {
+  if (!binds) return;
+  for (let m = 0; m < 2; m++) {
+    setVal($("#advPress" + m + "on"), binds.pressure[m][0]);
+    setVal($("#advPress" + m + "src"), binds.pressure[m][1]);
+    setVal($("#advPress" + m + "tgt"), binds.pressure[m][2]);
+  }
+}
+async function setPressure(m, k, v) {
+  const c = await withPipe(async () => { await fieldRaw(164 + m * 3 + k, v); return bindsReadRaw(); });
+  if (c) {
+    // keep unsaved bind edits: only the pressure tail comes from the puck
+    if (binds) binds.pressure = c.pressure; else binds = c;
+    renderPressure();
+  }
+}
+
+// ---- visibility: called from applyBlob after every status blob ----
+let lastCap2 = -1, lastDev = null, showing = false;
+function advApplyCaps() {
+  const c2 = cap2();
+  if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
+  const adv = !!(c2 & CAP2_ADV);
+  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard", "advPaddleCard"]) $("#" + id).classList.toggle("hide", !adv);
+  $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
+  $("#advHitchSet").classList.toggle("hide", !adv);
+  $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
+  $("#advOld").classList.toggle("hide", adv || !S.dev);
+  if (c2 !== lastCap2) { lastCap2 = c2; advVals = null; binds = null; }
+  // the page was opened from the URL (no nav click): load once the puck has said what it supports
+  const pg = $("#pgAdv");
+  if (adv && pg && !pg.classList.contains("hide") && (!advVals || !binds)) setTimeout(advOnShow, 0);
+}
+// first visit of the page on this connection: read everything once
+async function advOnShow() {
+  if (!advCapable() || showing) return;
+  showing = true;
+  try {
+    if (!advVals) await advLoad();
+    if (!binds) await bindsLoad();
+  } finally { showing = false; }
+}
+
+function initAdvanced() {
+  for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
+  // Joy-Con 2 mode's is one of its own settings (jc2set.js), shown on firmware that has them
+  { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => jc2SetSend(JC2_GATE_FIELD, +s.value); }
+  const dg = $("#advDampGroups");
+  for (const [bit, n] of DAMP_GROUPS) {
+    const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;
+    c.onchange = () => { let m = 0; for (const [b] of DAMP_GROUPS) if ($("#advDamp" + b).checked) m |= b; setAdv(174, m); };
+    l.append(c, " " + n); dg.appendChild(l);
+  }
+  slider("advDampPct", 175, v => v + "%");
+  slider("advDampHold", 176, v => (v * 10) + " ms");
+  opt($("#advLzStyle"), ["Yaw (turn the controller flat)", "Roll (lean left / right)", "Player space (yaw around real-world vertical)"]);
+  const lzFlags = () => (+$("#advLzStyle").value) | ($("#advLzInvX").checked ? 4 : 0) | ($("#advLzInvY").checked ? 8 : 0);
+  for (const id of ["advLzStyle", "advLzInvX", "advLzInvY"]) $("#" + id).onchange = () => setAdv(177, lzFlags());
+  slider("advStickDz0", 187, v => v + "%");
+  slider("advStickDz1", 188, v => v + "%");
+  slider("advStickDzO0", 232, v => v + "%");
+  slider("advStickDzO1", 233, v => v + "%");
+  slider("advLzDots", 178, v => (v * 100) + "");
+  slider("advLzSens", 179, v => (v / 10).toFixed(1) + "x");
+  slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");
+  slider("advLzDz", 181, v => (v / 10).toFixed(1) + "°/s");
+  slider("advLzPrec", 182, v => v ? (v / 10).toFixed(1) + "°/s" : "off");
+  opt($("#advHitch"), ["Off (default): only the average-delivery recovery moves the channel", "On: also move when one controller's input stutters"]);
+  $("#advHitch").onchange = () => setAdv(183, +$("#advHitch").value);
+  $("#advHitchRead").onclick = hitchRead;
+  $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };
+  opt($("#advHost"), ["Auto-detect", "Always PC", "Always console"]);
+  $("#advHost").onchange = () => setAdv(184, +$("#advHost").value);
+  const wm = $("#advWakeMods");
+  for (const [bit, n] of MODS) {
+    const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advWakeMod" + bit;
+    c.onchange = () => { let m = 0; for (const [b] of MODS) if ($("#advWakeMod" + b).checked) m |= b; setAdv(185, m); };
+    l.append(c, " " + n); wm.appendChild(l);
+  }
+  const wk = $("#advWakeKey");
+  for (const [u, n] of WAKE_KEYS) { const o = document.createElement("option"); o.value = u; o.textContent = n; wk.appendChild(o); }
+  wk.onchange = () => setAdv(186, +wk.value);
+  $("#advJc2Pair").onclick = () => { if (confirm(i18nDialog("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK."))) jc2Cmd(1); };
+  $("#advJc2Grip").onclick = () => jc2Cmd(2);
+  $("#advJc2Read").onclick = jc2Status;
+  for (let m = 0; m < 2; m++) {
+    opt($("#advPress" + m + "on"), ["Off", "On"]);
+    opt($("#advPress" + m + "src"), ["Left trigger", "Right trigger"]);
+    opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
+    [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
+  }
+  const bt = $("#advBindsType"); opt(bt, TYPE_NAMES);
+  bt.onchange = () => { if (binds) { const e = collectBinds(); if (e) { bt.value = bindsType; $("#advBindsState").textContent = e; return; } } bindsType = +bt.value; renderBinds(); };
+  const mb = $("#advMacros");
+  for (let i = 0; i < MACROS; i++) {
+    const w = document.createElement("div"); w.className = "lz-f";
+    const l = document.createElement("span"); l.textContent = "Macro " + (i + 1);
+    const ta = document.createElement("textarea"); ta.id = "advMacro" + i; ta.rows = 4; ta.spellcheck = false; ta.placeholder = "A 60\npause 40\nA+B 80";
+    w.append(l, ta); mb.appendChild(w);
+  }
+  $("#advBindsLoad").onclick = bindsLoad;
+  $("#advBindsSave").onclick = bindsWrite;
+  $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
+  $("#advGoMap").onclick = () => { const b = document.querySelector('#nav [data-page="pgMap"]'); if (b) b.click(); };
+  $("#advTbNames").textContent = Object.keys(TB).join("  ");
+  const nav = document.querySelector('#nav [data-page="pgAdv"]');
+  if (nav) nav.addEventListener("click", () => { advOnShow(); });
+  advApplyCaps();
+  syncNav();
+}
+
+// ---- panel/jc2set.js ----
+// ---- Joy-Con 2 mode's own settings (firmware WB_CAP2 bit4: ops 0x46 / 0x47, frame 0xBD) ----
+// Mode 14 is a Switch controller to the firmware, but plays these instead of the Switch type's haptics, gyro and
+// other per-type settings (config.h g_jc2Set). Each is set by the Switch type's field for the same setting:
+// op 0x46 [field][value]; op 0x47 reads them all. Both answer [1][count][values in J2 order].
+const CAP2_JC2_SET = 0x10;
+const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
+// firmware J2_* index -> the Switch type's field for it
+const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14};
+const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231];
+const JC2_QAM_FIELD = J2_FIELD[J2I.QAM];
+const JC2_GATE_FIELD = J2_FIELD[J2I.GATE];
+const j2Hap = k => J2I.HAP + k;
+// the Switch type's starting values (firmware g_typeDefault / kTypeHaptic defaults), for the "(default)" marks
+const J2_DFLT = {rumble:100, click:26, tickGain:11, hdPad:100};
+
+const j2Sleep = ms => new Promise(r => setTimeout(r, ms));
+function j2Take(p){
+  if(!p || p[0] !== 1 || p.length < 2 + p[1]) return false;
+  S.jc2Set = Array.from(p.slice(2, 2 + p[1]));
+  jc2SetApply();
+  return true;
+}
+async function j2Op(bytes){
+  if(!jc2SetCapable()) return false;
+  for(let i = 0; i < 60 && (S.inflight || S.rfBusy || S.fieldBusy); i++) await j2Sleep(5);
+  S.fieldBusy = true;
+  try{
+    await send(bytes);
+    const ok = j2Take(await readFrame(0xBD, 2, 384));
+    if(!ok) log("Joy-Con 2 settings: no answer from the puck");
+    return ok;
+  }catch(e){ log("Joy-Con 2 settings err: " + e.message); return false; }
+  finally{ S.fieldBusy = false; }
+}
+const jc2SetLoad = () => j2Op([0x47]);
+const jc2SetSend = (field, v) => j2Op([0x46, field, v & 0xff]);
+// read them again on the next poll: at connect, and whenever the Joy-Con 2 tab opens
+function jc2SetNoteBlob(){ if(jc2SetCapable() && !S.jc2Set) S.jc2SetDue = true; }
+// the settings as a backup keeps them: [Switch field, value] pairs, so a restore needs no index table
+const jc2SetBackup = () => (jc2SetCapable() && S.jc2Set) ? S.jc2Set.map((v, i) => [J2_FIELD[i], v]).filter(([f]) => f !== undefined) : null;
+const jc2SetFieldOk = f => J2_FIELD.includes(f);
+
+const j2Els = {};
+// The Joy-Con 2 tab's settings cards, after its Trackpads card: the Switch tab's, less what mode 14 cannot play.
+// Its grip haptics are tones (the radio time BLE leaves has no room for the Wave stream), so the Wave style and the
+// limiter and soft boost that shape that stream are not offered.
+function buildJc2Settings(sec, after){
+  const cards = [];
+  const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return g; };
+  const row = (g, label, ...el) => { const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label"); l.textContent = label; r.append(l, ...el); g.appendChild(r); return r; };
+  const note = (g, text) => { const n = document.createElement("p"); n.className = "note"; n.textContent = text; g.appendChild(n); return n; };
+  const select = (items, field, dflt) => {
+    const s = document.createElement("select");
+    for(const [v, lbl] of items){ const o = document.createElement("option"); o.value = v; o.textContent = lbl + (v === dflt ? " (default)" : ""); s.appendChild(o); }
+    s.addEventListener("change", () => jc2SetSend(field, +s.value));
+    return s;
+  };
+  const range = (min, max, field, fmt) => {
+    const r = document.createElement("input"); r.type = "range"; r.min = min; r.max = max; r.step = 1;
+    const v = document.createElement("span"); v.className = "val";
+    r.addEventListener("input", () => { v.textContent = fmt(+r.value); });
+    r.addEventListener("change", () => jc2SetSend(field, +r.value));
+    return [r, v, fmt];
+  };
+  const fmtGain = d => p => { const db = clickDb(p); return (db > 0 ? "+" : "") + db + " dB" + (p === d ? " (default)" : ""); };
+
+  const gPad = group("Trackpad feedback");
+  j2Els.pad = select([[1, "On"], [2, "Clicks only"], [0, "Off"]], J2_FIELD[J2I.PAD]);
+  row(gPad, "Trackpad haptics", j2Els.pad);
+  j2Els.dpad = select([[1, "On (default)"], [0, "Off"]], J2_FIELD[j2Hap(HAP.DPAD)]);
+  row(gPad, "D-pad feedback", j2Els.dpad);
+  j2Els.click = range(0, 31, J2_FIELD[j2Hap(HAP.CLICK)], fmtGain(J2_DFLT.click));
+  row(gPad, "Click strength", j2Els.click[0], j2Els.click[1]);
+  j2Els.tick = range(0, 4, J2_FIELD[j2Hap(HAP.TICK)], t => PAD_TICK_LABELS[t] || t);
+  row(gPad, "Tick spacing", j2Els.tick[0], j2Els.tick[1]);
+  j2Els.tickG = range(0, 31, J2_FIELD[j2Hap(HAP.TICKGAIN)], fmtGain(J2_DFLT.tickGain));
+  row(gPad, "Tick strength", j2Els.tickG[0], j2Els.tickG[1]);
+  j2Els.hdPad = document.createElement("input");
+  row(gPad, "HD trackpad strength", makeStepper(j2Els.hdPad, {...HD_PAD_RANGE, label:"HD trackpad strength", dflt:J2_DFLT.hdPad}));
+  j2Els.hdPad.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.HDPAD2], (+j2Els.hdPad.value) / 2));
+  note(gPad, "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.");
+
+  const gRum = group("Rumble");
+  j2Els.rumble = document.createElement("button"); j2Els.rumble.textContent = "on";
+  j2Els.rumble.onclick = () => jc2SetSend(J2_FIELD[J2I.RUMBLE], j2Els.rumble.classList.contains("active") ? 0 : 1);
+  row(gRum, "Rumble", j2Els.rumble);
+
+  const gHap = group("Haptics");
+  j2Els.style = select(HAPTIC_STYLES.filter(([v]) => v !== 3), J2_FIELD[j2Hap(HAP.STYLE)], 1);
+  row(gHap, "Style", j2Els.style);
+  note(gHap, "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.");
+  j2Els.scale = document.createElement("input");
+  row(gHap, "Strength", makeStepper(j2Els.scale, {...RUMBLE_RANGE, label:"Strength", dflt:J2_DFLT.rumble}));
+  j2Els.scale.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.SCALE2], (+j2Els.scale.value) / 2));
+
+  const gLed = group("Lights");
+  j2Els.led = range(0, 100, J2_FIELD[J2I.LED], v => +v === 0 ? "Auto" : v + "%");
+  j2Els.led[0].step = 5;
+  row(gLed, "LED brightness", j2Els.led[0], j2Els.led[1]);
+
+  const gGyro = group("Gyro");
+  j2Els.gate = select(GATE_NAMES.map((n, i) => [i, n]), J2_FIELD[J2I.GATE]);
+  row(gGyro, "Gyro active", j2Els.gate);
+  note(gGyro, "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.");
+
+  // after the Trackpads card, in the order of the other types' pages
+  let at = after;
+  for(const c of cards){ at.after(c); at = c; }
+  j2Els.cards = cards;
+  return cards;
+}
+
+const j2Range = ([r, v, fmt], val) => { if(!held(r)){ r.value = val; v.textContent = fmt(val); } };
+function jc2SetApply(){
+  if(!j2Els.cards) return;
+  const s = jc2SetCapable() ? S.jc2Set : null;
+  for(const c of j2Els.cards) c.classList.toggle("hide", !s);
+  const gate = $("#advGateJc2");
+  if(gate) gate.closest(".row").classList.toggle("hide", !s);
+  const qam = jc2El.prof && jc2El.prof.qamSelect;
+  if(qam) qam.closest(".row").classList.toggle("hide", !s);
+  if(!s) return;
+  const pad = s[J2I.PAD];
+  if(!held(j2Els.pad)) j2Els.pad.value = pad;
+  if(!held(j2Els.dpad)) j2Els.dpad.value = s[j2Hap(HAP.DPAD)];
+  j2Range(j2Els.click, s[j2Hap(HAP.CLICK)]);
+  j2Range(j2Els.tick, s[j2Hap(HAP.TICK)]);
+  j2Range(j2Els.tickG, s[j2Hap(HAP.TICKGAIN)]);
+  // as on the other types: click strength needs haptics on or clicks only, ticks need On
+  j2Els.click[0].disabled = pad === 0; j2Els.tick[0].disabled = pad !== 1; j2Els.tickG[0].disabled = pad !== 1 || s[j2Hap(HAP.TICK)] === 0;
+  if(!held(j2Els.hdPad)) j2Els.hdPad.value = s[J2I.HDPAD2] * 2;
+  j2Els.rumble.textContent = s[J2I.RUMBLE] ? "on" : "off"; j2Els.rumble.classList.toggle("active", !!s[J2I.RUMBLE]);
+  // the Wave style plays as Tone in this mode
+  if(!held(j2Els.style)) j2Els.style.value = s[j2Hap(HAP.STYLE)] === 3 ? 1 : s[j2Hap(HAP.STYLE)];
+  if(!held(j2Els.scale)) j2Els.scale.value = s[J2I.SCALE2] * 2;
+  j2Range(j2Els.led, s[J2I.LED]);
+  if(!held(j2Els.gate)) j2Els.gate.value = s[J2I.GATE];
+  if(gate && !held(gate)) gate.value = s[J2I.GATE];
+  if(qam && !held(qam)){ qam.value = s[J2I.QAM]; repaintGlyphSelects(); }
+}
+
 // ---- panel/profiles.js ----
 // ---- Mapping profiles (firmware status v30+: ops 0x2C..0x33, frame 0xB0) ----
 // Each emulated type keeps three profiles; one is active. A profile gives every button (a "source") the button it
@@ -14452,7 +15088,7 @@ const profilesCapable = () => !!(S.dev && S.lastP && S.lastP[0] >= PROFILES_MIN_
 const LZ_TYPE = 4;
 // Joy-Con 2 (mode 14) has profiles of its own, type 5 in the same ops (firmware BM_JC2), on firmware with WB_CAP2
 // bit 2. They hold its button map, with the rail SL/SR and GameChat as targets, and its two trackpads, where Mouse
-// is the Joy-Con 2 mouse. Everything else Joy-Con 2 mode plays (haptics, gyro) stays on the Switch type.
+// is the Joy-Con 2 mouse. Its haptics, gyro and other settings are its own too, on firmware with WB_CAP2 bit 4 (jc2set.js).
 const JC2_TYPE = 5;
 const CAP2_JC2_MAP = 0x04;
 const jc2ProfilesCapable = () => profilesCapable() && !!(S.cap2 & CAP2_JC2_MAP);
@@ -14619,15 +15255,17 @@ function qamSelectRow(et, def, rec){
   const plus = document.createElement("span"); plus.className = "ic-plus"; plus.textContent = "+";
   l.append(iconEl("qam"), plus, iconEl("view"));
   const s = document.createElement("select");
+  // Joy-Con 2 mode can also press a button only a Joy-Con 2 has (GameChat, a rail button)
   for(const [v, lbl, glyph] of targetOptions(def)){
-    if(v > 20) continue;
+    if(v > 20 && !(et === JC2_TYPE && v >= 23)) continue;
     const o = document.createElement("option"); o.value = v;
-    o.textContent = v === 18 && def.key === "SWITCH" ? "Take screenshot" : lbl;
+    o.textContent = v === 18 && (def.key === "SWITCH" || def.key === "JC2") ? "Take screenshot" : lbl;
     if(glyph) o.dataset.glyph = glyph;
     s.appendChild(o);
   }
   r.append(l, glyphSelect(s));
-  s.addEventListener("change", () => setField(QAM_SELECT_FIELD0 + et, +s.value));
+  // Joy-Con 2 mode's is one of its own settings (jc2set.js)
+  s.addEventListener("change", () => et === JC2_TYPE ? jc2SetSend(JC2_QAM_FIELD, +s.value) : setField(QAM_SELECT_FIELD0 + et, +s.value));
   rec.qamSelect = s;
   return r;
 }
@@ -14720,7 +15358,7 @@ function buildProfileCards(sec, et, def){
       r.append(l, glyphSelect(s)); g.appendChild(r);
       s.addEventListener("change", () => profileOp([0x2D, et, sel0(et), i, +s.value]));
       rec.sources[i] = s;
-      if(i === SRC_QAM && et !== JC2_TYPE) g.appendChild(qamSelectRow(et, def, rec));
+      if(i === SRC_QAM) g.appendChild(qamSelectRow(et, def, rec));
     }
     grid.appendChild(g);
   }
@@ -14918,7 +15556,7 @@ const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
   padTargets:{21:["Left mouse click (L, or L-Stick without the mouse)","padClickL"], 22:["Right mouse click (R, or R-Stick without the mouse)","padClickR"]}};
 // what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
 const JC2_TOUCH = [[0,"Off"],[6,"Mouse"],[1,"Left stick","stickL"],[2,"Right stick","stickR"]];
-const jc2El = {sec:null, tab:null, activeDot:null, padStick:[]};
+const jc2El = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
 // Grip strength (percent) and haptic style a type starts with: the firmware's g_typeRumbleScaleDefault and kHapticStyleDefault
 const typeDefaults=def=>({rumble:200,style:3,click:26,tick:0,tickGain:11,knee:85,lift:1,trig:1,dpad:1,...def.haptics});
 // movement-tick spacing: 0 leaves the ticks to the controller (fixed strength), 1..4 have the puck play them, a wider to a
@@ -14993,13 +15631,14 @@ function setTab(et){
     $("#mapUsedBy").textContent="Used by "+MODE_NAMES[14]+".";
     // the profile in use can change on the controller, and nothing reports it: read the profiles again
     S.profileLoadDue.add(JC2_TYPE);
+    if(jc2SetCapable()) S.jc2SetDue = true;
     return;
   }
   $("#mapTypeName").textContent="· "+TYPE_DEFS[et].name;
   // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
   const jc2Own=jc2ProfilesCapable();
   $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
-  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent="Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
+  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent=jc2SetCapable() ? "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab." : "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
 }
 function currentType(){ return curTab; }
 
@@ -15350,11 +15989,12 @@ function initTypes(){
       }
       host.appendChild(sec); typeEls.push(rec);
     });
-    // Joy-Con 2: the profile cards and a Trackpads card, nothing else (its haptics and gyro are the Switch type's)
+    // Joy-Con 2: the profile cards, a Trackpads card and its own haptics, lights and gyro (jc2set.js)
     { const tab=mkTab(JC2_DEF.name,JC2_TYPE); tab.id="mapTabJc2"; tab.classList.add("hide");
       const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
       Object.assign(jc2El,{sec,tab,activeDot:tab.querySelector(".active-dot")});
-      const cards=buildProfileCards(sec,JC2_TYPE,JC2_DEF).cards;
+      jc2El.prof=buildProfileCards(sec,JC2_TYPE,JC2_DEF);
+      const cards=jc2El.prof.cards;
       const gPad=document.createElement("div"); gPad.className="card span hide";
       const h2=document.createElement("h2"); h2.textContent="Trackpads"; gPad.appendChild(h2);
       const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
@@ -15371,8 +16011,9 @@ function initTypes(){
         buildPadClick(JC2_TYPE,pad,col);
       }
       const note=document.createElement("p"); note.className="note";
-      note.textContent="Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.";
+      note.textContent="Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.";
       gPad.appendChild(note);
+      buildJc2Settings(sec,gPad);
       host.appendChild(sec); }
     mkTab("Lizard (desktop)",LIZARD_TAB).id="mapTabLizard";
     setTab(0);
@@ -16465,465 +17106,6 @@ function syncMotionCap(p){
   if(p[0] < 28) needRecenter = true;
 }
 
-// ---- panel/advanced.js ----
-// ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
-// Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
-// mouse, hitch-aware channel moves, the keyboard host setting, the stick deadzones (fields 170..188, read back
-// with op 0x45 -> 0xBC),
-// analog pressure (fields 164..169), button binds + macros (/binds.bin, ops 0x3B/0x3D/0x3E), Joy-Con 2 pairing
-// (ops 0x40/0x41, mode 14 only) and the hitch quality readout (ops 0x43/0x44).
-//
-// Every exchange here owns the bulk pipe for its whole request/reply sequence (S.fieldBusy pauses the status poll),
-// and only accepts a reply whose FIRST byte is the expected marker: a frame for something else is skipped whole,
-// never searched for the marker byte, so a payload byte can't pass for a frame header.
-
-const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
-const TYPE_NAMES = ["Xbox", "Switch", "PS4 (DualShock 4)", "PS5 (DualSense)"];
-const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
-const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
-// RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
-const adv_SOURCES = ["A", "B", "X", "Y", "LB", "RB", "L3", "R3", "Select", "Start", "Steam", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "L4", "R4", "L5", "R5", "Quick Access", "Left pad click", "Right pad click", "L2 click", "R2 click"];
-// output button names for combos and macro steps (triton.h TB_*). The four paddles are refused by the firmware:
-// they feed the mode chord. The grip-touch bits are inputs only.
-const TB = { A: 0x1, B: 0x2, X: 0x4, Y: 0x8, QAM: 0x10, R3: 0x20, SELECT: 0x40, RB: 0x200, DDOWN: 0x400, DRIGHT: 0x800, DLEFT: 0x1000, DUP: 0x2000, START: 0x4000, L3: 0x8000, STEAM: 0x10000, LB: 0x80000, RPADTOUCH: 0x200000, RPAD: 0x400000, R2: 0x800000, LPADTOUCH: 0x2000000, LPAD: 0x4000000, L2: 0x8000000, TOUCHPAD: 0x40000000, MUTE: 0x80000000 };
-const PADDLES = 0x20000 | 0x40000 | 0x80 | 0x100;
-const MOUSE_NAMES = ["", "Left button", "Right button", "Middle button", "Back button", "Forward button", "Wheel up (one notch)", "Wheel down (one notch)", "Wheel up (repeat while held)", "Wheel down (repeat while held)"];
-const MODS = [[0x01, "LCtrl"], [0x02, "LShift"], [0x04, "LAlt"], [0x08, "LWin"], [0x10, "RCtrl"], [0x20, "RShift"], [0x40, "RAlt"], [0x80, "RWin"]];
-const PRESS_TARGETS = [["Square", "Triangle", "Circle", "Cross", "L1", "R1", "D-pad up", "D-pad right", "D-pad down", "D-pad left"], ["A", "B", "X", "Y", "White", "Black"]];
-
-// binds blob (binds.h): [0xB1][3][payload len u16 LE][payload][sum16 LE]
-const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16;
-const ACT_BYTES = 6, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
-const PAYLOAD = ET_COUNT * RS_COUNT * ACT_BYTES + MACROS * MACRO_BYTES + 2 * 3;
-const BLOB = 4 + PAYLOAD + 2, CHUNK = 96, CHUNKS = Math.ceil(BLOB / CHUNK);
-const MACRO_BASE = 128;
-
-let binds = null; // {act[et][s]: {type,arg,mask}, macro[m]: {count, step[]: {mask,ms}}, pressure[2][3]}
-let bindsType = 0;
-let advVals = null;
-// wake hotkey keys (HID usage, label): letters, digits, F1..F12, the usual specials
-const WAKE_KEYS = [
-  ...Array.from({ length: 26 }, (_, i) => [0x04 + i, String.fromCharCode(65 + i)]),
-  ...Array.from({ length: 9 }, (_, i) => [0x1E + i, String(i + 1)]), [0x27, "0"],
-  [0x28, "Enter"], [0x29, "Esc"], [0x2A, "Backspace"], [0x2B, "Tab"], [0x2C, "Space"],
-  ...Array.from({ length: 12 }, (_, i) => [0x3A + i, "F" + (i + 1)]),
-  [0x46, "Print Screen"], [0x49, "Insert"], [0x4A, "Home"], [0x4B, "Page Up"], [0x4C, "Delete"], [0x4D, "End"], [0x4E, "Page Down"],
-  [0x66, "Power"],
-];
-
-const adv_sleep = ms => new Promise(r => setTimeout(r, ms));
-const cap2 = () => S.cap2 | 0;
-const advCapable = () => !!(cap2() & CAP2_ADV);
-
-// Run fn with the bulk pipe to ourselves: wait for the poll and any other owner to finish, then hold fieldBusy.
-async function withPipe(fn) {
-  if (!S.dev) { log("not connected"); return null; }
-  for (let i = 0; i < 800 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy || S.flightBusy || S.capturing); i++) await adv_sleep(5);
-  if (S.fieldBusy) { log("the puck is busy, try again"); return null; }
-  S.fieldBusy = true;
-  try { return await fn(); }
-  catch (e) { log("advanced: " + e.message); return null; }
-  finally { S.fieldBusy = false; }
-}
-// One frame that starts with `marker`; other frames are skipped whole. Payload (header stripped) or null.
-async function readExact(marker, minLen, timeoutMs = 1500) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const left = deadline - Date.now();
-    if (left <= 0) return null;
-    const d = await readIn(384, left);
-    if (!d) return null;
-    if (d.length < 2 || d[0] !== marker) continue;
-    const len = (marker === 0xA5 && d.length > 2 && d[2] >= 31) ? 260 : d[1];
-    if (d.length < 2 + len) continue;
-    const p = d.slice(2, 2 + len);
-    if (p.length >= minLen) return p;
-  }
-}
-async function fieldRaw(f, v) {
-  if (!(await send([0x02, f, v & 0xff]))) return false;
-  const p = await readExact(0xA5, 12);
-  if (p) applyBlob(p);
-  return true;
-}
-async function readAdvRaw() {
-  if (!(await send([0x45]))) return null;
-  const p = await readExact(0xBC, 16);
-  if (!p || p[0] !== 1) return null;
-  // bytes 16/17 (wake hotkey) arrived with mode 16; older firmware sends a 16-byte frame
-  const wake = p.length >= 18 ? { mod: p[16], key: p[17] } : null;
-  // bytes 18/19: left / right stick deadzone % (fields 187/188); absent on older firmware
-  const stickDz = p.length >= 20 ? [p[18], p[19]] : null;
-  // bytes 20/21: left / right outer stick deadzone % (fields 232/233)
-  const stickDzOuter = p.length >= 22 ? [p[20], p[21]] : null;
-  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake, stickDz, stickDzOuter };
-}
-
-// ---- settings (fields 170..186) ----
-async function setAdv(f, v) {
-  const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
-  if (r) { advVals = r; renderAdv(); }
-  else log("advanced setting: no readback from the puck");
-}
-async function advLoad() {
-  if (!advCapable()) return;
-  const r = await withPipe(readAdvRaw);
-  if (r) { advVals = r; renderAdv(); }
-}
-function opt(sel, items) { sel.innerHTML = ""; items.forEach((t, i) => { const o = document.createElement("option"); o.value = i; o.textContent = t; sel.appendChild(o); }); }
-function setVal(el, v) { if (document.activeElement !== el) el.value = v; }
-function renderAdv() {
-  const a = advVals; if (!a) return;
-  for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
-  for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
-  setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
-  setVal($("#advDampHold"), a.dampHold); $("#advDampHoldV").textContent = (a.dampHold * 10) + " ms";
-  setVal($("#advLzStyle"), a.lzFlags & 3);
-  $("#advLzInvX").checked = !!(a.lzFlags & 4); $("#advLzInvY").checked = !!(a.lzFlags & 8);
-  setVal($("#advLzDots"), a.lzDots); $("#advLzDotsV").textContent = (a.lzDots * 100) + "";
-  setVal($("#advLzSens"), a.lzSens); $("#advLzSensV").textContent = (a.lzSens / 10).toFixed(1) + "x";
-  setVal($("#advLzMix"), a.lzMix); $("#advLzMixV").textContent = (a.lzMix - 100 > 0 ? "+" : "") + (a.lzMix - 100) + "%";
-  setVal($("#advLzDz"), a.lzDz); $("#advLzDzV").textContent = (a.lzDz / 10).toFixed(1) + "°/s";
-  setVal($("#advLzPrec"), a.lzPrec); $("#advLzPrecV").textContent = a.lzPrec ? (a.lzPrec / 10).toFixed(1) + "°/s" : "off";
-  setVal($("#advHitch"), a.hitch);
-  setVal($("#advHost"), a.host);
-  $("#advStickCard").classList.toggle("hide", !a.stickDz);
-  if (a.stickDz) for (const i of [0, 1]) { setVal($("#advStickDz" + i), a.stickDz[i]); $("#advStickDz" + i + "V").textContent = a.stickDz[i] + "%"; }
-  // outer rows only where the firmware has them
-  for (const i of [0, 1]) $("#advStickDzO" + i).closest(".row").classList.toggle("hide", !a.stickDzOuter);
-  $("#advStickOuterNote").classList.toggle("hide", !a.stickDzOuter);
-  if (a.stickDzOuter) for (const i of [0, 1]) { setVal($("#advStickDzO" + i), a.stickDzOuter[i]); $("#advStickDzO" + i + "V").textContent = a.stickDzOuter[i] + "%"; }
-  $("#advWakeCard").classList.toggle("hide", !a.wake);
-  if (a.wake) {
-    for (const [bit] of MODS) $("#advWakeMod" + bit).checked = !!(a.wake.mod & bit);
-    const sel = $("#advWakeKey");
-    if (!WAKE_KEYS.some(([u]) => u === a.wake.key) && !sel.querySelector('option[value="' + a.wake.key + '"]')) {
-      const o = document.createElement("option"); o.value = a.wake.key; o.textContent = "HID 0x" + a.wake.key.toString(16).toUpperCase(); sel.appendChild(o);
-    }
-    setVal(sel, a.wake.key);
-  }
-}
-function slider(id, f, fmt) {
-  const el = $("#" + id);
-  el.addEventListener("input", () => { $("#" + id + "V").textContent = fmt(+el.value); });
-  el.addEventListener("change", () => setAdv(f, +el.value));
-}
-
-// ---- hitch quality readout (ops 0x43 / 0x44, frame 0xBB) ----
-const u16 = (p, o) => p[o] | (p[o + 1] << 8);
-const u32 = (p, o) => (p[o] | (p[o + 1] << 8) | (p[o + 2] << 16) | (p[o + 3] << 24)) >>> 0;
-async function hitchRead() {
-  const p = await withPipe(async () => { if (!(await send([0x43]))) return null; return readExact(0xBB, 198); });
-  if (!p || p[0] !== 1) { $("#advHitchQ").textContent = "No quality frame from the puck."; return; }
-  const fl = p[2], lines = [];
-  lines.push(`Channel ${p[1]}  ·  automatic moves ${fl & 8 ? "ON" : "off"}${fl & 1 ? "  ·  judging the link" : ""}${fl & 2 ? "  ·  weak signal, holding" : ""}${fl & 4 ? "  ·  move in flight" : ""}`);
-  lines.push(`Hitches in the last 20 s: ${p[4]}  ·  futile-move streak: ${p[3]}  ·  counting for ${u32(p, 5)} s`);
-  for (let k = 0; k < 4; k++) {
-    const o = 9 + k * 25; if (!(p[o] & 1)) continue;
-    const dl = u16(p, o + 9);
-    lines.push(`Controller ${k + 1}${p[o] & 2 ? "" : " (not connected)"}: last 60 s ${u16(p, o + 3)} stutters, ${u16(p, o + 5)} freezes, worst gap ${u16(p, o + 7)} ms, delivery ${dl === 0xFFFF ? "—" : (dl / 10).toFixed(1) + "%"}  ·  total ${u32(p, o + 11)} stutters / ${u32(p, o + 15)} freezes in ${u32(p, o + 19)} s connected`);
-  }
-  const n = p[109];
-  for (let i = 0; i < n && i < 8; i++) {
-    const o = 110 + i * 11, cause = p[o + 4];
-    lines.push(`move ${u16(p, o)} s ago: ch ${p[o + 2]} → ${p[o + 3]} by ${(cause & 0x7f) === 1 ? "hitch policy" : "recovery/manual"}, ${cause & 0x80 ? "landed" : "rolled back"}`);
-  }
-  $("#advHitchQ").textContent = lines.join("\n");
-}
-
-// ---- Joy-Con 2 (ops 0x40 / 0x41, mode 14 only) ----
-async function jc2Status() {
-  const p = await withPipe(async () => { if (!(await send([0x41]))) return null; return readExact(0xBA, 9); });
-  if (!p) { $("#advJc2State").textContent = "No status (Bluetooth not started yet: press Pair first)."; return; }
-  const side = (i, n) => `${n}: ${p[1 + i] ? "connected" : "not connected"}${p[3 + i] ? ", encrypted" : ""}${p[5 + i] ? ", bonded" : ""}${p[7 + i] ? `, interval ${(p[7 + i] * 1.25).toFixed(2)} ms` : ""}`;
-  $("#advJc2State").textContent = side(0, "Left") + "\n" + side(1, "Right");
-}
-async function jc2Cmd(cmd) {
-  await withPipe(async () => { await send([0x40, cmd]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; });
-}
-
-// ---- binds blob ----
-function emptyBinds() {
-  return {
-    act: Array.from({ length: ET_COUNT }, () => Array.from({ length: RS_COUNT }, () => ({ type: 0, arg: 0, mask: 0 }))),
-    macro: Array.from({ length: MACROS }, () => ({ count: 0, step: Array.from({ length: STEPS }, () => ({ mask: 0, ms: 0 })) })),
-    pressure: [[0, 0, 0], [0, 0, 0]],
-  };
-}
-function parseBinds(b) {
-  if (b.length !== BLOB || b[0] !== 0xB1 || b[1] !== 3 || u16(b, 2) !== PAYLOAD) return null;
-  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
-  if (s !== u16(b, 4 + PAYLOAD)) return null;
-  const c = emptyBinds(); let o = 4;
-  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { c.act[e][k] = { type: b[o], arg: b[o + 1], mask: u32(b, o + 2) }; o += ACT_BYTES; }
-  for (let m = 0; m < MACROS; m++) {
-    c.macro[m].count = b[o + 1]; o += 2;
-    for (let k = 0; k < STEPS; k++) { c.macro[m].step[k] = { mask: u32(b, o), ms: u16(b, o + 4) }; o += STEP_BYTES; }
-  }
-  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) c.pressure[m][k] = b[o++];
-  return c;
-}
-function buildBinds(c) {
-  const b = new Uint8Array(BLOB); b[0] = 0xB1; b[1] = 3; b[2] = PAYLOAD & 0xff; b[3] = PAYLOAD >> 8;
-  let o = 4;
-  const p32 = v => { b[o++] = v & 0xff; b[o++] = (v >>> 8) & 0xff; b[o++] = (v >>> 16) & 0xff; b[o++] = (v >>> 24) & 0xff; };
-  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { const a = c.act[e][k]; b[o++] = a.type; b[o++] = a.arg; p32(a.mask >>> 0); }
-  for (let m = 0; m < MACROS; m++) {
-    b[o++] = 0; b[o++] = c.macro[m].count;
-    for (let k = 0; k < STEPS; k++) { const st = c.macro[m].step[k]; p32(st.mask >>> 0); b[o++] = st.ms & 0xff; b[o++] = st.ms >> 8; }
-  }
-  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) b[o++] = c.pressure[m][k];
-  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
-  b[o++] = s & 0xff; b[o++] = s >> 8;
-  return b;
-}
-async function bindsReadRaw() {
-  const blob = new Uint8Array(BLOB);
-  for (let i = 0; i < CHUNKS; i++) {
-    if (!(await send([0x3B, i]))) return null;
-    const p = await readExact(0xB2, 2);
-    if (!p || p[0] !== i || p[1] !== CHUNKS) return null;
-    blob.set(p.slice(2), i * CHUNK);
-  }
-  return parseBinds(blob);
-}
-async function bindsLoad() {
-  const c = await withPipe(bindsReadRaw);
-  if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
-  binds = c; renderBinds(); renderPressure();
-  $("#advBindsState").textContent = "Loaded from the puck.";
-  return true;
-}
-async function bindsWrite() {
-  if (!binds) return;
-  const err = collectBinds();
-  if (err) { $("#advBindsState").textContent = err; return; }
-  const blob = buildBinds(binds);
-  const ok = await withPipe(async () => {
-    for (let i = 0; i < CHUNKS; i++) {
-      const part = blob.slice(i * CHUNK, Math.min(BLOB, (i + 1) * CHUNK));
-      if (!(await send([0x3D, i, part.length, ...part]))) return false;
-      const a = await readExact(0xB3, 3);
-      if (!a || a[0] !== 0x3D || !a[1]) return false;
-    }
-    if (!(await send([0x3E]))) return false;
-    const a = await readExact(0xB3, 3);
-    if (!a || a[0] !== 0x3E || !a[1]) return false;
-    const st = await readExact(0xA5, 12, 600); if (st) applyBlob(st);
-    // read back what the puck now holds
-    const c = await bindsReadRaw(); if (c) binds = c;
-    return true;
-  });
-  renderBinds(); renderPressure();
-  $("#advBindsState").textContent = ok ? "Saved to the puck (/binds.bin) and read back." : "The puck refused the binds (nothing changed). Check the values and try again.";
-  log(ok ? "binds saved" : "binds save refused");
-}
-
-// "A+LB" <-> TB mask
-function maskToText(m) { return Object.entries(TB).filter(([, b]) => (m >>> 0) & b).map(([n]) => n).join("+"); }
-function textToMask(t) {
-  let m = 0;
-  for (const raw of t.split("+").map(x => x.trim().toUpperCase()).filter(Boolean)) {
-    if (["L4", "R4", "L5", "R5"].includes(raw)) return PADDLES; // refused by the caller, with its own message
-    if (!(raw in TB)) return null;
-    m = (m | TB[raw]) >>> 0;
-  }
-  return m;
-}
-const KEY_NAMES = (() => {
-  const n = {};
-  for (let i = 0; i < 26; i++) n[0x04 + i] = String.fromCharCode(65 + i);
-  for (let i = 1; i <= 9; i++) n[0x1D + i] = "" + i;
-  n[0x27] = "0";
-  Object.assign(n, { 0x28: "Enter", 0x29: "Esc", 0x2A: "Backspace", 0x2B: "Tab", 0x2C: "Space", 0x2D: "- _", 0x2E: "= +", 0x2F: "[ {", 0x30: "] }", 0x31: "\\ |", 0x33: "; :", 0x34: "' \"", 0x35: "` ~", 0x36: ", <", 0x37: ". >", 0x38: "/ ?", 0x39: "Caps Lock",
-    0x46: "Print Screen", 0x47: "Scroll Lock", 0x48: "Pause", 0x49: "Insert", 0x4A: "Home", 0x4B: "Page Up", 0x4C: "Delete", 0x4D: "End", 0x4E: "Page Down", 0x4F: "Right", 0x50: "Left", 0x51: "Down", 0x52: "Up", 0x53: "Num Lock",
-    0x54: "Keypad /", 0x55: "Keypad *", 0x56: "Keypad -", 0x57: "Keypad +", 0x58: "Keypad Enter", 0x63: "Keypad .", 0x65: "Menu",
-    0xE0: "Left Ctrl", 0xE1: "Left Shift", 0xE2: "Left Alt", 0xE3: "Left Win", 0xE4: "Right Ctrl", 0xE5: "Right Shift", 0xE6: "Right Alt", 0xE7: "Right Win" });
-  for (let i = 0; i < 12; i++) n[0x3A + i] = "F" + (i + 1);
-  for (let i = 0; i < 12; i++) n[0x68 + i] = "F" + (i + 13);
-  for (let i = 1; i <= 9; i++) n[0x58 + i] = "Keypad " + i;
-  n[0x62] = "Keypad 0";
-  return n;
-})();
-
-function renderBinds() {
-  const box = $("#advBindsRows"); box.innerHTML = "";
-  if (!binds) return;
-  const acts = binds.act[bindsType];
-  adv_SOURCES.forEach((name, s) => {
-    const a = acts[s];
-    const row = document.createElement("div"); row.className = "row adv-bind"; row.dataset.s = s;
-    const lab = document.createElement("label"); lab.textContent = name; row.appendChild(lab);
-    const type = document.createElement("select"); type.className = "bt";
-    opt(type, ["Default (button mapping decides)", "Button combo", "Macro", "Keyboard key", "Mouse"]);
-    type.value = a.type; row.appendChild(type);
-    const arg = document.createElement("span"); arg.className = "barg"; row.appendChild(arg);
-    const draw = () => {
-      arg.innerHTML = "";
-      const t = +type.value;
-      if (t === 1) { const i = document.createElement("input"); i.className = "bmask"; i.placeholder = "e.g. A+LB"; i.value = a.type === 1 ? maskToText(a.mask) : ""; arg.appendChild(i); }
-      else if (t === 2) { const m = document.createElement("select"); m.className = "bmac"; opt(m, Array.from({ length: MACROS }, (_, i) => "Macro " + (i + 1))); m.value = a.type === 2 ? a.arg - MACRO_BASE : 0; arg.appendChild(m); }
-      else if (t === 3) {
-        const k = document.createElement("select"); k.className = "bkey";
-        for (let u = 0x04; u <= 0xE7; u++) { const o = document.createElement("option"); o.value = u; o.textContent = KEY_NAMES[u] || ("Usage 0x" + u.toString(16).toUpperCase()); k.appendChild(o); }
-        k.value = a.type === 3 ? a.arg : 0x04; arg.appendChild(k);
-        for (const [bit, n] of MODS) { const l = document.createElement("label"); l.className = "bmod"; const c = document.createElement("input"); c.type = "checkbox"; c.dataset.bit = bit; c.checked = a.type === 3 && !!(a.mask & bit); l.append(c, " " + n); arg.appendChild(l); }
-      } else if (t === 4) { const m = document.createElement("select"); m.className = "bmouse"; opt(m, MOUSE_NAMES); m.remove(0); m.value = a.type === 4 ? a.arg : 1; arg.appendChild(m); }
-    };
-    type.onchange = draw; draw();
-    box.appendChild(row);
-  });
-  binds.macro.forEach((m, i) => {
-    const ta = $("#advMacro" + i);
-    ta.value = m.step.slice(0, m.count).map(st => (st.mask ? maskToText(st.mask) : "pause") + " " + st.ms).join("\n");
-  });
-}
-// read the editors back into `binds` (the shown type + all macros); returns an error string or ""
-function collectBinds() {
-  const acts = binds.act[bindsType];
-  for (const row of document.querySelectorAll("#advBindsRows .adv-bind")) {
-    const s = +row.dataset.s, t = +row.querySelector(".bt").value, name = adv_SOURCES[s];
-    if (t === 0) acts[s] = { type: 0, arg: 0, mask: 0 };
-    else if (t === 1) {
-      const m = textToMask(row.querySelector(".bmask").value);
-      if (m === null || !m) return `${name}: write the combo as button names joined with +, from: ${Object.keys(TB).join(" ")}`;
-      if (m & PADDLES) return `${name}: the back paddles can't be part of a combo`;
-      acts[s] = { type: 1, arg: 0, mask: m };
-    } else if (t === 2) acts[s] = { type: 2, arg: MACRO_BASE + +row.querySelector(".bmac").value, mask: 0 };
-    else if (t === 3) {
-      let mods = 0; for (const c of row.querySelectorAll(".bmod input")) if (c.checked) mods |= +c.dataset.bit;
-      acts[s] = { type: 3, arg: +row.querySelector(".bkey").value, mask: mods };
-    } else if (t === 4) acts[s] = { type: 4, arg: +row.querySelector(".bmouse").value, mask: 0 };
-  }
-  for (let i = 0; i < MACROS; i++) {
-    const lines = $("#advMacro" + i).value.split("\n").map(l => l.trim()).filter(Boolean);
-    if (lines.length > STEPS) return `Macro ${i + 1}: at most ${STEPS} steps`;
-    const steps = [];
-    for (const l of lines) {
-      const mm = l.match(/^(.+?)\s+(\d+)$/);
-      if (!mm) return `Macro ${i + 1}: each line is "buttons ms", e.g. "A+B 80" or "pause 120"`;
-      const ms = +mm[2]; if (ms < 1 || ms > 65535) return `Macro ${i + 1}: step length is 1..65535 ms`;
-      const m = mm[1].toLowerCase() === "pause" ? 0 : textToMask(mm[1]);
-      if (m === null) return `Macro ${i + 1}: unknown button in "${l}"`;
-      if (m & PADDLES) return `Macro ${i + 1}: the back paddles can't be pressed by a macro`;
-      steps.push({ mask: m, ms });
-    }
-    binds.macro[i].count = steps.length;
-    for (let k = 0; k < STEPS; k++) binds.macro[i].step[k] = steps[k] || { mask: 0, ms: 0 };
-  }
-  return "";
-}
-
-// ---- pressure (fields 164..169; the values live in /binds.bin, so the readback is the binds blob tail) ----
-function renderPressure() {
-  if (!binds) return;
-  for (let m = 0; m < 2; m++) {
-    setVal($("#advPress" + m + "on"), binds.pressure[m][0]);
-    setVal($("#advPress" + m + "src"), binds.pressure[m][1]);
-    setVal($("#advPress" + m + "tgt"), binds.pressure[m][2]);
-  }
-}
-async function setPressure(m, k, v) {
-  const c = await withPipe(async () => { await fieldRaw(164 + m * 3 + k, v); return bindsReadRaw(); });
-  if (c) {
-    // keep unsaved bind edits: only the pressure tail comes from the puck
-    if (binds) binds.pressure = c.pressure; else binds = c;
-    renderPressure();
-  }
-}
-
-// ---- visibility: called from applyBlob after every status blob ----
-let lastCap2 = -1, lastDev = null, showing = false;
-function advApplyCaps() {
-  const c2 = cap2();
-  if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
-  const adv = !!(c2 & CAP2_ADV);
-  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard", "advPaddleCard"]) $("#" + id).classList.toggle("hide", !adv);
-  $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
-  $("#advHitchSet").classList.toggle("hide", !adv);
-  $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
-  $("#advOld").classList.toggle("hide", adv || !S.dev);
-  if (c2 !== lastCap2) { lastCap2 = c2; advVals = null; binds = null; }
-  // the page was opened from the URL (no nav click): load once the puck has said what it supports
-  const pg = $("#pgAdv");
-  if (adv && pg && !pg.classList.contains("hide") && (!advVals || !binds)) setTimeout(advOnShow, 0);
-}
-// first visit of the page on this connection: read everything once
-async function advOnShow() {
-  if (!advCapable() || showing) return;
-  showing = true;
-  try {
-    if (!advVals) await advLoad();
-    if (!binds) await bindsLoad();
-  } finally { showing = false; }
-}
-
-function initAdvanced() {
-  for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
-  const dg = $("#advDampGroups");
-  for (const [bit, n] of DAMP_GROUPS) {
-    const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;
-    c.onchange = () => { let m = 0; for (const [b] of DAMP_GROUPS) if ($("#advDamp" + b).checked) m |= b; setAdv(174, m); };
-    l.append(c, " " + n); dg.appendChild(l);
-  }
-  slider("advDampPct", 175, v => v + "%");
-  slider("advDampHold", 176, v => (v * 10) + " ms");
-  opt($("#advLzStyle"), ["Yaw (turn the controller flat)", "Roll (lean left / right)", "Player space (yaw around real-world vertical)"]);
-  const lzFlags = () => (+$("#advLzStyle").value) | ($("#advLzInvX").checked ? 4 : 0) | ($("#advLzInvY").checked ? 8 : 0);
-  for (const id of ["advLzStyle", "advLzInvX", "advLzInvY"]) $("#" + id).onchange = () => setAdv(177, lzFlags());
-  slider("advStickDz0", 187, v => v + "%");
-  slider("advStickDz1", 188, v => v + "%");
-  slider("advStickDzO0", 232, v => v + "%");
-  slider("advStickDzO1", 233, v => v + "%");
-  slider("advLzDots", 178, v => (v * 100) + "");
-  slider("advLzSens", 179, v => (v / 10).toFixed(1) + "x");
-  slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");
-  slider("advLzDz", 181, v => (v / 10).toFixed(1) + "°/s");
-  slider("advLzPrec", 182, v => v ? (v / 10).toFixed(1) + "°/s" : "off");
-  opt($("#advHitch"), ["Off (default): only the average-delivery recovery moves the channel", "On: also move when one controller's input stutters"]);
-  $("#advHitch").onchange = () => setAdv(183, +$("#advHitch").value);
-  $("#advHitchRead").onclick = hitchRead;
-  $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };
-  opt($("#advHost"), ["Auto-detect", "Always PC", "Always console"]);
-  $("#advHost").onchange = () => setAdv(184, +$("#advHost").value);
-  const wm = $("#advWakeMods");
-  for (const [bit, n] of MODS) {
-    const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advWakeMod" + bit;
-    c.onchange = () => { let m = 0; for (const [b] of MODS) if ($("#advWakeMod" + b).checked) m |= b; setAdv(185, m); };
-    l.append(c, " " + n); wm.appendChild(l);
-  }
-  const wk = $("#advWakeKey");
-  for (const [u, n] of WAKE_KEYS) { const o = document.createElement("option"); o.value = u; o.textContent = n; wk.appendChild(o); }
-  wk.onchange = () => setAdv(186, +wk.value);
-  $("#advJc2Pair").onclick = () => { if (confirm(i18nDialog("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK."))) jc2Cmd(1); };
-  $("#advJc2Grip").onclick = () => jc2Cmd(2);
-  $("#advJc2Read").onclick = jc2Status;
-  for (let m = 0; m < 2; m++) {
-    opt($("#advPress" + m + "on"), ["Off", "On"]);
-    opt($("#advPress" + m + "src"), ["Left trigger", "Right trigger"]);
-    opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
-    [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
-  }
-  const bt = $("#advBindsType"); opt(bt, TYPE_NAMES);
-  bt.onchange = () => { if (binds) { const e = collectBinds(); if (e) { bt.value = bindsType; $("#advBindsState").textContent = e; return; } } bindsType = +bt.value; renderBinds(); };
-  const mb = $("#advMacros");
-  for (let i = 0; i < MACROS; i++) {
-    const w = document.createElement("div"); w.className = "lz-f";
-    const l = document.createElement("span"); l.textContent = "Macro " + (i + 1);
-    const ta = document.createElement("textarea"); ta.id = "advMacro" + i; ta.rows = 4; ta.spellcheck = false; ta.placeholder = "A 60\npause 40\nA+B 80";
-    w.append(l, ta); mb.appendChild(w);
-  }
-  $("#advBindsLoad").onclick = bindsLoad;
-  $("#advBindsSave").onclick = bindsWrite;
-  $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
-  $("#advGoMap").onclick = () => { const b = document.querySelector('#nav [data-page="pgMap"]'); if (b) b.click(); };
-  $("#advTbNames").textContent = Object.keys(TB).join("  ");
-  const nav = document.querySelector('#nav [data-page="pgAdv"]');
-  if (nav) nav.addEventListener("click", () => { advOnShow(); });
-  advApplyCaps();
-  syncNav();
-}
-
 // ---- panel/status.js ----
 const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","PS4 DualShock","PS5 DualSense (single HID)","PS4 DualShock (single HID)","PS3 DualShock","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
@@ -17296,6 +17478,7 @@ function applyBlob(p){
   const profCap=profilesCapable();
   syncProfileVisibility();
   profilesNoteBlob(p);
+  jc2SetNoteBlob(); jc2SetApply();
   // Joy-Con 2 mode's own profiles have their own tab; there the dot is on it rather than on the Switch tab
   const jc2Own=jc2ProfilesCapable();
   if(jc2El.tab){
@@ -17589,6 +17772,9 @@ function buildBackup(p, bp){
     const j=S.profiles[JC2_TYPE];
     if(jc2ProfilesCapable() && j) cfg.jc2Profiles={active:j.active, maps:j.maps.map(m=>m.slice()), pads:j.pads.map(x=>x.slice())};
   }
+  // Joy-Con 2 mode's own haptics, gyro and other settings, as [Switch field, value] pairs (read by exportBackup)
+  const j2=jc2SetBackup();
+  if(j2) cfg.jc2Settings=j2;
   // the three Lizard profiles' bindings, read by exportBackup; lizardMap above then stands for the one in use
   const lzp=S.profiles[LZ_TYPE];
   if(p[0]>=30 && lzp && Array.isArray(S.lizardProfileMaps) && S.lizardProfileMaps.length===lzp.count){
@@ -17621,6 +17807,7 @@ async function exportBackup(){
     if(profilesCapable()){
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(jc2SetCapable() && !await jc2SetLoad()){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
       if(lizardCapable()){
         const maps=[];
         try{ for(let i=0;i<S.profiles[LZ_TYPE].count;i++) maps.push(await lzReadProfile(i)); S.lizardProfileMaps=maps; }
@@ -17664,6 +17851,7 @@ async function importBackup(file){
        Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
   if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
      (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
+     (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
        hc.lizardProfiles.maps.length===3 && hc.lizardProfiles.maps.every(m=>Array.isArray(m) && m.length<=LZ_MAX &&
@@ -17706,7 +17894,9 @@ async function importBackup(file){
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have
   const lzhN=(c.lizardHaptics && lizardHapticsValues(S.lastSw))?4:0;
-  const total=lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  // Joy-Con 2 mode's own settings where both sides have them; a field this puck doesn't know is skipped
+  const jc2SetList=(Array.isArray(c.jc2Settings) && jc2SetCapable())?c.jc2Settings.filter(([f])=>jc2SetFieldOk(f)):[];
+  const total=jc2SetList.length + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{
@@ -17768,6 +17958,7 @@ async function importBackup(file){
     if(c.swQamSelect!==undefined)await sf(239,c.swQamSelect);
     if(c.shortcutFlags!==undefined)await sf(240,c.shortcutFlags);
     if(lzhN) for(let k=0;k<4;k++) await sf(156+k, c.lizardHaptics[k]);
+    for(const [f,v] of jc2SetList){ await send([0x46, f, v]); await readFrame(0xBD, 2, 384); step++; tick(); }
     if(profN){
       stage="Restoring mapping profiles"; tick();
       // Each op answers with the type's 0xB0 frame. Only what differs from the puck is sent: a full restore is
@@ -18070,7 +18261,7 @@ function onGone(){
   window._lastBlobTs=0; window._hbLostEp=false; // re-arm the heartbeat watchdog (don't fire on a stale pre-reset timestamp)
   S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; pendingInRead=null; // re-default the config tab to the mode on next connect
   // the next device may be a different puck: its profiles are read afresh
-  S.profiles=S.profiles.map(()=>null); S.profileSel=[]; S.profileLoadDue.clear(); S.gesture=null;
+  S.profiles=S.profiles.map(()=>null); S.profileSel=[]; S.profileLoadDue.clear(); S.gesture=null; S.jc2Set=null; S.jc2SetDue=false;
   const preSel=$("#ledPreset"); if(preSel) preSel.value="default";
   cloneRender();
   checkUpdateNotice(); // no device = no notice
@@ -18222,6 +18413,7 @@ async function startPolling(){
   S.polling=true; await refresh();
   while(S.polling && S.dev){
     if(S.profileLoadDue.size) await profilesDrain();
+    if(S.jc2SetDue){ S.jc2SetDue=false; await jc2SetLoad(); }
     await new Promise(r=>setTimeout(r,600)); await refresh();
     if(S.lizardLoadDue){ S.lizardLoadDue=false; await lzV2Load(); }
     if(window._autoFlight){ window._autoFlight=false; await loadFlightTrail(); }

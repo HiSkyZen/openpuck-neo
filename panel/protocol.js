@@ -6,6 +6,7 @@ import { loadFlightTrail, onWedge, renderHangLog, trailAdd, updateStabUI } from 
 import { checkUpdateNotice, loadReleases } from './firmware.js';
 import { lzV2Load } from './lizard.js';
 import { profilesDrain } from './profiles.js';
+import { jc2SetLoad } from './jc2set.js';
 import { cloneRender } from './backup.js';
 
 let ifNum=0;
@@ -94,7 +95,7 @@ function onGone(){
   window._lastBlobTs=0; window._hbLostEp=false; // re-arm the heartbeat watchdog (don't fire on a stale pre-reset timestamp)
   S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; pendingInRead=null; // re-default the config tab to the mode on next connect
   // the next device may be a different puck: its profiles are read afresh
-  S.profiles=S.profiles.map(()=>null); S.profileSel=[]; S.profileLoadDue.clear(); S.gesture=null;
+  S.profiles=S.profiles.map(()=>null); S.profileSel=[]; S.profileLoadDue.clear(); S.gesture=null; S.jc2Set=null; S.jc2SetDue=false;
   const preSel=$("#ledPreset"); if(preSel) preSel.value="default";
   cloneRender();
   checkUpdateNotice(); // no device = no notice
@@ -246,6 +247,7 @@ export async function startPolling(){
   S.polling=true; await refresh();
   while(S.polling && S.dev){
     if(S.profileLoadDue.size) await profilesDrain();
+    if(S.jc2SetDue){ S.jc2SetDue=false; await jc2SetLoad(); }
     await new Promise(r=>setTimeout(r,600)); await refresh();
     if(S.lizardLoadDue){ S.lizardLoadDue=false; await lzV2Load(); }
     if(window._autoFlight){ window._autoFlight=false; await loadFlightTrail(); }

@@ -97,6 +97,8 @@ static volatile bool g_jc2StatusRequest = false;
 static volatile bool g_hitchQRequest = false;
 // Advanced-settings readback request (op 0x45 -> one 0xBC frame), same deferral.
 static volatile bool g_advRequest = false;
+// Joy-Con 2 settings readback request (ops 0x46 / 0x47 -> one 0xBD frame), same deferral.
+static volatile bool g_jc2SetRequest = false;
 // Paddle-profile dump request (ops 0x37..0x39 -> one 0xB6 frame, v31), same deferral.
 static volatile bool g_paddleDumpRequest = false;
 // Binds frames (ops 0x3B..0x3F, v31), deferred to the usbd task like the blob so usb_web.write()/flush() never
@@ -140,11 +142,12 @@ static uint8_t webusbCapBits(void)
 // bit1 = advanced settings: fields 170..188 and op 0x45 (frame 0xBC) -- grip gyro gate, gyro dampening, Lizard
 // gyro mouse, hitch moves on/off, keyboard host setting, wake-mode hotkey (185/186, frame bytes 16/17), stick
 // deadzones (187/188, frame bytes 18/19);
-// bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB). The rest reserved 0.
+// bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB);
+// bit4 = Joy-Con 2 mode's own settings, ops 0x46/0x47 (frame 0xBD). The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
 	// hitch quality, Joy-Con 2 mapping profiles (type BM_JC2 in ops 0x2C..0x33), advanced settings
-	uint8_t cap2 = (uint8_t)((1u << 3) | (1u << 2) | (1u << 1));
+	uint8_t cap2 = (uint8_t)((1u << 4) | (1u << 3) | (1u << 2) | (1u << 1));
 	if (g_usbMode == MODE_SW_JC2)
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;
@@ -1018,6 +1021,22 @@ static void webusbSendAdvanced(void)
 	}
 }
 
+// 0xBD: Joy-Con 2 mode's own settings, written from the usbd task like the blob (drop-on-full):
+//   [0xBD][2 + J2_COUNT][1 (version)][J2_COUNT][g_jc2Set in J2_* order]
+static void webusbSendJc2Settings(void)
+{
+	static uint8_t f[4 + J2_COUNT];
+	f[0] = 0xBD;
+	f[1] = 2 + J2_COUNT;
+	f[2] = 1;
+	f[3] = J2_COUNT;
+	memcpy(f + 4, g_jc2Set, J2_COUNT);
+	if (tud_vendor_write_available() >= sizeof f) {
+		usb_web.write(f, sizeof f);
+		usb_web.flush();
+	}
+}
+
 // ---- binds frames (v31, written from the usbd task in webusbSofDrain, drop-on-full like the blob) ----
 //   0xB2 <2+n> <idx> <total> <n data>   binds blob chunk (answers op 0x3B)
 //   0xB3 3 <op> <ok 1/0> <profile>     ack for ops 0x3D / 0x3E / 0x3F
@@ -1126,6 +1145,10 @@ static void webusbSofDrain(void)
 	if (g_advRequest) {
 		g_advRequest = false;
 		webusbSendAdvanced();
+	}
+	if (g_jc2SetRequest) {
+		g_jc2SetRequest = false;
+		webusbSendJc2Settings();
 	}
 	if (g_paddleDumpRequest && webusbSendPaddleDump())
 		g_paddleDumpRequest = false;
@@ -1391,7 +1414,7 @@ void webusbPoll()
 			// settings readback (frame 0xBC); extend this
 			// range whenever a new opcode is added, or the parser drops it as garbage.
 			if ((op < 0x01 || op > 0x1A) &&
-			    (op < 0x20 || op > 0x45)) { // resync: drop one byte
+			    (op < 0x20 || op > 0x47)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
 				continue;
 			}
@@ -1441,7 +1464,7 @@ void webusbPoll()
 				(op == 0x2D || op == 0x31 || op == 0x33) ? 5 :
 				(op == 0x2E || op == 0x2F || op == 0x30) ? 3 :
 				(op == 0x32)				 ? 4 :
-				(op == 0x39 || op == 0x42)		 ? 3 :
+				(op == 0x39 || op == 0x42 || op == 0x46) ? 3 :
 				(op == 0x38)				 ? 7 :
 				(op == 0x21) ? (uint8_t)(6 + (n >= 6 ? buf[5] :
 								       0)) :
@@ -1541,6 +1564,13 @@ void webusbPoll()
 				// 0x45: advanced-settings readback -- one 0xBC frame from the usbd task.
 			} else if (op == 0x45) {
 				g_advRequest = true;
+				// 0x46 [field][value]: set one of Joy-Con 2 mode's own settings, named by the Switch
+				// type's field for it (config.h g_jc2SetField); 0x47: read them. Both answer one 0xBD
+				// frame, so a refused value reads back unchanged.
+			} else if (op == 0x46 || op == 0x47) {
+				if (op == 0x46 && jc2SetField(buf[1], buf[2]))
+					saveCfgSoon();
+				g_jc2SetRequest = true;
 			}
 			// 0x37..0x39 (v31): caden's paddle-profile ops on the consolidated profiles
 			// (btnmap.bin). 0x37: dump. 0x38 [et][prof][L4][R4][L5][R5]: replace the
@@ -2000,8 +2030,7 @@ void webusbPoll()
 						ok = v <= GYRO_GATE_MAX;
 						if (ok) {
 							g_gyroGateCfg[et] = v;
-							if (et == g_etype)
-								g_gyroGate = v;
+							applyActiveType();
 						}
 					} else if (f ==
 						   174) { // gyro dampening button groups, 0 = off

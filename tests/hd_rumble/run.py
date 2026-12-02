@@ -20,6 +20,10 @@ uint8_t g_shortcutFlags=63;
 #define RUMBLE_STOP_REPS 3
 uint8_t g_rumbleStyle=8,g_usbMode=4,g_rumble=1;
 uint16_t g_rumbleScale=100,g_hdPadScale=100;
+// Joy-Con 2 mode's own settings (config.h J2_*): only its HD trackpad strength and style are read here
+#define J2_HAP 4
+#define J2_HD_PAD2 14
+uint8_t g_jc2Set[16]={};
 bool hapticShortcutFeedbackActive(uint8_t slot);
 void hapticShortcutFeedback(uint8_t slot,uint8_t pulses,bool force=false);
 bool g_hapticRelay=true;

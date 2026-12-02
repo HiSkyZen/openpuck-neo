@@ -222,8 +222,111 @@ uint16_t g_typeRumbleScale[ET_COUNT] = { g_typeRumbleScaleDefault[0],
 
 void rumbleStoreActive()
 {
-	if (g_etype < ET_COUNT)
+	if (g_usbMode == MODE_SW_JC2)
+		g_jc2Set[J2_RUMBLE_SCALE2] = (uint8_t)(g_rumbleScale / 2);
+	else if (g_etype < ET_COUNT)
 		g_typeRumbleScale[g_etype] = g_rumbleScale;
+}
+
+uint8_t g_jc2Set[J2_COUNT];
+const uint8_t g_jc2SetField[J2_COUNT] = {
+	40 + ET_SWITCH * 9 + 6,
+	40 + ET_SWITCH * 9 + 7,
+	40 + ET_SWITCH * 9 + 8,
+	108 + ET_SWITCH,
+	120 + 4 * HAP_KNEE + ET_SWITCH,
+	120 + 4 * HAP_STYLE + ET_SWITCH,
+	120 + 4 * HAP_CLICK + ET_SWITCH,
+	120 + 4 * HAP_TICK + ET_SWITCH,
+	120 + 4 * HAP_TICKGAIN + ET_SWITCH,
+	120 + 4 * HAP_LIFT + ET_SWITCH,
+	120 + 4 * HAP_TRIG + ET_SWITCH,
+	120 + 4 * HAP_DPAD + ET_SWITCH,
+	152 + ET_SWITCH,
+	170 + ET_SWITCH,
+	231,
+};
+static_assert(J2_COUNT == 15 && J2_COUNT <= J2_STORE,
+	      "g_jc2SetField lists every J2_* entry");
+
+static bool jc2SetInRange(uint8_t i, uint8_t v)
+{
+	if (i >= J2_HAP && i < J2_HAP + HAP_COUNT) {
+		const uint8_t k = (uint8_t)(i - J2_HAP);
+		return (kTypeHaptic[k].types & (1u << ET_SWITCH)) &&
+		       typeHapticInRange(k, v);
+	}
+	switch (i) {
+	case J2_PAD_HAPTICS:
+		return v <= PAD_HAPTICS_CLICK;
+	case J2_LED:
+		return v <= 100;
+	case J2_RUMBLE:
+		return v <= 1;
+	case J2_RUMBLE_SCALE2:
+		return v * 2u >= RUMBLE_SCALE_MIN && v * 2u <= RUMBLE_SCALE_MAX;
+	case J2_QAM_SELECT:
+		// a Joy-Con 2-only button (GameChat, a rail button) too
+		return v <= QAM_SELECT_MAX ||
+		       (v >= REMAP_CODE_JC2_L_SL && v <= REMAP_CODE_JC2_MAX);
+	case J2_GYRO_GATE:
+		return v <= GYRO_GATE_MAX;
+	case J2_HD_PAD2:
+		return v <= 250;
+	}
+	return false;
+}
+
+static uint8_t jc2SetFromSwitch(uint8_t i)
+{
+	const TypeCfg &t = g_type[ET_SWITCH];
+	if (i >= J2_HAP && i < J2_HAP + HAP_COUNT)
+		return g_typeHaptic[i - J2_HAP][ET_SWITCH];
+	switch (i) {
+	case J2_PAD_HAPTICS:
+		return t.padHaptics;
+	case J2_LED:
+		return t.ledBright;
+	case J2_RUMBLE:
+		return t.rumble;
+	case J2_RUMBLE_SCALE2:
+		return (uint8_t)(g_typeRumbleScale[ET_SWITCH] / 2);
+	case J2_QAM_SELECT:
+		return g_typeQamSelect[ET_SWITCH];
+	case J2_GYRO_GATE:
+		return g_gyroGateCfg[ET_SWITCH];
+	case J2_HD_PAD2:
+		return (uint8_t)(g_hdPadScale / 2);
+	}
+	return 0;
+}
+
+void jc2SetSeed()
+{
+	for (uint8_t i = 0; i < J2_COUNT; i++)
+		if (!jc2SetInRange(i, g_jc2Set[i]))
+			g_jc2Set[i] = jc2SetFromSwitch(i);
+}
+
+bool jc2SetField(uint8_t field, uint8_t value)
+{
+	for (uint8_t i = 0; i < J2_COUNT; i++) {
+		if (g_jc2SetField[i] != field)
+			continue;
+		// the grip strength is clamped, as on field 108 + type
+		if (i == J2_RUMBLE_SCALE2)
+			value = value * 2u < RUMBLE_SCALE_MIN ?
+					(uint8_t)(RUMBLE_SCALE_MIN / 2) :
+				value * 2u > RUMBLE_SCALE_MAX ?
+					(uint8_t)(RUMBLE_SCALE_MAX / 2) :
+					value;
+		if (!jc2SetInRange(i, value))
+			return false;
+		g_jc2Set[i] = value;
+		applyActiveType();
+		return true;
+	}
+	return false;
 }
 
 void captureFeedbackChord(uint8_t slot, uint32_t buttons)
@@ -296,6 +399,20 @@ void applyActiveType()
 	g_padStick[0] = g_padStickCfg[g_etype][0];
 	g_padStick[1] = g_padStickCfg[g_etype][1];
 	g_gyroGate = g_gyroGateCfg[g_etype];
+	if (g_usbMode == MODE_SW_JC2) {
+		g_padHaptics = g_jc2Set[J2_PAD_HAPTICS];
+		g_ledBright = g_jc2Set[J2_LED];
+		g_rumble = g_jc2Set[J2_RUMBLE];
+		g_rumbleScale = (uint16_t)g_jc2Set[J2_RUMBLE_SCALE2] * 2u;
+		g_hapticLimitKnee = g_jc2Set[J2_HAP + HAP_KNEE];
+		g_hapticLift = g_jc2Set[J2_HAP + HAP_LIFT];
+		g_dpadClick = g_jc2Set[J2_HAP + HAP_DPAD];
+		g_padClick = g_jc2Set[J2_HAP + HAP_CLICK];
+		g_padTick = g_jc2Set[J2_HAP + HAP_TICK];
+		g_padTickGain = g_jc2Set[J2_HAP + HAP_TICKGAIN];
+		g_qamSelect = g_jc2Set[J2_QAM_SELECT];
+		g_gyroGate = g_jc2Set[J2_GYRO_GATE];
+	}
 	// the active profile, or until the profiles are loaded the map the settings above describe. Joy-Con 2 runs
 	// its own profiles: their map and trackpads replace the Switch type's.
 	MapProfile jc2;
@@ -392,6 +509,8 @@ struct Cfg {
 	uint8_t spkOut;
 	// left / right outer stick deadzone, percent (g_stickDzOuter); 0xFF (older file) or out of range -> 0 (off)
 	uint8_t stickDzOuter[2];
+	// Joy-Con 2 mode's own settings (g_jc2Set, J2_*); 0xFF (older file) or out of range -> the Switch type's
+	uint8_t jc2Set[J2_STORE];
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 
 // Shortest cfg.bin we still accept: the layout as of CFG_MAGIC 0xCF, i.e. everything before the appended tail.
@@ -525,6 +644,8 @@ void saveCfg()
 	c.spkOut = g_audioSpeakerOut;
 	c.stickDzOuter[0] = g_stickDzOuter[0];
 	c.stickDzOuter[1] = g_stickDzOuter[1];
+	memset(c.jc2Set, 0xFF, sizeof c.jc2Set);
+	memcpy(c.jc2Set, g_jc2Set, sizeof g_jc2Set);
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -795,6 +916,9 @@ void loadCfg()
 	else
 		g_audioSpeakerOut = g_audioSpeaker ? SPK_OUT_GRIPS :
 						     SPK_OUT_PADS;
+	// after every Switch setting it may copy
+	memcpy(g_jc2Set, c.jc2Set, sizeof g_jc2Set);
+	jc2SetSeed();
 	// resolve the active emulated type's settings into the live mirrors the mode builders read, after the
 	// stored mapping profiles (built from the settings above on the first boot) are loaded
 	btnmapLoad();
