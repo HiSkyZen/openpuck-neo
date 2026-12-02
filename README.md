@@ -1,4 +1,4 @@
-# OpenPuck-Neo
+# OpenPuck
 
 [![BuyMeACoffee](https://raw.githubusercontent.com/pachadotdev/buymeacoffee-badges/main/bmc-yellow.svg)](https://github.com/safijari/openpuck/discussions/211)
 
@@ -7,20 +7,12 @@ OpenPuck is an opensource firmware for NRF52840 Pro Micro that copycats the Stea
 > [!WARNING]
 > Every part of this project _HEAVILY_ used LLMs*
 
-OpenPuck-Neo ([HiSkyZen/openpuck-neo](https://github.com/HiSkyZen/openpuck-neo)) builds on ripps818's fork ([ripps818/openpuck](https://github.com/ripps818/openpuck)) of [safijari/openpuck](https://github.com/safijari/openpuck). It adds the [Neo changes](#what-openpuck-neo-adds) below on top of everything in [What this fork adds](#what-this-fork-adds).
+This is ripps818's fork of [safijari/openpuck](https://github.com/safijari/openpuck). Its builds are on [this fork's releases page](https://github.com/ripps818/openpuck/releases), and it has two configurators:
 
-- **Configurator:** [hiskyzen.github.io/openpuck-neo](https://hiskyzen.github.io/openpuck-neo/) (Chrome or Edge), built from `docs/index.html` on `main` by `.github/workflows/fork-pages.yml`. It is in English and Korean: it follows the browser language, and the language menu at the top right switches it. See [Hosting the configurator](#hosting-the-configurator-from-your-fork) for the one-time Pages setup.
-- **Firmware:** this repository runs no release workflow (the inherited nightly and release workflows only run in ripps818/openpuck), so its configurator's releases list stays empty until releases are published here. Build a `.uf2` with `make uf2` ([docs/BUILD_AND_DEPLOY.md](docs/BUILD_AND_DEPLOY.md)) and drop it on the configurator's **Firmware update** page, or onto the UF2 drive.
+- **Stable:** [ripps818.github.io/openpuck](https://ripps818.github.io/openpuck/), matching the latest release.
+- **Nightly:** [ripps818.github.io/openpuck/nightly.html](https://ripps818.github.io/openpuck/nightly.html), matching the `nightly` pre-release built from `main`. It has the newest settings, which need nightly firmware.
 
-Neither upstream configurator (ripps818.github.io/openpuck, safijari.github.io/openpuck) has the Neo settings, and ripps818's has none of the settings below.
-
-## What OpenPuck-Neo adds
-- **Advanced page in the configurator** (WebUSB fields `170..184`, readback op `0x45` answered by frame `0xBC`): grip-sense gyro activation per controller type, gyro dampening, the Lizard gyro mouse, the keyboard/mouse host, analog pressure for PS3 / Original Xbox, per-button binds and macros, Joy-Con 2 pairing, and hitch-aware channel moves. See [Advanced settings](#advanced-settings-configurator).
-- **Hitch-aware RF channel moves, off by default:** the puck always moves the 2.4 GHz channel when average delivery drops. With this option on (Advanced page, field `183`) it also moves when one controller's input keeps stalling. It is off by default until it has hardware measurements behind it; the connection-quality readout on the same card works either way.
-- **Three more modes, ported from upstream pull requests:** PS5 console through an auth adapter (mode 13), Joy-Con 2 over Bluetooth LE (mode 14) and Xbox 360 console (mode 15). See [Modes](#modes).
-- **Button binds and macros:** a back button or any button can send a combo, a macro (8 macros of up to 16 steps), a keyboard key or a mouse action.
-- **Korean configurator:** English and Korean, following the browser language, with a switch in the top bar.
-- **Fork CI:** `fork-tests.yml` runs the host test suites and the panel bundle check on every push to `main` and on pull requests; `fork-pages.yml` publishes the configurator.
+Upstream's configurator doesn't have the settings below.
 
 ## What this fork adds
 - **DualSense 4-channel USB audio & voice-coil haptics:** DualSense mode presents the same USB audio function as a real DualSense (4-channel output, silent 2-channel mic). Channels 3 & 4 (the haptic tracks) are turned into Steam Controller haptic commands in real time and sent over the 2.4GHz RF link. The default **wave** style streams the haptic waveform itself to the grip actuators as PCM; rumble, tone and split (low frequencies as rumble, the rest as tones) remain as options. Linux/Proton setup: [DualSense mode & audio haptics on Linux / Proton](#dualsense-mode--audio-haptics-on-linux--proton).
@@ -100,18 +92,10 @@ Also in every mode: **Steam + Y held for 2 seconds** turns the controller off. *
 The two single-HID modes, PS3, the PS5 console mode and the Xbox 360 console mode drop the configurator's WebUSB connection; use modifier + A to get back to Steam.
 
 ### Advanced settings (configurator)
-The **Advanced** page (firmware with WebUSB v31 advanced settings) sets: grip-sense gyro activation per controller type, gyro dampening, the Lizard gyro mouse, hitch-aware RF channel moves (off by default), the keyboard/mouse host, analog pressure for PS3 / Original Xbox, per-button binds (combos, macros, keyboard keys, mouse) with 8 macros of up to 16 steps, and Joy-Con 2 pairing. Paddle profiles stay on the Button mapping page.
-
-The page reads the current values with op `0x45` (answered by frame `0xBC`) and writes each one as a field (`170..184`). Its cards follow what the connected firmware reports in `WB_CAP2`: bit1 for the settings, bit0 for Joy-Con 2 pairing (mode 14 only) and bit3 for the connection-quality readout. Firmware older than this shows a note asking for an update instead. **Hitch-aware channel moves** (field `183`) are off by default and stay off after an update: turn them on only if you feel periodic stutter that the RF page's quality numbers confirm. Joy-Con 2 mode uses Bluetooth, so the option does nothing there. Protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md) section 10.3.
+The **Advanced** page (firmware with WebUSB v31 advanced settings) sets: grip-sense gyro activation per controller type, gyro dampening, the Lizard gyro mouse, hitch-aware RF channel moves (off by default), the keyboard/mouse host, analog pressure for PS3 / Original Xbox, per-button binds (combos, macros, keyboard keys, mouse) with 8 macros of up to 16 steps, and Joy-Con 2 pairing. Paddle profiles stay on the Button mapping page. Protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md) section 10.3.
 
 ### Hosting the configurator from your fork
-`.github/workflows/fork-pages.yml` publishes `docs/index.html` (and `docs/sniffer.html`) to GitHub Pages on every push to `main` that changes the panel, after checking that the inline bundle matches `panel/*.js`. Setup, once per repository:
-
-1. On a fork, open the **Actions** tab and enable workflows (GitHub disables them on new forks).
-2. Open **Settings → Pages**, and under **Build and deployment** set **Source** to **GitHub Actions**. With "Deploy from a branch" the workflow's first step fails on purpose, since GitHub would publish `docs/` with its markdown instead.
-3. Run **Panel (GitHub Pages, this fork)** from the Actions tab once (**Run workflow**), or push a change to the panel.
-
-The panel then opens at `https://<owner>.github.io/<repo>/` in Chrome or Edge (WebUSB needs the HTTPS that Pages gives), and its Firmware update page reads releases from that same repository. The inherited `pages.yml`, `nightly.yml` and `promote-nightly.yml` only run in ripps818/openpuck, so they show as skipped here. `fork-tests.yml` runs the host test suites and the bundle check on pushes to `main` and on pull requests.
+`.github/workflows/fork-pages.yml` publishes `docs/index.html` to GitHub Pages on every push to `main` that changes the panel. On a fork, first enable workflows in the **Actions** tab (GitHub disables them on new forks), then set **Settings → Pages → Source: GitHub Actions** once; the panel then opens at `https://<owner>.github.io/<repo>/` in Chrome or Edge, and its firmware-update page reads releases from that same repository.
 
 **DirectInput mode** exists because Steam Input funnels everything through XInput, so only a handful of the
 controller's analog inputs can be live at once — a problem for flight and space sims, which bind axes through
@@ -166,11 +150,9 @@ and Steam + L4 ls Ctrl + Alt + Delete.
 
 [![OpenPuck Installation](https://img.youtube.com/vi/1YyDq-KX3dc/0.jpg)](https://www.youtube.com/watch?v=1YyDq-KX3dc)
 
-The easiest way to install is to grab a uf2 file from the GitHub releases and drag and drop it onto the folder that the microcontroller mounts when in DFU mode. Fresh microcontrollers should already be in DFU mode and present like a flash drive. If they are not in DFU mode you'll need to short the RST and GND pints twice in quick succession. If you've already flashed openpuck you can update it straight from the [webusb configurator](https://hiskyzen.github.io/openpuck-neo/)'s **Firmware update** tab: pick a version from the built-in releases list (with an optional factory-reset variant), or drag and drop a `.uf2` — the firmware is sent to the puck over the same WebUSB connection, verified on-device, and applied automatically on a reboot. A failed or interrupted transfer leaves the running firmware untouched, and even a power cut during the apply just leaves the puck in its UF2 bootloader (drag-and-drop recovery) — it can't end up half-flashed. The `UF2 DFU` button still reboots into the mass-storage bootloader for manual drag-and-drop.
+The easiest way to install is to grab a uf2 file from the GitHub releases and drag and drop it onto the folder that the microcontroller mounts when in DFU mode. Fresh microcontrollers should already be in DFU mode and present like a flash drive. If they are not in DFU mode you'll need to short the RST and GND pints twice in quick succession. If you've already flashed openpuck you can update it straight from the [webusb configurator](https://ripps818.github.io/openpuck/)'s **Firmware update** tab: pick a version from the built-in releases list (with an optional factory-reset variant), or drag and drop a `.uf2` — the firmware is sent to the puck over the same WebUSB connection, verified on-device, and applied automatically on a reboot. A failed or interrupted transfer leaves the running firmware untouched, and even a power cut during the apply just leaves the puck in its UF2 bootloader (drag-and-drop recovery) — it can't end up half-flashed. The `UF2 DFU` button still reboots into the mass-storage bootloader for manual drag-and-drop.
 
-**OpenPuck-Neo builds:** this repository publishes no release builds yet, so the [configurator](https://hiskyzen.github.io/openpuck-neo/)'s releases list is empty. Build the `.uf2` yourself (`make uf2`, see below) and drag it onto the Firmware update page or the UF2 drive. The panel lists releases from the repository whose Pages site serves it, so releases published on [this repository's releases page](https://github.com/HiSkyZen/openpuck-neo/releases) (with their `.uf2`s mirrored to the `firmware` branch) would show up there.
-
-**ripps818's builds:** ripps818/openpuck publishes a nightly from every push to its `main` and promotes proven builds to releases tagged `ripps-<commit hash>`, with [its own configurator](https://ripps818.github.io/openpuck/). Those builds do not have the Neo changes.
+**This fork's builds:** every push to `main` replaces the **nightly** pre-release on [this fork's releases page](https://github.com/ripps818/openpuck/releases). Builds that prove themselves are promoted to permanent releases tagged `ripps-<commit hash>`. Both come with standard and factory-reset `.uf2` files. The [configurator](https://ripps818.github.io/openpuck/)'s built-in releases list shows these builds and flashes them in-page; drag and drop works too. That page is the stable panel, matching the newest promoted release; [nightly.html](https://ripps818.github.io/openpuck/nightly.html) is the panel as of `main`, for trying the nightly firmware.
 
 See [build instructions document](./docs/BUILD_AND_DEPLOY.md) for  details on how to flash the MCU during development.
 
@@ -189,12 +171,12 @@ The onboard user LED (P0.15 / Pin 24 on the SuperMini) indicates connection and 
 - **Slow blink (1 Hz)**: Idle / disconnected.
 - **Off**: Host PC asleep (flashes 500 ms when waking the PC).
 
-LED behavior can be customized in the [WebUSB configurator](https://hiskyzen.github.io/openpuck-neo/) under the **Status LED** card. You can choose different behaviors (Connection status, Heartbeat pulse, Wake-only flash, Always on, or Always off / stealth mode), select pin presets (SuperMini / Nice!Nano, Nordic Dongle PCA10059, Feather), configure custom GPIO pins with independent behaviors per LED, invert polarity, and trigger a test flash.
+LED behavior can be customized in the [WebUSB configurator](https://ripps818.github.io/openpuck/) under the **Status LED** card. You can choose different behaviors (Connection status, Heartbeat pulse, Wake-only flash, Always on, or Always off / stealth mode), select pin presets (SuperMini / Nice!Nano, Nordic Dongle PCA10059, Feather), configure custom GPIO pins with independent behaviors per LED, invert polarity, and trigger a test flash.
 
 # Configuration
-A webusb based configuration UI is available [here](https://hiskyzen.github.io/openpuck-neo/), in English and Korean (it follows the browser language; the menu in the top bar switches it and remembers the choice). It allows switching the mode manually, remapping buttons with three mapping profiles per controller type and for Lizard mode (switchable from the controller with the shortcut modifier + LB/RB; see [CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md#mapping-profiles)), adjusting rumble strength (each **Button mapping** tab has a **Reset to defaults** button), configuring status LED behavior, and more. This will likely only work in Chrome and Edge and needs the pro micro to be connected via USB to the same computer for it to function. Note that it might not work in all modes on all machines but should always work in the Steam Controller mode (which you can revert to with modifier + A). Note that in some modes the webusb connection might not work. If you're encountering that try going back to the Steam Controller mode and unplugging and replugging the dongle.
+A webusb based configuration UI is available [here](https://ripps818.github.io/openpuck/). It allows switching the mode manually, remapping buttons with three mapping profiles per controller type and for Lizard mode (switchable from the controller with the shortcut modifier + LB/RB; see [CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md#mapping-profiles)), adjusting rumble strength (each **Button mapping** tab has a **Reset to defaults** button), configuring status LED behavior, and more. This will likely only work in Chrome and Edge and needs the pro micro to be connected via USB to the same computer for it to function. Note that it might not work in all modes on all machines but should always work in the Steam Controller mode (which you can revert to with modifier + A). Note that in some modes the webusb connection might not work. If you're encountering that try going back to the Steam Controller mode and unplugging and replugging the dongle.
 
-This is OpenPuck-Neo's configurator, with ripps818's settings (triggers, per-mode rumble, grip limiter, DualSense haptics and speaker, shortcut modifier) and the Neo **Advanced** page. Upstream's configurator at safijari.github.io has neither, and ripps818's lacks the Advanced page.
+This is this fork's configurator, with its settings (triggers, per-mode rumble, grip limiter, DualSense haptics and speaker, shortcut modifier). Upstream's configurator at safijari.github.io doesn't have them.
 
 If you're running Linux and your browser still shows "disconnected" after selecting the OpenPuck in the device selector, it's probably a permissions issue. Check [this document](./docs/WEBUSB_LINUX.md) for more details.
 
