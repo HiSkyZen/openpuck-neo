@@ -26,6 +26,7 @@ export function showPage(id,et){
   for(const sec of document.querySelectorAll("#pages > .page")) sec.classList.toggle("hide",sec.id!==id);
   markNav();
   history.replaceState(null,"","#"+hashFor(id,currentType()));
+  document.dispatchEvent(new CustomEvent("pagechange",{detail:id}));
   if(id==="pgUpdate" && fwupEnabled()) loadReleases(false); // lazy: first visit fetches the list
 }
 
