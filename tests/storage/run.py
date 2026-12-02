@@ -67,6 +67,8 @@ hapt=cs[cs.index('uint8_t g_abSwap = 0;'):cs.index('bool lizardHapticSet(')]
 # Cfg struct, CFG_MAGIC/CFG_LEN_MIN and the ext-byte storage
 cfgs=cs[cs.index('#define CFG_FILE "/cfg.bin"'):cs.index('static bool g_cfgSavePending;')]
 load=cs[cs.index('void loadCfg()'):cs.index('void saveMode(')]
+# the stored grip gate must be loaded before applyActiveType() copies g_gyroGateCfg[g_etype] into the live g_gyroGate
+assert load.index('g_gyroGateCfg[i] = c.gyroGate[i]') < load.rindex('applyActiveType();'), 'gyro gate loaded after applyActiveType'
 head=r'''
 // cfg.bin golden-fixture harness: struct Cfg + loadCfg come from config.cpp
 // (sliced in below this block), so offsets and load semantics cannot drift
