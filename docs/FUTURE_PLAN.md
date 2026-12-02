@@ -7,35 +7,30 @@ Sources surveyed: safijari/openpuck `main` and its open pull requests, the `ps5-
 ripps818/openpuck, Koutasora, silevence, cadenabelcannon-ctrl, bmmund, Canpake59, StonedModder, danielarlt,
 andrewjfenson, Yuge-Sun and the libjoycon2 repository.
 
-## 1. Joy-Con 2 HD Rumble 2 back-channel (mode 14): planned, not started
+## 1. Joy-Con 2 HD Rumble 2 and gyro (mode 14): implemented 2026-12-02, unverified on hardware
 
-In mode 14 the puck presents itself to a Switch 2 as a Joy-Con 2 over BLE (`docs/JOYCON2_BLE_MODE.md`).
-libjoycon2 v0.1.0 already receives the console's vibration writes (`JC2_HDL_VIB_VAL` 0x0012,
-`JC2_HDL_RUMBLE_CMD_VAL` 0x0016) and would hand them to `cbs.on_rumble` / `cbs.on_rumble_isr`, but
-`mode_joycon2_ble.cpp` leaves both callbacks unregistered, so every rumble command is dropped.
+Done in firmware (details in `docs/JOYCON2_BLE_MODE.md`): the console's HD Rumble 2 writes are decoded
+(`OpenPuck/jc2_rumble.cpp`) and played on the SC2 through the existing HD renderer; report 0x07/0x08 carries
+live gyro/accel (`OpenPuck/jc2_motion.cpp`) instead of libjoycon2's captured blobs; while a pad drives the
+mouse the right Joy-Con reports the lying-on-its-side pose. Host tests cover the decoder, the motion
+encoding, the pose lock and the report layout.
 
-The protocol is well documented, so the work is engineering, not reverse engineering:
+Still open, all needing a Switch 2:
 
-- [novakpetya/linux-switch2 PROTOCOL.md](https://github.com/novakpetya/linux-switch2/blob/main/PROTOCOL.md):
-  reverse-engineered description of the vibration packets and the NFC initialisation commands.
-- [joy2-protocol `rumble`](https://docs.rs/joy2-protocol/latest/joy2_protocol/rumble/): an HD Rumble 2
-  encoder verified on real hardware. We need the inverse (decode the console's frames), and this is the
-  reference for the field layout and the amplitude/frequency scales.
-- [joshbirnholz/switch2-pico](https://github.com/joshbirnholz/switch2-pico): a Switch 2 controller
-  implementation with working communication and rumble (no amiibo), useful to cross-check timing and the
-  handshake.
+1. Confirm the console plays rumble through this path at all, then calibrate `JC2_RUMBLE_AMP_FULL` (512 now)
+   against a game's strongest and weakest effects.
+2. Confirm the console accepts the live 0x0C motion samples (gyro aiming) and fix the axis signs per side
+   with `JC2_IMU`; then make the measured signs the defaults.
+3. Confirm Joy-Con mouse still engages and stays engaged with the live pose lock.
+4. Rumble during sustained input with both pads as mouse: no BLE supervision drops, no added input latency
+   (compare the 0xBB hitch readout with rumble on and off).
+5. A mode 14 "Rumble" strength control in the panel (the per-type Switch rumble settings apply today).
 
-Plan:
-
-1. Register `on_rumble` (not the ISR variant first) and decode each HD Rumble 2 frame into per-side
-   (low band / high band) frequency + amplitude, with host tests built from frames captured from a real
-   Switch 2 and from the joy2-protocol encoder's test vectors.
-2. Map the decoded bands onto the SC2's two haptic actuators through the existing relay ring
-   (`hapticPopRelayFrame` / `hapticPopRelayPayload`, the same path the Switch Pro HD rumble emulation from
-   upstream #303 uses), rate-limited so the ESB gap TX inside the BLE coexistence window is never exceeded.
-3. Add a "Rumble" strength setting for mode 14 to the panel, default on at a moderate level.
-4. Hardware checks before release: rumble during sustained input with both pads as mouse, no BLE
-   supervision drops, no added input latency (compare the 0xBB hitch readout with rumble on and off).
+References: [novakpetya/linux-switch2 PROTOCOL.md](https://github.com/novakpetya/linux-switch2/blob/main/PROTOCOL.md)
+(vibration packets, NFC init), [joy2-protocol `rumble`](https://docs.rs/joy2-protocol/latest/joy2_protocol/rumble/)
+(HD Rumble 2 encoder verified on hardware; the decoder is its inverse),
+[joshbirnholz/switch2-pico](https://github.com/joshbirnholz/switch2-pico) (controller communication and rumble,
+no amiibo), crazynoob458/openpuck (Switch 2 Pro motion encoder and HD rumble handling, AGPL-3.0 like Neo).
 
 ## 2. NFC / amiibo in mode 14: future only
 
@@ -91,11 +86,11 @@ Stages:
    `7492866c-ec3e-4619-8258-32755ffcc0f8`, `cc483f51-9258-427d-a939-630c31f72b05`,
    `3dacbc7e-6955-40b5-8eaf-6f9809e8b379`, the Pro flash block, and a 0x09 input-report builder (C / GL / GR at
    byte 0x04, bits 0x10 / 0x08 / 0x04). Use espp's command list as the reference for what the console sends.
-3. **Gyro, as a separate console-verified stage.** The 40-byte motion format is only partly decoded (libjoy2 has a
-   decoder; crazynoob458 has a 30-byte quaternion encoder). No emulator has shown live IMU reaching a console, so
-   **known risk: gyro probably does not work in mode 14 either** until this stage is done and verified.
-4. **HD Rumble 2 → SC2 haptics, as a separate console-verified stage.** Shared with section 1; crazynoob458's
-   `hapticSwitchHd` is a reference.
+3. **Gyro, as a separate console-verified stage.** Mode 14 now sends live 0x0C motion samples
+   (`jc2_motion.cpp`, the same 30-byte layout as Pro 2's 0x09 block), so the encoder can be shared. No emulator
+   has yet shown live IMU accepted by a console: **known risk until mode 14's gyro is verified on a Switch 2.**
+4. **HD Rumble 2 → SC2 haptics, as a separate console-verified stage.** The decoder from section 1
+   (`jc2_rumble.cpp`) serves Pro 2 as well (two LRA blocks, left then right).
 
 Not planned for mode 17: NFC, headset audio, real controller firmware update.
 
