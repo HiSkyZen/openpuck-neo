@@ -75,8 +75,44 @@ Not in Neo, worth doing (rough priority order):
 Not planned: the Svelte + Skeleton panel rewrite (PR #260), because the panel is a single self-contained page
 built from ES modules and that would replace it wholesale.
 
-## 4. Neo's own follow-ups
+## 4. Switch 2 Pro Controller BLE mode (mode 17): planned, not started
+
+Goal: the puck presents itself to a Switch 2 as a wireless Switch 2 Pro Controller over BLE, with the SC2 as the
+input. Basic wireless Pro 2 support is a port of known work, not new research: libjoycon2's own link layer
+already accepts the 5 ms connection interval (`jc2_ll_core.c:238`), and its 0x15 pairing uses the same fixed
+key (B1, LTK = A1 ^ B1) as the espp `switch2_pro` example.
+
+Stages:
+
+1. **Verify mode 14 on a real Switch 2 first.** The libjoycon2 link layer has no hardware tests yet; mode 17
+   builds on it, so mode 14 must be proven on a console before any Pro 2 work.
+2. **Pro 2 profile in libjoycon2, then `MODE_SW_PRO2` = 17 in Neo.** Single link (not a left/right pair),
+   PID 0x2069 in the advertising data, GATT services/characteristics
+   `7492866c-ec3e-4619-8258-32755ffcc0f8`, `cc483f51-9258-427d-a939-630c31f72b05`,
+   `3dacbc7e-6955-40b5-8eaf-6f9809e8b379`, the Pro flash block, and a 0x09 input-report builder (C / GL / GR at
+   byte 0x04, bits 0x10 / 0x08 / 0x04). Use espp's command list as the reference for what the console sends.
+3. **Gyro, as a separate console-verified stage.** The 40-byte motion format is only partly decoded (libjoy2 has a
+   decoder; crazynoob458 has a 30-byte quaternion encoder). No emulator has shown live IMU reaching a console, so
+   **known risk: gyro probably does not work in mode 14 either** until this stage is done and verified.
+4. **HD Rumble 2 → SC2 haptics, as a separate console-verified stage.** Shared with section 1; crazynoob458's
+   `hapticSwitchHd` is a reference.
+
+Not planned for mode 17: NFC, headset audio, real controller firmware update. Optional: the crazynoob458 fork has a
+wired USB Pro 2 mode, but console acceptance is unverified.
+
+References and licenses:
+
+| Reference | Use | License |
+|---|---|---|
+| ndeadly/switch2_controller_research | protocol facts | none stated: use facts only, copy no text or code |
+| esp-cpp espp, `switch2_pro` example | pairing, command list | MIT |
+| zhantss | reference | MIT |
+| aomona/libjoy2 | motion decoder | MIT / Apache-2.0 |
+| libjoycon2 (vendored in Neo) | link layer, pairing, base for the profile | MIT |
+| Alia5/VIIPER `ns2pro.md` | reference only | GPL-3.0: do not copy code |
+| crazynoob458 fork | quaternion encoder, `hapticSwitchHd`, wired Pro 2 | AGPL: reference only, do not copy code |
+
+## 5. Neo's own follow-ups
 
 - Hardware verification of mode 16 (wake keyboard), the IMU-on keepalive, and the first CI release/nightly.
 - Native-speaker review of the configurator translations (ko, ja, zh-Hans, es, de, fr, pt-BR).
-- Switch 2 Pro controller mode (mode number 17 is reserved for it).
