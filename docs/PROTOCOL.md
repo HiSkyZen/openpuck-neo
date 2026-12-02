@@ -919,7 +919,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | byte | name | bits / meaning |
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15 advertised by this build) |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present; bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..184`, op `0x45`, frame `0xBC`, section 10.3); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); all other bits reserved 0 |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
@@ -934,7 +934,7 @@ buffer prefills zero) -- reserved for the next tail growth.
 The caps are live-computed (`webusbCapBits()` / `webusbCap2Bits()` in `webusb_config.cpp`): the wave that
 lands a mode flips its bit there, one line.
 
-Ops (v31) — the parser's accepted range extends to `0x20..0x44`; `len` is the total command size including
+Ops (v31) — the parser's accepted range extends to `0x20..0x45`; `len` is the total command size including
 the op byte:
 
 | op | len | meaning | owner / status |
@@ -948,11 +948,12 @@ the op byte:
 | `0x3D` | var | **binds chunk stage** `[idx][len][data]` (len at `[2]`, sanity-gated like `0x21`; idx 0 restarts staging) → `0xB3` ack | **implemented (v31)** |
 | `0x3E` | 1 | **staged binds verify/apply/save**: the staged blob is fully validated (header, length, checksum, every field range), applied to RAM and written atomically to `/binds.bin` (temp+verify+rename via `storageWriteFile`); refused when incomplete/invalid, current binds stay → `0xB3` ack | **implemented (v31)** |
 | `0x3F` | 2 | **mapping profile activate** `[profile]` for the running type (binds actions are per emulated type and ride along with btnmap's active profile; the profile model itself stays btnmap's 3-per-type, switched on-controller by modifier+prev/next); confirms with profile-number buzzes → `0xB3` ack | **implemented (v31)** |
-| `0x40` | 2 | **JC2 pairing command** `[cmd]`: 1 = start pairing, 2 = grip pulse; calls `jc2UsbPairingTrigger()`, acked with a status blob | **implemented (v31)**; the hook is weak until the mode-14 port lands |
-| `0x41` | 1 | **JC2 status detail request** → one `0xBA` frame, 9 bytes from `jc2UsbStatusFrame(out[9])` | **implemented (v31)**; weak like `0x40` |
+| `0x40` | 2 | **JC2 pairing command** `[cmd]`: 1 = start pairing, 2 = grip pulse; calls `jc2UsbPairingTrigger()`, acked with a status blob | **implemented (v31)**, mode 14 only (refused elsewhere, still acked) |
+| `0x41` | 1 | **JC2 status detail request** → one `0xBA` frame, 9 bytes from `jc2UsbStatusFrame(out[9])`: `[ver=1][connL][connR][securedL][securedR][ltkL][ltkR][intervalL][intervalR]` (interval in 1.25 ms units); no frame until Bluetooth has started | **implemented (v31)**, mode 14 only |
 | `0x42` | 3 | wake hotkey `[mod][key]` (blob `p[254..255]`) | reserved — wake mode (mode 16) |
 | `0x43` | 1 | **hitch/connection-quality detail request** → one `0xBB` frame from `hitchQualitySnapshot()` (policy state, per-slot stutter/freeze/delivery, move log) | **implemented (v31)** |
 | `0x44` | 1 | **reset the quality counters and the move log** (`hitchStatsReset()`); acked with a status blob | **implemented (v31)** |
+| `0x45` | 1 | **advanced-settings readback** → one `0xBC` frame (section 10.3) | **implemented (v31, WB_CAP2 bit1)** |
 
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
 unassigned ops inside the older ranges are treated. Nothing may be built on them.
@@ -984,7 +985,8 @@ Device→host frames (v31):
 | `0xB8` | 45 | **binds/kbm diagnostics** (answers `0x3C 0xFE`): `[0xB8][45][ver=1][mode][etype][profile][hostKind][hostWhy][hostSetting][flags][mountCount][calls u32][lastRaw u32][lastOut u32][nonZero u32][rawSeen u32][outSeen u32][lastKbm: mods, keys[6], buttons, wheel]` | **implemented (v31)** |
 | `0xB9` | 25 | **binds live state** (answers `0x3C [slot\|0xFF]`, 0xFF = the controller in use): `[0xB9][25][raw u32 LE][after-binds u32 LE][lt][rt][sticks s16 LE ×4][active profile][slot][etype][linked][battery %][battery state][host byte (bits 0-1 host, 2-3 setting, 4-7 why)]` | **implemented (v31)** |
 | `0xBA` | 9 | **JC2 status detail** (answers `0x41`): `[0xBA][9][the 9 bytes jc2UsbStatusFrame fills]` | **implemented (v31)** |
-| `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 24 B][logN][moves 11 B each]` | **implemented (v31)** |
+| `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 25 B ×4: flags (bit0 bonded, bit1 up), rssi, connected s, stutters u16, freezes u16, worst gap ms u16, delivery ‰ u16 (0xFFFF = no polls), total stutters u32, total freezes u32, connected s u32, worst gap u16][logN][moves 11 B ×8: age s u16, from, to, cause (bit7 = landed; 1 hitch, 2 other), before u16, beforeConn, after u16, afterConn]` | **implemented (v31)** |
+| `0xBC` | 16 | **advanced settings** (answers `0x45`), section 10.3 | **implemented (v31)** |
 
 `0x02` fields (v31) — the free range above 159:
 
@@ -994,8 +996,37 @@ Device→host frames (v31):
 | `161` | wake hotkey modifier (blob `p[254]`) | reserved — wake mode |
 | `162` | wake hotkey HID usage (blob `p[255]`) | reserved — wake mode |
 | `163` | mode LED (blob `p[257]`) | reserved |
-| `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (LT/RT), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks | **implemented (v31)** |
-| `170..189` | reserved | — |
+| `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (LT/RT), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks. The flash write is deferred like `saveCfgSoon` (one write ~1.5 s after the last change, flushed before a reboot); the blob copy updates at once | **implemented (v31)** |
+| `170..184` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
+| `185..189` | reserved | — |
+
+### 10.3 Advanced settings (WB_CAP2 bit1)
+
+Settings that existed in firmware without a WebUSB path. Each is a `0x02 [field][value]` write answered with
+a status blob like every field; an out-of-range value is refused (the setting keeps its value) but still
+answered. All but field 184 live in the `cfg.bin` tail (append-only bytes; an older file reads `0xFF` there
+and keeps the compiled default) and are saved by the deferred `saveCfgSoon()` path. Read the current values
+back with op `0x45`, which the puck answers with one frame:
+
+`[0xBC][16][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting]`
+
+| field | value | meaning |
+|---|---|---|
+| `170..173` | 0..4 | grip-sense gyro gate for type 170+ET (Xbox, Switch, DS4, DS5): 0 always, 1 either grip, 2 both, 3 left, 4 right (`GYRO_*`). The running type's live copy follows at once |
+| `174` | mask of `0x7F` | gyro dampening button groups (`GYRO_DAMP_*`: triggers, bumpers, face, back, sticks, d-pad, pad clicks); 0 = dampening off |
+| `175` | 0..100 | gyro strength while dampened, % |
+| `176` | 0..50 | dampening hold after release, ×10 ms |
+| `177` | `LZG_*` | Lizard gyro mouse: bits 0-1 style (0 yaw, 1 roll, 2 player space), bit2 invert X, bit3 invert Y |
+| `178` | 4..200 | Lizard gyro dots per 360°, ×100 |
+| `179` | 1..100 | Lizard gyro sensitivity, tenths |
+| `180` | 0..200 | Lizard gyro vertical mixer, 100 = neutral |
+| `181` | 0..50 | Lizard gyro speed deadzone, tenths of °/s |
+| `182` | 0..100 | Lizard gyro precision speed, tenths of °/s (0 = off) |
+| `183` | 0/1 | **hitch-aware channel moves** (`g_hitchEnable`, default 0). 0: the hitch policy keeps judging the link and the `0x43` readout stays live, but only the average-delivery recovery (`g_qos`) and manual hops move the channel. 1: the policy may also move the channel when one controller's input stutters. Not used by Joy-Con 2 (mode 14 never steps `rfLinkTask`). `0xBB` flags bit3 (`LSP_AUTO`) = `g_qos && g_hitchEnable` |
+| `184` | 0..2 | keyboard/mouse host setting (`HOSTSET_*`: auto, PC, console) via `kbmFwSetHostSetting`, saved in `/host.bin` |
+
+The panel's Advanced page uses these, plus fields `164..169`, ops `0x3B/0x3D/0x3E` (binds and macros), `0x40/0x41`
+(Joy-Con 2) and `0x43/0x44` (quality readout).
 
 ## 11. Timing notes
 
