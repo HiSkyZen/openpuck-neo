@@ -4,6 +4,7 @@
 #include "remap.h"
 #include "binds.h" // bindsChordValid (CHORD_NONE, binds.h)
 #include "binds_fw.h" // bindsFwSaveTask (deferred pressure saves)
+#include "profset_fw.h"
 #include "btnmap.h"
 #include "radio.h"
 #include "rf_link.h" // g_rxWin (poll RX window persisted here)
@@ -357,6 +358,9 @@ void captureFeedbackChord(uint8_t slot, uint32_t buttons)
 void applyActiveType()
 {
 	g_etype = etypeForMode(g_usbMode);
+	// the active profiles' own settings and binds, where a profile or the mode changed
+	profsetSync();
+	bindsFwSync();
 	if (g_etype >=
 	    ET_COUNT) { // puck mode (Steam/Lizard): no remap, haptics on
 		g_back[0] = 5;
@@ -565,6 +569,7 @@ static uint32_t g_cfgSaveRequestedMs;
 
 void saveCfgSoon()
 {
+	profsetCapture();
 	g_cfgSavePending = true;
 	g_cfgSaveRequestedMs = millis();
 }
@@ -578,6 +583,7 @@ void cfgSaveTask()
 	    (uint32_t)(millis() - g_cfgSaveRequestedMs) >= CFG_SAVE_QUIET_MS)
 		saveCfg();
 	bindsFwSaveTask(false);
+	profsetSaveTask(false);
 }
 
 void cfgSaveFlush()
@@ -585,11 +591,13 @@ void cfgSaveFlush()
 	if (g_cfgSavePending)
 		saveCfg();
 	bindsFwSaveTask(true);
+	profsetSaveTask(true);
 }
 
 void saveCfg()
 {
 	g_cfgSavePending = false;
+	profsetCapture();
 	// ext byte 3 held the gain on the old 10-500% scale; 0 leaves an older build on Auto
 	cfgExtWrite(3u, 0);
 	cfgExtWrite(4u, g_audioHaptics);

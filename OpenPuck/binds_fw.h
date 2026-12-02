@@ -12,8 +12,22 @@
 #define BINDS_FILE "/binds.bin"
 #define BINDS_TMP "/binds.bin.tmp"
 
-// Load /binds.bin (or defaults) and the pressure setting. Call after loadCfg().
+// Binds are per mapping profile: profile p of every type keeps its rules in its own file (binds.bin for the
+// first, which an older build reads as the only one, then binds1.bin and binds2.bin), with the macros those
+// rules play. g_binds is the live view: each type's rules from its active profile, the macros from the running
+// type's. A puck from before this gets profiles 2 and 3 as copies of binds.bin.
+#define BINDS_PROFILES 3
+
+// Load the binds files (or defaults) and the pressure setting. Call after loadCfg().
 void bindsFwInit();
+// Refresh the live view after a profile or mode change (applyActiveType calls it).
+void bindsFwSync();
+// op 0x4A: the profile ops 0x3B / 0x3D / 0x3E read and write from now on; 0xFF = the live view, as before.
+bool bindsFwSelectXfer(uint8_t profile);
+// Profile reset / copy (ops 0x2F / 0x32): the rules of map kind `kind` (an emulated type or BM_JC2) in that
+// profile are cleared / copied. The macros stay, as every type's profile shares them.
+bool bindsFwResetRules(uint8_t kind, uint8_t profile);
+bool bindsFwCopyRules(uint8_t kind, uint8_t from, uint8_t to);
 // Persist g_binds (incl. the pressure setting from g_pressCfg) to /binds.bin, atomically.
 void bindsFwSave();
 // Mark /binds.bin for a deferred save (the pressure fields 164..169): the write happens from cfgSaveTask() once

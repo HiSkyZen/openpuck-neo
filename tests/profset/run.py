@@ -1,0 +1,249 @@
+"""Per-profile settings (profset.h / profset.cpp): the host-testable half of profset_fw.
+
+Compiles the REAL profset.cpp (and pressure.cpp, whose field check it uses) against the real config.h and
+pins:
+
+  - the factory record of every kind passes its own validation;
+  - which fields mean something for which kind (pressure on Xbox / DS4, the gyro mouse on Lizard, the
+    digital trigger on Switch / Joy-Con 2, no grip gate on Lizard) and that the others are refused;
+  - the range checks, the trigger pair kept ordered;
+  - /profset.bin round-trips; a bad magic, version, length or sum is refused without touching the records;
+  - a file with fewer fields per record (an older layout) loads with the rest at the defaults, and one with
+    more (a newer layout) loads the fields this build knows;
+  - out-of-range values in a file load as the defaults;
+  - the 0xBE frame body.
+
+  python3 tests/profset/run.py
+"""
+
+from pathlib import Path
+import subprocess, tempfile
+
+r = Path(__file__).resolve().parents[2]
+
+test = r'''
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include "config.h"
+#include "pressure.h"
+#include "profset.h"
+
+static ProfSetRec recs[PS_KINDS][PS_PROFILES];
+
+static void fill()
+{
+	for (uint8_t k = 0; k < PS_KINDS; k++)
+		for (uint8_t p = 0; p < PS_PROFILES; p++)
+			profsetDefaults(k, &recs[k][p]);
+}
+
+int main()
+{
+	// defaults are valid wherever they apply
+	for (uint8_t k = 0; k < PS_KINDS; k++) {
+		ProfSetRec d;
+		profsetDefaults(k, &d);
+		for (uint8_t i = 0; i < PSF_COUNT; i++)
+			if (profsetFieldApplies(k, i))
+				assert(profsetFieldValid(k, i, d.v[i], d));
+		ProfSetRec s = d;
+		profsetSanitize(k, &s);
+		assert(!memcmp(&s, &d, sizeof d));
+	}
+
+	// applicability
+	assert(profsetFieldApplies(ET_XBOX, PSF_PRESS_ON));
+	assert(profsetFieldApplies(ET_DS4, PSF_PRESS_TGT));
+	assert(!profsetFieldApplies(ET_SWITCH, PSF_PRESS_ON));
+	assert(!profsetFieldApplies(ET_DS5, PSF_PRESS_SRC));
+	assert(!profsetFieldApplies(PS_JC2, PSF_PRESS_ON));
+	assert(profsetFieldApplies(PS_LIZARD, PSF_LZ_DOTS));
+	assert(!profsetFieldApplies(ET_XBOX, PSF_LZ_DOTS));
+	assert(profsetFieldApplies(ET_SWITCH, PSF_DT_PCT));
+	assert(profsetFieldApplies(PS_JC2, PSF_DT_CLICK));
+	assert(!profsetFieldApplies(ET_DS4, PSF_DT_CLICK));
+	assert(!profsetFieldApplies(PS_LIZARD, PSF_GATE));
+	assert(profsetFieldApplies(PS_JC2, PSF_GATE));
+	for (uint8_t k = 0; k < PS_KINDS; k++)
+		assert(profsetFieldApplies(k, PSF_TRIG_IN) &&
+		       profsetFieldApplies(k, PSF_DZ_R) &&
+		       profsetFieldApplies(k, PSF_DAMP_BTNS));
+	assert(!profsetFieldApplies(PS_KINDS, PSF_TRIG_IN));
+	assert(!profsetFieldApplies(ET_XBOX, PSF_COUNT));
+	assert(profsetPressMode(ET_DS4) == PRESS_PS3);
+	assert(profsetPressMode(ET_XBOX) == PRESS_XOG);
+	assert(profsetPressMode(ET_DS5) == 0xFF);
+
+	// ranges
+	ProfSetRec r;
+	profsetDefaults(ET_XBOX, &r);
+	assert(profsetFieldValid(ET_XBOX, PSF_TRIG_IN, 99, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_TRIG_IN, 100, r));
+	r.v[PSF_TRIG_IN] = 40;
+	assert(!profsetFieldValid(ET_XBOX, PSF_TRIG_OUT, 40, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_TRIG_OUT, 41, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_TRIG_OUT, 101, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_GATE, GYRO_GATE_MAX, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_GATE, GYRO_GATE_MAX + 1, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_DAMP_BTNS, GYRO_DAMP_ALL, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_DAMP_BTNS, 0x80, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_DAMP_PCT, 101, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_DAMP_HOLD,
+				  GYRO_DAMP_HOLD_MAX + 1, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_DZ_L, STICK_DZ_MAX, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_DZ_R, STICK_DZ_MAX + 1, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_DZO_L, STICK_DZ_OUTER_MAX + 1,
+				  r));
+	assert(profsetFieldValid(ET_SWITCH, PSF_DT_PCT, DTRIG_PCT_MIN, r));
+	assert(!profsetFieldValid(ET_SWITCH, PSF_DT_PCT, DTRIG_PCT_MIN - 1, r));
+	assert(!profsetFieldValid(ET_SWITCH, PSF_DT_CLICK, 2, r));
+	assert(profsetFieldValid(PS_LIZARD, PSF_LZ_FLAGS,
+				 LZG_STYLE_PLAYER | LZG_INVERT_Y, r));
+	assert(!profsetFieldValid(PS_LIZARD, PSF_LZ_FLAGS, 3, r));
+	assert(!profsetFieldValid(PS_LIZARD, PSF_LZ_DOTS, 3, r));
+	assert(!profsetFieldValid(PS_LIZARD, PSF_LZ_SENS, 0, r));
+	assert(profsetFieldValid(ET_DS4, PSF_PRESS_TGT, PRESS_PS3_COUNT - 1,
+				 r));
+	assert(!profsetFieldValid(ET_DS4, PSF_PRESS_TGT, PRESS_PS3_COUNT, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_PRESS_TGT, PRESS_XOG_COUNT, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_PRESS_SRC, PRESS_SRC_PADS, r));
+
+	// round trip
+	fill();
+	recs[ET_SWITCH][2].v[PSF_DT_PCT] = 40;
+	recs[ET_DS4][1].v[PSF_PRESS_ON] = 1;
+	recs[PS_LIZARD][0].v[PSF_LZ_DOTS] = 120;
+	recs[PS_JC2][2].v[PSF_TRIG_IN] = 12;
+	uint8_t buf[PROFSET_FILE_BYTES + 64];
+	const size_t n = profsetSerialize(recs, buf, sizeof buf);
+	assert(n == PROFSET_FILE_BYTES);
+	assert(profsetSerialize(recs, buf, PROFSET_FILE_BYTES - 1) == 0);
+	static ProfSetRec back[PS_KINDS][PS_PROFILES];
+	assert(profsetLoad(back, buf, n));
+	assert(!memcmp(back, recs, sizeof recs));
+
+	// refused files leave the records alone
+	static ProfSetRec keep[PS_KINDS][PS_PROFILES];
+	memset(keep, 0xAA, sizeof keep);
+	uint8_t bad[sizeof buf];
+	memcpy(bad, buf, n);
+	bad[0] ^= 1;
+	assert(!profsetLoad(keep, bad, n));
+	memcpy(bad, buf, n);
+	bad[1] = 2;
+	assert(!profsetLoad(keep, bad, n));
+	memcpy(bad, buf, n);
+	bad[10] ^= 0x40;
+	assert(!profsetLoad(keep, bad, n));
+	assert(!profsetLoad(keep, buf, n - 1));
+	assert(!profsetLoad(keep, buf, 3));
+	for (size_t i = 0; i < sizeof keep; i++)
+		assert(((uint8_t *)keep)[i] == 0xAA);
+
+	// an older layout: fewer fields, the rest default; fewer kinds, the rest default
+	{
+		const uint8_t kinds = 4, fields = 6;
+		uint8_t old[4 + 4 * PS_PROFILES * 6 + 2];
+		uint8_t *q = old;
+		*q++ = PROFSET_MAGIC;
+		*q++ = PROFSET_VERSION;
+		*q++ = kinds;
+		*q++ = fields;
+		for (int k = 0; k < kinds; k++)
+			for (int p = 0; p < PS_PROFILES; p++) {
+				const uint8_t v[6] = { 5, 90, 1, 3, 50, 20 };
+				memcpy(q, v, 6);
+				q += 6;
+			}
+		uint16_t s = 0;
+		for (uint8_t *b = old; b < q; b++)
+			s = (uint16_t)(s + *b);
+		*q++ = (uint8_t)s;
+		*q++ = (uint8_t)(s >> 8);
+		assert(profsetLoad(back, old, (size_t)(q - old)));
+		ProfSetRec d;
+		profsetDefaults(ET_DS5, &d);
+		assert(back[ET_DS5][1].v[PSF_TRIG_IN] == 5 &&
+		       back[ET_DS5][1].v[PSF_TRIG_OUT] == 90 &&
+		       back[ET_DS5][1].v[PSF_GATE] == 1 &&
+		       back[ET_DS5][1].v[PSF_DAMP_HOLD] == 20);
+		assert(back[ET_DS5][1].v[PSF_DZ_L] == d.v[PSF_DZ_L]);
+		profsetDefaults(PS_JC2, &d);
+		assert(!memcmp(&back[PS_JC2][0], &d, sizeof d));
+	}
+
+	// a newer layout: an extra field per record is skipped
+	{
+		const uint8_t fields = PSF_COUNT + 1;
+		static uint8_t nw[4 + PS_KINDS * PS_PROFILES * (PSF_COUNT + 1) + 2];
+		uint8_t *q = nw;
+		*q++ = PROFSET_MAGIC;
+		*q++ = PROFSET_VERSION;
+		*q++ = PS_KINDS;
+		*q++ = fields;
+		for (int k = 0; k < PS_KINDS; k++)
+			for (int p = 0; p < PS_PROFILES; p++) {
+				memcpy(q, recs[k][p].v, PSF_COUNT);
+				q[PSF_COUNT] = 0x77;
+				q += fields;
+			}
+		uint16_t s = 0;
+		for (uint8_t *b = nw; b < q; b++)
+			s = (uint16_t)(s + *b);
+		*q++ = (uint8_t)s;
+		*q++ = (uint8_t)(s >> 8);
+		assert(profsetLoad(back, nw, (size_t)(q - nw)));
+		assert(!memcmp(back, recs, sizeof recs));
+	}
+
+	// out-of-range values load as the defaults, the trigger pair as a pair
+	{
+		fill();
+		recs[ET_XBOX][0].v[PSF_GATE] = 9;
+		recs[ET_XBOX][1].v[PSF_TRIG_IN] = 80;
+		recs[ET_XBOX][1].v[PSF_TRIG_OUT] = 60;
+		recs[ET_DS5][0].v[PSF_PRESS_ON] = 1; // not a DS5 field
+		recs[PS_LIZARD][2].v[PSF_LZ_SENS] = 0;
+		const size_t m = profsetSerialize(recs, buf, sizeof buf);
+		assert(profsetLoad(back, buf, m));
+		assert(back[ET_XBOX][0].v[PSF_GATE] == GYRO_ALWAYS);
+		assert(back[ET_XBOX][1].v[PSF_TRIG_IN] == 0 &&
+		       back[ET_XBOX][1].v[PSF_TRIG_OUT] == 100);
+		assert(back[ET_DS5][0].v[PSF_PRESS_ON] == 0);
+		assert(back[PS_LIZARD][2].v[PSF_LZ_SENS] == 10);
+	}
+
+	// the 0xBE body
+	{
+		fill();
+		recs[ET_DS4][2].v[PSF_DZ_R] = 7;
+		uint8_t out[PROFSET_DUMP_LEN];
+		assert(profsetDump(ET_DS4, 2, recs, out) == PROFSET_DUMP_LEN);
+		assert(out[0] == 1 && out[1] == ET_DS4 && out[2] == PS_PROFILES &&
+		       out[3] == PSF_COUNT && out[4] == 2);
+		assert(out[5 + 2 * PSF_COUNT + PSF_DZ_R] == 7);
+		assert(profsetDump(PS_KINDS, 0, recs, out) == 0);
+		assert(PROFSET_DUMP_LEN <= 255);
+	}
+	puts("profset: ok");
+	return 0;
+}
+'''
+
+
+def main():
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / 'test.cpp'
+        p.write_text(test)
+        subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-Wno-unused',
+                        '-I' + str(r / 'OpenPuck'), str(p),
+                        str(r / 'OpenPuck/profset.cpp'),
+                        str(r / 'OpenPuck/pressure.cpp'),
+                        '-o', td + '/test'], check=True)
+        subprocess.run([td + '/test'], check=True)
+
+
+if __name__ == '__main__':
+    main()
