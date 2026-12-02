@@ -330,11 +330,11 @@ async function pickUf2(f){
 // panel fetches it from raw.githubusercontent.com (which is CORS-clean). Fallbacks: the API asset endpoint
 // (in case GitHub ever fixes its CDN), then a plain new-tab download + the local-file card.
 // releases come from the repo hosting this page (<owner>.github.io/<repo>/ on GitHub Pages); served from
-// anywhere else (localhost, a file) it uses OpenPuck-Neo
+// anywhere else (localhost, a file) it uses this fork
 const REL_REPO=(()=>{
   const h=location.hostname.toLowerCase(), m=/^([a-z0-9-]+)\.github\.io$/.exec(h);
   const repo=location.pathname.split("/").filter(Boolean)[0];
-  return m && repo ? m[1]+"/"+repo : "HiSkyZen/openpuck-neo";
+  return m && repo ? m[1]+"/"+repo : "ripps818/openpuck";
 })();
 let relCache=null;
 // firmware-mirror manifest: asset name -> {panelUpdate}. Written by the release workflow, which scans each
@@ -504,7 +504,6 @@ export async function loadReleases(force){
 }
 
 export function initFirmware(){
-  { const a=$("#relRepoLink"); a.href="https://github.com/"+REL_REPO+"/releases"; a.textContent="github.com/"+REL_REPO+"/releases"; }
   $("#updClose").onclick=()=>$("#updModal").classList.add("hide");
   $("#updAvail").onclick=()=>$("#navUpdate").click();
   $("#uf2File").onchange=async(e)=>{
