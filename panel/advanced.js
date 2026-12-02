@@ -1,0 +1,419 @@
+import { S } from './state.js';
+import { $, log } from './util.js';
+import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
+import { applyBlob } from './status.js';
+import { syncNav } from './nav.js';
+
+// ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
+// Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
+// mouse, hitch-aware channel moves, the keyboard host setting (fields 170..184, read back with op 0x45 -> 0xBC),
+// analog pressure (fields 164..169), button binds + macros (/binds.bin, ops 0x3B/0x3D/0x3E), Joy-Con 2 pairing
+// (ops 0x40/0x41, mode 14 only) and the hitch quality readout (ops 0x43/0x44).
+//
+// Every exchange here owns the bulk pipe for its whole request/reply sequence (S.fieldBusy pauses the status poll),
+// and only accepts a reply whose FIRST byte is the expected marker: a frame for something else is skipped whole,
+// never searched for the marker byte, so a payload byte can't pass for a frame header.
+
+const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
+const TYPE_NAMES = ["Xbox", "Switch", "PS4 (DualShock 4)", "PS5 (DualSense)"];
+const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
+const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
+// RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
+const adv_SOURCES = ["A", "B", "X", "Y", "LB", "RB", "L3", "R3", "Select", "Start", "Steam", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "L4", "R4", "L5", "R5", "Quick Access", "Left pad click", "Right pad click", "L2 click", "R2 click"];
+// output button names for combos and macro steps (triton.h TB_*). The four paddles are refused by the firmware:
+// they feed the mode chord. The grip-touch bits are inputs only.
+const TB = { A: 0x1, B: 0x2, X: 0x4, Y: 0x8, QAM: 0x10, R3: 0x20, SELECT: 0x40, RB: 0x200, DDOWN: 0x400, DRIGHT: 0x800, DLEFT: 0x1000, DUP: 0x2000, START: 0x4000, L3: 0x8000, STEAM: 0x10000, LB: 0x80000, RPADTOUCH: 0x200000, RPAD: 0x400000, R2: 0x800000, LPADTOUCH: 0x2000000, LPAD: 0x4000000, L2: 0x8000000, TOUCHPAD: 0x40000000, MUTE: 0x80000000 };
+const PADDLES = 0x20000 | 0x40000 | 0x80 | 0x100;
+const MOUSE_NAMES = ["", "Left button", "Right button", "Middle button", "Back button", "Forward button", "Wheel up (one notch)", "Wheel down (one notch)", "Wheel up (repeat while held)", "Wheel down (repeat while held)"];
+const MODS = [[0x01, "LCtrl"], [0x02, "LShift"], [0x04, "LAlt"], [0x08, "LWin"], [0x10, "RCtrl"], [0x20, "RShift"], [0x40, "RAlt"], [0x80, "RWin"]];
+const PRESS_TARGETS = [["Square", "Triangle", "Circle", "Cross", "L1", "R1", "D-pad up", "D-pad right", "D-pad down", "D-pad left"], ["A", "B", "X", "Y", "White", "Black"]];
+
+// binds blob (binds.h): [0xB1][3][payload len u16 LE][payload][sum16 LE]
+const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16;
+const ACT_BYTES = 6, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
+const PAYLOAD = ET_COUNT * RS_COUNT * ACT_BYTES + MACROS * MACRO_BYTES + 2 * 3;
+const BLOB = 4 + PAYLOAD + 2, CHUNK = 96, CHUNKS = Math.ceil(BLOB / CHUNK);
+const MACRO_BASE = 128;
+
+let binds = null; // {act[et][s]: {type,arg,mask}, macro[m]: {count, step[]: {mask,ms}}, pressure[2][3]}
+let bindsType = 0;
+let advVals = null;
+
+const adv_sleep = ms => new Promise(r => setTimeout(r, ms));
+const cap2 = () => S.cap2 | 0;
+export const advCapable = () => !!(cap2() & CAP2_ADV);
+
+// Run fn with the bulk pipe to ourselves: wait for the poll and any other owner to finish, then hold fieldBusy.
+async function withPipe(fn) {
+  if (!S.dev) { log("not connected"); return null; }
+  for (let i = 0; i < 800 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy || S.flightBusy || S.capturing); i++) await adv_sleep(5);
+  if (S.fieldBusy) { log("the puck is busy, try again"); return null; }
+  S.fieldBusy = true;
+  try { return await fn(); }
+  catch (e) { log("advanced: " + e.message); return null; }
+  finally { S.fieldBusy = false; }
+}
+// One frame that starts with `marker`; other frames are skipped whole. Payload (header stripped) or null.
+async function readExact(marker, minLen, timeoutMs = 1500) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const left = deadline - Date.now();
+    if (left <= 0) return null;
+    const d = await readIn(384, left);
+    if (!d) return null;
+    if (d.length < 2 || d[0] !== marker) continue;
+    const len = (marker === 0xA5 && d.length > 2 && d[2] >= 31) ? 260 : d[1];
+    if (d.length < 2 + len) continue;
+    const p = d.slice(2, 2 + len);
+    if (p.length >= minLen) return p;
+  }
+}
+async function fieldRaw(f, v) {
+  if (!(await send([0x02, f, v & 0xff]))) return false;
+  const p = await readExact(0xA5, 12);
+  if (p) applyBlob(p);
+  return true;
+}
+async function readAdvRaw() {
+  if (!(await send([0x45]))) return null;
+  const p = await readExact(0xBC, 16);
+  if (!p || p[0] !== 1) return null;
+  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15] };
+}
+
+// ---- settings (fields 170..184) ----
+async function setAdv(f, v) {
+  const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
+  if (r) { advVals = r; renderAdv(); }
+  else log("advanced setting: no readback from the puck");
+}
+export async function advLoad() {
+  if (!advCapable()) return;
+  const r = await withPipe(readAdvRaw);
+  if (r) { advVals = r; renderAdv(); }
+}
+function opt(sel, items) { sel.innerHTML = ""; items.forEach((t, i) => { const o = document.createElement("option"); o.value = i; o.textContent = t; sel.appendChild(o); }); }
+function setVal(el, v) { if (document.activeElement !== el) el.value = v; }
+function renderAdv() {
+  const a = advVals; if (!a) return;
+  for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
+  for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
+  setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
+  setVal($("#advDampHold"), a.dampHold); $("#advDampHoldV").textContent = (a.dampHold * 10) + " ms";
+  setVal($("#advLzStyle"), a.lzFlags & 3);
+  $("#advLzInvX").checked = !!(a.lzFlags & 4); $("#advLzInvY").checked = !!(a.lzFlags & 8);
+  setVal($("#advLzDots"), a.lzDots); $("#advLzDotsV").textContent = (a.lzDots * 100) + "";
+  setVal($("#advLzSens"), a.lzSens); $("#advLzSensV").textContent = (a.lzSens / 10).toFixed(1) + "x";
+  setVal($("#advLzMix"), a.lzMix); $("#advLzMixV").textContent = (a.lzMix - 100 > 0 ? "+" : "") + (a.lzMix - 100) + "%";
+  setVal($("#advLzDz"), a.lzDz); $("#advLzDzV").textContent = (a.lzDz / 10).toFixed(1) + "°/s";
+  setVal($("#advLzPrec"), a.lzPrec); $("#advLzPrecV").textContent = a.lzPrec ? (a.lzPrec / 10).toFixed(1) + "°/s" : "off";
+  setVal($("#advHitch"), a.hitch);
+  setVal($("#advHost"), a.host);
+}
+function slider(id, f, fmt) {
+  const el = $("#" + id);
+  el.addEventListener("input", () => { $("#" + id + "V").textContent = fmt(+el.value); });
+  el.addEventListener("change", () => setAdv(f, +el.value));
+}
+
+// ---- hitch quality readout (ops 0x43 / 0x44, frame 0xBB) ----
+const u16 = (p, o) => p[o] | (p[o + 1] << 8);
+const u32 = (p, o) => (p[o] | (p[o + 1] << 8) | (p[o + 2] << 16) | (p[o + 3] << 24)) >>> 0;
+async function hitchRead() {
+  const p = await withPipe(async () => { if (!(await send([0x43]))) return null; return readExact(0xBB, 198); });
+  if (!p || p[0] !== 1) { $("#advHitchQ").textContent = "No quality frame from the puck."; return; }
+  const fl = p[2], lines = [];
+  lines.push(`Channel ${p[1]}  ·  automatic moves ${fl & 8 ? "ON" : "off"}${fl & 1 ? "  ·  judging the link" : ""}${fl & 2 ? "  ·  weak signal, holding" : ""}${fl & 4 ? "  ·  move in flight" : ""}`);
+  lines.push(`Hitches in the last 20 s: ${p[4]}  ·  futile-move streak: ${p[3]}  ·  counting for ${u32(p, 5)} s`);
+  for (let k = 0; k < 4; k++) {
+    const o = 9 + k * 25; if (!(p[o] & 1)) continue;
+    const dl = u16(p, o + 9);
+    lines.push(`Controller ${k + 1}${p[o] & 2 ? "" : " (not connected)"}: last 60 s ${u16(p, o + 3)} stutters, ${u16(p, o + 5)} freezes, worst gap ${u16(p, o + 7)} ms, delivery ${dl === 0xFFFF ? "—" : (dl / 10).toFixed(1) + "%"}  ·  total ${u32(p, o + 11)} stutters / ${u32(p, o + 15)} freezes in ${u32(p, o + 19)} s connected`);
+  }
+  const n = p[109];
+  for (let i = 0; i < n && i < 8; i++) {
+    const o = 110 + i * 11, cause = p[o + 4];
+    lines.push(`move ${u16(p, o)} s ago: ch ${p[o + 2]} → ${p[o + 3]} by ${(cause & 0x7f) === 1 ? "hitch policy" : "recovery/manual"}, ${cause & 0x80 ? "landed" : "rolled back"}`);
+  }
+  $("#advHitchQ").textContent = lines.join("\n");
+}
+
+// ---- Joy-Con 2 (ops 0x40 / 0x41, mode 14 only) ----
+async function jc2Status() {
+  const p = await withPipe(async () => { if (!(await send([0x41]))) return null; return readExact(0xBA, 9); });
+  if (!p) { $("#advJc2State").textContent = "No status (Bluetooth not started yet: press Pair first)."; return; }
+  const side = (i, n) => `${n}: ${p[1 + i] ? "connected" : "not connected"}${p[3 + i] ? ", encrypted" : ""}${p[5 + i] ? ", bonded" : ""}${p[7 + i] ? `, interval ${(p[7 + i] * 1.25).toFixed(2)} ms` : ""}`;
+  $("#advJc2State").textContent = side(0, "Left") + "\n" + side(1, "Right");
+}
+async function jc2Cmd(cmd) {
+  await withPipe(async () => { await send([0x40, cmd]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; });
+}
+
+// ---- binds blob ----
+function emptyBinds() {
+  return {
+    act: Array.from({ length: ET_COUNT }, () => Array.from({ length: RS_COUNT }, () => ({ type: 0, arg: 0, mask: 0 }))),
+    macro: Array.from({ length: MACROS }, () => ({ count: 0, step: Array.from({ length: STEPS }, () => ({ mask: 0, ms: 0 })) })),
+    pressure: [[0, 0, 0], [0, 0, 0]],
+  };
+}
+function parseBinds(b) {
+  if (b.length !== BLOB || b[0] !== 0xB1 || b[1] !== 3 || u16(b, 2) !== PAYLOAD) return null;
+  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
+  if (s !== u16(b, 4 + PAYLOAD)) return null;
+  const c = emptyBinds(); let o = 4;
+  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { c.act[e][k] = { type: b[o], arg: b[o + 1], mask: u32(b, o + 2) }; o += ACT_BYTES; }
+  for (let m = 0; m < MACROS; m++) {
+    c.macro[m].count = b[o + 1]; o += 2;
+    for (let k = 0; k < STEPS; k++) { c.macro[m].step[k] = { mask: u32(b, o), ms: u16(b, o + 4) }; o += STEP_BYTES; }
+  }
+  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) c.pressure[m][k] = b[o++];
+  return c;
+}
+function buildBinds(c) {
+  const b = new Uint8Array(BLOB); b[0] = 0xB1; b[1] = 3; b[2] = PAYLOAD & 0xff; b[3] = PAYLOAD >> 8;
+  let o = 4;
+  const p32 = v => { b[o++] = v & 0xff; b[o++] = (v >>> 8) & 0xff; b[o++] = (v >>> 16) & 0xff; b[o++] = (v >>> 24) & 0xff; };
+  for (let e = 0; e < ET_COUNT; e++) for (let k = 0; k < RS_COUNT; k++) { const a = c.act[e][k]; b[o++] = a.type; b[o++] = a.arg; p32(a.mask >>> 0); }
+  for (let m = 0; m < MACROS; m++) {
+    b[o++] = 0; b[o++] = c.macro[m].count;
+    for (let k = 0; k < STEPS; k++) { const st = c.macro[m].step[k]; p32(st.mask >>> 0); b[o++] = st.ms & 0xff; b[o++] = st.ms >> 8; }
+  }
+  for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) b[o++] = c.pressure[m][k];
+  let s = 0; for (let i = 4; i < 4 + PAYLOAD; i++) s = (s + b[i]) & 0xffff;
+  b[o++] = s & 0xff; b[o++] = s >> 8;
+  return b;
+}
+async function bindsReadRaw() {
+  const blob = new Uint8Array(BLOB);
+  for (let i = 0; i < CHUNKS; i++) {
+    if (!(await send([0x3B, i]))) return null;
+    const p = await readExact(0xB2, 2);
+    if (!p || p[0] !== i || p[1] !== CHUNKS) return null;
+    blob.set(p.slice(2), i * CHUNK);
+  }
+  return parseBinds(blob);
+}
+async function bindsLoad() {
+  const c = await withPipe(bindsReadRaw);
+  if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
+  binds = c; renderBinds(); renderPressure();
+  $("#advBindsState").textContent = "Loaded from the puck.";
+  return true;
+}
+async function bindsWrite() {
+  if (!binds) return;
+  const err = collectBinds();
+  if (err) { $("#advBindsState").textContent = err; return; }
+  const blob = buildBinds(binds);
+  const ok = await withPipe(async () => {
+    for (let i = 0; i < CHUNKS; i++) {
+      const part = blob.slice(i * CHUNK, Math.min(BLOB, (i + 1) * CHUNK));
+      if (!(await send([0x3D, i, part.length, ...part]))) return false;
+      const a = await readExact(0xB3, 3);
+      if (!a || a[0] !== 0x3D || !a[1]) return false;
+    }
+    if (!(await send([0x3E]))) return false;
+    const a = await readExact(0xB3, 3);
+    if (!a || a[0] !== 0x3E || !a[1]) return false;
+    const st = await readExact(0xA5, 12, 600); if (st) applyBlob(st);
+    // read back what the puck now holds
+    const c = await bindsReadRaw(); if (c) binds = c;
+    return true;
+  });
+  renderBinds(); renderPressure();
+  $("#advBindsState").textContent = ok ? "Saved to the puck (/binds.bin) and read back." : "The puck refused the binds (nothing changed). Check the values and try again.";
+  log(ok ? "binds saved" : "binds save refused");
+}
+
+// "A+LB" <-> TB mask
+function maskToText(m) { return Object.entries(TB).filter(([, b]) => (m >>> 0) & b).map(([n]) => n).join("+"); }
+function textToMask(t) {
+  let m = 0;
+  for (const raw of t.split("+").map(x => x.trim().toUpperCase()).filter(Boolean)) {
+    if (["L4", "R4", "L5", "R5"].includes(raw)) return PADDLES; // refused by the caller, with its own message
+    if (!(raw in TB)) return null;
+    m = (m | TB[raw]) >>> 0;
+  }
+  return m;
+}
+const KEY_NAMES = (() => {
+  const n = {};
+  for (let i = 0; i < 26; i++) n[0x04 + i] = String.fromCharCode(65 + i);
+  for (let i = 1; i <= 9; i++) n[0x1D + i] = "" + i;
+  n[0x27] = "0";
+  Object.assign(n, { 0x28: "Enter", 0x29: "Esc", 0x2A: "Backspace", 0x2B: "Tab", 0x2C: "Space", 0x2D: "- _", 0x2E: "= +", 0x2F: "[ {", 0x30: "] }", 0x31: "\\ |", 0x33: "; :", 0x34: "' \"", 0x35: "` ~", 0x36: ", <", 0x37: ". >", 0x38: "/ ?", 0x39: "Caps Lock",
+    0x46: "Print Screen", 0x47: "Scroll Lock", 0x48: "Pause", 0x49: "Insert", 0x4A: "Home", 0x4B: "Page Up", 0x4C: "Delete", 0x4D: "End", 0x4E: "Page Down", 0x4F: "Right", 0x50: "Left", 0x51: "Down", 0x52: "Up", 0x53: "Num Lock",
+    0x54: "Keypad /", 0x55: "Keypad *", 0x56: "Keypad -", 0x57: "Keypad +", 0x58: "Keypad Enter", 0x63: "Keypad .", 0x65: "Menu",
+    0xE0: "Left Ctrl", 0xE1: "Left Shift", 0xE2: "Left Alt", 0xE3: "Left Win", 0xE4: "Right Ctrl", 0xE5: "Right Shift", 0xE6: "Right Alt", 0xE7: "Right Win" });
+  for (let i = 0; i < 12; i++) n[0x3A + i] = "F" + (i + 1);
+  for (let i = 0; i < 12; i++) n[0x68 + i] = "F" + (i + 13);
+  for (let i = 1; i <= 9; i++) n[0x58 + i] = "Keypad " + i;
+  n[0x62] = "Keypad 0";
+  return n;
+})();
+
+function renderBinds() {
+  const box = $("#advBindsRows"); box.innerHTML = "";
+  if (!binds) return;
+  const acts = binds.act[bindsType];
+  adv_SOURCES.forEach((name, s) => {
+    const a = acts[s];
+    const row = document.createElement("div"); row.className = "row adv-bind"; row.dataset.s = s;
+    const lab = document.createElement("label"); lab.textContent = name; row.appendChild(lab);
+    const type = document.createElement("select"); type.className = "bt";
+    opt(type, ["Default (button mapping decides)", "Button combo", "Macro", "Keyboard key", "Mouse"]);
+    type.value = a.type; row.appendChild(type);
+    const arg = document.createElement("span"); arg.className = "barg"; row.appendChild(arg);
+    const draw = () => {
+      arg.innerHTML = "";
+      const t = +type.value;
+      if (t === 1) { const i = document.createElement("input"); i.className = "bmask"; i.placeholder = "e.g. A+LB"; i.value = a.type === 1 ? maskToText(a.mask) : ""; arg.appendChild(i); }
+      else if (t === 2) { const m = document.createElement("select"); m.className = "bmac"; opt(m, Array.from({ length: MACROS }, (_, i) => "Macro " + (i + 1))); m.value = a.type === 2 ? a.arg - MACRO_BASE : 0; arg.appendChild(m); }
+      else if (t === 3) {
+        const k = document.createElement("select"); k.className = "bkey";
+        for (let u = 0x04; u <= 0xE7; u++) { const o = document.createElement("option"); o.value = u; o.textContent = KEY_NAMES[u] || ("Usage 0x" + u.toString(16).toUpperCase()); k.appendChild(o); }
+        k.value = a.type === 3 ? a.arg : 0x04; arg.appendChild(k);
+        for (const [bit, n] of MODS) { const l = document.createElement("label"); l.className = "bmod"; const c = document.createElement("input"); c.type = "checkbox"; c.dataset.bit = bit; c.checked = a.type === 3 && !!(a.mask & bit); l.append(c, " " + n); arg.appendChild(l); }
+      } else if (t === 4) { const m = document.createElement("select"); m.className = "bmouse"; opt(m, MOUSE_NAMES); m.remove(0); m.value = a.type === 4 ? a.arg : 1; arg.appendChild(m); }
+    };
+    type.onchange = draw; draw();
+    box.appendChild(row);
+  });
+  binds.macro.forEach((m, i) => {
+    const ta = $("#advMacro" + i);
+    ta.value = m.step.slice(0, m.count).map(st => (st.mask ? maskToText(st.mask) : "pause") + " " + st.ms).join("\n");
+  });
+}
+// read the editors back into `binds` (the shown type + all macros); returns an error string or ""
+function collectBinds() {
+  const acts = binds.act[bindsType];
+  for (const row of document.querySelectorAll("#advBindsRows .adv-bind")) {
+    const s = +row.dataset.s, t = +row.querySelector(".bt").value, name = adv_SOURCES[s];
+    if (t === 0) acts[s] = { type: 0, arg: 0, mask: 0 };
+    else if (t === 1) {
+      const m = textToMask(row.querySelector(".bmask").value);
+      if (m === null || !m) return `${name}: write the combo as button names joined with +, from: ${Object.keys(TB).join(" ")}`;
+      if (m & PADDLES) return `${name}: the back paddles can't be part of a combo`;
+      acts[s] = { type: 1, arg: 0, mask: m };
+    } else if (t === 2) acts[s] = { type: 2, arg: MACRO_BASE + +row.querySelector(".bmac").value, mask: 0 };
+    else if (t === 3) {
+      let mods = 0; for (const c of row.querySelectorAll(".bmod input")) if (c.checked) mods |= +c.dataset.bit;
+      acts[s] = { type: 3, arg: +row.querySelector(".bkey").value, mask: mods };
+    } else if (t === 4) acts[s] = { type: 4, arg: +row.querySelector(".bmouse").value, mask: 0 };
+  }
+  for (let i = 0; i < MACROS; i++) {
+    const lines = $("#advMacro" + i).value.split("\n").map(l => l.trim()).filter(Boolean);
+    if (lines.length > STEPS) return `Macro ${i + 1}: at most ${STEPS} steps`;
+    const steps = [];
+    for (const l of lines) {
+      const mm = l.match(/^(.+?)\s+(\d+)$/);
+      if (!mm) return `Macro ${i + 1}: each line is "buttons ms", e.g. "A+B 80" or "pause 120"`;
+      const ms = +mm[2]; if (ms < 1 || ms > 65535) return `Macro ${i + 1}: step length is 1..65535 ms`;
+      const m = mm[1].toLowerCase() === "pause" ? 0 : textToMask(mm[1]);
+      if (m === null) return `Macro ${i + 1}: unknown button in "${l}"`;
+      if (m & PADDLES) return `Macro ${i + 1}: the back paddles can't be pressed by a macro`;
+      steps.push({ mask: m, ms });
+    }
+    binds.macro[i].count = steps.length;
+    for (let k = 0; k < STEPS; k++) binds.macro[i].step[k] = steps[k] || { mask: 0, ms: 0 };
+  }
+  return "";
+}
+
+// ---- pressure (fields 164..169; the values live in /binds.bin, so the readback is the binds blob tail) ----
+function renderPressure() {
+  if (!binds) return;
+  for (let m = 0; m < 2; m++) {
+    setVal($("#advPress" + m + "on"), binds.pressure[m][0]);
+    setVal($("#advPress" + m + "src"), binds.pressure[m][1]);
+    setVal($("#advPress" + m + "tgt"), binds.pressure[m][2]);
+  }
+}
+async function setPressure(m, k, v) {
+  const c = await withPipe(async () => { await fieldRaw(164 + m * 3 + k, v); return bindsReadRaw(); });
+  if (c) {
+    // keep unsaved bind edits: only the pressure tail comes from the puck
+    if (binds) binds.pressure = c.pressure; else binds = c;
+    renderPressure();
+  }
+}
+
+// ---- visibility: called from applyBlob after every status blob ----
+let lastCap2 = -1, lastDev = null, showing = false;
+export function advApplyCaps() {
+  const c2 = cap2();
+  if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
+  const adv = !!(c2 & CAP2_ADV);
+  for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard", "advPaddleCard"]) $("#" + id).classList.toggle("hide", !adv);
+  $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
+  $("#advHitchSet").classList.toggle("hide", !adv);
+  $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
+  $("#advOld").classList.toggle("hide", adv || !S.dev);
+  if (c2 !== lastCap2) { lastCap2 = c2; advVals = null; binds = null; }
+  // the page was opened from the URL (no nav click): load once the puck has said what it supports
+  const pg = $("#pgAdv");
+  if (adv && pg && !pg.classList.contains("hide") && (!advVals || !binds)) setTimeout(advOnShow, 0);
+}
+// first visit of the page on this connection: read everything once
+export async function advOnShow() {
+  if (!advCapable() || showing) return;
+  showing = true;
+  try {
+    if (!advVals) await advLoad();
+    if (!binds) await bindsLoad();
+  } finally { showing = false; }
+}
+
+export function initAdvanced() {
+  for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
+  const dg = $("#advDampGroups");
+  for (const [bit, n] of DAMP_GROUPS) {
+    const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;
+    c.onchange = () => { let m = 0; for (const [b] of DAMP_GROUPS) if ($("#advDamp" + b).checked) m |= b; setAdv(174, m); };
+    l.append(c, " " + n); dg.appendChild(l);
+  }
+  slider("advDampPct", 175, v => v + "%");
+  slider("advDampHold", 176, v => (v * 10) + " ms");
+  opt($("#advLzStyle"), ["Yaw (turn the controller flat)", "Roll (lean left / right)", "Player space (yaw around real-world vertical)"]);
+  const lzFlags = () => (+$("#advLzStyle").value) | ($("#advLzInvX").checked ? 4 : 0) | ($("#advLzInvY").checked ? 8 : 0);
+  for (const id of ["advLzStyle", "advLzInvX", "advLzInvY"]) $("#" + id).onchange = () => setAdv(177, lzFlags());
+  slider("advLzDots", 178, v => (v * 100) + "");
+  slider("advLzSens", 179, v => (v / 10).toFixed(1) + "x");
+  slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");
+  slider("advLzDz", 181, v => (v / 10).toFixed(1) + "°/s");
+  slider("advLzPrec", 182, v => v ? (v / 10).toFixed(1) + "°/s" : "off");
+  opt($("#advHitch"), ["Off (default): only the average-delivery recovery moves the channel", "On: also move when one controller's input stutters"]);
+  $("#advHitch").onchange = () => setAdv(183, +$("#advHitch").value);
+  $("#advHitchRead").onclick = hitchRead;
+  $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };
+  opt($("#advHost"), ["Auto-detect", "Always PC", "Always console"]);
+  $("#advHost").onchange = () => setAdv(184, +$("#advHost").value);
+  $("#advJc2Pair").onclick = () => { if (confirm("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK.")) jc2Cmd(1); };
+  $("#advJc2Grip").onclick = () => jc2Cmd(2);
+  $("#advJc2Read").onclick = jc2Status;
+  for (let m = 0; m < 2; m++) {
+    opt($("#advPress" + m + "on"), ["Off", "On"]);
+    opt($("#advPress" + m + "src"), ["Left trigger", "Right trigger"]);
+    opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
+    [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
+  }
+  const bt = $("#advBindsType"); opt(bt, TYPE_NAMES);
+  bt.onchange = () => { if (binds) { const e = collectBinds(); if (e) { bt.value = bindsType; $("#advBindsState").textContent = e; return; } } bindsType = +bt.value; renderBinds(); };
+  const mb = $("#advMacros");
+  for (let i = 0; i < MACROS; i++) {
+    const w = document.createElement("div"); w.className = "lz-f";
+    const l = document.createElement("span"); l.textContent = "Macro " + (i + 1);
+    const ta = document.createElement("textarea"); ta.id = "advMacro" + i; ta.rows = 4; ta.spellcheck = false; ta.placeholder = "A 60\npause 40\nA+B 80";
+    w.append(l, ta); mb.appendChild(w);
+  }
+  $("#advBindsLoad").onclick = bindsLoad;
+  $("#advBindsSave").onclick = bindsWrite;
+  $("#advReload").onclick = async () => { advVals = null; binds = null; await advOnShow(); };
+  $("#advGoMap").onclick = () => { const b = document.querySelector('#nav [data-page="pgMap"]'); if (b) b.click(); };
+  $("#advTbNames").textContent = Object.keys(TB).join("  ");
+  const nav = document.querySelector('#nav [data-page="pgAdv"]');
+  if (nav) nav.addEventListener("click", () => { advOnShow(); });
+  advApplyCaps();
+  syncNav();
+}

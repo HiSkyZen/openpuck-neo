@@ -86,8 +86,13 @@ Also in every mode: **Steam + Y held for 2 seconds** turns the controller off. *
 | DirectInput | Every axis at once, as two DirectInput joysticks |
 | SInput | Sticks + analog triggers + gyro + both trackpads + battery |
 | PS5 console (auth adapter) | Real PS5 console via a P5General auth adapter on a MAX3421E USB host; extra hardware, see [docs/PS5_AUTH.md](docs/PS5_AUTH.md) |
+| Joy-Con 2 | Joy-Con 2 pair over Bluetooth LE (the 2.4 GHz Steam Controller link is paused), pads as a mouse; pair from the configurator's **Advanced** page, see [docs/JOYCON2_BLE_MODE.md](docs/JOYCON2_BLE_MODE.md) |
+| Xbox 360 (console) | Xbox 360 controller identity for a real Xbox 360 console, see [docs/XBOX360.md](docs/XBOX360.md) |
 
-The two single-HID modes, PS3 and the PS5 console mode drop the configurator's WebUSB connection; use modifier + A to get back to Steam.
+The two single-HID modes, PS3, the PS5 console mode and the Xbox 360 console mode drop the configurator's WebUSB connection; use modifier + A to get back to Steam.
+
+### Advanced settings (configurator)
+The **Advanced** page (firmware with WebUSB v31 advanced settings) sets: grip-sense gyro activation per controller type, gyro dampening, the Lizard gyro mouse, hitch-aware RF channel moves (off by default), the keyboard/mouse host, analog pressure for PS3 / Original Xbox, per-button binds (combos, macros, keyboard keys, mouse) with 8 macros of up to 16 steps, and Joy-Con 2 pairing. Paddle profiles stay on the Button mapping page. Protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md) section 10.3.
 
 **DirectInput mode** exists because Steam Input funnels everything through XInput, so only a handful of the
 controller's analog inputs can be live at once — a problem for flight and space sims, which bind axes through

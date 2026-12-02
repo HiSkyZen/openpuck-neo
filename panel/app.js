@@ -13,6 +13,7 @@ import { initMotion } from './motion.js';
 import { currentType, initTypes, resetTypeDefaults } from './types.js';
 import { initIcons } from './icons.js';
 import { buildLizardProfiles } from './profiles.js';
+import { initAdvanced } from './advanced.js';
 
 initDiag();
 initIcons();
@@ -26,6 +27,7 @@ initRfHelp();
 initNav();
 initProtocol();
 initMotion();
+initAdvanced();
 
 // UI wiring
 $("#connectBtn").onclick=connect;
