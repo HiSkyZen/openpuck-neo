@@ -1455,5 +1455,7 @@ export const i18nPtBR = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ AVISO DE DOWNGRADE — Esta imagem é anterior às atualizações pelo painel (versões até a 0.9.6). Ela vai gravar normalmente, mas o receptor resultante NÃO PODERÁ ser atualizado por este painel — para sair dela novamente será preciso usar UF2 DFU + arrastar e soltar. Gravar mesmo assim?",
   "⚠ Factory erase": "⚠ Limpeza de fábrica",
   "⬆ update": "⬆ atualização",
-  "⬆ update {0} available": "⬆ atualização {0} disponível"
+  "⬆ update {0} available": "⬆ atualização {0} disponível",
+  "Stick deadzone": "Zona morta do analógico",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "Zona morta radial para os analógicos físicos nos modos de controle emulado (Xbox, Switch, Joy-Con 2, PlayStation). Dentro do círculo o analógico é lido como centralizado; fora dele, o curso é reescalado, então a inclinação total ainda chega ao máximo. 0% = desligada. Os modos Steam, Lizard, DInput e SInput enviam o analógico como está."
 };

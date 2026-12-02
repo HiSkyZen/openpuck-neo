@@ -313,6 +313,8 @@ void slotSticks(uint8_t slot, int16_t *lx, int16_t *ly, int16_t *rx,
 	*ly = in.ly;
 	*rx = in.rx;
 	*ry = in.ry;
+	stickDeadzone(lx, ly, g_stickDz[0]);
+	stickDeadzone(rx, ry, g_stickDz[1]);
 	padStickBlend(in.buttons, in.lpx, in.lpy, in.rpx, in.rpy, lx, ly, rx,
 		      ry);
 }

@@ -1455,5 +1455,7 @@ export const i18nZhHans = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ 降级警告：此镜像早于面板更新支持（0.9.6 及更早版本均不支持）。它虽然可以正常刷写，但刷入后该接收器将无法再通过本面板更新——如需切换回新版本，需要通过 UF2 DFU 拖放刷写。仍要继续刷写吗？",
   "⚠ Factory erase": "⚠ 出厂擦除",
   "⬆ update": "⬆ 更新",
-  "⬆ update {0} available": "⬆ 有新版本 {0} 可用"
+  "⬆ update {0} available": "⬆ 有新版本 {0} 可用",
+  "Stick deadzone": "摇杆死区",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "模拟手柄模式（Xbox、Switch、Joy-Con 2、PlayStation）中作用于实体摇杆的圆形死区。在圆内摇杆读作居中；圆外的行程会被重新拉伸，因此推到底仍能达到满量程。0% = 关闭。Steam、Lizard、DInput 和 SInput 模式按原样发送摇杆。"
 };

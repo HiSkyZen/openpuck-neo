@@ -6,7 +6,9 @@
 #pragma once
 #include <stdint.h>
 #include "triton.h"
+#include "config.h"
 #include "gyro_gate.h"
+#include <math.h>
 
 // int16 stick (center 0) -> uint8 (center 0x80), optional axis invert (HID Y is down-positive).
 uint8_t swStick(int16_t v, bool invert);
@@ -100,7 +102,35 @@ static inline uint32_t padDpadApplyRaw(const uint8_t *r)
 // controller each loop in the emulated modes.
 void padDpadClickFeedback(uint8_t slot);
 
-// g_in[slot] sticks with padStickBlend applied -- what every emulated mode should send to the host.
+// STICK_DZ_BEGIN
+// Radial stick deadzone, pct 0..STICK_DZ_MAX (config.h) of full deflection. Inside the circle the stick reads centered;
+// outside it the distance past the edge is stretched back to the full range, so the output starts from 0 at
+// the edge (no step) and still reaches full deflection. Radial rather than per-axis, so a diagonal keeps its
+// direction. pct 0 leaves the stick untouched.
+static inline void stickDeadzone(int16_t *x, int16_t *y, uint8_t pct)
+{
+	if (!pct)
+		return;
+	if (pct > STICK_DZ_MAX)
+		pct = STICK_DZ_MAX;
+	const float full = 32767.0f, dz = full * pct / 100.0f;
+	const float fx = *x, fy = *y, r = sqrtf(fx * fx + fy * fy);
+	if (r <= dz) {
+		*x = 0;
+		*y = 0;
+		return;
+	}
+	const float k = (r - dz) / (full - dz) * full / r;
+	float ox = fx * k, oy = fy * k;
+	ox = ox > full ? full : (ox < -full ? -full : ox);
+	oy = oy > full ? full : (oy < -full ? -full : oy);
+	*x = (int16_t)lrintf(ox);
+	*y = (int16_t)lrintf(oy);
+}
+// STICK_DZ_END
+
+// g_in[slot] sticks with the stick deadzones (g_stickDz) and padStickBlend applied -- what every emulated mode
+// should send to the host. The deadzone acts on the physical sticks only, not on a trackpad driving a stick.
 void slotSticks(uint8_t slot, int16_t *lx, int16_t *ly, int16_t *rx,
 		int16_t *ry);
 

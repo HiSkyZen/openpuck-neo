@@ -1455,5 +1455,7 @@ export const i18nJa = {
   "⚠ DOWNGRADE WARNING This image predates panel updates (releases up to 0.9.6 do). It will flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again means UF2 DFU + drag-and-drop. Flash it anyway?": "⚠ ダウングレード警告: このイメージはパネル更新対応前のバージョンです（0.9.6までのリリース）。問題なく書き込めますが、このビルドを入れたレシーバーはこのパネルから再更新できなくなり、元に戻すにはUF2 DFUとドラッグ＆ドロップが必要になります。それでも書き込みますか？",
   "⚠ Factory erase": "⚠ 工場出荷時消去",
   "⬆ update": "⬆ 更新",
-  "⬆ update {0} available": "⬆ 更新 {0} が利用可能"
+  "⬆ update {0} available": "⬆ 更新 {0} が利用可能",
+  "Stick deadzone": "スティックのデッドゾーン",
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "エミュレートするコントローラーモード（Xbox、Switch、Joy-Con 2、PlayStation）で実スティックにかかる円形のデッドゾーンです。円の内側ではスティックは中央として読まれ、外側の移動量は引き伸ばされるので、最大まで倒せば最大値に届きます。0% = オフ。Steam、Lizard、DInput、SInput モードではスティックをそのまま送ります。"
 };
