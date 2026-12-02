@@ -351,8 +351,10 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 		b |= JC2_BTN_RIGHT;
 	if (raw_b & TB_RPADC)
 		b |= JC2_BTN_R;
+	// a left pad set to Mouse is Joy-Con 2 L's mouse, so its click is L,
+	// mirroring the right pad's click on R
 	if (raw_b & TB_LPADC)
-		b |= (g_padStick[0] == PS_MOUSE) ? JC2_BTN_R : JC2_BTN_L3;
+		b |= (g_padStick[0] == PS_MOUSE) ? JC2_BTN_L : JC2_BTN_L3;
 
 	if (raw_b & TB_L4)
 		b |= back_to_jc2_btn(0, fA, fB, fX, fY);
