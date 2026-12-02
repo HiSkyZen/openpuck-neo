@@ -492,7 +492,10 @@ void loop()
 		millis()); // button profile edits made on the RF path or over USB are written here
 	paddleLearnTask(
 		millis()); // the on-controller paddle-assign mode's timeout
-	kbmFwTask(); // keyboard interface follows the detected host; KEY / MOUSE binds are reported here	cfgSaveTask();
+	// keyboard interface follows the detected host; KEY / MOUSE binds are reported here
+	kbmFwTask();
+	// deferred settings save (saveCfgSoon): without this call no panel setting ever reaches flash
+	cfgSaveTask();
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)
@@ -545,7 +548,10 @@ void loop()
 		millis()); // button profile edits made on the RF path or over USB are written here
 	paddleLearnTask(
 		millis()); // the on-controller paddle-assign mode's timeout
-	kbmFwTask(); // keyboard interface follows the detected host; KEY / MOUSE binds are reported here	cfgSaveTask();
+	// keyboard interface follows the detected host; KEY / MOUSE binds are reported here
+	kbmFwTask();
+	// deferred settings save (saveCfgSoon): without this call no panel setting ever reaches flash
+	cfgSaveTask();
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)
