@@ -1479,12 +1479,12 @@ export const i18nJa = {
   "SR (right Joy-Con)": "SR（右Joy-Con）",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "左マウスクリック（L。マウスでないときはL-Stick）",
-  "Right mouse click (R)": "右マウスクリック（R）",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "マウスにするとトラックパッドがその側のJoy-Con 2マウスになり、クリックはそのマウスのボタンになります。右はR、左は左パッドがマウスのときL、それ以外はL-Stickです。変えるにはクリックを割り当ててください。背面ボタンはレールのボタン（L4が左SL、L5が左SR、R4が右SR、R5が右SL）、Quick AccessはGameChatから始まり、どのボタンにも割り当てられます。Joy-Con 2モードのハプティクス、ジャイロなどその他の設定はSwitchタブにあります。",
   "Reset the Joy-Con 2 button mapping to its defaults?": "Joy-Con 2のボタン割り当てを初期設定に戻しますか？",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "3つの割り当てプロファイルとそのトラックパッド設定が工場出荷時に戻り、プロファイル1が使用されます。Switchコントローラータイプの設定はそのままです。",
   "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "Joy-Con 2モードはJoy-Con 2タブに独自のボタン割り当てとトラックパッド設定を持ち、ハプティクスとジャイロはここの設定を使います。",
   "Decrease": "減らす",
   "Increase": "増やす",
-  "Default: {0}%": "初期値: {0}%"
+  "Default: {0}%": "初期値: {0}%",
+  "Right mouse click (R, or R-Stick without the mouse)": "右マウスクリック（R。マウスでないときはR-Stick）",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "マウスにするとトラックパッドがその側のJoy-Con 2マウスになり、クリックはそのマウスのボタン（R、L）になります。それ以外の設定ではクリックはその側のスティック押し込み（R-Stick、L-Stick）です。変えるにはクリックを割り当ててください。背面ボタンはレールのボタン（L4が左SL、L5が左SR、R4が右SR、R5が右SL）、Quick AccessはGameChatから始まり、どのボタンにも割り当てられます。Joy-Con 2モードのハプティクス、ジャイロなどその他の設定はSwitchタブにあります。"
 };

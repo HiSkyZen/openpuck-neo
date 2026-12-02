@@ -300,10 +300,10 @@ jc2_input_t jc2InputFromSlot(uint8_t slot)
 		b |= JC2_BTN_RIGHT;
 	if (capture)
 		b |= JC2_BTN_CAPTURE;
+	// a pad set to Mouse is that Joy-Con 2's mouse, so its click is the
+	// mouse button (R, L); otherwise it is the stick click on that side
 	if (m & TB_RPADC)
-		b |= JC2_BTN_R;
-	// a left pad set to Mouse is Joy-Con 2 L's mouse, so its click is L,
-	// mirroring the right pad's click on R
+		b |= (g_padStick[1] == PS_MOUSE) ? JC2_BTN_R : JC2_BTN_R3;
 	if (m & TB_LPADC)
 		b |= (g_padStick[0] == PS_MOUSE) ? JC2_BTN_L : JC2_BTN_L3;
 	out.buttons = b;

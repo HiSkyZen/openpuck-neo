@@ -35,11 +35,11 @@ export const TYPE_DEFS = [
     haptics:{lift:0}},
 ];
 // Joy-Con 2 mode's own profiles (profiles.js JC2_TYPE): the Switch buttons plus the ones only a Joy-Con 2 has, the
-// SL/SR on each rail and GameChat (firmware REMAP_CODE_JC2_*). Its trackpad clicks are the Joy-Con 2 mouse buttons:
-// the right one is R; the left one is L while the left pad is the mouse, L-Stick otherwise.
+// SL/SR on each rail and GameChat (firmware REMAP_CODE_JC2_*). Its trackpad clicks are the Joy-Con 2 mouse buttons
+// while that pad is the mouse (L, R), the stick click on that side otherwise.
 const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
   labels:{...TYPE_DEFS[1].labels, 23:"SL (left Joy-Con)", 24:"SR (left Joy-Con)", 25:"SL (right Joy-Con)", 26:"SR (right Joy-Con)", 27:"GameChat (C)"},
-  padTargets:{21:["Left mouse click (L, or L-Stick without the mouse)","padClickL"], 22:["Right mouse click (R)","padClickR"]}};
+  padTargets:{21:["Left mouse click (L, or L-Stick without the mouse)","padClickL"], 22:["Right mouse click (R, or R-Stick without the mouse)","padClickR"]}};
 // what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
 const JC2_TOUCH = [[0,"Off"],[6,"Mouse"],[1,"Left stick","stickL"],[2,"Right stick","stickR"]];
 export const jc2El = {sec:null, tab:null, activeDot:null, padStick:[]};
@@ -495,7 +495,7 @@ export function initTypes(){
         buildPadClick(JC2_TYPE,pad,col);
       }
       const note=document.createElement("p"); note.className="note";
-      note.textContent="Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.";
+      note.textContent="Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.";
       gPad.appendChild(note);
       host.appendChild(sec); }
     mkTab("Lizard (desktop)",LIZARD_TAB).id="mapTabLizard";

@@ -59,8 +59,8 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   R4 on the right SR, R5 on the right SL, L4 on the left SL, L5 on the left SR
   (reports 0x07/0x08 and 0x05) and Quick Access on GameChat. A profile also
   holds the two trackpads, where Mouse is the Joy-Con 2 mouse of that side; the
-  right pad's click presses R, the left's L while the left pad is the mouse and
-  L-Stick otherwise, unless Click is mapped to something else. Haptics, gyro and
+  pad's click presses that mouse's button (R, L) while the pad is the mouse and
+  that side's stick click (R-Stick, L-Stick) otherwise, unless Click is mapped to something else. Haptics, gyro and
   the other per-type settings are still the Switch type's.
 - **Migration.** A `btnmap.bin` from before (version 1-3) reads with copies of
   the Switch profiles turned into what mode 14 did with them: a back button on

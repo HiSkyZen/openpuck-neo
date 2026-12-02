@@ -736,7 +736,7 @@ Messages:
     Joy-Con 2 profiles (type `5`, firmware with `WB_CAP2` bit2): mode 14 runs these instead of the Switch type's
     profiles, map and trackpads both; its haptics, gyro and other per-type settings stay the Switch type's. Every
     op above applies, with the Switch type's ranges, plus the Joy-Con 2 targets `23`-`27`, and a trackpad value
-    of `6` (Mouse) makes that pad the Joy-Con 2 mouse of its side. In mode 14 target `22` presses R, and `21`
+    of `6` (Mouse) makes that pad the Joy-Con 2 mouse of its side. In mode 14 target `22` presses R while the right pad is the mouse, R-Stick otherwise, and `21`
     presses L while the left pad is the mouse, L-Stick otherwise. The defaults (`0x2F`) are the Switch type's
     with the back buttons on the rails (L4 `23`, R4 `26`, L5 `24`, R5 `25`), QAM on GameChat (`27`) and both
     pads Off. The status blob does not report which one is active; read it with `0x2C 5`. They are stored after

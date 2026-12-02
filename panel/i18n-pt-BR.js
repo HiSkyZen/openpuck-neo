@@ -1479,12 +1479,12 @@ export const i18nPtBR = {
   "SR (right Joy-Con)": "SR (Joy-Con direito)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "Clique esquerdo do mouse (L, ou L-Stick sem o mouse)",
-  "Right mouse click (R)": "Clique direito do mouse (R)",
-  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button: R on the right; on the left, L while the left pad is the mouse and L-Stick otherwise. Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Mouse transforma o trackpad no mouse Joy-Con 2 do seu lado, e o clique no botão desse mouse: R à direita; à esquerda, L enquanto o trackpad esquerdo é o mouse e L-Stick caso contrário. Mapeie Clique para mudar. Os botões traseiros começam nos botões do trilho (L4 o SL esquerdo, L5 o SR esquerdo, R4 o SR direito, R5 o SL direito) e o Acesso rápido no GameChat, e qualquer botão pode assumi-los. Hápticos, giroscópio e as demais configurações do modo Joy-Con 2 ficam na aba Switch.",
   "Reset the Joy-Con 2 button mapping to its defaults?": "Redefinir o mapeamento de botões do Joy-Con 2 para o padrão?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Os três perfis de mapeamento, com as configurações dos trackpads, voltam aos de fábrica e o perfil 1 passa a ser usado. As configurações do tipo de controle Switch ficam como estão.",
   "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here.": "O modo Joy-Con 2 tem mapeamento de botões e trackpads próprios na aba Joy-Con 2, e usa as configurações de hápticos e giroscópio daqui.",
   "Decrease": "Diminuir",
   "Increase": "Aumentar",
-  "Default: {0}%": "Padrão: {0}%"
+  "Default: {0}%": "Padrão: {0}%",
+  "Right mouse click (R, or R-Stick without the mouse)": "Clique direito do mouse (R, ou R-Stick sem o mouse)",
+  "Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them. Haptics, gyro and the other settings of Joy-Con 2 mode are on the Switch tab.": "Mouse transforma o trackpad no mouse Joy-Con 2 do seu lado, e o clique no botão desse mouse (R, L); em outra configuração o clique é o clique do analógico desse lado (R-Stick, L-Stick). Mapeie Clique para mudar. Os botões traseiros começam nos botões do trilho (L4 o SL esquerdo, L5 o SR esquerdo, R4 o SR direito, R5 o SL direito) e o Acesso rápido no GameChat, e qualquer botão pode assumi-los. Hápticos, giroscópio e as demais configurações do modo Joy-Con 2 ficam na aba Switch."
 };
