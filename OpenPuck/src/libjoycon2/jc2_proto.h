@@ -70,6 +70,8 @@ typedef struct {
 uint16_t jc2_stick_s16_to_u12(int16_t v);
 void jc2_pack_stick(uint8_t out3[3], int16_t x, int16_t y);
 void jc2_unpack_stick(const uint8_t in3[3], uint16_t *x_out, uint16_t *y_out);
+/* OpenPuck-Neo local patch: pack against that side's served calibration */
+void jc2_pack_side_stick(uint8_t side, int16_t x, int16_t y, uint8_t out3[3]);
 void jc2_pack_cal_stick(int16_t x, int16_t y, int32_t cx, int32_t cy,
 			uint8_t out3[3]);
 
