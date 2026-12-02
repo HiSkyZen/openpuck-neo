@@ -18,6 +18,7 @@ import { initAdvanced } from './advanced.js';
 import { initPwa } from './pwa.js';
 import { initLangMenu } from './langmenu.js';
 import { initLogView } from './logview.js';
+import { initDevSlots } from './devslots.js';
 import { renderSlotTabs } from './slots.js';
 
 initDiag();
@@ -252,6 +253,7 @@ updateFwGate(); // start gated: stays inert until the first status blob proves t
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
 window.addEventListener("focus", ()=>{ if(S.dev && !S.inflight) refresh(); });
 initLogView();
+initDevSlots();
 initI18n();
 initLangMenu();
 initPwa();

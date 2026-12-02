@@ -1521,5 +1521,9 @@ export const i18nJa = {
   "Error": "Error",
   "Warning": "Warning",
   "Level": "Level",
-  "Kind": "Kind"
+  "Kind": "Kind",
+  "Controller slots": "Controller slots",
+  "Paired, not connected": "Paired, not connected",
+  "Empty": "Empty",
+  "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.": "The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot."
 };
