@@ -6,6 +6,7 @@
 #include "host_detect.h"
 #include "kbm_fw.h"
 #include "pressure.h"
+#include "profset_fw.h"
 #include "rf_link.h" // g_curSlot, g_connReplyMs, g_battery
 #include "storage.h"
 #include "triton.h"
@@ -32,13 +33,78 @@ static void pressureSyncFromFw()
 				g_binds.pressure[m]);
 }
 
+// One full BindsCfg per profile number: a type's rules come from its active profile's copy, the macros (shared by
+// the types, as the rules address them by index) from the running type's. g_binds is the live view of them.
+static BindsCfg s_prof[BINDS_PROFILES];
+static uint8_t s_liveFrom[BINDS_TYPES], s_macroFrom = 0xFF;
+static bool s_profReady;
+// profiles whose file is out of date (bit p)
+static uint8_t s_dirty;
+// the profile ops 0x3B / 0x3D / 0x3E address; 0xFF = the live view (an older panel)
+static uint8_t s_xfer = 0xFF;
+
+static const char *const BINDS_PATH[BINDS_PROFILES] = { BINDS_FILE,
+							"/binds1.bin",
+							"/binds2.bin" };
+static const char *const BINDS_TMP_PATH[BINDS_PROFILES] = { BINDS_TMP,
+							    "/binds1.bin.tmp",
+							    "/binds2.bin.tmp" };
+
+static uint8_t bindsActiveOf(uint8_t table)
+{
+	return table < ET_COUNT ? g_profileActive[table] : g_jc2Active;
+}
+
+static uint8_t bindsRunningTable()
+{
+	return g_usbMode == MODE_SW_JC2 ? BINDS_JC2 : g_etype;
+}
+
+static uint8_t bindsTableOfKind(uint8_t kind)
+{
+	return kind < ET_COUNT ? kind : kind == BM_JC2 ? BINDS_JC2 : 0xFF;
+}
+
+static void bindsRebuild(bool force)
+{
+	if (!s_profReady)
+		return;
+	bool changed = false;
+	for (uint8_t t = 0; t < BINDS_TYPES; t++) {
+		const uint8_t a = bindsActiveOf(t);
+		if (a >= BINDS_PROFILES || (!force && a == s_liveFrom[t]))
+			continue;
+		memcpy(g_binds.rule[t], s_prof[a].rule[t],
+		       sizeof g_binds.rule[t]);
+		s_liveFrom[t] = a;
+		changed = true;
+	}
+	const uint8_t rt = bindsRunningTable();
+	const uint8_t m = rt < BINDS_TYPES ? bindsActiveOf(rt) : 0;
+	if (m < BINDS_PROFILES && (force || m != s_macroFrom)) {
+		memcpy(g_binds.macro, s_prof[m].macro, sizeof g_binds.macro);
+		s_macroFrom = m;
+		changed = true;
+	}
+	if (changed)
+		bindsResetRuntime();
+}
+
+void bindsFwSync()
+{
+	bindsRebuild(false);
+}
+
 static bool s_savePending;
 static uint32_t s_saveRequestedMs;
 
 void bindsFwSaveSoon()
 {
+	s_dirty |= 1;
 	s_savePending = true;
 	s_saveRequestedMs = millis();
+	// the pressure fields are per profile too (profset_fw.h)
+	profsetCapture();
 }
 
 void bindsFwSaveTask(bool flush)
@@ -59,23 +125,91 @@ void bindsFwSave()
 		g_binds.pressure[m][1] = g_pressCfg[m].src;
 		g_binds.pressure[m][2] = g_pressCfg[m].target;
 	}
-	if (!bindsSerialize(g_binds, s_io, sizeof s_io))
+	if (!s_profReady) {
+		s_dirty = 0;
 		return;
-	// temp + verify + rename: a torn write can never replace a good binds.bin
-	storageWriteFile(BINDS_FILE, BINDS_TMP, s_io, BINDS_BLOB_BYTES);
+	}
+	for (uint8_t p = 0; p < BINDS_PROFILES; p++) {
+		if (!(s_dirty & (1u << p)))
+			continue;
+		// every file carries the pressure setting in force, so binds.bin still has it for an older build
+		memcpy(s_prof[p].pressure, g_binds.pressure,
+		       sizeof g_binds.pressure);
+		if (!bindsSerialize(s_prof[p], s_io, sizeof s_io))
+			continue;
+		// temp + verify + rename: a torn write can never replace a good file
+		storageWriteFile(BINDS_PATH[p], BINDS_TMP_PATH[p], s_io,
+				 BINDS_BLOB_BYTES);
+	}
+	s_dirty = 0;
+}
+
+static bool bindsReadFile(uint8_t p, BindsCfg &c)
+{
+	int got = 0;
+	File f(InternalFS);
+	if (f.open(BINDS_PATH[p], FILE_O_READ)) {
+		got = f.read(s_io, sizeof s_io);
+		f.close();
+	}
+	return bindsLoad(c, s_io, got > 0 ? (size_t)got : 0);
 }
 
 void bindsFwInit()
 {
-	int got = 0;
-	File f(InternalFS);
-	if (f.open(BINDS_FILE, FILE_O_READ)) {
-		got = f.read(s_io, sizeof s_io);
-		f.close();
-	}
-	bindsLoad(g_binds, s_io, got > 0 ? (size_t)got : 0);
+	// binds.bin is profile 1's (and what an older build reads); a puck from before the per-profile binds gets
+	// profiles 2 and 3 as copies of it
+	bindsReadFile(0, s_prof[0]);
+	for (uint8_t p = 1; p < BINDS_PROFILES; p++)
+		if (!bindsReadFile(p, s_prof[p])) {
+			s_prof[p] = s_prof[0];
+			s_dirty |= (uint8_t)(1u << p);
+		}
+	g_binds = s_prof[0];
+	s_profReady = true;
+	memset(s_liveFrom, 0xFF, sizeof s_liveFrom);
+	s_macroFrom = 0xFF;
+	bindsRebuild(true);
 	bindsResetRuntime();
 	pressureSyncFromFw();
+	if (s_dirty)
+		bindsFwSave();
+}
+
+bool bindsFwSelectXfer(uint8_t profile)
+{
+	if (profile != 0xFF && profile >= BINDS_PROFILES)
+		return false;
+	s_xfer = profile;
+	return true;
+}
+
+bool bindsFwResetRules(uint8_t kind, uint8_t profile)
+{
+	const uint8_t t = bindsTableOfKind(kind);
+	if (!s_profReady || t >= BINDS_TYPES || profile >= BINDS_PROFILES)
+		return false;
+	static BindsCfg blank;
+	bindsInitDefaults(blank);
+	memcpy(s_prof[profile].rule[t], blank.rule[t], sizeof blank.rule[t]);
+	s_dirty |= (uint8_t)(1u << profile);
+	bindsRebuild(true);
+	bindsFwSave();
+	return true;
+}
+
+bool bindsFwCopyRules(uint8_t kind, uint8_t from, uint8_t to)
+{
+	const uint8_t t = bindsTableOfKind(kind);
+	if (!s_profReady || t >= BINDS_TYPES || from >= BINDS_PROFILES ||
+	    to >= BINDS_PROFILES)
+		return false;
+	memcpy(s_prof[to].rule[t], s_prof[from].rule[t],
+	       sizeof s_prof[to].rule[t]);
+	s_dirty |= (uint8_t)(1u << to);
+	bindsRebuild(true);
+	bindsFwSave();
+	return true;
 }
 
 // ---- per-report hook (rf_link.cpp) ----
@@ -132,6 +266,11 @@ bool bindsFwActivateProfile(uint8_t profile)
 // ---- WebUSB chunk transfer (ops 0x3B / 0x3D / 0x3E) ----
 uint8_t bindsFwReadChunk(uint8_t idx, uint8_t *out)
 {
+	if (s_xfer < BINDS_PROFILES) {
+		memcpy(s_prof[s_xfer].pressure, g_binds.pressure,
+		       sizeof g_binds.pressure);
+		return bindsReadChunk(s_prof[s_xfer], idx, s_io, out);
+	}
 	return bindsReadChunk(g_binds, idx, s_io, out);
 }
 
@@ -145,9 +284,35 @@ bool bindsFwStageCommit()
 	BindsCfg t;
 	if (!bindsStageCommit(s_stage, t))
 		return false;
+	if (s_xfer < BINDS_PROFILES) {
+		// one profile's rules and macros; the pressure setting is the profile settings' (op 0x49)
+		memcpy(s_prof[s_xfer].rule, t.rule, sizeof t.rule);
+		memcpy(s_prof[s_xfer].macro, t.macro, sizeof t.macro);
+		s_dirty |= (uint8_t)(1u << s_xfer);
+		bindsRebuild(true);
+		bindsFwSave();
+		return true;
+	}
+	// the live view: each type's rules go to its active profile, the macros to the running type's
+	for (uint8_t ty = 0; ty < BINDS_TYPES; ty++) {
+		const uint8_t a = bindsActiveOf(ty);
+		if (a >= BINDS_PROFILES)
+			continue;
+		memcpy(s_prof[a].rule[ty], t.rule[ty], sizeof t.rule[ty]);
+		s_dirty |= (uint8_t)(1u << a);
+	}
+	const uint8_t rt = bindsRunningTable();
+	const uint8_t m = rt < BINDS_TYPES ? bindsActiveOf(rt) : 0;
+	if (m < BINDS_PROFILES) {
+		memcpy(s_prof[m].macro, t.macro, sizeof t.macro);
+		s_dirty |= (uint8_t)(1u << m);
+	}
 	g_binds = t;
 	bindsResetRuntime();
 	pressureSyncFromFw();
+	profsetCapture();
+	s_dirty |= 1;
+	bindsRebuild(true);
 	bindsFwSave();
 	return true;
 }

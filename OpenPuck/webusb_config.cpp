@@ -23,6 +23,7 @@
 #include "status_led.h"
 #include "usb_tx.h"
 #include "usb_mount.h" // modeSwitchReboot()
+#include "profset_fw.h"
 #include <Arduino.h>
 #include <string.h>
 
@@ -91,6 +92,8 @@ static volatile bool g_pcmDiagRequest = false;
 #endif
 // Type whose mapping profiles the next 0xB0 frame carries (v30); 0xFF = nothing pending.
 static volatile uint8_t g_mapDumpType = 0xFF;
+// Kind whose per-profile settings the next 0xBE frame carries (ops 0x48 / 0x49); 0xFF = nothing pending.
+static volatile uint8_t g_profsetDumpKind = 0xFF;
 // JC2 status detail request (op 0x41 -> one 0xBA frame, v31), deferred to the usbd task like the blob.
 static volatile bool g_jc2StatusRequest = false;
 // Hitch/connection-quality detail request (op 0x43 -> one 0xBB frame, v31), same deferral.
@@ -144,13 +147,14 @@ static uint8_t webusbCapBits(void)
 // deadzones (187/188, frame bytes 18/19);
 // bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB);
 // bit4 = Joy-Con 2 mode's own settings, ops 0x46/0x47 (frame 0xBD);
-// bit5 = the analog pressure source may be the trackpads (fields 165 / 168 value 2, pressure.h PRESS_SRC_PADS).
+// bit5 = the analog pressure source may be the trackpads (fields 165 / 168 value 2, pressure.h PRESS_SRC_PADS);
+// bit6 = per-profile settings and binds: ops 0x48 / 0x49 (frame 0xBE) and 0x4A (profile_fw.h, binds_fw.h).
 // The rest reserved 0.
 static uint8_t webusbCap2Bits(void)
 {
 	// hitch quality, Joy-Con 2 mapping profiles (type BM_JC2 in ops 0x2C..0x33), advanced settings
-	uint8_t cap2 = (uint8_t)((1u << 5) | (1u << 4) | (1u << 3) | (1u << 2) |
-				 (1u << 1));
+	uint8_t cap2 = (uint8_t)((1u << 6) | (1u << 5) | (1u << 4) | (1u << 3) |
+				 (1u << 2) | (1u << 1));
 	if (g_usbMode == MODE_SW_JC2)
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;
@@ -929,6 +933,25 @@ static bool webusbSendMapDump(uint8_t et)
 	return true;
 }
 
+// One kind's per-profile settings (profset.h), answering ops 0x48 / 0x49:
+//   [0xBE][PROFSET_DUMP_LEN][ver=1][kind][PS_PROFILES][PSF_COUNT][active][records]
+// False when the TX FIFO cannot take it yet, so the caller keeps the request (like the 0xB0 frame).
+static bool webusbSendProfsetDump(uint8_t kind)
+{
+	if (!usb_web.connected())
+		return true;
+	static uint8_t f[2 + PROFSET_DUMP_LEN];
+	f[0] = 0xBE;
+	f[1] = (uint8_t)profsetDumpKind(kind, f + 2);
+	if (!f[1])
+		return true;
+	if (tud_vendor_write_available() < 2u + f[1])
+		return false;
+	usb_web.write(f, (uint16_t)(2 + f[1]));
+	usb_web.flush();
+	return true;
+}
+
 // 0x37..0x39 (v31): the paddle profiles of every type (answers each of them), built from btnmap:
 //   [0xB6][len][ver=1][BM_PROFILES][ET_COUNT][active x ET_COUNT][codes: et-major, profile, L4 R4 L5 R5]
 // len = PAD_DUMP_LEN, so the frame is 2 + 55 = 57 B and fits the 512 B TX FIFO in one drop-on-full
@@ -1139,6 +1162,11 @@ static void webusbSofDrain(void)
 		const uint8_t et = g_mapDumpType;
 		if (webusbSendMapDump(et) && g_mapDumpType == et)
 			g_mapDumpType = 0xFF;
+	}
+	if (g_profsetDumpKind != 0xFF) {
+		const uint8_t k = g_profsetDumpKind;
+		if (webusbSendProfsetDump(k) && g_profsetDumpKind == k)
+			g_profsetDumpKind = 0xFF;
 	}
 	if (g_jc2StatusRequest) {
 		g_jc2StatusRequest = false;
@@ -1460,14 +1488,17 @@ void webusbPoll()
 				(op == 0x03 || op == 0x05 || op == 0x0E ||
 				 op == 0x0F || op == 0x10 || op == 0x13 ||
 				 op == 0x2A || op == 0x3B || op == 0x3C ||
-				 op == 0x3F || op == 0x40) ?
+				 op == 0x3F || op == 0x40 || op == 0x48 ||
+				 op == 0x4A) ?
 					       2 :
-				(op == 0x0A)				 ? 4 :
-				(op == 0x25)				 ? 5 :
-				(op == 0x20)				 ? 9 :
-				(op == 0x2B)				 ? 6 :
-				(op == 0x2C || op == 0x34)		 ? 2 :
-				(op == 0x2D || op == 0x31 || op == 0x33) ? 5 :
+				(op == 0x0A)		   ? 4 :
+				(op == 0x25)		   ? 5 :
+				(op == 0x20)		   ? 9 :
+				(op == 0x2B)		   ? 6 :
+				(op == 0x2C || op == 0x34) ? 2 :
+				(op == 0x2D || op == 0x31 || op == 0x33 ||
+				 op == 0x49) ?
+							     5 :
 				(op == 0x2E || op == 0x2F || op == 0x30) ? 3 :
 				(op == 0x32)				 ? 4 :
 				(op == 0x39 || op == 0x42 || op == 0x46) ? 3 :
@@ -1577,6 +1608,17 @@ void webusbPoll()
 				if (op == 0x46 && jc2SetField(buf[1], buf[2]))
 					saveCfgSoon();
 				g_jc2SetRequest = true;
+				// 0x48 <kind>: one kind's per-profile settings -> one 0xBE frame. 0x49 <kind> <profile>
+				// <field> <value>: set one (PSF_*); answered with the same frame, so a refused value reads
+				// back unchanged. 0x4A <profile|0xFF>: the binds profile ops 0x3B / 0x3D / 0x3E address
+				// from now on (0xFF = the live view, as before) -> 0xB3 ack.
+			} else if (op == 0x48 || op == 0x49) {
+				if (op == 0x49)
+					profsetSetField(buf[1], buf[2], buf[3],
+							buf[4]);
+				g_profsetDumpKind = buf[1];
+			} else if (op == 0x4A) {
+				bindsPostAck(op, bindsFwSelectXfer(buf[1]));
 			}
 			// 0x37..0x39 (v31): caden's paddle-profile ops on the consolidated profiles
 			// (btnmap.bin). 0x37: dump. 0x38 [et][prof][L4][R4][L5][R5]: replace the
@@ -1667,6 +1709,11 @@ void webusbPoll()
 							  s_lizardEdit) :
 						  btnmapResetProfile(et,
 								     buf[2]);
+					// the profile's other settings and binds go with its map
+					if (ok) {
+						profsetReset(et, buf[2]);
+						bindsFwResetRules(et, buf[2]);
+					}
 					break;
 				case 0x30:
 					ok = lz ? btnmapLizardSelect(buf[2]) :
@@ -1682,6 +1729,11 @@ void webusbPoll()
 							  s_lizardEdit) :
 						  btnmapCopyProfile(et, buf[2],
 								    buf[3]);
+					if (ok) {
+						profsetCopy(et, buf[2], buf[3]);
+						bindsFwCopyRules(et, buf[2],
+								 buf[3]);
+					}
 					break;
 				case 0x33:
 					ok = btnmapSetGesture(buf[2], buf[3],
@@ -1696,7 +1748,8 @@ void webusbPoll()
 				// a Lizard reset or copy may have used the editor's copy as scratch
 				if (ok && lz)
 					s_lizardEditFor = 0xFF;
-				if (ok && et == btnmapRunningKind())
+				// a profile's settings follow it in every kind (Lizard's gyro mouse too), not only the running one
+				if (ok)
 					applyActiveType();
 				if (et <= BM_LIZARD || et == BM_JC2)
 					g_mapDumpType = et;

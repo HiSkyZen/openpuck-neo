@@ -491,6 +491,8 @@ static uint8_t bmCycle(int8_t dir)
 			(uint8_t)((g_lizardActive + BM_PROFILES + dir) %
 				  BM_PROFILES);
 		btnmapLizardSelect(next, BM_GESTURE_SAVE_MS);
+		// the Lizard profile's gyro mouse settings
+		applyActiveType();
 		return (uint8_t)(next + 1);
 	}
 	const uint8_t next =

@@ -38,6 +38,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "btnmap.h"
 #include "paddle_learn.h"
 #include "binds_fw.h"
+#include "profset_fw.h"
 #include "kbm_fw.h"
 #include "mode_wake.h" // wakeAutoRearmTask(), wakeHandoffActive()
 #include "serial_console.h"
@@ -196,6 +197,9 @@ void setup()
 	loadCfg();
 	// /binds.bin (or all-passthrough defaults) + /host.bin; both need cfg.bin loaded first
 	bindsFwInit();
+	// per-profile settings (built from the settings above on the first boot with them), then the live ones
+	profsetInit();
+	applyActiveType();
 	kbmFwInit();
 	rfApplyStartupLastGoodChannel();
 	loadBonds();

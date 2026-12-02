@@ -939,7 +939,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | byte | name | bits / meaning |
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); all other bits reserved 0 |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); bit6 = per-profile settings and binds (ops `0x48`/`0x49`, frame `0xBE`, op `0x4A`, section 10.5); all other bits reserved 0 |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
@@ -976,6 +976,9 @@ the op byte:
 | `0x45` | 1 | **advanced-settings readback** → one `0xBC` frame (section 10.3) | **implemented (v31, WB_CAP2 bit1)** |
 | `0x46` | 3 | **Joy-Con 2 setting** `[field][value]` → one `0xBD` frame (section 10.4) | **implemented (WB_CAP2 bit4)** |
 | `0x47` | 1 | **Joy-Con 2 settings readback** → one `0xBD` frame (section 10.4) | **implemented (WB_CAP2 bit4)** |
+| `0x48` | 2 | **per-profile settings readback** `[kind]` → one `0xBE` frame (section 10.5) | **implemented (WB_CAP2 bit6)** |
+| `0x49` | 5 | **per-profile setting** `[kind][profile][field][value]` → one `0xBE` frame; a refused value reads back unchanged (section 10.5) | **implemented (WB_CAP2 bit6)** |
+| `0x4A` | 2 | **binds profile select** `[profile 0..2 \| 0xFF]`: the profile `0x3B`/`0x3D`/`0x3E` read and write from now on; `0xFF` = the live view, as before → `0xB3` ack (section 10.5) | **implemented (WB_CAP2 bit6)** |
 
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
 unassigned ops inside the older ranges are treated. Nothing may be built on them.
@@ -1016,6 +1019,7 @@ Device→host frames (v31):
 | `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 25 B ×4: flags (bit0 bonded, bit1 up), rssi, connected s, stutters u16, freezes u16, worst gap ms u16, delivery ‰ u16 (0xFFFF = no polls), total stutters u32, total freezes u32, connected s u32, worst gap u16][logN][moves 11 B ×8: age s u16, from, to, cause (bit7 = landed; 1 hitch, 2 other), before u16, beforeConn, after u16, afterConn]` | **implemented (v31)** |
 | `0xBC` | 18 | **advanced settings** (answers `0x45`), section 10.3 | **implemented (v31)** |
 | `0xBD` | 2 + n | **Joy-Con 2 settings** (answers `0x46`/`0x47`), section 10.4 | **implemented (WB_CAP2 bit4)** |
+| `0xBE` | 68 | **per-profile settings** (answers `0x48`/`0x49`), section 10.5 | **implemented (WB_CAP2 bit6)** |
 
 `0x02` fields (v31) — the free range above 159:
 
@@ -1122,3 +1126,43 @@ To build a compatible puck from scratch:
 9. Re-enumerate USB cleanly when switching Steam/Xbox/Switch modes (Xbox/Switch as clean non-composite devices).
 
 If those pieces match, the controller-to-puck protocol is fully reimplemented.
+
+### 10.5 Per-profile settings and binds (WB_CAP2 bit6)
+
+Each mapping profile (three per kind: the four emulated types `0`-`3`, Lizard `4`, Joy-Con 2 `5`, as in
+section 6) carries a record of the settings below as well as its button map. The live settings (and so the
+older fields `102`/`103`, `164..169`, `170..182`, `187`/`188`, `190`/`191`, `232`/`233` and the Joy-Con 2
+fields of section 10.4) are the active profile's: a profile switch or a mode change loads its record, and a
+write through an older field lands in the active record. The gyro gate, digital trigger and pressure follow
+each kind's active profile; the triggers, dampening, stick deadzones and the Lizard gyro mouse follow the
+running mode's kind (Lizard in mode 3, Joy-Con 2 in mode 14, the emulated type, else the Xbox type).
+
+Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older field in brackets:
+
+| id | setting | kinds |
+|---|---|---|
+| 0, 1 | trigger deadzone / full-press point, % (`102`/`103`; 0 must stay below 1) | all |
+| 2 | grip gyro gate (`170 + type`) | all but Lizard |
+| 3, 4, 5 | gyro dampening groups, strength %, hold ×10 ms (`174..176`) | all |
+| 6, 7 | left / right stick deadzone, % (`187`/`188`) | all |
+| 8, 9 | left / right outer stick deadzone, % (`232`/`233`) | all |
+| 10, 11 | digital trigger click, point % (`190`/`191`) | Switch, Joy-Con 2 |
+| 12..17 | Lizard gyro mouse: flags, dots, sensitivity, mixer, deadzone, precision (`177..182`) | Lizard |
+| 18, 19, 20 | analog pressure on, source, target (`164..169`) | Xbox (Original Xbox mode), DS4 (PS3 mode) |
+
+`0xBE` frame: `[0xBE][68][ver=1][kind][profiles=3][fields=21][active profile][3 × 21 record bytes]`.
+A field that does nothing for the kind is refused and reads as its default.
+
+Profile reset (`0x2F`) and copy (`0x32`) also reset / copy the record and the kind's binds rules.
+
+Binds are per profile number too: profile `p` of every type keeps its rules, and the macros they play, in
+`/binds.bin` (profile 1, which an older build reads as the only one), `/binds1.bin` and `/binds2.bin`. The live
+binds are each type's rules from its active profile and the macros from the running type's. After `0x4A p`
+the binds chunk ops read and write profile `p`'s file (its pressure bytes are ignored on commit; pressure is
+the record's); after `0x4A 0xFF`, or without `0x4A`, they work on the live view as before, and a commit puts
+each type's rules into its active profile.
+
+Storage: `/profset.bin` = `[0x50][version 1][kinds][fields]`, the records kind-major, then a u16 LE byte sum.
+A later build appends fields (a larger `fields`); a file with fewer fields loads the rest as defaults. A puck
+without the file builds it from the settings in force, so every profile starts with them; a puck without
+`/binds1.bin` / `/binds2.bin` gets copies of `/binds.bin`.
