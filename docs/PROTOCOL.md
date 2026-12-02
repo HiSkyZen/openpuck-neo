@@ -963,7 +963,7 @@ the op byte:
 | `0x38` | 7 | **paddle profile replace** `[et][prof][L4][R4][L5][R5]` — legacy-view paddle codes, each `0..REMAP_CODE_MAX` (22); refused (reply still sent) when out of range (reply `0xB6`) | **implemented (v31)** |
 | `0x39` | 3 | **paddle profile activate** `[et][prof]`; refreshes the live map when `et` is the running type (reply `0xB6`) | **implemented (v31)** |
 | `0x3A` | 1 | reserved — caden's link-quality snapshot is redundant with `0x43`/`0x44` (frame `0xBB`, per-slot stutter/freeze/delivery + move log); stays a consumed no-op | reserved |
-| `0x3B` | 2 | **binds chunk read** `[idx]` → one `0xB2` frame: `[0xB2][2+n][idx][BINDS_CHUNKS][n data]`, `n` = that chunk of the serialized `/binds.bin` blob (`BINDS_CHUNK`=96 B each, last shorter; blob = magic `0xB1`, version 3, payload len u16 LE, payload, u16 sum checksum — payload = `act[ET_COUNT][RS_COUNT]` as `{type, arg, mask u32 LE}` ×6 B, `macro[8]` as `{flags, count, 16×{mask u32 LE, ms u16 LE}}`, then `pressure[2][3]`; 1372 B total, 15 chunks) | **implemented (v31)** |
+| `0x3B` | 2 | **binds chunk read** `[idx]` → one `0xB2` frame: `[0xB2][2+n][idx][BINDS_CHUNKS][n data]`, `n` = that chunk of the serialized `/binds.bin` blob (`BINDS_CHUNK`=96 B each, last shorter; blob = magic `0xB1`, version 4, payload len u16 LE, payload, u16 sum checksum — payload = `rule[5][16]` (the four types, then Joy-Con 2 mode) as `{src0, src1, type, arg, mask u32 LE}` ×8 B, `macro[8]` as `{flags, count, 16×{mask u32 LE, ms u16 LE}}`, then `pressure[2][3]`; 1436 B total, 15 chunks. Firmware before this sends version 3: `act[4][24]` as `{type, arg, mask u32 LE}` ×6 B and the same tail, 1372 B, 15 chunks; read the version byte of chunk 0) | **implemented (v31)** |
 | `0x3C` | 2 | **binds live state** `[slot\|0xFF]` → one `0xB9` frame; `[0xFE]` → the `0xB8` diagnostics frame instead | **implemented (v31)** |
 | `0x3D` | var | **binds chunk stage** `[idx][len][data]` (len at `[2]`, sanity-gated like `0x21`; idx 0 restarts staging) → `0xB3` ack | **implemented (v31)** |
 | `0x3E` | 1 | **staged binds verify/apply/save**: the staged blob is fully validated (header, length, checksum, every field range), applied to RAM and written atomically to `/binds.bin` (temp+verify+rename via `storageWriteFile`); refused when incomplete/invalid, current binds stay → `0xB3` ack | **implemented (v31)** |
@@ -980,9 +980,13 @@ the op byte:
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
 unassigned ops inside the older ranges are treated. Nothing may be built on them.
 
-Binds action model (ops `0x3B..0x3F`, the Koutasora engine ported onto the consolidated stack): any
-`RemapSource` (remap.h, 24 sources — buttons, paddles, QAM, pad clicks, trigger clicks) can be bound per
-emulated type to `BA_NONE` (0, passthrough: btnmap/remap handles it as before), `BA_COMBO` (1, `mask` =
+Binds action model (ops `0x3B..0x3F`, the Koutasora engine ported onto the consolidated stack): each
+emulated type, and Joy-Con 2 mode (table 4, `BINDS_JC2`), has up to 16 binds. A bind is one `RemapSource`
+(remap.h, 24 sources — buttons, paddles, QAM, pad clicks, trigger clicks) or two held together (`src1` =
+`0xFF` for one; a pair is stored with the lower source first). A one-button bind takes its button (it no
+longer passes through); a two-button bind takes both only while both are held, and then a one-button bind on
+either does not fire (each button alone passes through until the other arrives). An unused rule is all
+`0xFF` sources and zeros. Actions: `BA_NONE` (0, unused), `BA_COMBO` (1, `mask` =
 TB_* bits held while the source is held), `BA_MACRO` (2, `arg` = macro slot code **128+idx**, the reserved
 macro space of remap.h; the macro is a staged sequence of up to 16 `{TB_* mask, ms}` steps in a shared pool
 of 8, fired on press, played to the end once — release does not abort, re-press while running is ignored),
@@ -992,7 +996,9 @@ while held). KEY/MOUSE actions are only emitted to the USB keyboard / wake mouse
 `modeHasKbm()` modes (5/6), gated by host detection (`/host.bin`: MS OS 2.0 descriptor / WebUSB connect /
 PS-auth reports / identity-probe timer, plus a manual override). Masks never contain the four paddle bits
 (CHORD_BACK4), and while all four paddles are held the button word passes through untouched so chord and
-gesture detection keep the raw state. Storage: `/binds.bin` (own magic `0xB1` + version 3 blob above,
+gesture detection keep the raw state. The binds also run on Joy-Con 2 mode's own input path. A version 3
+`/binds.bin` loads with each bound source as a one-button bind of its type (Joy-Con 2's table empty) and is
+saved as version 4 at the next change. Storage: `/binds.bin` (own magic `0xB1` + version 4 blob above,
 atomic `storageWriteFile`) and `/host.bin` (4 B: magic `0xB7`, setting, last detected host, checksum) —
 cfg.bin and btnmap.bin are unchanged.
 

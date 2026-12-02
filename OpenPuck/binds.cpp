@@ -3,41 +3,51 @@
 
 BindsCfg g_binds;
 
-// Per slot and source: is a macro playing, which one, at which step, since when.
+// Per slot and rule: is a macro playing, which one, at which step, since when.
 struct MacroRun {
 	bool run;
 	uint8_t idx, step;
 	uint32_t stepStartMs;
 };
-static MacroRun g_run[NSLOT][RS_COUNT];
-// button word of the previous call (rising-edge detection)
-static uint32_t g_prev[NSLOT];
-// per slot and source: when a held repeating wheel code notches next
-static uint32_t g_wheelNextMs[NSLOT][RS_COUNT];
+static MacroRun g_run[NSLOT][BINDS_RULES];
+// per slot: the rules whose buttons were held on the previous call (rising-edge detection), and the table
+// they belong to (a change of table starts clean)
+static uint16_t g_prevOn[NSLOT];
+static uint8_t g_prevTable[NSLOT];
+// per slot and rule: when a held repeating wheel code notches next
+static uint32_t g_wheelNextMs[NSLOT][BINDS_RULES];
 
 void bindsResetRuntime()
 {
 	memset(g_run, 0, sizeof g_run);
-	memset(g_prev, 0, sizeof g_prev);
+	memset(g_prevOn, 0, sizeof g_prevOn);
+	memset(g_prevTable, 0xFF, sizeof g_prevTable);
 	memset(g_wheelNextMs, 0, sizeof g_wheelNextMs);
+}
+
+static void ruleClear(BindRule &r)
+{
+	memset(&r, 0, sizeof r);
+	r.src[0] = r.src[1] = BINDS_SRC_NONE;
 }
 
 void bindsInitDefaults(BindsCfg &c)
 {
 	memset(&c, 0, sizeof c);
+	for (int t = 0; t < BINDS_TYPES; t++)
+		for (int k = 0; k < BINDS_RULES; k++)
+			ruleClear(c.rule[t][k]);
 }
 
-bool bindsSetAction(BindsCfg &c, uint8_t etype, uint8_t source, uint8_t type,
-		    uint8_t arg, uint32_t mask)
+static bool sourceOk(uint8_t s)
 {
-	if (etype >= ET_COUNT || source >= RS_COUNT)
-		return false;
-	BindAction &a = c.act[etype][source];
+	return s < RS_COUNT && remapSourceTb(s) != 0;
+}
+
+// the one set of range rules for an action
+static bool actionValid(uint8_t type, uint8_t arg, uint32_t mask, BindAction &a)
+{
 	switch (type) {
-	case BA_NONE:
-		a.arg = 0;
-		a.mask = 0;
-		break;
 	case BA_COMBO:
 		if (mask & CHORD_BACK4)
 			return false;
@@ -72,6 +82,78 @@ bool bindsSetAction(BindsCfg &c, uint8_t etype, uint8_t source, uint8_t type,
 	return true;
 }
 
+bool bindsSetRule(BindsCfg &c, uint8_t t, uint8_t idx, uint8_t src0,
+		  uint8_t src1, uint8_t type, uint8_t arg, uint32_t mask)
+{
+	if (t >= BINDS_TYPES || idx >= BINDS_RULES)
+		return false;
+	if (type == BA_NONE) {
+		ruleClear(c.rule[t][idx]);
+		return true;
+	}
+	if (!sourceOk(src0) ||
+	    (src1 != BINDS_SRC_NONE && (!sourceOk(src1) || src1 == src0)))
+		return false;
+	BindRule r;
+	ruleClear(r);
+	if (!actionValid(type, arg, mask, r.act))
+		return false;
+	// a two-button bind is kept in one order, so the same pair is the same bind
+	if (src1 != BINDS_SRC_NONE && src1 < src0) {
+		const uint8_t s = src0;
+		src0 = src1;
+		src1 = s;
+	}
+	r.src[0] = src0;
+	r.src[1] = src1;
+	c.rule[t][idx] = r;
+	return true;
+}
+
+static int ruleIndex(const BindsCfg &c, uint8_t t, uint8_t src0, uint8_t src1)
+{
+	if (src1 != BINDS_SRC_NONE && src1 < src0) {
+		const uint8_t s = src0;
+		src0 = src1;
+		src1 = s;
+	}
+	for (int k = 0; k < BINDS_RULES; k++) {
+		const BindRule &r = c.rule[t][k];
+		if (r.act.type != BA_NONE && r.src[0] == src0 &&
+		    r.src[1] == src1)
+			return k;
+	}
+	return -1;
+}
+
+const BindRule *bindsFind(const BindsCfg &c, uint8_t t, uint8_t src0,
+			  uint8_t src1)
+{
+	if (t >= BINDS_TYPES)
+		return nullptr;
+	const int k = ruleIndex(c, t, src0, src1);
+	return k < 0 ? nullptr : &c.rule[t][k];
+}
+
+bool bindsSetAction(BindsCfg &c, uint8_t t, uint8_t source, uint8_t type,
+		    uint8_t arg, uint32_t mask)
+{
+	if (t >= BINDS_TYPES || !sourceOk(source))
+		return false;
+	int k = ruleIndex(c, t, source, BINDS_SRC_NONE);
+	if (k < 0) {
+		if (type == BA_NONE)
+			return true;
+		for (k = 0; k < BINDS_RULES; k++)
+			if (c.rule[t][k].act.type == BA_NONE)
+				break;
+		if (k == BINDS_RULES)
+			return false;
+	}
+	return bindsSetRule(c, t, (uint8_t)k, source, BINDS_SRC_NONE, type, arg,
+			    mask);
+}
+
 bool bindsSetMacro(BindsCfg &c, uint8_t idx, const MacroStep *steps, uint8_t n)
 {
 	if (idx >= BINDS_MACROS || n > BINDS_STEPS || (n && !steps))
@@ -103,7 +185,7 @@ static void macroAdvance(MacroRun &r, const MacroDef &m, uint32_t nowMs)
 	}
 }
 
-// Add the KEY / MOUSE action `a` of one source to kbm.
+// Add the KEY / MOUSE action `a` of one rule to kbm.
 static void kbmAdd(BindsKbm &k, const BindAction &a, bool rising, bool held,
 		   uint32_t nowMs, uint32_t &wheelNext)
 {
@@ -141,53 +223,88 @@ static void kbmAdd(BindsKbm &k, const BindAction &a, bool rising, bool held,
 		k.wheel = (int8_t)(k.wheel + dir);
 }
 
+static uint32_t ruleBits(const BindRule &r)
+{
+	uint32_t b = remapSourceTb(r.src[0]);
+	if (r.src[1] != BINDS_SRC_NONE)
+		b |= remapSourceTb(r.src[1]);
+	return b;
+}
+
 uint32_t bindsApply(uint8_t slot, uint32_t raw, uint8_t etype, uint32_t nowMs,
 		    BindsKbm *kbm)
 {
 	if (kbm)
 		memset(kbm, 0, sizeof *kbm);
-	if (etype >= ET_COUNT || slot >= NSLOT)
+	if (etype >= BINDS_TYPES || slot >= NSLOT)
 		return raw;
-	const uint32_t rising = raw & ~g_prev[slot];
-	g_prev[slot] = raw;
 	// The full modifier chord passes through untouched: the chord / gesture detection in rf_link.cpp
 	// and shortcutHostButtons() must see the raw paddle state while it is held.
 	const bool chord = (raw & CHORD_BACK4) == CHORD_BACK4;
+	if (g_prevTable[slot] != etype) {
+		g_prevTable[slot] = etype;
+		g_prevOn[slot] = 0;
+	}
+	const BindRule *rules = g_binds.rule[etype];
+
+	// which binds are held: two-button binds first, and the buttons they hold are not a one-button bind's
+	uint16_t on = 0;
+	uint32_t taken = 0;
+	for (int k = 0; k < BINDS_RULES; k++) {
+		const BindRule &r = rules[k];
+		if (r.act.type == BA_NONE || r.src[1] == BINDS_SRC_NONE)
+			continue;
+		const uint32_t b = ruleBits(r);
+		if ((raw & b) == b) {
+			on |= (uint16_t)(1u << k);
+			taken |= b;
+		}
+	}
+	for (int k = 0; k < BINDS_RULES; k++) {
+		const BindRule &r = rules[k];
+		if (r.act.type == BA_NONE || r.src[1] != BINDS_SRC_NONE)
+			continue;
+		const uint32_t b = ruleBits(r);
+		if ((raw & b) && !(taken & b))
+			on |= (uint16_t)(1u << k);
+	}
+	if (chord)
+		on = 0;
+	const uint16_t rising = on & (uint16_t)~g_prevOn[slot];
+	g_prevOn[slot] = on;
 
 	uint32_t out = raw;
-	for (int s = 0; s < RS_COUNT; s++) {
-		const uint32_t bit = remapSourceTb((uint8_t)s);
-		if (!bit)
-			continue;
-		const BindAction &a = g_binds.act[etype][s];
-		MacroRun &r = g_run[slot][s];
-		if (a.type == BA_MACRO && !r.run && !chord && (rising & bit) &&
+	for (int k = 0; k < BINDS_RULES; k++) {
+		const BindRule &r = rules[k];
+		const BindAction &a = r.act;
+		MacroRun &run = g_run[slot][k];
+		const bool held = on & (1u << k), up = rising & (1u << k);
+		if (a.type == BA_MACRO && !run.run && up &&
 		    g_binds.macro[a.arg - REMAP_CODE_MACRO_BASE].count) {
-			r.run = true;
-			r.idx = (uint8_t)(a.arg - REMAP_CODE_MACRO_BASE);
-			r.step = 0;
-			r.stepStartMs = nowMs;
+			run.run = true;
+			run.idx = (uint8_t)(a.arg - REMAP_CODE_MACRO_BASE);
+			run.step = 0;
+			run.stepStartMs = nowMs;
 		}
-		if (r.run) {
-			// a started macro finishes even if the source was re-bound or released meanwhile
-			const MacroDef &m = g_binds.macro[r.idx];
-			macroAdvance(r, m, nowMs);
-			if (r.run && !chord)
-				out |= m.step[r.step].mask & ~CHORD_BACK4;
+		if (run.run) {
+			// a started macro finishes even if the bind was changed or released meanwhile
+			const MacroDef &m = g_binds.macro[run.idx];
+			macroAdvance(run, m, nowMs);
+			if (run.run && !chord)
+				out |= m.step[run.step].mask & ~CHORD_BACK4;
 		}
-		if (chord)
+		if (chord || a.type == BA_NONE)
 			continue;
+		// a one-button bind always keeps its button; a two-button bind only while both are held
+		const uint32_t b = ruleBits(r);
+		if (r.src[1] == BINDS_SRC_NONE || held)
+			out &= ~b;
 		if (a.type == BA_COMBO) {
-			out &= ~bit;
-			if (raw & bit)
+			if (held)
 				out |= a.mask & ~CHORD_BACK4;
-		} else if (a.type == BA_MACRO) {
-			out &= ~bit;
-		} else if (a.type == BA_KEY || a.type == BA_MOUSE) {
-			out &= ~bit;
-			if (kbm)
-				kbmAdd(*kbm, a, rising & bit, raw & bit, nowMs,
-				       g_wheelNextMs[slot][s]);
+		} else if ((a.type == BA_KEY || a.type == BA_MOUSE) && kbm) {
+			kbmAdd(*kbm, a, up, held, nowMs,
+			       g_wheelNextMs[slot][k]);
 		}
 	}
 	return out;
@@ -226,12 +343,14 @@ size_t bindsSerialize(const BindsCfg &c, uint8_t *buf, size_t cap)
 	*p++ = (uint8_t)(BINDS_PAYLOAD_BYTES & 0xFF);
 	*p++ = (uint8_t)(BINDS_PAYLOAD_BYTES >> 8);
 	const uint8_t *payload = p;
-	for (int e = 0; e < ET_COUNT; e++)
-		for (int s = 0; s < RS_COUNT; s++) {
-			const BindAction &x = c.act[e][s];
-			*p++ = x.type;
-			*p++ = x.arg;
-			put32(p, x.mask);
+	for (int t = 0; t < BINDS_TYPES; t++)
+		for (int k = 0; k < BINDS_RULES; k++) {
+			const BindRule &r = c.rule[t][k];
+			*p++ = r.src[0];
+			*p++ = r.src[1];
+			*p++ = r.act.type;
+			*p++ = r.act.arg;
+			put32(p, r.act.mask);
 		}
 	for (int m = 0; m < BINDS_MACROS; m++) {
 		*p++ = c.macro[m].flags;
@@ -251,30 +370,9 @@ size_t bindsSerialize(const BindsCfg &c, uint8_t *buf, size_t cap)
 	return BINDS_BLOB_BYTES;
 }
 
-bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
+// the macros and the pressure setting, the same in versions 3 and 4
+static bool tailRead(BindsCfg &t, const uint8_t *p)
 {
-	if (!buf || len != BINDS_BLOB_BYTES || buf[0] != BINDS_MAGIC ||
-	    buf[1] != BINDS_VERSION ||
-	    (buf[2] | (buf[3] << 8)) != BINDS_PAYLOAD_BYTES)
-		return false;
-	const uint8_t *payload = buf + 4;
-	if (sum16(payload, BINDS_PAYLOAD_BYTES) !=
-	    (uint16_t)(payload[BINDS_PAYLOAD_BYTES] |
-		       (payload[BINDS_PAYLOAD_BYTES + 1] << 8)))
-		return false;
-	BindsCfg t;
-	memset(&t, 0, sizeof t);
-	const uint8_t *p = payload;
-	for (int e = 0; e < ET_COUNT; e++)
-		for (int s = 0; s < RS_COUNT; s++) {
-			uint8_t type = p[0], arg = p[1];
-			p += 2;
-			uint32_t mask = get32(p);
-			// the setter holds the one set of range rules
-			if (!bindsSetAction(t, (uint8_t)e, (uint8_t)s, type,
-					    arg, mask))
-				return false;
-		}
 	for (int m = 0; m < BINDS_MACROS; m++) {
 		MacroDef &d = t.macro[m];
 		d.flags = *p++;
@@ -297,6 +395,66 @@ bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
 				return false;
 			t.pressure[m][k] = v;
 		}
+	return true;
+}
+
+bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
+{
+	if (!buf || len < 4 || buf[0] != BINDS_MAGIC)
+		return false;
+	const bool v3 = buf[1] == BINDS_VERSION_V3;
+	const size_t payLen = v3 ? BINDS_PAYLOAD_BYTES_V3 : BINDS_PAYLOAD_BYTES;
+	if ((!v3 && buf[1] != BINDS_VERSION) || len != 4 + payLen + 2 ||
+	    (size_t)(buf[2] | (buf[3] << 8)) != payLen)
+		return false;
+	const uint8_t *payload = buf + 4;
+	if (sum16(payload, payLen) !=
+	    (uint16_t)(payload[payLen] | (payload[payLen + 1] << 8)))
+		return false;
+	BindsCfg t;
+	bindsInitDefaults(t);
+	const uint8_t *p = payload;
+	if (v3) {
+		// one action per source: each bound one becomes a one-button bind of its type, in source order
+		for (int e = 0; e < ET_COUNT; e++) {
+			uint8_t n = 0;
+			for (int s = 0; s < RS_COUNT; s++) {
+				const uint8_t type = p[0], arg = p[1];
+				p += 2;
+				const uint32_t mask = get32(p);
+				if (type == BA_NONE)
+					continue;
+				// more bound sources than rules: the rest are dropped
+				if (n < BINDS_RULES &&
+				    !bindsSetRule(t, (uint8_t)e, n++,
+						  (uint8_t)s, BINDS_SRC_NONE,
+						  type, arg, mask))
+					return false;
+			}
+		}
+	} else {
+		for (int e = 0; e < BINDS_TYPES; e++)
+			for (int k = 0; k < BINDS_RULES; k++) {
+				const uint8_t s0 = p[0], s1 = p[1], type = p[2],
+					      arg = p[3];
+				p += 4;
+				const uint32_t mask = get32(p);
+				if (type == BA_NONE) {
+					// an unused rule is stored cleared
+					if (s0 != BINDS_SRC_NONE ||
+					    s1 != BINDS_SRC_NONE || arg || mask)
+						return false;
+					continue;
+				}
+				// the setter holds the one set of range rules; a pair is stored in order
+				if (!bindsSetRule(t, (uint8_t)e, (uint8_t)k, s0,
+						  s1, type, arg, mask) ||
+				    t.rule[e][k].src[0] != s0)
+					return false;
+			}
+	}
+	if (!tailRead(t, p))
+		return false;
 	c = t;
 	return true;
 }
