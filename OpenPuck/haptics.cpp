@@ -479,6 +479,7 @@ static void hapticCancelPendingOn(int slot)
 	}
 	__set_PRIMASK(pm);
 }
+
 // Integer square root (binary restoring). Used by RUMBLE_STYLE_SOFT; avoids pulling float math into the USB
 // OUT callback that calls hapticSteamRumble().
 static uint32_t isqrt32(uint32_t v)
@@ -496,6 +497,12 @@ static uint32_t isqrt32(uint32_t v)
 		b >>= 2;
 	}
 	return r;
+}
+
+// Modes whose host sends Switch HD rumble bands: Switch Pro (HD Rumble) and Joy-Con 2 (HD Rumble 2)
+static inline bool hdRumbleMode()
+{
+	return g_usbMode == MODE_SW_PRO || g_usbMode == MODE_SW_JC2;
 }
 
 // Merged rumble & audio-haptics path: sums legacy HID rumble and UAC1 PCM audio waveforms
@@ -612,7 +619,7 @@ static bool hapticRumbleGrip(uint16_t lowFreq, uint16_t highFreq, uint8_t slot)
 			h = t;
 			break;
 		case RUMBLE_STYLE_HD:
-			if (g_usbMode == MODE_SW_PRO) {
+			if (hdRumbleMode()) {
 				l = l * l / 0xFFFF;
 				h = h * h / 0xFFFF;
 			}
@@ -740,7 +747,7 @@ bool hapticSteamRumble(uint16_t lowFreq, uint16_t highFreq, uint8_t slot)
 {
 	if (slot >= NSLOT)
 		return false;
-	if ((g_rumbleStyle == RUMBLE_STYLE_HD) && g_usbMode == MODE_SW_PRO) {
+	if ((g_rumbleStyle == RUMBLE_STYLE_HD) && hdRumbleMode()) {
 		hapticSwitchHd(slot, lowFreq, lowFreq, highFreq, highFreq);
 		return true;
 	}
@@ -1090,7 +1097,7 @@ static void hdPanTestTask()
 	if (!g_hdPanOn)
 		return;
 	unsigned long now = millis(), t = now - g_hdPanStart;
-	bool hd = g_usbMode == MODE_SW_PRO && g_rumbleStyle == RUMBLE_STYLE_HD;
+	bool hd = hdRumbleMode() && g_rumbleStyle == RUMBLE_STYLE_HD;
 	bool run = t < HD_PAN_TEST_MS;
 	// starts on the left, right at half a period, back left at a whole one
 	float pos = 0.5f - 0.5f * cosf(6.2831853f * t / HD_PAN_PERIOD_MS);
@@ -1141,10 +1148,18 @@ static void hapticHdTask()
 		HdRumbleState snapshot = g_hdRumble[slot];
 		__set_PRIMASK(pm);
 		uint8_t style = g_typeHaptic[HAP_STYLE][ET_SWITCH];
+		bool jc2 = g_usbMode == MODE_SW_JC2;
+		// Mode 14 shares the 2.4 GHz radio with BLE in time slices, which
+		// leaves no room for the ~258 frames/s a PCM grip stream needs:
+		// play the wave style as tones there.
+		if (jc2 && style == AUDIO_STYLE_WAVE)
+			style = AUDIO_STYLE_TONE;
 		bool wave = style == AUDIO_STYLE_WAVE;
+		// mode 14's host is the console over BLE, not USB: a suspended
+		// (or absent) USB host says nothing about it
 		bool enabled = (g_rumbleStyle == RUMBLE_STYLE_HD) &&
-			       g_usbMode == MODE_SW_PRO && g_rumble &&
-			       g_hapticRelay && !USBDevice.suspended();
+			       hdRumbleMode() && g_rumble && g_hapticRelay &&
+			       (jc2 || !USBDevice.suspended());
 		bool on = snapshot.bands[0] || snapshot.bands[1] ||
 			  snapshot.bands[2] || snapshot.bands[3];
 		if (on)
@@ -1697,14 +1712,14 @@ static inline bool padHapticsSteered()
 }
 
 // Modes that report motion from the controller's RF IMU samples, for the IMU-on keepalive in padCtrlWrite
-// (upstream #308's list, plus mode 13 and Lizard with a gyro-mouse binding).
+// (upstream #308's list, plus modes 13 and 14 and Lizard with a gyro-mouse binding).
 static const uint32_t IMU_KEEP_MS = 5000;
 static bool modeWantsImu(uint8_t m)
 {
-	return m == MODE_SW_PRO || m == MODE_PS5 || m == MODE_PS5_GAME ||
-	       m == MODE_HIDGYRO || m == MODE_DS4_GAME || m == MODE_PS3 ||
-	       m == MODE_DINPUT || m == MODE_SINPUT || m == MODE_PS5_AUTH ||
-	       (m == MODE_LIZARD && lizardMapHasGyro());
+	return m == MODE_SW_PRO || m == MODE_SW_JC2 || m == MODE_PS5 ||
+	       m == MODE_PS5_GAME || m == MODE_HIDGYRO || m == MODE_DS4_GAME ||
+	       m == MODE_PS3 || m == MODE_DINPUT || m == MODE_SINPUT ||
+	       m == MODE_PS5_AUTH || (m == MODE_LIZARD && lizardMapHasGyro());
 }
 
 // Take over (or hand back) the controller's own movement ticks and clicks, see padTickCtrlDue
