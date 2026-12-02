@@ -56,6 +56,10 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   type's back codes with Switch Pro, so this applies while a back code is at
   the Switch default (L, R, L3, R3); any other code is a remap and is used as
   is. Before this the back buttons sent L, R, L3, R3 as on a Pro Controller.
+- **Button remap.** Mode 14 reads the active Switch profile's remap table
+  (`remapButtons`, the same one Switch Pro uses), so every remappable source
+  works here; before, only the paddles, QAM and the A/B swap were applied.
+  Quick Access with no target stays the GameChat (C) button.
 - **libjoycon2 local patch** (see `OpenPuck/src/libjoycon2/NOTICE.md`):
   `jc2_input_t.motion_live` + `motion0c[2][26]`, used by
   `jc2_proto_build_report0708`, which then always emits the 0x0C layout;

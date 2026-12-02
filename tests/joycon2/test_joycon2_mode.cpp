@@ -15,6 +15,7 @@
 #include "jc2_pad_mouse.h"
 #include "jc2_rumble.h"
 #include "mode_joycon2_ble.h"
+#include "remap.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_crypto.h"
 #include "src/libjoycon2/jc2_proto.h"
@@ -77,6 +78,8 @@ static void reset_globals(void)
 	g_abSwap = 0;
 	memset(g_back, 0, sizeof(g_back));
 	g_qamMap = 0;
+	// every button as itself, paddles at the Switch defaults, QAM unmapped
+	remapDefaultMap(&g_btnMap);
 	g_padStick[0] = PS_OFF;
 	g_padStick[1] = PS_MOUSE;
 	g_swGyroLegacy = 0;
@@ -110,8 +113,8 @@ static void test_input_mapping_buttons_and_chords(void)
 	assert((out.buttons & JC2_BTN_CHAT) != 0u);
 
 	// Nintendo A/B & X/Y swap + QAM remapped to Capture (code 18).
-	g_abSwap = 1;
-	g_qamMap = 18;
+	const uint8_t def[4] = { 5, 6, 7, 8 };
+	remapApplyLegacy(&g_btnMap, def, 18, true, true);
 	out = jc2InputFromSlot(0);
 	assert((out.buttons & JC2_BTN_B) != 0u);
 	assert((out.buttons & JC2_BTN_A) == 0u);
@@ -155,8 +158,6 @@ static void test_back_buttons_to_rail_sl_sr(void)
 {
 	reset_globals();
 	// Switch type defaults (L, R, L3, R3) -> the Joy-Con 2 rail buttons
-	const uint8_t def[4] = { 5, 6, 7, 8 };
-	memcpy(g_back, def, sizeof(g_back));
 	const struct {
 		uint32_t tb, jc2;
 	} rail[4] = { { TB_R4, JC2_BTN_R_SR },
@@ -188,13 +189,45 @@ static void test_back_buttons_to_rail_sl_sr(void)
 	assert(r05[JC2_OFF05_BTN_L_2] == (0x10u | 0x20u));
 
 	// a remapped back code is the user's choice and wins
-	g_back[1] = 1;
+	g_btnMap.target[RS_R4] = 1;
 	g_in[0].buttons = TB_R4;
 	out = jc2InputFromSlot(0);
 	assert(out.buttons == JC2_BTN_A);
-	g_back[1] = 0;
+	g_btnMap.target[RS_R4] = 0;
 	out = jc2InputFromSlot(0);
 	assert(out.buttons == 0u);
+}
+
+// Mode 14 goes through the common remap table like Switch Pro: any source
+// remapped in the active Switch profile reaches the Joy-Con 2 buttons.
+static void test_mode14_uses_remap_table(void)
+{
+	reset_globals();
+	// A -> LB, D-pad up -> Home, right pad click -> Capture, L2 -> none
+	g_btnMap.target[RS_A] = 5;
+	g_btnMap.target[RS_DUP] = 11;
+	g_btnMap.target[RS_RPADC] = REMAP_CODE_CAPTURE;
+	g_btnMap.target[RS_L2] = 0;
+	g_in[0].buttons = TB_A;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_L);
+	g_in[0].buttons = TB_DUP;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_HOME);
+	g_in[0].buttons = TB_RPADC;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_CAPTURE);
+	g_in[0].buttons = TB_L2;
+	assert(jc2InputFromSlot(0).buttons == 0u);
+	// QAM: GameChat until it is given a target
+	g_in[0].buttons = TB_QAM;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_CHAT);
+	g_btnMap.target[RS_QAM] = 4;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_Y);
+	// a button remapped onto the left pad click follows the pad's mode
+	g_btnMap.target[RS_B] = 21;
+	g_in[0].buttons = TB_B;
+	g_padStick[0] = PS_MOUSE;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_L);
+	g_padStick[0] = PS_OFF;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_L3);
 }
 
 static void test_input_mapping_imu_sticks_and_battery(void)
@@ -805,6 +838,7 @@ int main(void)
 	test_mode_constants();
 	test_input_mapping_buttons_and_chords();
 	test_back_buttons_to_rail_sl_sr();
+	test_mode14_uses_remap_table();
 	test_input_mapping_imu_sticks_and_battery();
 	test_pad_mouse_settle_deadband_and_scale();
 	test_pad_mouse_click_damp_linger_and_coast();
@@ -815,6 +849,6 @@ int main(void)
 	test_mouse_routed_per_side();
 	test_report0708_carries_live_motion();
 	test_rumble_decode();
-	printf("PASS: OpenPuck Joy-Con 2 host tests (13/13 suites)\n");
+	printf("PASS: OpenPuck Joy-Con 2 host tests (14/14 suites)\n");
 	return 0;
 }
