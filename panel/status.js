@@ -413,6 +413,12 @@ export function applyBlob(p){
         rec.speakerWrap.classList.toggle("hide",!cap);
         if(cap && document.activeElement!==rec.speaker) rec.speaker.value=p[206]*2;
       }
+      if(rec.speakerOut){
+        // firmware p[259] = 1 + output (0 = no such setting)
+        const cap=p.length>257 && p[257]>0 && p[257]<=4;
+        rec.speakerOutWrap.classList.toggle("hide",!cap);
+        if(cap && document.activeElement!==rec.speakerOut) rec.speakerOut.value=p[257]-1;
+      }
       if(rec.lift){
         const cap=perType && p.length>hapIndex(HAP.LIFT,et);
         rec.liftWrap.classList.toggle("hide",!cap);

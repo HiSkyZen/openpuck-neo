@@ -93,7 +93,9 @@ async function readAdvRaw() {
   const wake = p.length >= 18 ? { mod: p[16], key: p[17] } : null;
   // bytes 18/19: left / right stick deadzone % (fields 187/188); absent on older firmware
   const stickDz = p.length >= 20 ? [p[18], p[19]] : null;
-  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake, stickDz };
+  // bytes 20/21: left / right outer stick deadzone % (fields 232/233)
+  const stickDzOuter = p.length >= 22 ? [p[20], p[21]] : null;
+  return { gate: [...p.slice(1, 5)], dampBtns: p[5], dampPct: p[6], dampHold: p[7], lzFlags: p[8], lzDots: p[9], lzSens: p[10], lzMix: p[11], lzDz: p[12], lzPrec: p[13], hitch: p[14], host: p[15], wake, stickDz, stickDzOuter };
 }
 
 // ---- settings (fields 170..186) ----
@@ -126,6 +128,10 @@ function renderAdv() {
   setVal($("#advHost"), a.host);
   $("#advStickCard").classList.toggle("hide", !a.stickDz);
   if (a.stickDz) for (const i of [0, 1]) { setVal($("#advStickDz" + i), a.stickDz[i]); $("#advStickDz" + i + "V").textContent = a.stickDz[i] + "%"; }
+  // outer rows only where the firmware has them
+  for (const i of [0, 1]) $("#advStickDzO" + i).closest(".row").classList.toggle("hide", !a.stickDzOuter);
+  $("#advStickOuterNote").classList.toggle("hide", !a.stickDzOuter);
+  if (a.stickDzOuter) for (const i of [0, 1]) { setVal($("#advStickDzO" + i), a.stickDzOuter[i]); $("#advStickDzO" + i + "V").textContent = a.stickDzOuter[i] + "%"; }
   $("#advWakeCard").classList.toggle("hide", !a.wake);
   if (a.wake) {
     for (const [bit] of MODS) $("#advWakeMod" + bit).checked = !!(a.wake.mod & bit);
@@ -406,6 +412,8 @@ export function initAdvanced() {
   for (const id of ["advLzStyle", "advLzInvX", "advLzInvY"]) $("#" + id).onchange = () => setAdv(177, lzFlags());
   slider("advStickDz0", 187, v => v + "%");
   slider("advStickDz1", 188, v => v + "%");
+  slider("advStickDzO0", 232, v => v + "%");
+  slider("advStickDzO1", 233, v => v + "%");
   slider("advLzDots", 178, v => (v * 100) + "");
   slider("advLzSens", 179, v => (v / 10).toFixed(1) + "x");
   slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");

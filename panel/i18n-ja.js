@@ -1457,5 +1457,14 @@ export const i18nJa = {
   "⬆ update": "⬆ 更新",
   "⬆ update {0} available": "⬆ 更新 {0} が利用可能",
   "Stick deadzone": "スティックのデッドゾーン",
-  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "エミュレートするコントローラーモード（Xbox、Switch、Joy-Con 2、PlayStation）で実スティックにかかる円形のデッドゾーンです。円の内側ではスティックは中央として読まれ、外側の移動量は引き伸ばされるので、最大まで倒せば最大値に届きます。0% = オフ。Steam、Lizard、DInput、SInput モードではスティックをそのまま送ります。"
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "エミュレートするコントローラーモード（Xbox、Switch、Joy-Con 2、PlayStation）で実スティックにかかる円形のデッドゾーンです。円の内側ではスティックは中央として読まれ、外側の移動量は引き伸ばされるので、最大まで倒せば最大値に届きます。0% = オフ。Steam、Lizard、DInput、SInput モードではスティックをそのまま送ります。",
+  "Left inner (minimum cut-off)": "左 内側（最小カットオフ）",
+  "Left outer (reach max early)": "左 外側（早めに最大）",
+  "Right inner (minimum cut-off)": "右 内側（最小カットオフ）",
+  "Right outer (reach max early)": "右 外側（早めに最大）",
+  "Inner is the minimum cut-off: below it the stick reads centered, which hides drift. Outer reaches the maximum early: the last part of the travel already reads full, for a stick that never quite gets there. Between the two the travel is stretched over the whole range. Outer goes up to 30%.": "内側は最小カットオフです。これ未満ではスティックは中央として読まれ、ドリフトが隠れます。外側は早めに最大に届かせます。移動量の最後の部分がすでに最大として読まれるので、端まで届かないスティックに使います。両者の間の移動量は全範囲に引き伸ばされます。外側は最大 30% です。",
+  "Speaker output": "スピーカー出力",
+  "Trackpads (default)": "トラックパッド（既定）",
+  "Trackpads + grips": "トラックパッド + グリップ",
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "スピーカーを鳴らす場所です。トラックパッド：両方のトラックパッドに 1 本のモノラルストリームを送り（右だけは指定できません）、音量は 100% までに制限され、グリップはハプティクス専用に空きます。グリップ：従来どおりグリップのストリームに混ぜます。トラックパッド + グリップ：両方同時に鳴らし、無線の通信量は 2 倍になります。この設定ができる前に保存された設定は、スピーカーがオンならグリップのままです。トラックパッドのストリームは実機で未検証です。"
 };

@@ -12,12 +12,13 @@ src = '''#include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #define STICK_DZ_MAX 50
+#define STICK_DZ_OUTER_MAX 30
 ''' + fn + '''
-static void dz(int16_t x, int16_t y, uint8_t pct, int16_t *ox, int16_t *oy)
+static void dz(int16_t x, int16_t y, uint8_t pct, int16_t *ox, int16_t *oy, uint8_t outer = 0)
 {
 	*ox = x;
 	*oy = y;
-	stickDeadzone(ox, oy, pct);
+	stickDeadzone(ox, oy, pct, outer);
 }
 
 int main()
@@ -60,7 +61,38 @@ int main()
 	// settings above the maximum act as the maximum
 	dz(16000, 0, 200, &x, &y);
 	assert(x == 0);
-	puts("stick deadzone: off passes through, inside reads 0, no step at the edge, full deflection kept");
+	// outer: past (100 - outer)% the stick reads full, in its own direction
+	dz(29500, 0, 0, &x, &y, 10); // 90% of 32767 is 29490
+	assert(x == 32767 && y == 0);
+	dz(0, -30000, 5, &x, &y, 10);
+	assert(x == 0 && y == -32767);
+	dz(21000, 21000, 0, &x, &y, 10); // radius ~29698, past the edge: full along the diagonal
+	assert(x == y && x > 23000 && x <= 32767);
+	// outer alone keeps the center: small deflections stay small, 0 stays 0
+	dz(0, 0, 0, &x, &y, 20);
+	assert(x == 0 && y == 0);
+	dz(1000, 0, 0, &x, &y, 20);
+	assert(x > 1000 && x < 1300);
+	// inner + outer: 0 at the inner edge, full at the outer edge, monotonic and without big steps between
+	prev = 0;
+	for (int v = 0; v <= 32767; v += 16) {
+		dz((int16_t)v, 0, 20, &x, &y, 20);
+		assert(x >= prev && x - prev <= 30);
+		prev = x;
+	}
+	dz(6500, 0, 20, &x, &y, 20);
+	assert(x == 0);
+	dz(26300, 0, 20, &x, &y, 20);
+	assert(x == 32767);
+	// worst case of both caps: inner 50, outer 30 still has travel between them
+	dz(20000, 0, 50, &x, &y, 30);
+	assert(x > 0 && x < 32767);
+	// outer above its cap acts as the cap
+	dz(23000, 0, 0, &x, &y, 200);
+	assert(x == 32767);
+	dz(22000, 0, 0, &x, &y, 200);
+	assert(x < 32767);
+	puts("stick deadzone: off passes through, inside reads 0, no step at the edge, full deflection kept, outer saturates early");
 	return 0;
 }
 '''

@@ -267,8 +267,12 @@ In [mode_ps5_audio.cpp](../OpenPuck/mode_ps5_audio.cpp) (`processAudioSamples`, 
      pre-buffers (24 ms with the short third frame, PROTOCOL.md), so it starts about 20 ms later than a tone. No `0x80` rumble from the audio. See PROTOCOL.md
      section 9.1 for the measured PCM behaviour.
 
-**Controller speaker** (off by default): channels 1 and 2, which a real DualSense plays on its speaker, mixed to mono
-and added to the grip stream. Signal path, per sample at 48 kHz then at the grip rate:
+**Controller speaker** (off by default): channels 1 and 2, which a real DualSense plays on its speaker, mixed to mono.
+**Speaker output** (field 189) picks where it plays: the trackpads (default) as a mono `0x87` stream to both
+trackpads (target 5; the right trackpad alone is not addressable) with the volume capped at 100%, the grips (added to
+the grip stream, the only option before), both, or off. The trackpad stream follows the controller firmware's
+`0x87` handling and has not been tried on hardware yet; a `cfg.bin` from before the setting keeps the grips if the
+speaker was on. Signal path, per sample at 48 kHz then at the stream rate:
 
 - **Anti-alias:** a 1.6 kHz low-pass (two cascaded 2nd-order Butterworth sections), then decimation to 4 kHz, the
   same `0x86 {2, 2, 9}` stream the haptics use. 8 kHz (`0x86 {2, 2, 8}`, 3.2 kHz low-pass, build flag

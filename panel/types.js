@@ -123,6 +123,8 @@ function typeResetFields(et){
   const style=typeDefaults(TYPE_DEFS[et]).style;
   if(sw) f.push([hapField(HAP.STYLE,et),style,30]);
   if(ds5) f.push([31,1,0],perType ? [hapField(HAP.STYLE,et),style,30] : [88,style,22],[30,0,0],[114,0,26],[116,0,29]);
+  // speaker output back to the trackpads, on firmware that has it (blob byte 259 nonzero)
+  if(ds5 && S.lastP && S.lastP.length>257 && S.lastP[257]) f.push([189,1,0]);
   if(sw){
     f.push([38,0,19]);
     // the 0xAE frame is absent on firmware that predates these controls
@@ -417,6 +419,14 @@ export function initTypes(){
         note.textContent="Plays what a game sends to the DualSense speaker (the first two channels of its audio device) through the grips, up to about 1.6 kHz, like a small speaker. Quiet audio is raised automatically, and bass is cut so it sounds rather than rumbles. 100% is full volume with the system volume at 100%; above that it gets louder but more compressed. The grips are vibration actuators, not a speaker: voices come through but sound buzzy and thin, and most other sounds just play as vibration. Off by default for that reason.";
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Controller speaker",sel),note); gHapt.appendChild(wrap);
         rec.speaker=sel; rec.speakerWrap=wrap;
+        // Speaker output (field 189): trackpads, grips, both or off; blob byte 259 is 1 + the value
+        const out=document.createElement("select");
+        for(const [v,t] of [[1,"Trackpads (default)"],[2,"Grips"],[3,"Trackpads + grips"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=t; out.appendChild(o); }
+        out.addEventListener("change",()=>setField(189,+out.value));
+        const outNote=document.createElement("p"); outNote.className="note";
+        outNote.textContent="Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.";
+        const outWrap=document.createElement("div"); outWrap.className="hide"; outWrap.append(row(gHapt,"Speaker output",out),outNote); gHapt.appendChild(outWrap);
+        rec.speakerOut=out; rec.speakerOutWrap=outWrap;
       }
       ab.onclick=()=>{ const on=ab.classList.contains("active"); setField(40+et*9+5, on?0:1); };
       rumble.onclick=()=>{ const on=rumble.classList.contains("active"); setField(40+et*9+8, on?0:1); };

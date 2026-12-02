@@ -510,7 +510,8 @@ static void webusbSendBlob()
 	p[257] = 0; // reserved: mode LED field (field 163)
 	// channel moves since reset; the panel re-requests 0x43 on change
 	p[258] = linkStatsMoveMarker();
-	p[259] = 0; // reserved
+	// DualSense speaker output + 1 (field 189); 0 on firmware without it
+	p[259] = (uint8_t)(1u + g_audioSpeakerOut);
 	for (uint8_t et = 0; et < ET_COUNT; et++) {
 		p[212 + et] = (uint8_t)(g_typeRumbleScale[et] / 2);
 		for (uint8_t k = 0; k < HAP_COUNT; k++)
@@ -982,8 +983,9 @@ static void webusbSendHitchQuality(void)
 //   [wake modifier][wake key]
 // Every value is the one the matching 0x02 field (170..188) writes. The two wake bytes were appended with ver
 // still 1: a panel that reads 16 bytes ignores them, a newer one finds them when the length is 18. The two
-// stick deadzone bytes (fields 187/188) followed the same way, length 20.
-#define ADV_FRAME_LEN 20
+// stick deadzone bytes (fields 187/188) followed the same way, length 20, and the outer deadzones (fields
+// 232/233), length 22.
+#define ADV_FRAME_LEN 22
 static void webusbSendAdvanced(void)
 {
 	static uint8_t f[2 + ADV_FRAME_LEN];
@@ -1006,6 +1008,8 @@ static void webusbSendAdvanced(void)
 	p[17] = g_wakeKey;
 	p[18] = g_stickDz[0];
 	p[19] = g_stickDz[1];
+	p[20] = g_stickDzOuter[0];
+	p[21] = g_stickDzOuter[1];
 	f[0] = 0xBC;
 	f[1] = ADV_FRAME_LEN;
 	if (tud_vendor_write_available() >= sizeof f) {
@@ -1984,9 +1988,10 @@ void webusbPoll()
 					n -= need;
 					continue;
 				}
-				// fields 170..188: advanced settings (WB_CAP2 bit1; read back with op 0x45 -> 0xBC).
-				// An out-of-range value is refused (the setting keeps its value) but still answered.
-				if (f >= 170 && f <= 188) {
+				// fields 170..188: advanced settings, and 232/233 (WB_CAP2 bit1; read back with op 0x45 ->
+				// 0xBC). An out-of-range value is refused (the setting keeps its value) but still answered.
+				if ((f >= 170 && f <= 188) || f == 232 ||
+				    f == 233) {
 					bool ok = true, cfg = true;
 					if (f <=
 					    173) { // grip gyro gate, field 170 + type
@@ -2061,6 +2066,12 @@ void webusbPoll()
 						ok = wakeKeyValid(v);
 						if (ok)
 							g_wakeKey = v;
+					} else if (f >=
+						   232) { // left / right outer stick deadzone, %
+						ok = v <= STICK_DZ_OUTER_MAX;
+						if (ok)
+							g_stickDzOuter[f - 232] =
+								v;
 					} else if (f >=
 						   187) { // left / right stick deadzone, %
 						ok = v <= STICK_DZ_MAX;
@@ -2296,6 +2307,13 @@ void webusbPoll()
 				// DualSense controller speaker volume, percent/2 (0 = off, up to 200%). Protocol v26.
 				case 114:
 					g_audioSpeaker = v > 100 ? 200 : v * 2;
+					break;
+
+				// DualSense controller speaker output (SPK_OUT_*: 0 off, 1 trackpads, 2 grips, 3 both). Blob
+				// p[259] reads it back as 1 + the value (0 = firmware without the setting). Out of range: kept.
+				case 189:
+					if (v <= SPK_OUT_BOTH)
+						g_audioSpeakerOut = v;
 					break;
 
 				// Grip PCM soft-limit knee, percent of full scale (50..100, 100 = off). Protocol v27. It was

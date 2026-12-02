@@ -228,6 +228,18 @@ static inline uint8_t hapticPcmFrameLen(uint16_t queued, uint16_t rate)
 	uint16_t need = (uint16_t)(threshold + 1u - queued);
 	return need < PCM_SAMPLES ? (uint8_t)need : PCM_SAMPLES;
 }
+// Trackpad PCM stream: OUTPUT 0x87 [target][PAD_PCM_SAMPLES samples], one mono stream to the actuator set the
+// target names (5 = both trackpads; the right trackpad alone is not addressable), in the 0x86 format. Read from
+// the controller firmware (PROTOCOL.md section 9.1), not measured: the trackpads play it in 8 ms blocks and
+// start once 16 ms is queued, like the grips. hapticPadPcmStart sends 0x86 for the trackpad channel (5),
+// hapticPadPcmStop its op 1. The speaker uses it (g_audioSpeakerOut).
+#define PAD_PCM_SAMPLES 62u
+#define PAD_PCM_FRAME_LEN (1 + PAD_PCM_SAMPLES)
+#define PAD_PCM_TARGET_BOTH 5u
+void hapticPadPcmStart(uint8_t slot, uint8_t format = PCM_FMT_ULAW_4K);
+void hapticPadPcmStop(uint8_t slot);
+// Sends a full PAD_PCM_FRAME_LEN frame (sets its target byte).
+bool hapticPadPcmSend(uint8_t slot, uint8_t *frame);
 // G.711 u-law byte for x in [-1, 1] (clamped).
 uint8_t hapticUlaw(float x);
 // PCM soft limit: linear up to the knee (g_hapticLimitKnee), then eases toward full scale, so peaks past it round

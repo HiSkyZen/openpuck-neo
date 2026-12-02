@@ -309,10 +309,18 @@ static inline float biquad(Biquad *f, const BiquadCoef &c, float x)
 
 // Grip stream (wave haptics and/or the speaker), set by ps5AudioTask: bond slots streaming (bit per slot), the
 // haptic and speaker sample scales, and 48 kHz frames per stream sample (12 at 4 kHz, 6 at 8 kHz).
+// s_padMask / s_spkPadScale: the trackpad speaker stream (mono 0x87, g_audioSpeakerOut), same rate.
+// s_spkOn: the speaker gate, which both outputs' fades follow.
 static volatile uint8_t s_waveMask = 0;
+static volatile uint8_t s_padMask = 0;
 static volatile float s_waveScale = 0;
 static volatile float s_spkScale = 0;
+static volatile float s_spkPadScale = 0;
+static volatile bool s_spkOn = false;
 static volatile uint8_t s_streamDec = 48000u / PCM_RATE_HZ;
+// Speaker volume on the trackpads is capped here (percent, of the same 0..200 scale as g_audioSpeaker): their
+// LRAs sit under the thumbs and rattle well before the grips do, so 200% on the grips stays 100% on the pads.
+#define SPK_PAD_MAX_PCT 100u
 
 // Frequency is crossings per frame with signal, not per tick: a step starting late in a tick, or silence
 // after one, otherwise reads far too low. Stellar Blade's running steps then played at 40 Hz, where the
@@ -347,14 +355,19 @@ static void processAudioSamples(const uint8_t *data, uint32_t len)
 	static uint8_t s_dec = 0, s_fill = 0;
 	static uint16_t s_queued = 0;
 	static uint8_t s_frame[PCM_FRAME_LEN];
-	// speaker: anti-alias and low-cut sections, its gain eased toward s_spkScale (~12 ms) so the gate fades, and
+	// speaker: anti-alias and low-cut sections, its gate eased toward on/off (~12 ms) so the gate fades, and
 	// the auto gain's peak envelope and gain
 	static Biquad s_spkAa[2] = {}, s_spkCut[2] = {};
 	static float s_spkGain = 0, s_spkPeak = 0, s_spkAgc = 1;
 	static HapticLift s_lift = {};
 	static WaveExpand s_exp = {};
-	uint8_t waveMask = s_waveMask;
-	float waveScale = s_waveScale, spkScale = s_spkScale;
+	// trackpad speaker frame: 0x87 [target][PAD_PCM_SAMPLES samples], filled in place
+	static uint8_t s_pad[PAD_PCM_FRAME_LEN];
+	static uint8_t s_padFill = 0;
+	uint8_t waveMask = s_waveMask, padMask = s_padMask;
+	float waveScale = s_waveScale, spkScale = s_spkScale,
+	      spkPadScale = s_spkPadScale;
+	float spkTarget = s_spkOn ? 1.0f / 32768.0f : 0.0f;
 	uint8_t dec = s_streamDec;
 	uint16_t rate = (uint16_t)(48000u / dec);
 	// the speaker filters are tuned for SPEAKER_RATE_HZ; at another rate (speaker off) it stays silent
@@ -363,10 +376,13 @@ static void processAudioSamples(const uint8_t *data, uint32_t len)
 	if (!waveMask) {
 		s_fill = 0;
 		s_queued = 0;
-		s_spkGain = 0;
 		s_lift = {};
 		s_exp = {};
 	}
+	if (!padMask)
+		s_padFill = 0;
+	if (!waveMask && !padMask)
+		s_spkGain = 0;
 
 	uint32_t num_frames = len / 8;
 	uint64_t sq_l = 0, sq_r = 0;
@@ -392,7 +408,7 @@ static void processAudioSamples(const uint8_t *data, uint32_t len)
 			zeroCross(split ? (int32_t)hr : s[3], &s_signR, &zc_r,
 				  &act_r);
 		}
-		if (!waveMask)
+		if (!waveMask && !padMask)
 			continue;
 		float al = biquad(&s_aaL[1], HAP_LP,
 				  biquad(&s_aaL[0], HAP_LP, s[2])),
@@ -407,7 +423,7 @@ static void processAudioSamples(const uint8_t *data, uint32_t len)
 		if (spk) {
 			sp = biquad(&s_spkCut[1], SPK_LOWCUT,
 				    biquad(&s_spkCut[0], SPK_LOWCUT, sp));
-			s_spkGain += (spkScale - s_spkGain) * 0.01f;
+			s_spkGain += (spkTarget - s_spkGain) * 0.01f;
 			float peak = fabsf(sp) * (1.0f / 32768.0f);
 			s_spkPeak = peak > s_spkPeak ? peak :
 						       s_spkPeak * spkRelease;
@@ -419,8 +435,21 @@ static void processAudioSamples(const uint8_t *data, uint32_t len)
 			// down within ~1 ms, back up over ~50 ms (at 4 kHz)
 			s_spkAgc += (want - s_spkAgc) *
 				    (want < s_spkAgc ? 0.2f : 0.005f);
-			sp = hapticSoftLimit(sp * s_spkGain * s_spkAgc);
+			sp *= s_spkGain * s_spkAgc;
 		}
+		if (padMask) {
+			s_pad[1 + s_padFill] =
+				hapticUlaw(hapticSoftLimit(sp * spkPadScale));
+			if (++s_padFill == PAD_PCM_SAMPLES) {
+				for (uint8_t b = 0; b < NSLOT; b++)
+					if (padMask & (1u << b))
+						hapticPadPcmSend(b, s_pad);
+				s_padFill = 0;
+			}
+		}
+		if (!waveMask)
+			continue;
+		sp = spk ? hapticSoftLimit(sp * spkScale) : 0.0f;
 		// soft limit, not hapticUlaw's clamp: a sharp hit peaks above the 20 ms envelope the haptic gain
 		// follows, and a clipped peak plays as a pop
 		float ex = waveExpandGain(&s_exp,
@@ -677,41 +706,68 @@ uint8_t ps5WaveMask()
 	return s_waveMask;
 }
 
-static void waveUpdate(bool active, bool speaker, float waveScale,
-		       float spkScale, uint32_t now)
+// Bond slots the audio streams reach, or 0 while `on` is false.
+static uint8_t audioSlots(bool on)
 {
-	static bool s_on = false;
-	static uint32_t s_lastActive = 0;
+	uint8_t mask = 0;
+	for (uint8_t u = 0; on && u < g_usbMountCount; u++) {
+		int bond = audioBond(u);
+		if (bond >= 0 && hapticLinkUp(bond))
+			mask |= (uint8_t)(1u << bond);
+	}
+	return mask;
+}
+
+// gripActive: the grip stream has something to play (wave haptics, or the speaker routed to the grips).
+// padActive: the speaker routed to the trackpads has something to play. Each stream hangs on WAVE_HANG_MS after
+// its last sound, so short gaps don't restart it.
+static void waveUpdate(bool gripActive, bool padActive, bool speaker,
+		       float waveScale, float spkScale, float spkPadScale,
+		       bool spkOn, uint32_t now)
+{
+	static bool s_on = false, s_padOn = false;
+	static uint32_t s_lastActive = 0, s_lastPad = 0;
 	const uint8_t dec =
 		(uint8_t)(48000u / (speaker ? SPEAKER_RATE_HZ : PCM_RATE_HZ));
 	if (dec != s_streamDec) {
-		for (uint8_t b = 0; b < NSLOT; b++)
+		for (uint8_t b = 0; b < NSLOT; b++) {
 			if (s_waveMask & (1u << b))
 				hapticPcmStop(b);
+			if (s_padMask & (1u << b))
+				hapticPadPcmStop(b);
+		}
 		s_waveMask = 0;
-		s_on = false;
+		s_padMask = 0;
+		s_on = s_padOn = false;
 		s_streamDec = dec;
 		return;
 	}
-	if (active) {
+	if (gripActive) {
 		s_on = true;
 		s_lastActive = now;
 	} else if (s_on && now - s_lastActive >= WAVE_HANG_MS) {
 		s_on = false;
 	}
-	uint8_t mask = 0;
-	for (uint8_t u = 0; s_on && u < g_usbMountCount; u++) {
-		int bond = audioBond(u);
-		if (bond >= 0 && hapticLinkUp(bond))
-			mask |= (uint8_t)(1u << bond);
+	if (padActive) {
+		s_padOn = true;
+		s_lastPad = now;
+	} else if (s_padOn && now - s_lastPad >= WAVE_HANG_MS) {
+		s_padOn = false;
 	}
-	for (uint8_t b = 0; b < NSLOT; b++)
+	const uint8_t fmt = speaker ? PCM_FMT_SPEAKER : PCM_FMT_ULAW_4K;
+	uint8_t mask = audioSlots(s_on), padMask = audioSlots(s_padOn);
+	for (uint8_t b = 0; b < NSLOT; b++) {
 		if ((mask & (1u << b)) && !(s_waveMask & (1u << b)))
-			hapticPcmStart(b, speaker ? PCM_FMT_SPEAKER :
-						    PCM_FMT_ULAW_4K);
+			hapticPcmStart(b, fmt);
+		if ((padMask & (1u << b)) && !(s_padMask & (1u << b)))
+			hapticPadPcmStart(b, fmt);
+	}
 	s_waveScale = waveScale;
 	s_spkScale = spkScale;
+	s_spkPadScale = spkPadScale;
+	s_spkOn = spkOn;
 	s_waveMask = mask;
+	s_padMask = padMask;
 	g_pcmDiag.waveMask = mask;
 }
 
@@ -793,17 +849,27 @@ void ps5AudioTask(void)
 	// are a quiet speaker: the auto gain's target peak then lands in the soft limiter, at about 90% of full scale.
 	uint16_t spkEnv = hapticEnvelope(hapticLevel(sqSpk, frames), &s_envSpk,
 					 SPEAKER_GATE);
-	bool spkOn = g_audioSpeaker && spkEnv;
+	// g_audioSpeakerOut picks the actuators: the grips mix it into the stereo grip stream, the trackpads get
+	// their own mono stream (0x87), with the volume capped at SPK_PAD_MAX_PCT
+	const bool spkGrips = g_audioSpeakerOut & SPK_OUT_GRIPS,
+		   spkPads = g_audioSpeakerOut & SPK_OUT_PADS;
+	const bool spkUsed = g_audioSpeaker && (spkGrips || spkPads);
+	bool spkOn = spkUsed && spkEnv;
+	const uint16_t padPct = g_audioSpeaker > SPK_PAD_MAX_PCT ?
+					SPK_PAD_MAX_PCT :
+					g_audioSpeaker;
 	// wave skips the auto gain: the gain is a fixed scale of the track, so equal effects play equally
 	uint16_t waveGain = g_audioHapticGain ? g_audioHapticGain :
 						WAVE_GAIN_DEFAULT;
 	if (waveGain > 100)
 		waveGain = 100;
-	waveUpdate((wave && (envL || envR)) || spkOn, g_audioSpeaker != 0,
+	waveUpdate((wave && (envL || envR)) || (spkOn && spkGrips),
+		   spkOn && spkPads, spkUsed,
 		   (wave && g_audioHaptics) ?
 			   waveGain * WAVE_MAX_GAIN / (100.0f * 32768.0f) :
 			   0.0f,
-		   spkOn ? g_audioSpeaker / (50.0f * 32768.0f) : 0.0f, now);
+		   spkGrips ? g_audioSpeaker / 50.0f : 0.0f,
+		   spkPads ? padPct / 50.0f : 0.0f, spkOn, now);
 
 	// A style that stops using an output stops whatever it left playing (a tone cuts once; a rumble stops below).
 	toneUpdate(&s_toneL, 0, toneL, ref, gain, zcL, actL, now);

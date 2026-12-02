@@ -1304,6 +1304,30 @@ bool hapticPcmSend(uint8_t slot, uint8_t *frame, uint8_t n)
 	return relayEnqueue(0x88, frame, PCM_FRAME_LEN, true, slot);
 }
 
+void hapticPadPcmStart(uint8_t slot, uint8_t format)
+{
+	if (slot >= NSLOT || haptic82Blocked(slot) || !hapticLinkUp(slot))
+		return;
+	const uint8_t p[3] = { 2, PAD_PCM_TARGET_BOTH, format };
+	relayEnqueue(0x86, p, sizeof p, true, slot);
+}
+
+void hapticPadPcmStop(uint8_t slot)
+{
+	if (slot >= NSLOT || haptic82Blocked(slot) || !hapticLinkUp(slot))
+		return;
+	static const uint8_t p[3] = { 1, PAD_PCM_TARGET_BOTH, 0 };
+	relayEnqueue(0x86, p, sizeof p, true, slot);
+}
+
+bool hapticPadPcmSend(uint8_t slot, uint8_t *frame)
+{
+	if (slot >= NSLOT || haptic82Blocked(slot) || !hapticLinkUp(slot))
+		return false;
+	frame[0] = PAD_PCM_TARGET_BOTH;
+	return relayEnqueue(0x87, frame, PAD_PCM_FRAME_LEN, true, slot);
+}
+
 uint8_t hapticUlaw(float x)
 {
 	if (x > 1.0f)

@@ -1457,5 +1457,14 @@ export const i18nZhHans = {
   "⬆ update": "⬆ 更新",
   "⬆ update {0} available": "⬆ 有新版本 {0} 可用",
   "Stick deadzone": "摇杆死区",
-  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "模拟手柄模式（Xbox、Switch、Joy-Con 2、PlayStation）中作用于实体摇杆的圆形死区。在圆内摇杆读作居中；圆外的行程会被重新拉伸，因此推到底仍能达到满量程。0% = 关闭。Steam、Lizard、DInput 和 SInput 模式按原样发送摇杆。"
+  "Radial deadzone for the physical sticks in the emulated controller modes (Xbox, Switch, Joy-Con 2, PlayStation). Inside the circle the stick reads centered; past it the travel is stretched back, so full deflection still reaches full scale. 0% = off. Steam, Lizard, DInput and SInput modes send the stick as it is.": "模拟手柄模式（Xbox、Switch、Joy-Con 2、PlayStation）中作用于实体摇杆的圆形死区。在圆内摇杆读作居中；圆外的行程会被重新拉伸，因此推到底仍能达到满量程。0% = 关闭。Steam、Lizard、DInput 和 SInput 模式按原样发送摇杆。",
+  "Left inner (minimum cut-off)": "左 内圈（最小截止）",
+  "Left outer (reach max early)": "左 外圈（提前到最大）",
+  "Right inner (minimum cut-off)": "右 内圈（最小截止）",
+  "Right outer (reach max early)": "右 外圈（提前到最大）",
+  "Inner is the minimum cut-off: below it the stick reads centered, which hides drift. Outer reaches the maximum early: the last part of the travel already reads full, for a stick that never quite gets there. Between the two the travel is stretched over the whole range. Outer goes up to 30%.": "内圈是最小截止：低于它摇杆读作居中，可掩盖漂移。外圈让摇杆提前到达最大：行程的最后一段已读作满量程，适合推不到底的摇杆。两者之间的行程会拉伸到整个范围。外圈最多 30%。",
+  "Speaker output": "扬声器输出",
+  "Trackpads (default)": "触控板（默认）",
+  "Trackpads + grips": "触控板 + 握把",
+  "Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.": "扬声器在哪里播放。触控板：向两个触控板发送一路单声道流（无法单独指定右侧），音量上限 100%，握把留给触觉反馈。握把：与以前一样混入握把流。触控板 + 握把：两者同时播放，无线流量加倍。此选项出现之前保存的设置，如果扬声器已开启则保持握把。触控板流尚未在实机上测试。"
 };

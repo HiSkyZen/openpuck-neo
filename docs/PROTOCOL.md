@@ -555,6 +555,10 @@ Messages:
     button writes that entry directly.
     Controller speaker (blob version >= 26): `114` DualSense speaker volume as percent/2, 0 = off (default),
     up to 200%. Status blob `p[208]` (payload byte 206). See DUALSENSE_HAPTICS.md §7.
+    Speaker output: `189` where the speaker plays (`SPK_OUT_*`): 0 off, 1 trackpads (default), 2 grips, 3 both;
+    other values are ignored. Status blob `p[259]` reads it back as 1 + the value. The trackpads take a mono
+    `0x87` stream (target 5, both trackpads) with the volume capped at 100%; a `cfg.bin` from before the setting
+    loads as grips if the speaker was on, else trackpads.
     Grip limiter (blob version >= 27): `115` soft-limit knee of the grip PCM stream, percent of full scale,
     50..100 (70 default, 100 = off: hard clip only); other values are ignored. It started as one setting for
     DualSense audio haptics and speaker and Switch HD rumble grips; from version 30 each type has its own (below),
@@ -925,7 +929,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
 | `p[257]` | reserved | mode LED field (field 163) — written 0 |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
-| `p[259]` | reserved | written 0 |
+| `p[259]` | DualSense speaker output + 1 (field `189`): 1 off, 2 trackpads, 3 grips, 4 trackpads + grips | 0 = firmware without the setting |
 
 The v31 payload is 260 bytes (frame `p[2..261]`); the tail block above owns
 `p[252..259]` and `p[260..261]` go out as undocumented zeros (the static blob
@@ -998,7 +1002,8 @@ Device→host frames (v31):
 | `163` | mode LED (blob `p[257]`) | reserved |
 | `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (LT/RT), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks. The flash write is deferred like `saveCfgSoon` (one write ~1.5 s after the last change, flushed before a reboot); the blob copy updates at once | **implemented (v31)** |
 | `170..188` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
-| `189` | reserved | — |
+| `189` | DualSense speaker output (see the `114` notes above) | **implemented (v31)** |
+| `232` / `233` | outer stick deadzones, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
 
 ### 10.3 Advanced settings (WB_CAP2 bit1)
 
@@ -1008,7 +1013,7 @@ answered. All but field 184 live in the `cfg.bin` tail (append-only bytes; an ol
 and keeps the compiled default) and are saved by the deferred `saveCfgSoon()` path. Read the current values
 back with op `0x45`, which the puck answers with one frame:
 
-`[0xBC][20][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting][wakeModifier][wakeKey][stickDzLeft][stickDzRight]`
+`[0xBC][22][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting][wakeModifier][wakeKey][stickDzLeft][stickDzRight][stickDzOuterLeft][stickDzOuterRight]`
 
 | field | value | meaning |
 |---|---|---|
@@ -1026,11 +1031,12 @@ back with op `0x45`, which the puck answers with one frame:
 | `184` | 0..2 | keyboard/mouse host setting (`HOSTSET_*`: auto, PC, console) via `kbmFwSetHostSetting`, saved in `/host.bin` |
 | `185` | 0..254 | Wake Keyboard modifier bitmask: bits 0..7 are left Ctrl, Shift, Alt, GUI, right Ctrl, Shift, Alt, GUI; 0 = bare key, `0xFF` refused; default `0x04` (left Alt) |
 | `187` / `188` | 0..50 | **stick deadzone**, left / right physical stick, % of full deflection (`g_stickDz`, default 0 = off). Radial, with the travel past it rescaled to the full range; applied in `slotSticks()`, so every emulated controller mode (Xbox, Switch incl. Joy-Con 2, PlayStation) gets it, not Steam, Lizard, DInput or SInput |
+| `232` / `233` | 0..30 | **outer stick deadzone**, left / right, % (`g_stickDzOuter`, default 0 = off): past (100 - this)% of full deflection the stick reads full, along its direction; the travel from the inner deadzone (187/188) to there is rescaled over the full range. Inner = minimum cut-off, outer = reach the maximum early |
 | `186` | valid HID usage | Wake Keyboard key: `0x04..0xE7`; default `0x13` (P). Other values refused by `wakeKeyValid()` |
 
-The payload is 20 bytes (22 bytes including frame tag and length), still
-version 1. Bytes 18/19 append the stick deadzones (fields 187/188); a panel
-that reads 18 bytes ignores them. Payload bytes 0..15 retain the earlier layout; bytes 16/17 append
+The payload is 22 bytes (24 bytes including frame tag and length), still
+version 1. Bytes 18/19 append the stick deadzones (fields 187/188) and bytes
+20/21 the outer ones (232/233); a panel that reads fewer bytes ignores them. Payload bytes 0..15 retain the earlier layout; bytes 16/17 append
 the wake modifier/key. Older panels reading only the first 16 remain
 compatible. Fields 185/186 persist in `cfg.bin` and are edited on **Advanced >
 Wake keyboard (mode 16)**; they are not the reserved fields 161/162 or op

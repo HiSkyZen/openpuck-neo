@@ -103,24 +103,31 @@ static inline uint32_t padDpadApplyRaw(const uint8_t *r)
 void padDpadClickFeedback(uint8_t slot);
 
 // STICK_DZ_BEGIN
-// Radial stick deadzone, pct 0..STICK_DZ_MAX (config.h) of full deflection. Inside the circle the stick reads centered;
-// outside it the distance past the edge is stretched back to the full range, so the output starts from 0 at
-// the edge (no step) and still reaches full deflection. Radial rather than per-axis, so a diagonal keeps its
-// direction. pct 0 leaves the stick untouched.
-static inline void stickDeadzone(int16_t *x, int16_t *y, uint8_t pct)
+// Radial stick deadzone. pct (inner, 0..STICK_DZ_MAX, config.h) is the minimum cut-off: inside that circle the
+// stick reads centered. outer (0..STICK_DZ_OUTER_MAX) reaches the maximum early: past (100 - outer)% of full
+// deflection the stick reads full. The travel between the two is stretched over the whole range, so the output
+// starts from 0 at the inner edge (no step) and meets full scale at the outer one. Radial rather than per-axis,
+// so a diagonal keeps its direction. Both 0 leave the stick untouched.
+static inline void stickDeadzone(int16_t *x, int16_t *y, uint8_t pct,
+				 uint8_t outer = 0)
 {
-	if (!pct)
+	if (!pct && !outer)
 		return;
 	if (pct > STICK_DZ_MAX)
 		pct = STICK_DZ_MAX;
-	const float full = 32767.0f, dz = full * pct / 100.0f;
+	if (outer > STICK_DZ_OUTER_MAX)
+		outer = STICK_DZ_OUTER_MAX;
+	const float full = 32767.0f, dz = full * pct / 100.0f,
+		    edge = full * (100 - outer) / 100.0f;
 	const float fx = *x, fy = *y, r = sqrtf(fx * fx + fy * fy);
 	if (r <= dz) {
 		*x = 0;
 		*y = 0;
 		return;
 	}
-	const float k = (r - dz) / (full - dz) * full / r;
+	// past the outer edge t > 1, and each axis clamps at full scale below: an axis reads full there, and a
+	// square-gate corner still reaches full on both axes
+	const float k = (r - dz) / (edge - dz) * full / r;
 	float ox = fx * k, oy = fy * k;
 	ox = ox > full ? full : (ox < -full ? -full : ox);
 	oy = oy > full ? full : (oy < -full ? -full : oy);
