@@ -1,5 +1,5 @@
 import { S } from './state.js';
-import { $, log } from './util.js';
+import { $ } from './util.js';
 import { readFrame, send } from './protocol.js';
 import { SC2_IDX, SC2_MAT, SC2_POS } from './sc2_mesh.js';
 
@@ -16,9 +16,9 @@ const KP = 2.0; // accel correction gain of the fallback filter (rad/s per unit 
 
 let q = [1, 0, 0, 0], ref = [1, 0, 0, 0], needRecenter = true, lastMs = 0, polling = false, source = "";
 let lastSlot = -1;
-// "Enable motion sensor" in progress: { t0, sends, timer }
+// no motion data from the selected controller since t0; op 0x29 last sent at `last` (imuAuto)
 let imuWait = null;
-const IMU_ON_RESEND_MS = 1000, IMU_ON_GIVEUP_MS = 90000;
+const IMU_ON_AFTER_MS = 1500, IMU_ON_RESEND_MS = 3000, IMU_ON_GIVEUP_MS = 90000;
 // a build that predates op 0x2A drops it and never answers: stop asking after a few misses (until the next
 // connection) so the 300 ms read timeouts don't crowd out the status poll
 let misses = 0, missDev = null;
@@ -54,7 +54,7 @@ function update(m){
   const an = Math.hypot(...m.a);
   if(!m.up) source = "controller not connected";
   else if(!an && !m.g.some(Boolean))
-    source = imuWait ? "waiting for the controller to start sending motion data" : "no motion data -- turn on the IMU below";
+    source = "waiting for the controller to start sending motion data";
   else if(needRecenter){
     // first sample: start from the measured tilt instead of converging to it from flat
     q = an ? tiltFromAccel(m.a) : [1, 0, 0, 0];
@@ -78,32 +78,19 @@ function update(m){
   // the raw line follows the selected controller too (the status blob's copy is whichever slot was polled last)
   $("#stImu").textContent = `a=(${m.a.join(", ")})  |a|=${Math.round(an)}`;
   draw();
-  if(imuWait && m.up && (an || m.g.some(Boolean))) imuOnDone();
+  imuAuto(m, an);
 }
 
-// The controller can take a long while to start streaming after the IMU-on setting (seen: up to a minute; the
-// cause isn't known), so the button keeps re-sending op 0x29 and counts up until the selected controller's
-// motion samples arrive, rather than looking like it did nothing.
-function imuOnTick(){
-  const s = Math.floor((performance.now() - imuWait.t0) / 1000);
-  if(!S.dev || s * 1000 >= IMU_ON_GIVEUP_MS){
-    log(`IMU on: no motion data after ${s} s (${imuWait.sends} sends)`);
-    imuOnEnd(S.dev ? `No motion data after ${s} s. Press again to keep trying.` : "Not connected.");
-    return;
-  }
-  imuWait.sends++;
+// Steam and Lizard modes (without a gyro binding) leave the controller's IMU off, so the readout would stay at
+// zero. While the card is on screen and the selected controller sends no motion data, the panel turns the IMU on
+// itself (op 0x29), again every few seconds: the controller can take a while to start streaming.
+function imuAuto(m, an){
+  const now = performance.now();
+  if(!m.up || an || m.g.some(Boolean)){ imuWait = null; return; }
+  if(!imuWait) imuWait = { t0: now, last: 0 };
+  if(now - imuWait.t0 < IMU_ON_AFTER_MS || now - imuWait.t0 > IMU_ON_GIVEUP_MS || now - imuWait.last < IMU_ON_RESEND_MS) return;
+  imuWait.last = now;
   send([0x29]);
-  $("#imuOn").textContent = `Waiting for motion data... ${s} s`;
-}
-function imuOnEnd(msg){
-  clearInterval(imuWait.timer); imuWait = null;
-  $("#imuOn").disabled = false; $("#imuOn").textContent = "Enable motion sensor";
-  $("#imuOnState").textContent = msg;
-}
-function imuOnDone(){
-  const s = ((performance.now() - imuWait.t0) / 1000).toFixed(1), sends = imuWait.sends;
-  imuOnEnd(`Motion data arriving (after ${s} s).`);
-  log(`IMU on: motion data after ${s} s (${sends} sends)`);
 }
 
 // keep only the heading (rotation about up) out of the reference, so Recenter faces the model forward without
@@ -188,7 +175,7 @@ function draw(){
 async function tick(){
   if(missDev !== S.dev){ missDev = S.dev; misses = 0; }
   if(polling || misses >= 5 || !S.dev || S.isDongle || !S.lastP || S.lastP[0] < 28) return;
-  if($("#pgInput").classList.contains("hide") || document.visibilityState !== "visible") return;
+  if($("#pgAdv").classList.contains("hide") || document.visibilityState !== "visible") return;
   // same pipe owners the status poll yields to; holding inflight makes the status poll wait for us
   if(S.inflight || S.capturing || S.backupBusy || S.flightBusy || S.lizardBusy || S.rfBusy || S.fieldBusy) return;
   // the status poll comes first: a missed motion reply holds the pipe for the whole read timeout, and back to back
@@ -206,13 +193,6 @@ async function tick(){
 
 export function initMotion(){
   $("#imuRecenter").onclick = () => { recenterNow(); draw(); };
-  $("#imuOn").onclick = () => {
-    if(!S.dev || imuWait) return;
-    misses = 0; // a poll that gave up earlier gets another go
-    imuWait = { t0: performance.now(), sends: 0, timer: setInterval(imuOnTick, IMU_ON_RESEND_MS) };
-    $("#imuOn").disabled = true; $("#imuOnState").textContent = "";
-    imuOnTick();
-  };
   setInterval(tick, POLL_MS); // tick() skips while the page is hidden or a sample is still in flight
 }
 

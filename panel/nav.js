@@ -38,7 +38,7 @@ export function syncNav(){
   if(curPage && pageVisible(curPage)) return;
   // first load (or the shown page just emptied): the hash's page, else the first visible one
   // #rf: the RF channels page is a card of Advanced now
-  const h0=location.hash.slice(1), h=h0==="rf"?"adv":h0, want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
+  const h0=location.hash.slice(1), h=(h0==="rf"||h0==="input")?"adv":h0, want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
   if(want && pageVisible(want.id)){
     const et=want.id==="pgMap"?mapKeys().indexOf(h.slice(4)):-1;
     // the lizard tab only exists on firmware with a lizard map (v16+), the Joy-Con 2 one with its own profiles

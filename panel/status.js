@@ -157,7 +157,6 @@ export function applyBlob(p){
   const swGyroLegacy=gyroMapCap?p[184]:0;
   // Rumble shaping (protocol v21): firmware p[53]/p[195] = payload p[51]/p[193]. Strength is percent/2.
   const rumbleCap=(p[0]>=21 && p.length>193);
-  const rumbleScale=rumbleCap?p[51]*2:200;
   // Reconciled firmware advertises RF recovery in the append-only v22 byte (firmware p[196] -> JS p[194]).
   // Keep the old p[179] check so the same panel can still talk to the hardware-validated pre-reconcile RF build.
   S.rfCapable=(p.length>194 && p[194]===0x52) || (p.length>179 && p[179]===0x52);
@@ -494,7 +493,6 @@ export function applyBlob(p){
     // open the tab for the current mode's type on first load (then leave the user's choice alone)
     if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : mode===14 && jc2Own ? JC2_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
   }
-  $("#imuOnRow").classList.toggle("hide", p[0]<28); // op 0x29 (status v28+)
   syncMotionCap(p); // op 0x2A (status v28+)
   // v28+: the motion view writes this line from the selected controller; the blob's copy is whichever slot was
   // polled last, so with a second controller bonded it would keep flipping to that one's (offline) zeros
@@ -507,13 +505,8 @@ export function applyBlob(p){
     $("#swGyroMapBlock").classList.toggle("hide", !gyroMapCap);
     $("#swGyroOld").classList.toggle("hide", gyroMapCap);
     if(gyroMapCap && document.activeElement!==sel) sel.value=swGyroLegacy; }
-  { const scl=$("#rumbleScale");
-    $("#rumbleBlock").classList.toggle("hide", !rumbleCap);
-    $("#rumbleOld").classList.toggle("hide", rumbleCap);
-    if(rumbleCap && !held(scl)) scl.value=rumbleScale;
-    // v25: grip strength is per type (Button mapping tabs); the global row then hides
+  { // v25: grip strength is per type (the Profiles page's Feedback tab)
     const perType=(p[0]>=25 && p.length>213);
-    scl.closest(".row").classList.toggle("hide", perType);
     typeEls.forEach((rec,et)=>{
       rec.rumbleSclWrap.classList.toggle("hide", !perType);
       if(!perType) return;

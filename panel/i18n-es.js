@@ -1250,7 +1250,6 @@ export const i18nEs = {
   "view": "vista",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "esperando a que el mando comience a enviar datos de movimiento",
   "wake (LPCOMP)": "despertar (LPCOMP)",
   "wake (NFC)": "despertar (NFC)",
   "wake (USB power)": "despertar (alimentación USB)",
@@ -1745,5 +1744,7 @@ export const i18nEs = {
   "Loads automatically after a hang reconnects; click to reload.": "Se carga automáticamente al reconectar tras un bloqueo; haga clic para recargar.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Se conserva tras el reinicio en la RAM .noinit (los mismos datos que el comando FR de la consola serie).",
   "Button names:": "Nombres de botones:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un botón tiene tanto una asignación individual como una combinación, la individual espera mientras se mantiene la combinación. Una los nombres de botones de combo/macro con +. Mantener pulsadas las cuatro palancas traseras está reservado para el cambio de modo y siempre pasa sin modificarse."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un botón tiene tanto una asignación individual como una combinación, la individual espera mientras se mantiene la combinación. Una los nombres de botones de combo/macro con +. Mantener pulsadas las cuatro palancas traseras está reservado para el cambio de modo y siempre pasa sin modificarse.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };

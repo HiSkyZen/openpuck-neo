@@ -1250,7 +1250,6 @@ export const i18nDe = {
   "view": "view",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "warte auf Bewegungsdaten vom Controller",
   "wake (LPCOMP)": "Aufwecken (LPCOMP)",
   "wake (NFC)": "Aufwecken (NFC)",
   "wake (USB power)": "Aufwecken (USB-Strom)",
@@ -1745,5 +1744,7 @@ export const i18nDe = {
   "Loads automatically after a hang reconnects; click to reload.": "Wird nach einem Hänger beim erneuten Verbinden automatisch geladen; zum Neuladen klicken.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Überdauert den Reset im .noinit-RAM (dieselben Daten wie der Befehl FR der seriellen Konsole).",
   "Button names:": "Tastennamen:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Hat eine Taste sowohl eine Einzel- als auch eine Kombinationsbelegung, wartet die Einzelbelegung, solange die Kombination gehalten wird. Verbinden Sie Combo-/Makro-Tastennamen mit +. Das Gedrückthalten aller vier rückseitigen Paddles ist für den Moduswechsel reserviert und wird immer unverändert durchgereicht."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Hat eine Taste sowohl eine Einzel- als auch eine Kombinationsbelegung, wartet die Einzelbelegung, solange die Kombination gehalten wird. Verbinden Sie Combo-/Makro-Tastennamen mit +. Das Gedrückthalten aller vier rückseitigen Paddles ist für den Moduswechsel reserviert und wird immer unverändert durchgereicht.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };

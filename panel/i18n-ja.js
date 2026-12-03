@@ -1250,7 +1250,6 @@ export const i18nJa = {
   "view": "ビュー",
   "visible": "表示可能",
   "w · heap": "w・heap",
-  "waiting for the controller to start sending motion data": "コントローラーからのモーションデータ送信を待機中",
   "wake (LPCOMP)": "復帰（LPCOMP）",
   "wake (NFC)": "復帰（NFC）",
   "wake (USB power)": "復帰（USB給電）",
@@ -1745,5 +1744,7 @@ export const i18nJa = {
   "Loads automatically after a hang reconnects; click to reload.": "ハング後の再接続時に自動で読み込みます。再読み込みするにはクリックしてください。",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": ".noinit RAM に保持されるためリセット後も残ります（シリアルコンソールの FR コマンドと同じデータ）。",
   "Button names:": "ボタン名:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "ボタンに単一バインドと同時押しバインドの両方がある場合、同時押し中は単一バインドが待機します。コンボ/マクロのボタン名は + でつなげてください。背面パドル4つすべての同時長押しはモード切り替え用に予約されており、常にそのまま通過します。"
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "ボタンに単一バインドと同時押しバインドの両方がある場合、同時押し中は単一バインドが待機します。コンボ/マクロのボタン名は + でつなげてください。背面パドル4つすべての同時長押しはモード切り替え用に予約されており、常にそのまま通過します。",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };

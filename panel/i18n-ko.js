@@ -1250,7 +1250,6 @@ export const i18nKo = {
   "view": "보기",
   "visible": "visible",
   "w · heap": "워드 · 힙",
-  "waiting for the controller to start sending motion data": "컨트롤러의 모션 데이터 전송 대기 중",
   "wake (LPCOMP)": "절전 해제 (LPCOMP)",
   "wake (NFC)": "절전 해제 (NFC)",
   "wake (USB power)": "절전 해제 (USB 전원)",
@@ -1745,5 +1744,7 @@ export const i18nKo = {
   "Loads automatically after a hang reconnects; click to reload.": "멈춤 후 다시 연결되면 자동으로 불러옵니다. 다시 불러오려면 클릭하세요.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": ".noinit RAM에 저장되어 재설정 후에도 유지됩니다(시리얼 콘솔 FR 명령과 동일한 데이터).",
   "Button names:": "버튼 이름:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "버튼에 단일 바인드와 동시 입력 바인드가 모두 있으면, 동시 입력을 누르고 있는 동안 단일 바인드는 대기합니다. 콤보/매크로 버튼 이름은 +로 연결하세요. 후면 패들 4개를 모두 누르고 있는 동작은 모드 전환 조합으로 예약되어 있으며 항상 변경 없이 그대로 전달됩니다."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "버튼에 단일 바인드와 동시 입력 바인드가 모두 있으면, 동시 입력을 누르고 있는 동안 단일 바인드는 대기합니다. 콤보/매크로 버튼 이름은 +로 연결하세요. 후면 패들 4개를 모두 누르고 있는 동작은 모드 전환 조합으로 예약되어 있으며 항상 변경 없이 그대로 전달됩니다.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
