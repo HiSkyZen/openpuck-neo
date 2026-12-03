@@ -27,7 +27,8 @@ bool profsetSetField(uint8_t kind, uint8_t profile, uint8_t id, uint8_t v);
 // Profile reset / copy (ops 0x2F / 0x32) carry the record along with the button map.
 bool profsetReset(uint8_t kind, uint8_t profile);
 bool profsetCopy(uint8_t kind, uint8_t from, uint8_t to);
-// The 0xBE frame body for kind (PROFSET_DUMP_LEN), 0 for a bad kind.
+// The 0xBE frame body for kind (PROFSET_DUMP_LEN), 0 for a bad kind. Runs on the usbd task (the SOF drain), so it
+// only copies: the caller takes profsetCapture() on the loop task first, when the request arrives.
 size_t profsetDumpKind(uint8_t kind, uint8_t *out);
 
 // Deferred file write, like saveCfgSoon (loop task from cfgSaveTask / cfgSaveFlush).

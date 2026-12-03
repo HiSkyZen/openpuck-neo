@@ -1614,9 +1614,13 @@ void webusbPoll()
 				// back unchanged. 0x4A <profile|0xFF>: the binds profile ops 0x3B / 0x3D / 0x3E address
 				// from now on (0xFF = the live view, as before) -> 0xB3 ack.
 			} else if (op == 0x48 || op == 0x49) {
+				// the records take the settings in force here, on the loop task: the frame is built on
+				// the usbd task, whose 800 B stack has no room for the capture
 				if (op == 0x49)
 					profsetSetField(buf[1], buf[2], buf[3],
 							buf[4]);
+				else
+					profsetCapture();
 				g_profsetDumpKind = buf[1];
 			} else if (op == 0x4A) {
 				bindsPostAck(op, bindsFwSelectXfer(buf[1]));

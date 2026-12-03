@@ -187,15 +187,17 @@ export function psRenderTrig(){
   if(dig){ set("swDigTrigClick", r[PSF.DT_CLICK]); set("swDigTrigPct", r[PSF.DT_PCT]); }
 }
 
-let loading = null;
-// the Profiles page shows another kind or profile (or the puck reconnected): read that kind's records once
+let loading = null, failedAt = 0;
+// the Profiles page shows another kind or profile (or the puck reconnected): read that kind's records once. A read
+// that went unanswered waits 5 s before the next redraw asks again: each try holds the pipe for its 1.5 s timeout,
+// so asking on every redraw starved the status poll (a false "heartbeat lost")
 export async function psRefresh(force){
   if(!psCapable()){ notify(); return; }
   const k = psCtx().kind;
   if(!force && S.profset && S.profset[k]){ notify(); return; }
-  if(loading === k) return;
+  if(loading === k || (!force && Date.now() - failedAt < 5000)) return;
   loading = k;
-  try{ await psLoad(k); } finally{ loading = null; }
+  try{ failedAt = await psLoad(k) ? 0 : Date.now(); } finally{ loading = null; }
 }
 export function initProfset(){
   onProfset(psRenderTrig);
