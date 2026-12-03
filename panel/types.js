@@ -415,7 +415,7 @@ export function initTypes(){
         for(const v of [50,60,70,80,85,90,95,100]){ const o=document.createElement("option"); o.value=v; o.textContent=v===100?"Off (hard clip)":v+"%"+(v===85?" (default)":""); sel.appendChild(o); }
         sel.addEventListener("change",()=>typeField(perTypeHaptics()?hapField(HAP.KNEE,et):115,+sel.value));
         const note=document.createElement("p"); note.className="note";
-        setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips.", "Saved separately for each controller type."]));
+        setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips.", "Saved with each profile."]));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Grip limiter",sel),note); gHapt.appendChild(wrap);
         rec.limiter=sel; rec.limiterWrap=wrap;
       }

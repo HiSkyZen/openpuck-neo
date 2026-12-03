@@ -300,7 +300,6 @@
   .mapgrid .stack:not(:has(> .card:not(.hide):not(.cat-off):not(.kind-off))){display:none}
   #lzProfBar:not(:has(.prof-lz:not(.hide))){display:none}
   #lzProfBar .prof-lz{margin:0}
-  .scope-pill{margin-left:8px;vertical-align:middle;font-size:10px;font-weight:600;background:#1d2433;color:var(--mut);border:1px solid #2b3347}
   #profShared{margin-top:14px}
   #profShared:not(:has(> .card:not(.hide):not(.cat-off):not(.kind-off))){display:none}
   .rf-hitch{margin-top:14px;padding-top:12px;border-top:1px solid #272d3d}
@@ -614,7 +613,7 @@
         <p class="note" id="lzStatus" style="margin-top:8px">—</p>
       </div>
     </div>
-    <div class="card" id="lzHapCard" data-cat="pads" data-scope="type">
+    <div class="card" id="lzHapCard" data-cat="pads">
       <h2><span data-ic="padR"></span> Trackpad feedback</h2>
       <p class="note hide" id="lzHapOld" style="margin-top:0">This puck's firmware predates the Lizard trackpad haptics — update it to set them.</p>
       <div id="lzHapControls">
@@ -625,11 +624,11 @@
         <div class="note"><span class="note-lead">Controls trackpad haptics in Lizard mode only.</span><ul class="note-list"><li>On: uses the controller's built-in ticks and clicks at fixed strength.</li><li>Set a Tick spacing to have the puck play custom ticks and clicks at your chosen strengths.</li><li>Clicks only: disables movement ticks and pulses each click at Click strength.</li></ul><details class="note-more"><summary>Details</summary><span>In Steam mode with Steam closed, trackpad haptics stay under Steam's control.</span></details></div>
       </div>
     </div>
-    <div class="card" id="mouseCard" data-cat="pads" data-scope="type">
+    <div class="card" id="mouseCard" data-cat="pads">
       <h2><span data-ic="padR"></span> Trackpad mouse</h2>
       <div class="row"><label>Sensitivity</label><input type="range" id="mDiv" min="4" max="200" step="1"><span class="val" id="mDivV"></span></div>
       <div class="row"><label>Glide / friction</label><input type="range" id="mFric" min="0" max="99" step="1"><span class="val" id="mFricV"></span></div>
-      <div class="note"><span class="note-lead">Tunes the right-trackpad cursor for Lizard mode and Xbox mode.</span><ul class="note-list"><li>Sensitivity: lower values move the pointer faster.</li><li>Glide: how far the cursor coasts after a flick.</li><li>Shared between the Xbox and Lizard profiles.</li></ul><details class="note-more"><summary>Details</summary><span>Also applies to Steam mode's desktop fallback when Steam is closed.</span></details></div>
+      <div class="note"><span class="note-lead">Tunes the right-trackpad cursor for Lizard mode and Xbox mode.</span><ul class="note-list"><li>Sensitivity: lower values move the pointer faster.</li><li>Glide / friction: how far the cursor coasts after a flick.</li><li>Saved with each Xbox and Lizard profile.</li></ul><details class="note-more"><summary>Details</summary><span>Also applies to Steam mode's desktop fallback when Steam is closed.</span></details></div>
     </div>
     </div>
 
@@ -648,9 +647,9 @@
       </div>
     </div>
     <div class="card hide" id="advGyroCard" data-cat="gyro">
-      <h2>Gyro activation & dampening</h2>
+      <h2 id="advGyroTitle">Gyro activation & dampening</h2>
       <div data-kinds="0,1,2,3,5">
-      <h3 class="sub">Gyro active (per controller type)</h3>
+      <h3 class="sub">Gyro active</h3>
       <div class="row"><label>Xbox</label><select id="advGate0"></select></div>
       <div class="row"><label>Switch</label><select id="advGate1"></select></div>
       <div class="row"><label>DualShock 4</label><select id="advGate2"></select></div>
@@ -1340,8 +1339,6 @@ const i18nEn = {
   "Grips": "Grips",
   "Guide": "Guide",
   "Gyro": "Gyro",
-  "Gyro active": "Gyro active",
-  "Gyro active (per controller type)": "Gyro active (per controller type)",
   "Gyro dampening": "Gyro dampening",
   "Gyro mapping": "Gyro mapping",
   "Gyro strength while dampened": "Gyro strength while dampened",
@@ -1387,7 +1384,6 @@ const i18nEn = {
   "It flashes like any other release, and the update notice never points at it.": "It flashes like any other release, and the update notice never points at it.",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "It's downloading in a new tab instead — drop the file on the local-file card above.",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Its button map and trackpad settings are replaced. The other profiles stay as they are.",
   "Journal": "Journal",
   "Journal writes this boot": "Journal writes this boot",
   "Joy-Con 2": "Joy-Con 2",
@@ -1676,7 +1672,6 @@ const i18nEn = {
   "Reset code {0}.": "Reset code {0}.",
   "Reset counters": "Reset counters",
   "Reset profile": "Reset profile",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.",
   "Reset the": "Reset the",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}",
   "Reset this profile": "Reset this profile",
@@ -2007,8 +2002,6 @@ const i18nEn = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "controller pairing(s) onto the CONNECTED OpenPuck (serial",
   "controller type to its defaults?": "controller type to its defaults?",
-  "controller type to its factory mapping?": "controller type to its factory mapping?",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.",
   "controllers": "controllers",
   "could not load releases (": "could not load releases (",
   "could not load releases ({0}) —": "could not load releases ({0}) —",
@@ -2438,8 +2431,6 @@ const i18nEn = {
   "Analog pressure": "Analog pressure",
   "Binds & macros": "Binds & macros",
   "Feedback": "Feedback",
-  "All profiles": "All profiles",
-  "One setting for every profile of this controller type": "One setting for every profile of this controller type",
   "Hitch-aware channel moves": "Hitch-aware channel moves",
   "Saved to profile {0} and read back.": "Saved to profile {0} and read back.",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "The first connection opens your browser's device picker; later reconnects are automatic.",
@@ -2500,8 +2491,6 @@ const i18nEn = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.",
   "Sensitivity: lower values move the pointer faster.": "Sensitivity: lower values move the pointer faster.",
-  "Glide: how far the cursor coasts after a flick.": "Glide: how far the cursor coasts after a flick.",
-  "Shared between the Xbox and Lizard profiles.": "Shared between the Xbox and Lizard profiles.",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "Also applies to Steam mode's desktop fallback when Steam is closed.",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.",
   "By default, right pad click is left-click and left pad click is right-click.": "By default, right pad click is left-click and left pad click is right-click.",
@@ -2534,7 +2523,6 @@ const i18nEn = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "Above roughly 2× gain, the grips reach their physical maximum output.",
   "Softly rounds off loud grip vibrations before they clip and pop.": "Softly rounds off loud grip vibrations before they clip and pop.",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "Lower values feel smoother on strong hits; higher values keep more punch.",
-  "Saved separately for each controller type.": "Saved separately for each controller type.",
   "Boosts subtle haptics like footsteps without changing strong hits.": "Boosts subtle haptics like footsteps without changing strong hits.",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "Simulates DualSense adaptive-trigger effects using haptic feedback.",
@@ -2803,7 +2791,13 @@ const i18nEn = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.",
   "All four back buttons, or Quick Access (QAM)": "All four back buttons, or Quick Access (QAM)",
   "Switch Pro gyro": "Switch Pro gyro",
-  "Auto-detect": "Auto-detect"
+  "Auto-detect": "Auto-detect",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "Reset profile {0} of the {1} controller type to its factory settings?",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.",
+  "Saved with each Xbox and Lizard profile.": "Saved with each Xbox and Lizard profile.",
+  "Glide / friction: how far the cursor coasts after a flick.": "Glide / friction: how far the cursor coasts after a flick.",
+  "Gyro active": "Gyro active",
+  "Saved with each profile.": "Saved with each profile."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3096,8 +3090,6 @@ const i18nKo = {
   "Grips": "그립",
   "Guide": "Guide",
   "Gyro": "자이로",
-  "Gyro active": "자이로 활성",
-  "Gyro active (per controller type)": "자이로 활성 (컨트롤러 유형별)",
   "Gyro dampening": "자이로 감쇠",
   "Gyro mapping": "자이로 매핑",
   "Gyro strength while dampened": "감쇠 시 자이로 강도",
@@ -3143,7 +3135,6 @@ const i18nKo = {
   "It flashes like any other release, and the update notice never points at it.": "다른 릴리스와 동일하게 플래시할 수 있으며, 업데이트 알림에는 표시되지 않습니다.",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "설정과 페어링은 유지됩니다. 캡처 화면과 진단 카운터가 추가되며 RAM을 약 25 KB 더 사용합니다. 원래대로 돌아가려면 표준 빌드를 다시 플래시하세요.",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "대신 새 탭에서 다운로드됩니다 — 파일을 위의 로컬 파일 카드로 끌어다 놓으세요.",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "해당 프로필의 버튼 맵과 트랙패드 설정이 초기화됩니다. 다른 프로필은 그대로 유지됩니다.",
   "Journal": "저널",
   "Journal writes this boot": "이번 부팅의 저널 쓰기 횟수",
   "Joy-Con 2": "Joy-Con 2",
@@ -3432,7 +3423,6 @@ const i18nKo = {
   "Reset code {0}.": "리셋 코드 {0}.",
   "Reset counters": "카운터 초기화",
   "Reset profile": "프로필 초기화",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "{2} 컨트롤러 유형의 프로필 {0}{1}을(를) 공장 기본 매핑으로 초기화하시겠습니까? 해당 프로필의 버튼 맵과 트랙패드 설정이 초기화되며 다른 프로필은 그대로 유지됩니다.",
   "Reset the": "초기화 대상:",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "{0} 컨트롤러 유형을 기본값으로 초기화하시겠습니까? {1} 항목이 공장 기본값으로 돌아가며 프로필 1이 활성화됩니다. 수신기에 즉시 저장되고 이 컨트롤러 유형의 현재 설정은 사라집니다.{2}",
   "Reset this profile": "이 프로필 초기화",
@@ -3763,8 +3753,6 @@ const i18nKo = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "컨트롤러 페어링과 모든 설정을 덮어쓴 뒤 재부팅합니다. 완료되면 원래 수신기에 페어링된 컨트롤러들이 재페어링 없이 이 수신기에 연결됩니다.",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "컨트롤러 페어링을 연결된 OpenPuck(일련번호",
   "controller type to its defaults?": "컨트롤러 유형을 기본값으로 초기화하시겠습니까?",
-  "controller type to its factory mapping?": "컨트롤러 유형을 공장 기본 매핑으로 초기화하시겠습니까?",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "컨트롤러 유형을 공장 기본 매핑으로 초기화하시겠습니까? 해당 프로필의 버튼 맵과 트랙패드 설정이 초기화되며 다른 프로필은 그대로 유지됩니다.",
   "controllers": "컨트롤러",
   "could not load releases (": "릴리스를 불러올 수 없습니다 (",
   "could not load releases ({0}) —": "릴리스를 불러올 수 없습니다 ({0}) —",
@@ -4194,8 +4182,6 @@ const i18nKo = {
   "Analog pressure": "아날로그 압력",
   "Binds & macros": "바인드 & 매크로",
   "Feedback": "피드백",
-  "All profiles": "모든 프로필",
-  "One setting for every profile of this controller type": "이 컨트롤러 유형의 모든 프로필에 공통인 설정",
   "Hitch-aware channel moves": "끊김 감지 채널 이동",
   "Saved to profile {0} and read back.": "프로필 {0}에 저장하고 다시 읽었습니다.",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "처음 연결할 때 브라우저의 장치 선택 창이 열리며, 이후에는 자동으로 다시 연결됩니다.",
@@ -4256,8 +4242,6 @@ const i18nKo = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "Steam이 닫혀 있는 Steam 모드에서는 트랙패드 햅틱이 Steam의 제어를 유지합니다.",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "Lizard 모드와 Xbox 모드의 오른쪽 트랙패드 커서를 조정합니다.",
   "Sensitivity: lower values move the pointer faster.": "감도: 값이 낮을수록 포인터가 더 빠르게 움직입니다.",
-  "Glide: how far the cursor coasts after a flick.": "관성 이동: 빠르게 민 후 커서가 미끄러지는 거리입니다.",
-  "Shared between the Xbox and Lizard profiles.": "Xbox 프로필과 Lizard 프로필 간에 공유됩니다.",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "Steam이 닫혀 있을 때 Steam 모드의 데스크톱 폴백에도 적용됩니다.",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "Xbox 360 모드에서 터치를 마우스로 설정하면 오른쪽 트랙패드로 커서를 움직일 수 있습니다.",
   "By default, right pad click is left-click and left pad click is right-click.": "기본적으로 오른쪽 패드 클릭은 왼쪽 클릭, 왼쪽 패드 클릭은 오른쪽 클릭으로 작동합니다.",
@@ -4290,7 +4274,6 @@ const i18nKo = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "약 2배 게인을 초과하면 그립이 물리적 최대 출력에 도달합니다.",
   "Softly rounds off loud grip vibrations before they clip and pop.": "강한 그립 진동이 클리핑되거나 튀기 전에 부드럽게 다듬어 줍니다.",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "값이 낮을수록 강한 충격이 더 부드럽게 느껴지고, 값이 높을수록 타격감이 더 잘 유지됩니다.",
-  "Saved separately for each controller type.": "컨트롤러 유형별로 별도 저장됩니다.",
   "Boosts subtle haptics like footsteps without changing strong hits.": "강한 충격은 유지하면서 발소리 같은 미세한 햅틱을 증폭합니다.",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "매우 약한 그립 진동(최대 강도의 몇 퍼센트 수준)은 증폭 없이는 느끼기 어렵습니다.",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "햅틱 피드백을 사용하여 DualSense 적응형 트리거 효과를 시뮬레이션합니다.",
@@ -4559,7 +4542,13 @@ const i18nKo = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "수신기 전체에 적용되는 단일 설정이며, 모든 컨트롤러 유형에 표시됩니다. 구버전 펌웨어에는 여기에 보조 버튼이나 펄스 설정이 없으며, 모드 단축키의 보조 버튼을 사용하고 항상 진동합니다.",
   "All four back buttons, or Quick Access (QAM)": "후면 버튼 4개 모두 또는 빠른 액세스 (QAM)",
   "Switch Pro gyro": "Switch Pro 자이로",
-  "Auto-detect": "자동 감지"
+  "Auto-detect": "자동 감지",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "{1} 컨트롤러 유형의 프로필 {0}을(를) 공장 설정으로 초기화하시겠습니까?",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "해당 프로필의 버튼 매핑과 이 탭들의 모든 설정이 공장 기본값으로 돌아갑니다. 다른 프로필은 그대로 유지됩니다.",
+  "Saved with each Xbox and Lizard profile.": "각 Xbox 및 Lizard 프로필과 함께 저장됩니다.",
+  "Glide / friction: how far the cursor coasts after a flick.": "글라이드 / 마찰: 빠르게 민 후 커서가 미끄러져 이동하는 거리입니다.",
+  "Gyro active": "자이로 활성",
+  "Saved with each profile.": "각 프로필과 함께 저장됩니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -4852,8 +4841,6 @@ const i18nJa = {
   "Grips": "グリップ",
   "Guide": "ガイド",
   "Gyro": "ジャイロ",
-  "Gyro active": "ジャイロ有効条件",
-  "Gyro active (per controller type)": "ジャイロ有効条件（コントローラー種別ごと）",
   "Gyro dampening": "ジャイロ減衰",
   "Gyro mapping": "ジャイロマッピング",
   "Gyro strength while dampened": "減衰時のジャイロ強さ",
@@ -4899,7 +4886,6 @@ const i18nJa = {
   "It flashes like any other release, and the update notice never points at it.": "他のリリースと同様に書き込め、更新通知の対象にはなりません。",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "設定とペアリングは保持されます。キャプチャ画面と診断カウンターが追加され、RAM使用量が約25 KB増えます。元に戻すには標準ビルドを再度書き込んでください。",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "代わりに新しいタブでダウンロードされます — ファイルを上のローカルファイルカードにドロップしてください。",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "ボタンマップとトラックパッド設定が置き換わります。他のプロファイルはそのまま残ります。",
   "Journal": "ジャーナル",
   "Journal writes this boot": "今回の起動でのジャーナル書込回数",
   "Joy-Con 2": "Joy-Con 2",
@@ -5188,7 +5174,6 @@ const i18nJa = {
   "Reset code {0}.": "リセットコード {0}。",
   "Reset counters": "カウンターをリセット",
   "Reset profile": "プロファイルをリセット",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "{2} コントローラー種別のプロファイル {0}{1} を工場出荷時のマッピングに戻しますか？ボタンマップとトラックパッド設定が置き換わります。他のプロファイルはそのまま残ります。",
   "Reset the": "初期化:",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "{0} コントローラー種別をデフォルトにリセットしますか？{1} が工場出荷時の値に戻り、プロファイル1が有効になります。変更は直ちにレシーバーへ保存され、このコントローラー種別の現在の設定は失われます。{2}",
   "Reset this profile": "このプロファイルをリセット",
@@ -5519,8 +5504,6 @@ const i18nJa = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "件のコントローラーペアリングとすべての設定を上書きして再起動します。結果: 元のレシーバーにペアリングされていたコントローラーが再ペアリング不要でこのレシーバーに接続されます。",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "件のコントローラーペアリングを接続中のOpenPuck（シリアル",
   "controller type to its defaults?": "コントローラー種別をデフォルトにリセットしますか？",
-  "controller type to its factory mapping?": "コントローラー種別を工場出荷時のマッピングに戻しますか？",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "コントローラー種別を工場出荷時のマッピングに戻しますか？ボタンマップとトラックパッド設定が置き換わります。他のプロファイルはそのまま残ります。",
   "controllers": "コントローラー",
   "could not load releases (": "リリースを読み込めませんでした（",
   "could not load releases ({0}) —": "リリースを読み込めませんでした（{0}）—",
@@ -5950,8 +5933,6 @@ const i18nJa = {
   "Analog pressure": "アナログ圧力",
   "Binds & macros": "バインドとマクロ",
   "Feedback": "フィードバック",
-  "All profiles": "すべてのプロファイル",
-  "One setting for every profile of this controller type": "このコントローラー種類の全プロファイル共通の設定",
   "Hitch-aware channel moves": "引っかかり検知チャンネル移動",
   "Saved to profile {0} and read back.": "プロファイル {0} に保存し、読み戻しました。",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "初回接続時にブラウザーのデバイス選択画面が開きます。次回以降は自動で再接続されます。",
@@ -6012,8 +5993,6 @@ const i18nJa = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "Steam が終了している状態の Steam モードでは、トラックパッドのハプティクスは Steam 側の制御のままになります。",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "Lizard モードと Xbox モードの右トラックパッドカーソルを調整します。",
   "Sensitivity: lower values move the pointer faster.": "感度：値が小さいほどポインターが速く動きます。",
-  "Glide: how far the cursor coasts after a flick.": "グライド：弾いた後にカーソルが慣性で滑る距離です。",
-  "Shared between the Xbox and Lizard profiles.": "Xbox プロファイルと Lizard プロファイルで共有されます。",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "Steam が終了しているときの Steam モードのデスクトップフォールバックにも適用されます。",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "Xbox 360 モードで「タッチ」を「マウス」に設定すると、右トラックパッドでカーソルを動かせます。",
   "By default, right pad click is left-click and left pad click is right-click.": "デフォルトでは、右パッドのクリックが左クリック、左パッドのクリックが右クリックになります。",
@@ -6046,7 +6025,6 @@ const i18nJa = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "約 2 倍のゲインを超えると、グリップは物理的な最大出力に達します。",
   "Softly rounds off loud grip vibrations before they clip and pop.": "強いグリップ振動がクリップして異音が出る前に、滑らかに丸め込みます。",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "値が小さいほど強い衝撃が滑らかになり、値が大きいほど力強さが残ります。",
-  "Saved separately for each controller type.": "コントローラータイプごとに個別に保存されます。",
   "Boosts subtle haptics like footsteps without changing strong hits.": "強い衝撃は変えずに、足音などの繊細なハプティクスを増幅します。",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "非常に弱いグリップ振動（最大強度の数パーセント程度）はブーストなしでは感じにくくなります。",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "ハプティクスフィードバックを使って DualSense のアダプティブトリガー効果を再現します。",
@@ -6315,7 +6293,13 @@ const i18nJa = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "レシーバー全体で共通の設定で、すべてのコントローラー種別に表示されます。古いファームウェアには修飾ボタンやパルスの設定がなく、モードショートカットの修飾ボタンを使用し、常に振動します。",
   "All four back buttons, or Quick Access (QAM)": "背面ボタン4つすべて、またはクイックアクセス (QAM)",
   "Switch Pro gyro": "Switch Pro ジャイロ",
-  "Auto-detect": "自動検出"
+  "Auto-detect": "自動検出",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "コントローラー種別 {1} のプロファイル {0} を工場出荷時の設定にリセットしますか？",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "ボタンマッピングとこれらのタブにあるすべての設定が工場出荷時の値に戻ります。他のプロファイルはそのまま維持されます。",
+  "Saved with each Xbox and Lizard profile.": "各XboxおよびLizardプロファイルと一緒に保存されます。",
+  "Glide / friction: how far the cursor coasts after a flick.": "グライド／摩擦：弾いた後にカーソルが惰性で動く距離です。",
+  "Gyro active": "ジャイロ有効",
+  "Saved with each profile.": "プロファイルごとに保存されます。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -6608,8 +6592,6 @@ const i18nZhHans = {
   "Grips": "握把",
   "Guide": "Guide",
   "Gyro": "陀螺仪",
-  "Gyro active": "陀螺仪启用条件",
-  "Gyro active (per controller type)": "陀螺仪启用条件（按控制器类型）",
   "Gyro dampening": "陀螺仪阻尼",
   "Gyro mapping": "陀螺仪映射",
   "Gyro strength while dampened": "阻尼时的陀螺仪强度",
@@ -6655,7 +6637,6 @@ const i18nZhHans = {
   "It flashes like any other release, and the update notice never points at it.": "刷写方式与其他正式版相同，且更新提示不会推荐此版本。",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "保留您的设置和配对信息，增加捕获视图与诊断计数器，并多占用约 25 KB RAM；重新刷写标准版本即可恢复。",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "已改为在新标签页中下载——下载后请将文件拖放到上方的本地文件卡片中。",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "其按钮映射和触控板设置将被替换，其他配置文件保持不变。",
   "Journal": "日志",
   "Journal writes this boot": "本次启动日志写入次数",
   "Joy-Con 2": "Joy-Con 2",
@@ -6944,7 +6925,6 @@ const i18nZhHans = {
   "Reset code {0}.": "重置代码 {0}。",
   "Reset counters": "重置计数器",
   "Reset profile": "重置配置文件",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "将 {2} 控制器类型的配置文件 {0}{1} 重置为出厂映射？其按钮映射和触控板设置将被替换，其他配置文件保持不变。",
   "Reset the": "重置",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "将 {0} 控制器类型重置为默认值？{1} 将恢复出厂默认值，并切换为使用配置文件 1。此操作会立即保存至接收器，您当前针对此控制器类型的配置将会丢失。{2}",
   "Reset this profile": "重置此配置文件",
@@ -7275,8 +7255,6 @@ const i18nZhHans = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "条控制器配对信息和所有设置，随后自动重启。结果：原接收器已配对的所有控制器均可直接连接到此接收器，无需重新配对。",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "条控制器配对信息复制到已连接的 OpenPuck（序列号",
   "controller type to its defaults?": "控制器类型重置为默认值？",
-  "controller type to its factory mapping?": "控制器类型重置为出厂映射？",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "控制器类型重置为出厂映射？其按钮映射和触控板设置将被替换，其他配置文件保持不变。",
   "controllers": "控制器",
   "could not load releases (": "无法加载发布版本（",
   "could not load releases ({0}) —": "无法加载发布版本（{0}）——",
@@ -7706,8 +7684,6 @@ const i18nZhHans = {
   "Analog pressure": "模拟按压",
   "Binds & macros": "按键绑定与宏",
   "Feedback": "反馈",
-  "All profiles": "所有配置文件",
-  "One setting for every profile of this controller type": "适用于此控制器类型所有配置文件的统一设置",
   "Hitch-aware channel moves": "卡顿感知信道切换",
   "Saved to profile {0} and read back.": "已保存到配置文件 {0} 并回读验证。",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "首次连接会打开浏览器的设备选择器，之后的重新连接会自动进行。",
@@ -7768,8 +7744,6 @@ const i18nZhHans = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "在 Steam 关闭时的 Steam 模式下，触控板触觉反馈仍由 Steam 控制。",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "调节 Lizard 模式和 Xbox 模式下的右触控板光标。",
   "Sensitivity: lower values move the pointer faster.": "灵敏度：数值越低，指针移动越快。",
-  "Glide: how far the cursor coasts after a flick.": "惯性滑行：快速轻扫后光标继续滑行的距离。",
-  "Shared between the Xbox and Lizard profiles.": "在 Xbox 和 Lizard 配置文件之间共享。",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "也适用于 Steam 关闭时 Steam 模式的桌面回退功能。",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "在 Xbox 360 模式下，将“触摸”设为“鼠标”即可用右触控板移动光标。",
   "By default, right pad click is left-click and left pad click is right-click.": "默认情况下，点击右触控板为鼠标左键，点击左触控板为鼠标右键。",
@@ -7802,7 +7776,6 @@ const i18nZhHans = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "增益超过约 2 倍时，握把将达到其物理最大输出。",
   "Softly rounds off loud grip vibrations before they clip and pop.": "在强烈的握把震动发生削波和爆音前将其柔和圆滑化。",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "数值越低，强烈冲击的手感越柔和；数值越高，保留的冲击力越强。",
-  "Saved separately for each controller type.": "按控制器类型分别保存。",
   "Boosts subtle haptics like footsteps without changing strong hits.": "在不改变强烈冲击的情况下，增强脚步声等细微触觉反馈。",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "极低强度的握把震动（仅为最大强度的几个百分点）在不增强时很难感知。",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "使用触觉反馈模拟 DualSense 自适应扳机效果。",
@@ -8071,7 +8044,13 @@ const i18nZhHans = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "这是适用于整个接收器的统一设置，在每个控制器类型中都会显示。旧版固件此处没有修饰键或脉冲设置：它会使用模式快捷键的修饰键并始终振动。",
   "All four back buttons, or Quick Access (QAM)": "全部四个背键，或快速访问 (QAM)",
   "Switch Pro gyro": "Switch Pro 陀螺仪",
-  "Auto-detect": "自动检测"
+  "Auto-detect": "自动检测",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "要将 {1} 控制器类型的配置文件 {0} 重置为出厂设置吗？",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "其按键映射以及这些标签页中的所有设置都将恢复为出厂值。其他配置文件将保持不变。",
+  "Saved with each Xbox and Lizard profile.": "随每个 Xbox 和 Lizard 配置文件一起保存。",
+  "Glide / friction: how far the cursor coasts after a flick.": "滑行 / 摩擦：轻扫后光标继续滑行的距离。",
+  "Gyro active": "陀螺仪已激活",
+  "Saved with each profile.": "随每个配置文件一起保存。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -8364,8 +8343,6 @@ const i18nEs = {
   "Grips": "Empuñaduras",
   "Guide": "Guía",
   "Gyro": "Giroscopio",
-  "Gyro active": "Giroscopio activo",
-  "Gyro active (per controller type)": "Giroscopio activo (por tipo de mando)",
   "Gyro dampening": "Amortiguación del giroscopio",
   "Gyro mapping": "Mapeo del giroscopio",
   "Gyro strength while dampened": "Intensidad del giroscopio con amortiguación",
@@ -8411,7 +8388,6 @@ const i18nEs = {
   "It flashes like any other release, and the update notice never points at it.": "Se flashea como cualquier otra versión y el aviso de actualización nunca apunta a ella.",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "Conserva tus ajustes y el emparejamiento. Añade la vista de Captura y contadores de diagnóstico y usa unos 25 KB más de RAM; vuelve a flashear la compilación estándar para regresar.",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "Se está descargando en una pestaña nueva en su lugar — suelta el archivo en la tarjeta de archivo local de arriba.",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Se reemplazan su mapa de botones y los ajustes del trackpad. Los demás perfiles permanecen intactos.",
   "Journal": "Registro",
   "Journal writes this boot": "Escrituras del registro en este arranque",
   "Joy-Con 2": "Joy-Con 2",
@@ -8700,7 +8676,6 @@ const i18nEs = {
   "Reset code {0}.": "Código de reinicio {0}.",
   "Reset counters": "Restablecer contadores",
   "Reset profile": "Restablecer perfil",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "¿Restablecer el perfil {0}{1} del tipo de mando {2} a su mapeo de fábrica? Se reemplazan su mapa de botones y los ajustes del trackpad. Los demás perfiles permanecen intactos.",
   "Reset the": "¿Restablecer el tipo de mando",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "¿Restablecer el tipo de mando {0} a sus valores predeterminados? {1} vuelven a sus valores de fábrica y se activa el perfil 1. Esto se guarda en el receptor inmediatamente; se perderán tus ajustes actuales para este tipo de mando.{2}",
   "Reset this profile": "Restablecer este perfil",
@@ -9031,8 +9006,6 @@ const i18nEs = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "emparejamiento(s) de mando y TODOS sus ajustes, y luego lo reiniciará. Resultado: cualquier mando emparejado con el receptor original se conectará a este sin volver a emparejar.",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "emparejamiento(s) de mando al OpenPuck CONECTADO (serie",
   "controller type to its defaults?": "a sus valores predeterminados?",
-  "controller type to its factory mapping?": "a su mapeo de fábrica?",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "tipo de mando a su mapeo de fábrica? Se reemplazan su mapa de botones y los ajustes del trackpad. Los demás perfiles permanecen intactos.",
   "controllers": "mandos",
   "could not load releases (": "no se pudieron cargar las versiones (",
   "could not load releases ({0}) —": "no se pudieron cargar las versiones ({0}) —",
@@ -9462,8 +9435,6 @@ const i18nEs = {
   "Analog pressure": "Presión analógica",
   "Binds & macros": "Asignaciones y macros",
   "Feedback": "Respuesta",
-  "All profiles": "Todos los perfiles",
-  "One setting for every profile of this controller type": "Un ajuste compartido para todos los perfiles de este tipo de mando",
   "Hitch-aware channel moves": "Cambio de canal por microcortes",
   "Saved to profile {0} and read back.": "Guardado en el perfil {0} y verificado.",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "La primera conexión abre el selector de dispositivos del navegador; las reconexiones posteriores son automáticas.",
@@ -9524,8 +9495,6 @@ const i18nEs = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "En modo Steam con Steam cerrado, la háptica del trackpad sigue controlada por Steam.",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "Ajusta el cursor del trackpad derecho para los modos Lizard y Xbox.",
   "Sensitivity: lower values move the pointer faster.": "Sensibilidad: los valores más bajos mueven el puntero más rápido.",
-  "Glide: how far the cursor coasts after a flick.": "Deslizamiento: distancia que recorre el cursor por inercia tras un toque rápido.",
-  "Shared between the Xbox and Lizard profiles.": "Compartido entre los perfiles Xbox y Lizard.",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "También se aplica al modo de escritorio del modo Steam cuando Steam está cerrado.",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "En modo Xbox 360, establecer Tocar en Ratón permite mover el cursor con el trackpad derecho.",
   "By default, right pad click is left-click and left pad click is right-click.": "De forma predeterminada, el clic del panel derecho es clic izquierdo y el del panel izquierdo es clic derecho.",
@@ -9558,7 +9527,6 @@ const i18nEs = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "Por encima de aproximadamente 2× de ganancia, los agarres alcanzan su salida máxima física.",
   "Softly rounds off loud grip vibrations before they clip and pop.": "Suaviza las vibraciones fuertes de los agarres antes de que saturen y produzcan chasquidos.",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "Los valores más bajos se sienten más suaves en los impactos fuertes; los más altos conservan más fuerza.",
-  "Saved separately for each controller type.": "Se guarda por separado para cada tipo de mando.",
   "Boosts subtle haptics like footsteps without changing strong hits.": "Refuerza los efectos hápticos sutiles, como pasos, sin alterar los impactos fuertes.",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "Las vibraciones muy suaves de los agarres (un pequeño porcentaje de la intensidad máxima) son difíciles de notar sin refuerzo.",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "Simula los efectos de gatillos adaptativos de DualSense mediante respuesta háptica.",
@@ -9827,7 +9795,13 @@ const i18nEs = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "Es un ajuste único para todo el receptor y se muestra en todos los tipos de mando. El firmware anterior no tiene ajuste de modificador ni de pulso aquí: usa el modificador de Atajos de modo y vibra siempre.",
   "All four back buttons, or Quick Access (QAM)": "Los cuatro botones traseros o Acceso rápido (QAM)",
   "Switch Pro gyro": "Giroscopio de Switch Pro",
-  "Auto-detect": "Detección automática"
+  "Auto-detect": "Detección automática",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "¿Restablecer el perfil {0} del tipo de mando {1} a sus ajustes de fábrica?",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "Su asignación de botones y todos los ajustes de estas pestañas volverán a sus valores de fábrica. Los demás perfiles permanecerán igual.",
+  "Saved with each Xbox and Lizard profile.": "Se guarda con cada perfil de Xbox y Lizard.",
+  "Glide / friction: how far the cursor coasts after a flick.": "Deslizamiento / fricción: cuánto sigue avanzando el cursor tras un deslizamiento rápido.",
+  "Gyro active": "Giroscopio activo",
+  "Saved with each profile.": "Se guarda con cada perfil."
 };
 
 // ---- panel/i18n-de.js ----
@@ -10120,8 +10094,6 @@ const i18nDe = {
   "Grips": "Griffe",
   "Guide": "Guide",
   "Gyro": "Gyro",
-  "Gyro active": "Gyro aktiv",
-  "Gyro active (per controller type)": "Gyro aktiv (pro Controller-Typ)",
   "Gyro dampening": "Gyro-Dämpfung",
   "Gyro mapping": "Gyro-Zuordnung",
   "Gyro strength while dampened": "Gyro-Stärke bei Dämpfung",
@@ -10167,7 +10139,6 @@ const i18nDe = {
   "It flashes like any other release, and the update notice never points at it.": "Sie wird wie jedes andere Release geflasht, und der Update-Hinweis verweist niemals darauf.",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "Behält Einstellungen und Kopplung bei. Ergänzt die Erfassungsansicht sowie Diagnosezähler und belegt etwa 25 KB mehr RAM; flashen Sie den Standard-Build erneut, um zurückzukehren.",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "Die Datei wird stattdessen in einem neuen Tab heruntergeladen – legen Sie sie oben in der Karte „Update aus lokaler Datei“ ab.",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Dessen Tastenbelegung und Trackpad-Einstellungen werden ersetzt. Die anderen Profile bleiben unverändert.",
   "Journal": "Journal",
   "Journal writes this boot": "Journal-Schreibvorgänge seit Start",
   "Joy-Con 2": "Joy-Con 2",
@@ -10456,7 +10427,6 @@ const i18nDe = {
   "Reset code {0}.": "Reset-Code {0}.",
   "Reset counters": "Zähler zurücksetzen",
   "Reset profile": "Profil zurücksetzen",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Profil {0}{1} des Controller-Typs {2} auf die Werkseinstellung zurücksetzen? Dessen Tastenbelegung und Trackpad-Einstellungen werden ersetzt. Die anderen Profile bleiben unverändert.",
   "Reset the": "Controller-Typ",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "Controller-Typ {0} auf die Standardwerte zurücksetzen? {1} werden auf die Werkswerte zurückgesetzt und Profil 1 wird aktiviert. Dies wird sofort auf dem Empfänger gespeichert; Ihre aktuellen Einstellungen für diesen Controller-Typ gehen verloren.{2}",
   "Reset this profile": "Dieses Profil zurücksetzen",
@@ -10787,8 +10757,6 @@ const i18nDe = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "Controller-Kopplung(en) sowie alle Einstellungen und startet ihn anschließend neu. Ergebnis: Jeder mit dem ursprünglichen Empfänger gekoppelte Controller verbindet sich ohne erneutes Koppeln mit diesem.",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "Controller-Kopplung(en) auf den verbundenen OpenPuck (Seriennummer",
   "controller type to its defaults?": "auf die Standardwerte zurücksetzen?",
-  "controller type to its factory mapping?": "Controller-Typ auf die Werkseinstellung zurücksetzen?",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Controller-Typ auf die Werkseinstellung zurücksetzen? Dessen Tastenbelegung und Trackpad-Einstellungen werden ersetzt. Die anderen Profile bleiben unverändert.",
   "controllers": "Controller",
   "could not load releases (": "Releases konnten nicht geladen werden (",
   "could not load releases ({0}) —": "Releases konnten nicht geladen werden ({0}) –",
@@ -11218,8 +11186,6 @@ const i18nDe = {
   "Analog pressure": "Analoger Druck",
   "Binds & macros": "Belegungen & Makros",
   "Feedback": "Feedback",
-  "All profiles": "Alle Profile",
-  "One setting for every profile of this controller type": "Eine gemeinsame Einstellung für alle Profile dieses Controller-Typs",
   "Hitch-aware channel moves": "Aussetzer-gesteuerte Kanalwechsel",
   "Saved to profile {0} and read back.": "In Profil {0} gespeichert und zurückgelesen.",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "Bei der ersten Verbindung öffnet sich die Geräteauswahl Ihres Browsers; spätere Verbindungen erfolgen automatisch.",
@@ -11280,8 +11246,6 @@ const i18nDe = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "Im Steam-Modus bei geschlossenem Steam bleibt die Trackpad-Haptik unter der Kontrolle von Steam.",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "Passt den Cursor des rechten Trackpads für den Lizard- und den Xbox-Modus an.",
   "Sensitivity: lower values move the pointer faster.": "Empfindlichkeit: Niedrigere Werte bewegen den Zeiger schneller.",
-  "Glide: how far the cursor coasts after a flick.": "Nachlauf: Wie weit der Cursor nach einem schnellen Wischen weitergleitet.",
-  "Shared between the Xbox and Lizard profiles.": "Wird zwischen dem Xbox- und dem Lizard-Profil geteilt.",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "Gilt auch für den Desktop-Fallback des Steam-Modus, wenn Steam geschlossen ist.",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "Im Xbox 360-Modus können Sie den Cursor mit dem rechten Trackpad bewegen, wenn „Berührung“ auf „Maus“ eingestellt ist.",
   "By default, right pad click is left-click and left pad click is right-click.": "Standardmäßig ist der Klick auf das rechte Pad ein Linksklick und der Klick auf das linke Pad ein Rechtsklick.",
@@ -11314,7 +11278,6 @@ const i18nDe = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "Ab etwa 2× Verstärkung erreichen die Griffe ihre physische Maximalleistung.",
   "Softly rounds off loud grip vibrations before they clip and pop.": "Rundet starke Griffvibrationen sanft ab, bevor sie übersteuern und knacken.",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "Niedrigere Werte fühlen sich bei starken Stößen sanfter an; höhere Werte bewahren mehr Druck.",
-  "Saved separately for each controller type.": "Wird für jeden Controllertyp separat gespeichert.",
   "Boosts subtle haptics like footsteps without changing strong hits.": "Verstärkt feine Haptik wie Schritte, ohne starke Stöße zu verändern.",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "Sehr schwache Griffvibrationen (wenige Prozent der vollen Stärke) sind ohne Verstärkung kaum spürbar.",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "Simuliert die adaptiven Trigger-Effekte des DualSense mithilfe von haptischem Feedback.",
@@ -11583,7 +11546,13 @@ const i18nDe = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "Eine Einstellung für den gesamten Empfänger, die bei jedem Controller-Typ angezeigt wird. Ältere Firmware hat hier keine Modifikator- oder Impulseinstellung: Sie verwendet den Modifikator der Modus-Tastenkombinationen und vibriert immer.",
   "All four back buttons, or Quick Access (QAM)": "Alle vier Rücktasten oder Schnellzugriff (QAM)",
   "Switch Pro gyro": "Switch Pro-Gyroskop",
-  "Auto-detect": "Automatisch erkennen"
+  "Auto-detect": "Automatisch erkennen",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "Profil {0} des Controller-Typs {1} auf die Werkseinstellungen zurücksetzen?",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "Die Tastenbelegung und alle Einstellungen auf diesen Tabs werden auf ihre Werkswerte zurückgesetzt. Die anderen Profile bleiben unverändert.",
+  "Saved with each Xbox and Lizard profile.": "Wird mit jedem Xbox- und Lizard-Profil gespeichert.",
+  "Glide / friction: how far the cursor coasts after a flick.": "Gleiten / Reibung: Wie weit der Cursor nach einem Wischen ausläuft.",
+  "Gyro active": "Gyro aktiv",
+  "Saved with each profile.": "Wird mit jedem Profil gespeichert."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -11876,8 +11845,6 @@ const i18nFr = {
   "Grips": "Poignées",
   "Guide": "Guide",
   "Gyro": "Gyroscope",
-  "Gyro active": "Gyroscope actif",
-  "Gyro active (per controller type)": "Gyroscope actif (par type de manette)",
   "Gyro dampening": "Amortissement du gyroscope",
   "Gyro mapping": "Mappage du gyroscope",
   "Gyro strength while dampened": "Sensibilité du gyroscope amorti",
@@ -11923,7 +11890,6 @@ const i18nFr = {
   "It flashes like any other release, and the update notice never points at it.": "Elle se flashe comme n'importe quelle autre version, et la notification de mise à jour ne la propose jamais.",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "Il conserve vos paramètres et votre appairage. Il ajoute la vue Capture ainsi que des compteurs de diagnostic et utilise environ 25 Ko de RAM en plus ; flashez de nouveau le build standard pour revenir en arrière.",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "Le téléchargement se lance dans un nouvel onglet — déposez le fichier sur la carte de fichier local ci-dessus.",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Son mappage des boutons et ses paramètres de trackpad sont remplacés. Les autres profils restent inchangés.",
   "Journal": "Journal",
   "Journal writes this boot": "Écritures du journal depuis le démarrage",
   "Joy-Con 2": "Joy-Con 2",
@@ -12212,7 +12178,6 @@ const i18nFr = {
   "Reset code {0}.": "Code de réinitialisation {0}.",
   "Reset counters": "Réinitialiser les compteurs",
   "Reset profile": "Réinitialiser le profil",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Réinitialiser le profil {0}{1} du type de manette {2} à son mappage d'usine ? Son mappage des boutons et ses paramètres de trackpad sont remplacés. Les autres profils restent inchangés.",
   "Reset the": "Réinitialiser le type de manette",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "Réinitialiser le type de manette {0} aux valeurs par défaut ? {1} reviennent à leurs valeurs d'usine et le profil 1 devient actif. Cela s'enregistre immédiatement sur le récepteur ; vos réglages actuels pour ce type de manette sont perdus.{2}",
   "Reset this profile": "Réinitialiser ce profil",
@@ -12543,8 +12508,6 @@ const i18nFr = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "appairage(s) de manette et TOUS ses paramètres, puis le redémarre. Résultat : toute manette appairée au récepteur d'origine se connectera à celui-ci sans réappairage.",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "appairage(s) de manette sur l'OpenPuck CONNECTÉ (n° de série",
   "controller type to its defaults?": "aux valeurs par défaut ?",
-  "controller type to its factory mapping?": "à son mappage d'usine ?",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "à son mappage d'usine ? Son mappage des boutons et ses paramètres de trackpad sont remplacés. Les autres profils restent inchangés.",
   "controllers": "manettes",
   "could not load releases (": "impossible de charger les versions (",
   "could not load releases ({0}) —": "impossible de charger les versions ({0}) —",
@@ -12974,8 +12937,6 @@ const i18nFr = {
   "Analog pressure": "Pression analogique",
   "Binds & macros": "Raccourcis et macros",
   "Feedback": "Retour",
-  "All profiles": "Tous les profils",
-  "One setting for every profile of this controller type": "Un paramètre commun à tous les profils de ce type de manette",
   "Hitch-aware channel moves": "Changement de canal sur microcoupure",
   "Saved to profile {0} and read back.": "Enregistré dans le profil {0} et relu.",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "La première connexion ouvre le sélecteur d'appareils de votre navigateur ; les reconnexions suivantes sont automatiques.",
@@ -13036,8 +12997,6 @@ const i18nFr = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "En mode Steam lorsque Steam est fermé, l'haptique du trackpad reste contrôlée par Steam.",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "Règle le curseur du trackpad droit pour les modes Lizard et Xbox.",
   "Sensitivity: lower values move the pointer faster.": "Sensibilité : des valeurs plus basses déplacent le pointeur plus rapidement.",
-  "Glide: how far the cursor coasts after a flick.": "Glisse : distance parcourue par le curseur par inertie après un balayage rapide.",
-  "Shared between the Xbox and Lizard profiles.": "Partagé entre les profils Xbox et Lizard.",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "S'applique également au mode bureau du mode Steam lorsque Steam est fermé.",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "En mode Xbox 360, définir Toucher sur Souris permet au trackpad droit de déplacer le curseur.",
   "By default, right pad click is left-click and left pad click is right-click.": "Par défaut, un clic sur le pavé droit correspond au clic gauche et un clic sur le pavé gauche au clic droit.",
@@ -13070,7 +13029,6 @@ const i18nFr = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "Au-delà d'environ 2× de gain, les poignées atteignent leur sortie maximale physique.",
   "Softly rounds off loud grip vibrations before they clip and pop.": "Adoucit les fortes vibrations des poignées avant qu'elles n'écrêtent et ne claquent.",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "Des valeurs plus basses rendent les chocs forts plus doux ; des valeurs plus élevées conservent plus d'impact.",
-  "Saved separately for each controller type.": "Enregistré séparément pour chaque type de manette.",
   "Boosts subtle haptics like footsteps without changing strong hits.": "Amplifie les effets haptiques subtils comme les bruits de pas sans modifier les chocs forts.",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "Les vibrations très faibles des poignées (quelques pour cent de l'intensité maximale) sont difficiles à ressentir sans amplification.",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "Simule les effets des gâchettes adaptatives DualSense à l'aide du retour haptique.",
@@ -13339,7 +13297,13 @@ const i18nFr = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "Un seul réglage pour tout le récepteur, affiché pour chaque type de manette. Les anciens firmwares n'ont pas de réglage de touche modificatrice ni d'impulsion ici : ils utilisent la touche modificatrice des Raccourcis de mode et vibrent toujours.",
   "All four back buttons, or Quick Access (QAM)": "Les quatre boutons arrière ou Accès rapide (QAM)",
   "Switch Pro gyro": "Gyroscope Switch Pro",
-  "Auto-detect": "Détection automatique"
+  "Auto-detect": "Détection automatique",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "Réinitialiser le profil {0} du type de manette {1} aux paramètres d'usine ?",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "Son mappage de boutons et tous les paramètres de ces onglets reviendront à leurs valeurs d'usine. Les autres profils restent inchangés.",
+  "Saved with each Xbox and Lizard profile.": "Enregistré avec chaque profil Xbox et Lizard.",
+  "Glide / friction: how far the cursor coasts after a flick.": "Glisse / friction : distance sur laquelle le curseur continue de glisser après un mouvement rapide.",
+  "Gyro active": "Gyroscope actif",
+  "Saved with each profile.": "Enregistré avec chaque profil."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -13632,8 +13596,6 @@ const i18nPtBR = {
   "Grips": "Empunhaduras",
   "Guide": "Guide",
   "Gyro": "Giroscópio",
-  "Gyro active": "Giroscópio ativo",
-  "Gyro active (per controller type)": "Giroscópio ativo (por tipo de controle)",
   "Gyro dampening": "Amortecimento do giroscópio",
   "Gyro mapping": "Mapeamento do giroscópio",
   "Gyro strength while dampened": "Intensidade do giroscópio ao amortecer",
@@ -13679,7 +13641,6 @@ const i18nPtBR = {
   "It flashes like any other release, and the update notice never points at it.": "Ele é gravado como qualquer outra versão, e o aviso de atualização nunca aponta para ele.",
   "It keeps your settings and pairing. It adds the Capture view and diagnostic counters and uses about 25 KB more RAM; flash the standard build again to go back.": "Mantém suas configurações e pareamento. Adiciona a visualização de Captura e os contadores de diagnóstico e usa cerca de 25 KB a mais de RAM; grave a compilação padrão novamente para voltar.",
   "It's downloading in a new tab instead — drop the file on the local-file card above.": "Em vez disso, ele está sendo baixado em uma nova aba — solte o arquivo na seção de arquivo local acima.",
-  "Its button map and trackpad settings are replaced. The other profiles stay as they are.": "O mapa de botões e as configurações do trackpad serão substituídos. Os outros perfis permanecem como estão.",
   "Journal": "Registro",
   "Journal writes this boot": "Gravações do registro nesta inicialização",
   "Joy-Con 2": "Joy-Con 2",
@@ -13968,7 +13929,6 @@ const i18nPtBR = {
   "Reset code {0}.": "Código de reinicialização {0}.",
   "Reset counters": "Redefinir contadores",
   "Reset profile": "Redefinir perfil",
-  "Reset profile {0}{1} of the {2} controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "Redefinir o perfil {0}{1} do tipo de controle {2} para o mapeamento de fábrica? O mapa de botões e as configurações do trackpad serão substituídos. Os outros perfis permanecem como estão.",
   "Reset the": "Redefinir o",
   "Reset the {0} controller type to its defaults? {1} go back to their factory values, and profile 1 is put in use. This saves to the puck immediately; your current choices for this controller type are lost.{2}": "Redefinir o tipo de controle {0} para os padrões? {1} voltam aos valores de fábrica e o perfil 1 passa a ficar em uso. Isso é salvo no receptor imediatamente; suas escolhas atuais para este tipo de controle serão perdidas.{2}",
   "Reset this profile": "Redefinir este perfil",
@@ -14299,8 +14259,6 @@ const i18nPtBR = {
   "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "pareamento(s) de controle e TODAS as configurações e depois reinicia o receptor. Resultado: qualquer controle pareado ao receptor original se conectará a este sem novo pareamento.",
   "controller pairing(s) onto the CONNECTED OpenPuck (serial": "pareamento(s) de controle no OpenPuck CONECTADO (série",
   "controller type to its defaults?": "tipo de controle para os padrões?",
-  "controller type to its factory mapping?": "tipo de controle para o mapeamento de fábrica?",
-  "controller type to its factory mapping? Its button map and trackpad settings are replaced. The other profiles stay as they are.": "tipo de controle para o mapeamento de fábrica? O mapa de botões e as configurações do trackpad serão substituídos. Os outros perfis permanecem como estão.",
   "controllers": "controles",
   "could not load releases (": "não foi possível carregar as versões (",
   "could not load releases ({0}) —": "não foi possível carregar as versões ({0}) —",
@@ -14730,8 +14688,6 @@ const i18nPtBR = {
   "Analog pressure": "Pressão analógica",
   "Binds & macros": "Atalhos e macros",
   "Feedback": "Feedback",
-  "All profiles": "Todos os perfis",
-  "One setting for every profile of this controller type": "Uma configuração comum a todos os perfis deste tipo de controle",
   "Hitch-aware channel moves": "Troca de canal por travamentos",
   "Saved to profile {0} and read back.": "Salvo no perfil {0} e relido.",
   "The first connection opens your browser's device picker; later reconnects are automatic.": "A primeira conexão abre o seletor de dispositivos do navegador; reconexões futuras são automáticas.",
@@ -14792,8 +14748,6 @@ const i18nPtBR = {
   "In Steam mode with Steam closed, trackpad haptics stay under Steam's control.": "No modo Steam com o Steam fechado, a háptica do trackpad permanece sob controle do Steam.",
   "Tunes the right-trackpad cursor for Lizard mode and Xbox mode.": "Ajusta o cursor do trackpad direito para os modos Lizard e Xbox.",
   "Sensitivity: lower values move the pointer faster.": "Sensibilidade: valores menores movem o ponteiro mais rápido.",
-  "Glide: how far the cursor coasts after a flick.": "Deslizamento: distância que o cursor continua deslizando após um movimento rápido.",
-  "Shared between the Xbox and Lizard profiles.": "Compartilhado entre os perfis Xbox e Lizard.",
   "Also applies to Steam mode's desktop fallback when Steam is closed.": "Também se aplica ao modo de área de trabalho do modo Steam quando o Steam está fechado.",
   "In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.": "No modo Xbox 360, definir Toque como Mouse permite mover o cursor com o trackpad direito.",
   "By default, right pad click is left-click and left pad click is right-click.": "Por padrão, clicar no pad direito equivale ao clique esquerdo e clicar no pad esquerdo equivale ao clique direito.",
@@ -14826,7 +14780,6 @@ const i18nPtBR = {
   "Above roughly 2× gain, the grips reach their physical maximum output.": "Acima de aproximadamente 2× de ganho, as empunhaduras atingem sua saída máxima física.",
   "Softly rounds off loud grip vibrations before they clip and pop.": "Suaviza vibrações fortes nas empunhaduras antes que saturem e estalem.",
   "Lower values feel smoother on strong hits; higher values keep more punch.": "Valores menores deixam os impactos fortes mais suaves; valores maiores mantêm mais força.",
-  "Saved separately for each controller type.": "Salvo separadamente para cada tipo de controle.",
   "Boosts subtle haptics like footsteps without changing strong hits.": "Reforça efeitos hápticos sutis, como passos, sem alterar os impactos fortes.",
   "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost.": "Vibrações muito fracas nas empunhaduras (poucos por cento da força total) são difíceis de sentir sem reforço.",
   "Simulates DualSense adaptive-trigger effects using haptic feedback.": "Simula os efeitos dos gatilhos adaptáveis do DualSense usando resposta háptica.",
@@ -15095,7 +15048,13 @@ const i18nPtBR = {
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "Uma única configuração para todo o receptor, exibida em todos os tipos de controle. Firmwares mais antigos não têm configuração de modificador nem de pulso aqui: usam o modificador de Atalhos de modo e sempre vibram.",
   "All four back buttons, or Quick Access (QAM)": "Todos os quatro botões traseiros ou Acesso Rápido (QAM)",
   "Switch Pro gyro": "Giroscópio do Switch Pro",
-  "Auto-detect": "Detecção automática"
+  "Auto-detect": "Detecção automática",
+  "Reset profile {0} of the {1} controller type to its factory settings?": "Redefinir o perfil {0} do tipo de controle {1} para as configurações de fábrica?",
+  "Its button map and every setting on these tabs go back to their factory values. The other profiles stay as they are.": "O mapeamento de botões e todas as configurações destas abas voltarão aos valores de fábrica. Os outros perfis permanecerão como estão.",
+  "Saved with each Xbox and Lizard profile.": "Salvo com cada perfil Xbox e Lizard.",
+  "Glide / friction: how far the cursor coasts after a flick.": "Deslize / atrito: até onde o cursor continua deslizando após um movimento rápido.",
+  "Gyro active": "Giroscópio ativo",
+  "Saved with each profile.": "Salvo com cada perfil."
 };
 
 // ---- panel/i18n.js ----
@@ -16919,9 +16878,8 @@ function lzV2Reload(){
 // ---- panel/profnav.js ----
 // ---- Profiles page, third level: category tabs ----
 // Type tabs (#mapTabs) pick the kind, the profile bar the profile, and these the part of it on screen. Every card
-// of the page carries data-cat (its category) and, when only some kinds have it, data-kinds; cards that hold one
-// setting for every profile of the type carry data-scope="type" and an "All profiles" pill, which firmware that
-// keeps the feedback per profile (profset.js psFeedback) has no need of.
+// of the page carries data-cat (its category) and, when only some kinds have it, data-kinds. Every setting here is
+// the shown profile's (profset.js), so no card says otherwise.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
   ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"]];
 // per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2): the categories it has
@@ -16943,18 +16901,10 @@ const TITLE_CAT = {
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);
 
-function scopePill(el){
-  if(el.querySelector(":scope > .scope-pill, :scope > h2 > .scope-pill, :scope > .card-head .scope-pill")) return;
-  const h = el.querySelector("h2"); if(!h) return;
-  const p = document.createElement("span"); p.className = "pill scope-pill"; p.textContent = "All profiles";
-  p.title = "One setting for every profile of this controller type";
-  h.appendChild(p);
-}
 // tag a card a builder made (types.js, jc2set.js, profiles.js); jc2 = one of the Joy-Con 2 settings cards
 function tagCard(el, title, jc2){
   const t = TITLE_CAT[title]; if(!t) return el;
   el.dataset.cat = t[0];
-  if(t[1]) el.dataset.scope = t[1];
   if(jc2 && PS_DUP.has(title)) el.classList.add("ps-dup");
   return el;
 }
@@ -16995,9 +16945,8 @@ function profNavApply(){
     for(const el of host.querySelectorAll("[data-kinds]")) el.classList.toggle("kind-off", !el.dataset.kinds.split(",").includes(String(kind)));
     for(const el of host.querySelectorAll(".ps-dup")) el.classList.toggle("kind-off", per);
   }
-  // "All profiles" only means something where there are profiles, and they share the setting
-  const profs = lizard ? !!document.querySelector("#lzProfBar .prof-lz:not(.hide)") : !!(sec && sec.querySelector('[data-cat="bar"]:not(.hide)'));
-  for(const p of document.querySelectorAll("#pgMap .scope-pill")) p.classList.toggle("hide", !profs || psFeedback());
+  // Lizard has no gyro gate: its card holds only the dampening of the Lizard gyro mouse
+  const gt = $("#advGyroTitle"); if(gt) gt.textContent = lizard ? "Gyro dampening" : "Gyro activation & dampening";
 }
 
 function initProfNav(){
@@ -17007,7 +16956,6 @@ function initProfNav(){
   const h = document.createElement("h2"); h.textContent = "Mapping profile"; lzBar.appendChild(h);
   const lzBox = document.querySelector("#lizardCard .prof-lz"); if(lzBox) lzBar.appendChild(lzBox);
   $("#mapLizardPane").prepend(lzBar);
-  for(const el of document.querySelectorAll('#pgMap [data-scope="type"]')) scopePill(el);
   document.addEventListener("profctx", profNavApply);
   onProfset(profNavApply);
   document.addEventListener("pagechange", ev => { if(ev.detail === "pgMap") profNavApply(); });
@@ -17446,7 +17394,7 @@ function buildProfileCards(sec, et, def){
     });
   }
   rec.reset = btn("Reset this profile", "Put this profile's mapping back to the factory one", () => {
-    if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory mapping?\n\nIts button map and trackpad settings are replaced. The other profiles stay as they are."))) return;
+    if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory settings?\n\nIts button map and every setting on these tabs go back to their factory values. The other profiles stay as they are."))) return;
     return profileOp([0x2F, et, sel0(et)]);
   });
 
@@ -18077,7 +18025,7 @@ function initTypes(){
         for(const v of [50,60,70,80,85,90,95,100]){ const o=document.createElement("option"); o.value=v; o.textContent=v===100?"Off (hard clip)":v+"%"+(v===85?" (default)":""); sel.appendChild(o); }
         sel.addEventListener("change",()=>typeField(perTypeHaptics()?hapField(HAP.KNEE,et):115,+sel.value));
         const note=document.createElement("p"); note.className="note";
-        setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips.", "Saved separately for each controller type."]));
+        setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips.", "Saved with each profile."]));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Grip limiter",sel),note); gHapt.appendChild(wrap);
         rec.limiter=sel; rec.limiterWrap=wrap;
       }
