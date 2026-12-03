@@ -1250,7 +1250,6 @@ export const i18nFr = {
   "view": "vue",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "en attente de l'envoi des données de mouvement par la manette",
   "wake (LPCOMP)": "réveil (LPCOMP)",
   "wake (NFC)": "réveil (NFC)",
   "wake (USB power)": "réveil (alimentation USB)",
@@ -1745,5 +1744,7 @@ export const i18nFr = {
   "Loads automatically after a hang reconnects; click to reload.": "Se charge automatiquement lors de la reconnexion après un blocage ; cliquez pour recharger.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Survit à la réinitialisation dans la RAM .noinit (mêmes données que la commande FR de la console série).",
   "Button names:": "Noms des boutons :",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un bouton possède à la fois un raccourci simple et une combinaison, le raccourci simple attend pendant le maintien de la combinaison. Reliez les noms de boutons de combo/macro avec +. Le maintien des quatre palettes arrière est réservé à la combinaison de changement de mode et passe toujours tel quel."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un bouton possède à la fois un raccourci simple et une combinaison, le raccourci simple attend pendant le maintien de la combinaison. Reliez les noms de boutons de combo/macro avec +. Le maintien des quatre palettes arrière est réservé à la combinaison de changement de mode et passe toujours tel quel.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };

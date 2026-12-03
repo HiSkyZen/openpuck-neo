@@ -522,7 +522,6 @@ export function initTypes(){
     for(const [lbl,v] of [["Corrected (default)",0],["Legacy (untrimmed)",1]]){
       const o=document.createElement("option"); o.value=v; o.textContent=lbl; sel.appendChild(o); }
   }
-  makeStepper($("#rumbleScale"),{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
   // Trigger deadzone / full-press point, percent (fields 102/103, protocol v24)
   makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
   makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});

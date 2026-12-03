@@ -1250,7 +1250,6 @@ export const i18nEn = {
   "view": "view",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data",
   "wake (LPCOMP)": "wake (LPCOMP)",
   "wake (NFC)": "wake (NFC)",
   "wake (USB power)": "wake (USB power)",
@@ -1745,5 +1744,7 @@ export const i18nEn = {
   "Loads automatically after a hang reconnects; click to reload.": "Loads automatically after a hang reconnects; click to reload.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Survives reset in .noinit RAM (same data as the serial console FR command).",
   "Button names:": "Button names:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };

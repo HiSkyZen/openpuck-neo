@@ -396,7 +396,6 @@
       <button class="nav-item" data-page="pgStatus">Status</button>
       <button class="nav-item" data-page="pgMode">Mode</button>
       <button class="nav-item" data-page="pgMap">Profiles</button>
-      <button class="nav-item" data-page="pgInput">Inputs &amp; feedback</button>
       <button class="nav-item" data-page="pgAdv">Advanced</button>
       <button class="nav-item" data-page="pgDevice">Device</button>
       <button class="nav-item" data-page="pgLog">Log <span class="pill log-badge hide" id="navLogBadge" title="New warnings and errors"></span></button>
@@ -730,46 +729,6 @@
       </div>
     </div>
     </section>
-    <section class="page hide" id="pgInput">
-
-
-    <div class="card">
-      <h2>Rumble</h2>
-      <!-- Host-rumble shaping (firmware >= v21). Applies to the translated modes (Xbox / Switch / PlayStation),
-           where the puck decodes the host's rumble packet itself. Steam mode relays Steam's own haptics
-           untouched, so these do nothing there. Older firmware hides the block. -->
-      <div id="rumbleBlock">
-        <div class="row"><label for="rumbleScale">Grip rumble strength</label><input id="rumbleScale"></div>
-        <div class="row" style="margin:10px 0 0"><button id="rumbleTest">Test rumble</button>
-          <span class="note" style="flex:1">Buzzes every connected controller for half a second at the current mode's strength.</span></div>
-        <div class="row" style="margin:10px 0 0"><button id="rumbleHdTest">Test haptic rumble</button>
-          <div class="note" style="flex:1"><span class="note-lead">Plays a 4-second tone that pans smoothly between the left and right grips.</span><ul class="note-list"><li>Uses your Switch profile's haptic style in Switch Pro mode, or Wave in other modes.</li><li>Skips any controller currently playing DualSense audio haptics.</li></ul></div></div>
-        <div class="note"><span class="note-lead">Scales game rumble for the active mode (HD rumble in Switch Pro, motor rumble elsewhere).</span><ul class="note-list"><li>Turn rumble on or off and adjust per-mode strength in each profile's Feedback tab.</li><li>In Switch Pro mode, Wave caps at 100%; higher values only affect Tone, Split, and Rumble.</li><li>DualSense audio haptics use their own Strength slider in DualSense &gt; Feedback.</li></ul><details class="note-more"><summary>Details</summary><span>In Switch Pro mode, pushing Wave past 100% causes the grips to distort and grind. HD trackpad strength is in Switch &gt; Feedback.</span></details></div>
-      </div>
-      <p id="rumbleOld" class="note hide">This puck's firmware predates the rumble-shaping settings — update it to configure them.</p>
-    </div>
-
-    <div class="card">
-      <h2>Motion sensor (IMU)</h2>
-      <div id="imuView" class="imu-view hide">
-        <canvas id="imuCanvas" aria-label="3D view of the controller following its motion"></canvas>
-        <div class="imu-side">
-          <div class="stat"><div class="k">Orientation from</div><div class="v" id="imuSource" style="font-size:13px">—</div></div>
-          <div class="stat"><div class="k">Accel x y z</div><div class="v mono" id="imuAccel">—</div></div>
-          <div class="stat"><div class="k">Gyro x y z</div><div class="v mono" id="imuGyro">—</div></div>
-          <div class="stat"><div class="k">Orientation (quaternion w x y z)</div><div class="v mono" id="imuQuat">—</div></div>
-          <button id="imuRecenter">Recenter</button>
-          <p class="note" style="margin:0">Shows the controller selected on the Status page. Recenter turns the model to face forward from how you're holding it now.</p>
-        </div>
-      </div>
-      <p class="note" style="margin-top:0"><strong>Accel (raw):</strong> <span id="stImu" style="font-family:ui-monospace,Menlo,monospace">—</span></p>
-      <div class="row hide" id="imuOnRow"><button id="imuOn">Enable motion sensor</button>
-        <div class="note" style="flex:1;margin:0"><span class="note-lead">Starts motion-sensor streaming for all connected controllers.</span><ul class="note-list"><li>Emulated modes enable IMU automatically on connect.</li><li>Steam and Lizard modes leave IMU off until you enable it here.</li></ul></div></div>
-      <p class="note" id="imuOnState" style="margin-top:0"></p>
-      <div class="note"><span class="note-lead">Shows raw accelerometer readings from the controller before scaling.</span><details class="note-more"><summary>Details</summary><span>The SC2 uses a ±2 g sensor (~16384 = 1 g). Switch mode divides by 4 to match the genuine ±8 g (4096 = 1 g) scale so Switch gravity correction works.</span></details></div>
-    </div>
-    <p class="note credit" style="font-size:11px;text-align:center">3D controller model from <a href="https://gitlab.steamos.cloud/SteamHardware/SteamController" target="_blank" rel="noopener">Valve's Steam Controller CAD files</a> (simplified), licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. OpenPuck is not affiliated with Valve.</p>
-    </section>
     <section class="page hide" id="pgAdv">
     <div class="note hide" id="advOld" style="margin-top:0"><span class="note-lead">Your puck's firmware is too old for these settings. Update firmware to unlock them.</span><ul class="note-list"><li>Unlocks gyro activation and dampening, Lizard gyro mouse, binds and macros, and analog pressure.</li><li>Also unlocks Joy-Con 2 pairing and RF stutter channel moves.</li></ul></div>
     <div class="row" style="margin-top:0"><button id="advReload">Reload from puck</button><span class="note" style="flex:1;margin:0">Every change here is sent and saved at once; the puck writes flash about 1.5 s after the last change.</span></div>
@@ -843,6 +802,32 @@
     </div>
 
 
+
+    <div class="card">
+      <h2>Rumble test</h2>
+      <div class="row" style="margin:0"><button id="rumbleTest">Test rumble</button>
+        <span class="note" style="flex:1;margin:0">Buzzes every connected controller for half a second at the current mode's strength.</span></div>
+      <div class="row" style="margin:10px 0 0"><button id="rumbleHdTest">Test haptic rumble</button>
+          <div class="note" style="flex:1"><span class="note-lead">Plays a 4-second tone that pans smoothly between the left and right grips.</span><ul class="note-list"><li>Uses your Switch profile's haptic style in Switch Pro mode, or Wave in other modes.</li><li>Skips any controller currently playing DualSense audio haptics.</li></ul></div></div>
+    </div>
+
+    <div class="card">
+      <h2>Motion sensor (IMU)</h2>
+      <div id="imuView" class="imu-view hide">
+        <canvas id="imuCanvas" aria-label="3D view of the controller following its motion"></canvas>
+        <div class="imu-side">
+          <div class="stat"><div class="k">Orientation from</div><div class="v" id="imuSource" style="font-size:13px">—</div></div>
+          <div class="stat"><div class="k">Accel x y z</div><div class="v mono" id="imuAccel">—</div></div>
+          <div class="stat"><div class="k">Gyro x y z</div><div class="v mono" id="imuGyro">—</div></div>
+          <div class="stat"><div class="k">Orientation (quaternion w x y z)</div><div class="v mono" id="imuQuat">—</div></div>
+          <button id="imuRecenter">Recenter</button>
+          <p class="note" style="margin:0">Shows the controller selected on the Status page. Recenter turns the model to face forward from how you're holding it now.</p>
+        </div>
+      </div>
+      <p class="note" style="margin-top:0"><strong>Accel (raw):</strong> <span id="stImu" style="font-family:ui-monospace,Menlo,monospace">—</span></p>
+      <div class="note"><span class="note-lead">Shows raw accelerometer readings from the controller before scaling.</span><details class="note-more"><summary>Details</summary><span>The SC2 uses a ±2 g sensor (~16384 = 1 g). Switch mode divides by 4 to match the genuine ±8 g (4096 = 1 g) scale so Switch gravity correction works.</span></details></div>
+    </div>
+    <p class="note credit" style="font-size:11px;text-align:center">3D controller model from <a href="https://gitlab.steamos.cloud/SteamHardware/SteamController" target="_blank" rel="noopener">Valve's Steam Controller CAD files</a> (simplified), licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. OpenPuck is not affiliated with Valve.</p>
     </section>
     <section class="page hide" id="pgDevice">
     <div class="card" id="devSlotsCard">
@@ -2320,7 +2305,6 @@ const i18nEn = {
   "view": "view",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data",
   "wake (LPCOMP)": "wake (LPCOMP)",
   "wake (NFC)": "wake (NFC)",
   "wake (USB power)": "wake (USB power)",
@@ -2815,7 +2799,9 @@ const i18nEn = {
   "Loads automatically after a hang reconnects; click to reload.": "Loads automatically after a hang reconnects; click to reload.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Survives reset in .noinit RAM (same data as the serial console FR command).",
   "Button names:": "Button names:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n-ko.js ----
@@ -4073,7 +4059,6 @@ const i18nKo = {
   "view": "보기",
   "visible": "visible",
   "w · heap": "워드 · 힙",
-  "waiting for the controller to start sending motion data": "컨트롤러의 모션 데이터 전송 대기 중",
   "wake (LPCOMP)": "절전 해제 (LPCOMP)",
   "wake (NFC)": "절전 해제 (NFC)",
   "wake (USB power)": "절전 해제 (USB 전원)",
@@ -4568,7 +4553,9 @@ const i18nKo = {
   "Loads automatically after a hang reconnects; click to reload.": "멈춤 후 다시 연결되면 자동으로 불러옵니다. 다시 불러오려면 클릭하세요.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": ".noinit RAM에 저장되어 재설정 후에도 유지됩니다(시리얼 콘솔 FR 명령과 동일한 데이터).",
   "Button names:": "버튼 이름:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "버튼에 단일 바인드와 동시 입력 바인드가 모두 있으면, 동시 입력을 누르고 있는 동안 단일 바인드는 대기합니다. 콤보/매크로 버튼 이름은 +로 연결하세요. 후면 패들 4개를 모두 누르고 있는 동작은 모드 전환 조합으로 예약되어 있으며 항상 변경 없이 그대로 전달됩니다."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "버튼에 단일 바인드와 동시 입력 바인드가 모두 있으면, 동시 입력을 누르고 있는 동안 단일 바인드는 대기합니다. 콤보/매크로 버튼 이름은 +로 연결하세요. 후면 패들 4개를 모두 누르고 있는 동작은 모드 전환 조합으로 예약되어 있으며 항상 변경 없이 그대로 전달됩니다.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5826,7 +5813,6 @@ const i18nJa = {
   "view": "ビュー",
   "visible": "表示可能",
   "w · heap": "w・heap",
-  "waiting for the controller to start sending motion data": "コントローラーからのモーションデータ送信を待機中",
   "wake (LPCOMP)": "復帰（LPCOMP）",
   "wake (NFC)": "復帰（NFC）",
   "wake (USB power)": "復帰（USB給電）",
@@ -6321,7 +6307,9 @@ const i18nJa = {
   "Loads automatically after a hang reconnects; click to reload.": "ハング後の再接続時に自動で読み込みます。再読み込みするにはクリックしてください。",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": ".noinit RAM に保持されるためリセット後も残ります（シリアルコンソールの FR コマンドと同じデータ）。",
   "Button names:": "ボタン名:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "ボタンに単一バインドと同時押しバインドの両方がある場合、同時押し中は単一バインドが待機します。コンボ/マクロのボタン名は + でつなげてください。背面パドル4つすべての同時長押しはモード切り替え用に予約されており、常にそのまま通過します。"
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "ボタンに単一バインドと同時押しバインドの両方がある場合、同時押し中は単一バインドが待機します。コンボ/マクロのボタン名は + でつなげてください。背面パドル4つすべての同時長押しはモード切り替え用に予約されており、常にそのまま通過します。",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -7579,7 +7567,6 @@ const i18nZhHans = {
   "view": "视图",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "正在等待控制器开始发送运动数据",
   "wake (LPCOMP)": "唤醒（LPCOMP）",
   "wake (NFC)": "唤醒（NFC）",
   "wake (USB power)": "唤醒（USB 供电）",
@@ -8074,7 +8061,9 @@ const i18nZhHans = {
   "Loads automatically after a hang reconnects; click to reload.": "卡死重连后会自动加载；点击可重新加载。",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "保存在 .noinit RAM 中，复位后不会丢失（与串口控制台 FR 命令的数据相同）。",
   "Button names:": "按键名称：",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "如果按键同时设置了单键绑定和组合键绑定，按住组合键时单键绑定会等待。组合/宏的按键名请用 + 连接。同时按住全部四个背键保留用于切换模式组合，始终原样透传。"
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "如果按键同时设置了单键绑定和组合键绑定，按住组合键时单键绑定会等待。组合/宏的按键名请用 + 连接。同时按住全部四个背键保留用于切换模式组合，始终原样透传。",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n-es.js ----
@@ -9332,7 +9321,6 @@ const i18nEs = {
   "view": "vista",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "esperando a que el mando comience a enviar datos de movimiento",
   "wake (LPCOMP)": "despertar (LPCOMP)",
   "wake (NFC)": "despertar (NFC)",
   "wake (USB power)": "despertar (alimentación USB)",
@@ -9827,7 +9815,9 @@ const i18nEs = {
   "Loads automatically after a hang reconnects; click to reload.": "Se carga automáticamente al reconectar tras un bloqueo; haga clic para recargar.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Se conserva tras el reinicio en la RAM .noinit (los mismos datos que el comando FR de la consola serie).",
   "Button names:": "Nombres de botones:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un botón tiene tanto una asignación individual como una combinación, la individual espera mientras se mantiene la combinación. Una los nombres de botones de combo/macro con +. Mantener pulsadas las cuatro palancas traseras está reservado para el cambio de modo y siempre pasa sin modificarse."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un botón tiene tanto una asignación individual como una combinación, la individual espera mientras se mantiene la combinación. Una los nombres de botones de combo/macro con +. Mantener pulsadas las cuatro palancas traseras está reservado para el cambio de modo y siempre pasa sin modificarse.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n-de.js ----
@@ -11085,7 +11075,6 @@ const i18nDe = {
   "view": "view",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "warte auf Bewegungsdaten vom Controller",
   "wake (LPCOMP)": "Aufwecken (LPCOMP)",
   "wake (NFC)": "Aufwecken (NFC)",
   "wake (USB power)": "Aufwecken (USB-Strom)",
@@ -11580,7 +11569,9 @@ const i18nDe = {
   "Loads automatically after a hang reconnects; click to reload.": "Wird nach einem Hänger beim erneuten Verbinden automatisch geladen; zum Neuladen klicken.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Überdauert den Reset im .noinit-RAM (dieselben Daten wie der Befehl FR der seriellen Konsole).",
   "Button names:": "Tastennamen:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Hat eine Taste sowohl eine Einzel- als auch eine Kombinationsbelegung, wartet die Einzelbelegung, solange die Kombination gehalten wird. Verbinden Sie Combo-/Makro-Tastennamen mit +. Das Gedrückthalten aller vier rückseitigen Paddles ist für den Moduswechsel reserviert und wird immer unverändert durchgereicht."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Hat eine Taste sowohl eine Einzel- als auch eine Kombinationsbelegung, wartet die Einzelbelegung, solange die Kombination gehalten wird. Verbinden Sie Combo-/Makro-Tastennamen mit +. Das Gedrückthalten aller vier rückseitigen Paddles ist für den Moduswechsel reserviert und wird immer unverändert durchgereicht.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n-fr.js ----
@@ -12838,7 +12829,6 @@ const i18nFr = {
   "view": "vue",
   "visible": "visible",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "en attente de l'envoi des données de mouvement par la manette",
   "wake (LPCOMP)": "réveil (LPCOMP)",
   "wake (NFC)": "réveil (NFC)",
   "wake (USB power)": "réveil (alimentation USB)",
@@ -13333,7 +13323,9 @@ const i18nFr = {
   "Loads automatically after a hang reconnects; click to reload.": "Se charge automatiquement lors de la reconnexion après un blocage ; cliquez pour recharger.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Survit à la réinitialisation dans la RAM .noinit (mêmes données que la commande FR de la console série).",
   "Button names:": "Noms des boutons :",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un bouton possède à la fois un raccourci simple et une combinaison, le raccourci simple attend pendant le maintien de la combinaison. Reliez les noms de boutons de combo/macro avec +. Le maintien des quatre palettes arrière est réservé à la combinaison de changement de mode et passe toujours tel quel."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Si un bouton possède à la fois un raccourci simple et une combinaison, le raccourci simple attend pendant le maintien de la combinaison. Reliez les noms de boutons de combo/macro avec +. Le maintien des quatre palettes arrière est réservé à la combinaison de changement de mode et passe toujours tel quel.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -14591,7 +14583,6 @@ const i18nPtBR = {
   "view": "visualizar",
   "visible": "visível",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "aguardando o controle começar a enviar dados de movimento",
   "wake (LPCOMP)": "despertar (LPCOMP)",
   "wake (NFC)": "despertar (NFC)",
   "wake (USB power)": "despertar (alimentação USB)",
@@ -15086,7 +15077,9 @@ const i18nPtBR = {
   "Loads automatically after a hang reconnects; click to reload.": "Carrega automaticamente após reconectar de um travamento; clique para recarregar.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Sobrevive à reinicialização na RAM .noinit (os mesmos dados do comando FR do console serial).",
   "Button names:": "Nomes dos botões:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Se um botão tiver tanto um atalho simples quanto uma combinação, o atalho simples aguarda enquanto a combinação está pressionada. Una os nomes dos botões de combo/macro com +. Segurar os quatro botões traseiros é reservado para a combinação de troca de modo e sempre passa sem alterações."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Se um botão tiver tanto um atalho simples quanto uma combinação, o atalho simples aguarda enquanto a combinação está pressionada. Una os nomes dos botões de combo/macro com +. Segurar os quatro botões traseiros é reservado para a combinação de troca de modo e sempre passa sem alterações.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
 
 // ---- panel/i18n.js ----
@@ -15966,7 +15959,7 @@ function syncNav(){
   if(curPage && pageVisible(curPage)) return;
   // first load (or the shown page just emptied): the hash's page, else the first visible one
   // #rf: the RF channels page is a card of Advanced now
-  const h0=location.hash.slice(1), h=h0==="rf"?"adv":h0, want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
+  const h0=location.hash.slice(1), h=(h0==="rf"||h0==="input")?"adv":h0, want=[...document.querySelectorAll("#pages > .page")].find(s=>h===s.id.slice(2).toLowerCase()||h.startsWith(s.id.slice(2).toLowerCase()+"-"));
   if(want && pageVisible(want.id)){
     const et=want.id==="pgMap"?mapKeys().indexOf(h.slice(4)):-1;
     // the lizard tab only exists on firmware with a lizard map (v16+), the Joy-Con 2 one with its own profiles
@@ -18655,7 +18648,6 @@ function initTypes(){
     for(const [lbl,v] of [["Corrected (default)",0],["Legacy (untrimmed)",1]]){
       const o=document.createElement("option"); o.value=v; o.textContent=lbl; sel.appendChild(o); }
   }
-  makeStepper($("#rumbleScale"),{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
   // Trigger deadzone / full-press point, percent (fields 102/103, protocol v24)
   makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
   makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});
@@ -19545,9 +19537,9 @@ const KP = 2.0; // accel correction gain of the fallback filter (rad/s per unit 
 
 let q = [1, 0, 0, 0], ref = [1, 0, 0, 0], needRecenter = true, lastMs = 0, polling = false, source = "";
 let lastSlot = -1;
-// "Enable motion sensor" in progress: { t0, sends, timer }
+// no motion data from the selected controller since t0; op 0x29 last sent at `last` (imuAuto)
 let imuWait = null;
-const IMU_ON_RESEND_MS = 1000, IMU_ON_GIVEUP_MS = 90000;
+const IMU_ON_AFTER_MS = 1500, IMU_ON_RESEND_MS = 3000, IMU_ON_GIVEUP_MS = 90000;
 // a build that predates op 0x2A drops it and never answers: stop asking after a few misses (until the next
 // connection) so the 300 ms read timeouts don't crowd out the status poll
 let misses = 0, missDev = null;
@@ -19583,7 +19575,7 @@ function update(m){
   const an = Math.hypot(...m.a);
   if(!m.up) source = "controller not connected";
   else if(!an && !m.g.some(Boolean))
-    source = imuWait ? "waiting for the controller to start sending motion data" : "no motion data -- turn on the IMU below";
+    source = "waiting for the controller to start sending motion data";
   else if(needRecenter){
     // first sample: start from the measured tilt instead of converging to it from flat
     q = an ? tiltFromAccel(m.a) : [1, 0, 0, 0];
@@ -19607,32 +19599,19 @@ function update(m){
   // the raw line follows the selected controller too (the status blob's copy is whichever slot was polled last)
   $("#stImu").textContent = `a=(${m.a.join(", ")})  |a|=${Math.round(an)}`;
   draw();
-  if(imuWait && m.up && (an || m.g.some(Boolean))) imuOnDone();
+  imuAuto(m, an);
 }
 
-// The controller can take a long while to start streaming after the IMU-on setting (seen: up to a minute; the
-// cause isn't known), so the button keeps re-sending op 0x29 and counts up until the selected controller's
-// motion samples arrive, rather than looking like it did nothing.
-function imuOnTick(){
-  const s = Math.floor((performance.now() - imuWait.t0) / 1000);
-  if(!S.dev || s * 1000 >= IMU_ON_GIVEUP_MS){
-    log(`IMU on: no motion data after ${s} s (${imuWait.sends} sends)`);
-    imuOnEnd(S.dev ? `No motion data after ${s} s. Press again to keep trying.` : "Not connected.");
-    return;
-  }
-  imuWait.sends++;
+// Steam and Lizard modes (without a gyro binding) leave the controller's IMU off, so the readout would stay at
+// zero. While the card is on screen and the selected controller sends no motion data, the panel turns the IMU on
+// itself (op 0x29), again every few seconds: the controller can take a while to start streaming.
+function imuAuto(m, an){
+  const now = performance.now();
+  if(!m.up || an || m.g.some(Boolean)){ imuWait = null; return; }
+  if(!imuWait) imuWait = { t0: now, last: 0 };
+  if(now - imuWait.t0 < IMU_ON_AFTER_MS || now - imuWait.t0 > IMU_ON_GIVEUP_MS || now - imuWait.last < IMU_ON_RESEND_MS) return;
+  imuWait.last = now;
   send([0x29]);
-  $("#imuOn").textContent = `Waiting for motion data... ${s} s`;
-}
-function imuOnEnd(msg){
-  clearInterval(imuWait.timer); imuWait = null;
-  $("#imuOn").disabled = false; $("#imuOn").textContent = "Enable motion sensor";
-  $("#imuOnState").textContent = msg;
-}
-function imuOnDone(){
-  const s = ((performance.now() - imuWait.t0) / 1000).toFixed(1), sends = imuWait.sends;
-  imuOnEnd(`Motion data arriving (after ${s} s).`);
-  log(`IMU on: motion data after ${s} s (${sends} sends)`);
 }
 
 // keep only the heading (rotation about up) out of the reference, so Recenter faces the model forward without
@@ -19717,7 +19696,7 @@ function draw(){
 async function tick(){
   if(missDev !== S.dev){ missDev = S.dev; misses = 0; }
   if(polling || misses >= 5 || !S.dev || S.isDongle || !S.lastP || S.lastP[0] < 28) return;
-  if($("#pgInput").classList.contains("hide") || document.visibilityState !== "visible") return;
+  if($("#pgAdv").classList.contains("hide") || document.visibilityState !== "visible") return;
   // same pipe owners the status poll yields to; holding inflight makes the status poll wait for us
   if(S.inflight || S.capturing || S.backupBusy || S.flightBusy || S.lizardBusy || S.rfBusy || S.fieldBusy) return;
   // the status poll comes first: a missed motion reply holds the pipe for the whole read timeout, and back to back
@@ -19735,13 +19714,6 @@ async function tick(){
 
 function initMotion(){
   $("#imuRecenter").onclick = () => { recenterNow(); draw(); };
-  $("#imuOn").onclick = () => {
-    if(!S.dev || imuWait) return;
-    misses = 0; // a poll that gave up earlier gets another go
-    imuWait = { t0: performance.now(), sends: 0, timer: setInterval(imuOnTick, IMU_ON_RESEND_MS) };
-    $("#imuOn").disabled = true; $("#imuOnState").textContent = "";
-    imuOnTick();
-  };
   setInterval(tick, POLL_MS); // tick() skips while the page is hidden or a sample is still in flight
 }
 
@@ -19895,7 +19867,6 @@ function applyBlob(p){
   const swGyroLegacy=gyroMapCap?p[184]:0;
   // Rumble shaping (protocol v21): firmware p[53]/p[195] = payload p[51]/p[193]. Strength is percent/2.
   const rumbleCap=(p[0]>=21 && p.length>193);
-  const rumbleScale=rumbleCap?p[51]*2:200;
   // Reconciled firmware advertises RF recovery in the append-only v22 byte (firmware p[196] -> JS p[194]).
   // Keep the old p[179] check so the same panel can still talk to the hardware-validated pre-reconcile RF build.
   S.rfCapable=(p.length>194 && p[194]===0x52) || (p.length>179 && p[179]===0x52);
@@ -20232,7 +20203,6 @@ function applyBlob(p){
     // open the tab for the current mode's type on first load (then leave the user's choice alone)
     if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : mode===14 && jc2Own ? JC2_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
   }
-  $("#imuOnRow").classList.toggle("hide", p[0]<28); // op 0x29 (status v28+)
   syncMotionCap(p); // op 0x2A (status v28+)
   // v28+: the motion view writes this line from the selected controller; the blob's copy is whichever slot was
   // polled last, so with a second controller bonded it would keep flipping to that one's (offline) zeros
@@ -20245,13 +20215,8 @@ function applyBlob(p){
     $("#swGyroMapBlock").classList.toggle("hide", !gyroMapCap);
     $("#swGyroOld").classList.toggle("hide", gyroMapCap);
     if(gyroMapCap && document.activeElement!==sel) sel.value=swGyroLegacy; }
-  { const scl=$("#rumbleScale");
-    $("#rumbleBlock").classList.toggle("hide", !rumbleCap);
-    $("#rumbleOld").classList.toggle("hide", rumbleCap);
-    if(rumbleCap && !held(scl)) scl.value=rumbleScale;
-    // v25: grip strength is per type (Button mapping tabs); the global row then hides
+  { // v25: grip strength is per type (the Profiles page's Feedback tab)
     const perType=(p[0]>=25 && p.length>213);
-    scl.closest(".row").classList.toggle("hide", perType);
     typeEls.forEach((rec,et)=>{
       rec.rumbleSclWrap.classList.toggle("hide", !perType);
       if(!perType) return;
@@ -21501,7 +21466,6 @@ $("#hdPadScale").addEventListener("change",()=>setField(231,+$("#hdPadScale").va
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
 $("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
-$("#rumbleScale").addEventListener("change", ()=>setField(22, (+$("#rumbleScale").value)/2));
 $("#trigInner").addEventListener("change", ()=>psWriteField(102, +$("#trigInner").value, setField));
 $("#trigOuter").addEventListener("change", ()=>psWriteField(103, +$("#trigOuter").value, setField));
 $("#swGyroMap").addEventListener("change", ()=>setField(38, +$("#swGyroMap").value));

@@ -134,7 +134,6 @@ $("#hdPadScale").addEventListener("change",()=>setField(231,+$("#hdPadScale").va
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
 $("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
-$("#rumbleScale").addEventListener("change", ()=>setField(22, (+$("#rumbleScale").value)/2));
 $("#trigInner").addEventListener("change", ()=>psWriteField(102, +$("#trigInner").value, setField));
 $("#trigOuter").addEventListener("change", ()=>psWriteField(103, +$("#trigOuter").value, setField));
 $("#swGyroMap").addEventListener("change", ()=>setField(38, +$("#swGyroMap").value));

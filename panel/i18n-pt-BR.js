@@ -1250,7 +1250,6 @@ export const i18nPtBR = {
   "view": "visualizar",
   "visible": "visível",
   "w · heap": "w · heap",
-  "waiting for the controller to start sending motion data": "aguardando o controle começar a enviar dados de movimento",
   "wake (LPCOMP)": "despertar (LPCOMP)",
   "wake (NFC)": "despertar (NFC)",
   "wake (USB power)": "despertar (alimentação USB)",
@@ -1745,5 +1744,7 @@ export const i18nPtBR = {
   "Loads automatically after a hang reconnects; click to reload.": "Carrega automaticamente após reconectar de um travamento; clique para recarregar.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Sobrevive à reinicialização na RAM .noinit (os mesmos dados do comando FR do console serial).",
   "Button names:": "Nomes dos botões:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Se um botão tiver tanto um atalho simples quanto uma combinação, o atalho simples aguarda enquanto a combinação está pressionada. Una os nomes dos botões de combo/macro com +. Segurar os quatro botões traseiros é reservado para a combinação de troca de modo e sempre passa sem alterações."
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Se um botão tiver tanto um atalho simples quanto uma combinação, o atalho simples aguarda enquanto a combinação está pressionada. Una os nomes dos botões de combo/macro com +. Segurar os quatro botões traseiros é reservado para a combinação de troca de modo e sempre passa sem alterações.",
+  "Rumble test": "Rumble test",
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
 };
