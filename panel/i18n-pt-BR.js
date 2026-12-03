@@ -1593,8 +1593,6 @@ export const i18nPtBR = {
   "Temporarily lowers gyro sensitivity while you press selected buttons so clicks don't jerk your aim.": "Reduz temporariamente a sensibilidade do giroscópio enquanto você pressiona os botões selecionados para que os cliques não tremam a mira.",
   "Uncheck all groups to turn dampening off.": "Desmarque todos os grupos para desativar o amortecimento.",
   "Applies to all emulated modes, SInput, DirectInput, and Lizard gyro mouse (not Steam mode).": "Aplica-se a todos os modos emulados, SInput, DirectInput e mouse por giroscópio do Lizard (não ao modo Steam).",
-  "Pauses Joy-Con 2 gyro movement whenever the chosen grip is not touched.": "Pausa o movimento do giroscópio do Joy-Con 2 sempre que a empunhadura escolhida não estiver sendo tocada.",
-  "Gyro dampening in the Gyro tab also applies here.": "O amortecimento de giroscópio na aba Giroscópio também se aplica aqui.",
   "Left inner deadzone": "Zona morta interna esquerda",
   "Left outer deadzone": "Zona morta externa esquerda",
   "Right inner deadzone": "Zona morta interna direita",

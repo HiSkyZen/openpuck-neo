@@ -1593,8 +1593,6 @@ export const i18nZhHans = {
   "Temporarily lowers gyro sensitivity while you press selected buttons so clicks don't jerk your aim.": "按下所选按键时临时降低陀螺仪灵敏度，避免按键时导致瞄准抖动。",
   "Uncheck all groups to turn dampening off.": "取消勾选所有分组即可关闭阻尼。",
   "Applies to all emulated modes, SInput, DirectInput, and Lizard gyro mouse (not Steam mode).": "适用于所有模拟模式、SInput、DirectInput 和 Lizard 陀螺仪鼠标（不适用于 Steam 模式）。",
-  "Pauses Joy-Con 2 gyro movement whenever the chosen grip is not touched.": "未触碰所选握把时暂停 Joy-Con 2 的陀螺仪移动。",
-  "Gyro dampening in the Gyro tab also applies here.": "“陀螺仪”选项卡中的陀螺仪阻尼也会应用到此处。",
   "Left inner deadzone": "左摇杆内死区",
   "Left outer deadzone": "左摇杆外死区",
   "Right inner deadzone": "右摇杆内死区",

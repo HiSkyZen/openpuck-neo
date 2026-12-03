@@ -1593,8 +1593,6 @@ export const i18nJa = {
   "Temporarily lowers gyro sensitivity while you press selected buttons so clicks don't jerk your aim.": "選択したボタンを押している間、ジャイロ感度を一時的に下げてクリック時の照準ブレを防ぎます。",
   "Uncheck all groups to turn dampening off.": "減衰をオフにするには、すべてのグループのチェックを外してください。",
   "Applies to all emulated modes, SInput, DirectInput, and Lizard gyro mouse (not Steam mode).": "すべてのエミュレートモード、SInput、DirectInput、Lizard ジャイロマウスに適用されます（Steam モードを除く）。",
-  "Pauses Joy-Con 2 gyro movement whenever the chosen grip is not touched.": "選択したグリップに触れていない間、Joy-Con 2 のジャイロ動作を一時停止します。",
-  "Gyro dampening in the Gyro tab also applies here.": "ジャイロタブのジャイロ減衰設定もここに適用されます。",
   "Left inner deadzone": "左スティック内側デッドゾーン",
   "Left outer deadzone": "左スティック外側デッドゾーン",
   "Right inner deadzone": "右スティック内側デッドゾーン",
