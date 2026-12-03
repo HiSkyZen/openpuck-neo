@@ -10,9 +10,10 @@ name: Firmware releases (this fork)
 #            release with that tag. Firmware version = the tag, which the panel's update notice compares.
 #
 # Both attach UF2/HEX per board, SHA256SUMS.txt and BUILDINFO.txt (commit, upstream base, toolchain), then mirror
-# the puck .uf2 files onto the orphan `firmware` branch: the panel downloads from raw.githubusercontent.com there,
-# because GitHub's release-asset CDN sends no CORS headers. The mirror keeps the newest 15 releases (the panel
-# lists 15). tools/ci_build_firmware.sh does the building and runs the same locally.
+# the puck .uf2 files onto the `firmware` branch, as safijari/openpuck's release.yml does: every release is kept
+# (one commit each) and the nightly is replaced. The panel lists releases from the branch's releases.json and
+# downloads from raw.githubusercontent.com there: GitHub's release-asset CDN sends no CORS headers, and the REST
+# API allows a browser 60 calls an hour. tools/ci_build_firmware.sh does the building and runs the same locally.
 on:
   push:
     branches: [main]
@@ -24,6 +25,7 @@ on:
       - 'gen_version.sh'
       - 'gen_uf2.sh'
       - 'tools/ci_build_firmware.sh'
+      - 'tools/firmware_mirror.py'
       - '.github/workflows/fork-release.yml'
   workflow_dispatch:
     inputs:
@@ -207,51 +209,81 @@ jobs:
             --notes-file notes.md
 
       - name: Mirror the puck UF2s to the firmware branch
+        # The branch is a history of release commits ("release: x.y.z", each adding that release's .uf2s; never
+        # rewritten) with at most one "nightly: ..." commit on top. A release appends a commit and puts the
+        # nightly back on top of it; a nightly drops the previous nightly commit and adds its own, so the branch
+        # does not grow with every push. tools/firmware_mirror.py writes manifest.json and releases.json, which
+        # the panel reads from raw.githubusercontent.com instead of the rate-limited GitHub REST API.
         env:
           VERSION: ${{ steps.v.outputs.version }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
-          WORK="$(mktemp -d)"
-          OLD="$WORK/old"; NEW="$WORK/new"
+          WORK="$(mktemp -d)"; M="$WORK/mirror"
           REPO="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          mkdir -p "$OLD" "$NEW"
-          if git ls-remote --exit-code "$REPO" refs/heads/firmware >/dev/null 2>&1; then
-            git clone --quiet --depth 1 --branch firmware "$REPO" "$OLD/repo"
-            cp "$OLD"/repo/OpenPuck-*.uf2 "$NEW"/ 2>/dev/null || true
-          fi
-          cp release_assets/OpenPuck-"${VERSION}"-standard.uf2 release_assets/OpenPuck-"${VERSION}"-factory-reset.uf2 \
-             release_assets/OpenPuck-"${VERSION}"-debug.uf2 "$NEW"/
-          # The releases list can lag a release created a moment ago (the nightly was just updated), so wait
-          # for this build's assets to show, and keep this build's files whatever the list says: an empty mirror
-          # leaves the panel nothing to flash.
-          KEEP=""
+          TOOL="$PWD/tools/firmware_mirror.py"
+          if [ "$CHANNEL" = nightly ]; then TAG=nightly; else TAG="$VERSION"; fi
+          is_release_file() { echo "$1" | grep -Eq '^OpenPuck-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-'; }
+          gitm() { git -C "$M" -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" "$@"; }
+          # release records: the list (can lag a release made a moment ago) plus this build's and the nightly by tag
           for i in 1 2 3 4 5 6; do
-            # the list can leave out a release that exists, so add the nightly by its tag
-            KEEP="$( { gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=15" --jq '.[].assets[].name' || true
-                       gh api "repos/${GITHUB_REPOSITORY}/releases/tags/nightly" --jq '.assets[].name' 2>/dev/null || true; } )"
-            echo "$KEEP" | grep -qxF "OpenPuck-${VERSION}-standard.uf2" && break
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > "$WORK/current.json" 2>/dev/null || true
+            grep -qF "\"OpenPuck-${VERSION}-standard.uf2\"" "$WORK/current.json" && break
             sleep 10
           done
-          for f in "$NEW"/OpenPuck-*.uf2; do
-            case "$(basename "$f")" in OpenPuck-"${VERSION}"-*) continue ;; esac
-            echo "$KEEP" | grep -qxF "$(basename "$f")" || rm -f "$f"
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$WORK/releases.json"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/nightly" > "$WORK/nightly.json" 2>/dev/null || true
+          index() {
+            printf '%s\n' '# firmware mirror' '' \
+              'OpenPuck .uf2 files of every release and the current nightly, for the config panel to list and download' \
+              'in-page (manifest.json, releases.json). Maintained by .github/workflows/fork-release.yml; do not edit by hand.' \
+              > "$M/README.md"
+            python3 "$TOOL" "$M" "$WORK/releases.json" "$WORK/current.json" "$WORK/nightly.json"
+            gitm add -A
+          }
+          OLDHEAD=""; OLDNIGHTLY=""
+          if git ls-remote --exit-code "$REPO" refs/heads/firmware >/dev/null 2>&1; then
+            git clone --quiet --depth 3 --branch firmware "$REPO" "$M"
+            OLDHEAD="$(gitm rev-parse HEAD)"
+            # drop the previous nightly commit (only ever the top one); release commits stay
+            if gitm log -1 --format=%s HEAD | grep -q '^nightly: ' && gitm rev-parse -q --verify HEAD~1 >/dev/null; then
+              OLDNIGHTLY="$OLDHEAD"
+              gitm reset -q --hard HEAD~1
+            fi
+          else
+            git init -q "$M"
+            gitm checkout -q --orphan firmware
+          fi
+          # the base holds release files only
+          for f in "$M"/OpenPuck-*.uf2; do
+            [ -e "$f" ] || continue
+            is_release_file "$(basename "$f")" || gitm rm -q "$(basename "$f")"
           done
-          ls "$NEW"/OpenPuck-"${VERSION}"-standard.uf2 >/dev/null
-          printf '%s\n' '# firmware mirror' '' \
-            'OpenPuck .uf2 files from the newest releases, for the config panel to download in-page.' \
-            'Rewritten by .github/workflows/fork-release.yml on every build; do not edit by hand.' > "$NEW/README.md"
-          ( cd "$NEW" && python3 - <<'PY'
-          import glob, json
-          m = {f: {"panelUpdate": b"OPK-FWUP-v1" in open(f, "rb").read()} for f in sorted(glob.glob("OpenPuck-*.uf2"))}
-          json.dump(m, open("manifest.json", "w"), indent=1, sort_keys=True)
-          PY
-          )
-          git -C "$NEW" init -q
-          git -C "$NEW" checkout -q --orphan firmware
-          git -C "$NEW" add -A
-          git -C "$NEW" -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "mirror OpenPuck ${VERSION} and the newest builds for the panel"
-          git -C "$NEW" push -q -f "$REPO" firmware
-          ls -la "$NEW"
+          if [ "$CHANNEL" = release ]; then
+            cp release_assets/OpenPuck-"${VERSION}"-*.uf2 "$M"/
+            index
+            gitm commit -q -m "release: ${VERSION}"
+            if [ -n "$OLDNIGHTLY" ]; then
+              NF="$(gitm ls-tree --name-only "$OLDNIGHTLY" | grep '^OpenPuck-.*\.uf2$' | while read -r f; do is_release_file "$f" || echo "$f"; done)"
+              if [ -n "$NF" ]; then
+                # shellcheck disable=SC2086
+                gitm checkout "$OLDNIGHTLY" -- $NF
+                index
+                gitm commit -q -m "$(gitm log -1 --format=%s "$OLDNIGHTLY")"
+              fi
+            fi
+          else
+            cp release_assets/OpenPuck-"${VERSION}"-standard.uf2 release_assets/OpenPuck-"${VERSION}"-factory-reset.uf2 \
+               release_assets/OpenPuck-"${VERSION}"-debug.uf2 "$M"/
+            index
+            gitm commit -q -m "nightly: ${VERSION}"
+          fi
+          if [ -n "$OLDHEAD" ]; then
+            gitm push -q --force-with-lease="firmware:${OLDHEAD}" "$REPO" HEAD:firmware
+          else
+            gitm push -q "$REPO" HEAD:firmware
+          fi
+          gitm log --oneline -n 5
+          ls -la "$M"
