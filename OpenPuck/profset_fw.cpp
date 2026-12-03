@@ -367,6 +367,5 @@ size_t profsetDumpKind(uint8_t kind, uint8_t *out)
 {
 	if (!s_ready || kind >= PS_KINDS)
 		return 0;
-	profsetCapture();
 	return profsetDump(kind, psActive(kind), g_profset, out);
 }
