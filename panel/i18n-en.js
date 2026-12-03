@@ -1371,6 +1371,12 @@ export const i18nEn = {
   "nightly · experimental": "nightly · experimental",
   "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.": "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. It flashes like any other release, and the update notice never points at it.",
   "Puck · WebUSB": "Puck · WebUSB",
+  "Reboot ONCE with the CDC serial console enabled (WebUSB goes away for that boot); auto-reverts on the next boot": "Reboot ONCE with the CDC serial console enabled (WebUSB goes away for that boot); auto-reverts on the next boot",
+  "UF2 DFU": "UF2 DFU",
+  "Settings and pairings only: reformats the settings storage and reboots on defaults. The firmware and the RF channel journal stay. Re-pair the controller afterwards. Cannot be undone.": "Settings and pairings only: reformats the settings storage and reboots on defaults. The firmware and the RF channel journal stay. Re-pair the controller afterwards. Cannot be undone.",
+  "Everything: erases the flash itself, so the firmware, settings, pairings and RF channel journal are all gone. The board then mounts as a blank UF2 drive until you drop an OpenPuck .uf2 on it. Use it when a factory erase doesn't help, such as pairings or settings that won't stay saved. Cannot be undone.": "Everything: erases the flash itself, so the firmware, settings, pairings and RF channel journal are all gone. The board then mounts as a blank UF2 drive until you drop an OpenPuck .uf2 on it. Use it when a factory erase doesn't help, such as pairings or settings that won't stay saved. Cannot be undone.",
+  "Loop-state trail": "Loop-state trail",
+  "Flight recorder": "Flight recorder",
   "Neo builds:": "Neo builds:",
   "Slot {0}": "Slot {0}",
   "Slot {0}: {1} · battery {2}{3} · signal {4}": "Slot {0}: {1} · battery {2}{3} · signal {4}",
@@ -1740,11 +1746,5 @@ export const i18nEn = {
   "Loads automatically after a hang reconnects; click to reload.": "Loads automatically after a hang reconnects; click to reload.",
   "Survives reset in .noinit RAM (same data as the serial console FR command).": "Survives reset in .noinit RAM (same data as the serial console FR command).",
   "Button names:": "Button names:",
-  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.",
-  "Reboot ONCE with the CDC serial console enabled (WebUSB goes away for that boot); auto-reverts on the next boot": "Reboot ONCE with the CDC serial console enabled (WebUSB goes away for that boot); auto-reverts on the next boot",
-  "UF2 DFU": "UF2 DFU",
-  "Settings and pairings only: reformats the settings storage and reboots on defaults. The firmware and the RF channel journal stay. Re-pair the controller afterwards. Cannot be undone.": "Settings and pairings only: reformats the settings storage and reboots on defaults. The firmware and the RF channel journal stay. Re-pair the controller afterwards. Cannot be undone.",
-  "Everything: erases the flash itself, so the firmware, settings, pairings and RF channel journal are all gone. The board then mounts as a blank UF2 drive until you drop an OpenPuck .uf2 on it. Use it when a factory erase doesn't help, such as pairings or settings that won't stay saved. Cannot be undone.": "Everything: erases the flash itself, so the firmware, settings, pairings and RF channel journal are all gone. The board then mounts as a blank UF2 drive until you drop an OpenPuck .uf2 on it. Use it when a factory erase doesn't help, such as pairings or settings that won't stay saved. Cannot be undone.",
-  "Loop-state trail": "Loop-state trail",
-  "Flight recorder": "Flight recorder"
+  "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched."
 };
