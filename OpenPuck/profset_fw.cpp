@@ -3,6 +3,7 @@
 #include "binds_fw.h"
 #include "btnmap.h"
 #include "config.h"
+#include "haptics.h"
 #include "pressure.h"
 #include "storage.h"
 #include <Arduino.h>
@@ -15,6 +16,9 @@ using namespace Adafruit_LittleFS_Namespace;
 #define PROFSET_TMP "/profset.tmp"
 
 ProfSetRec g_profset[PS_KINDS][PS_PROFILES];
+static_assert(PS_RUMBLE2_MIN * 2 == RUMBLE_SCALE_MIN &&
+		      PS_RUMBLE2_MAX * 2 == RUMBLE_SCALE_MAX,
+	      "PSF_RUMBLE2 holds the grip strength in halves");
 
 static bool s_ready;
 // the profile whose record each kind's own settings hold, and the record the single settings hold (0xFF = none
@@ -41,7 +45,67 @@ static uint8_t psSharedKind()
 	return g_etype < ET_COUNT ? g_etype : ET_XBOX;
 }
 
-// a kind's own copies: the gyro gate, the digital trigger and the pressure mode it drives
+// the per-kind feedback settings (PSF_PAD_HAP on), both ways: load = record -> settings
+static void psFeedback(uint8_t kind, ProfSetRec &r, bool load)
+{
+#define PS_X(setting, field)                             \
+	do {                                             \
+		if (load)                                \
+			(setting) = r.v[field];          \
+		else                                     \
+			r.v[field] = (uint8_t)(setting); \
+	} while (0)
+	if (kind < ET_COUNT) {
+		TypeCfg &t = g_type[kind];
+		PS_X(t.padHaptics, PSF_PAD_HAP);
+		PS_X(t.ledBright, PSF_LED);
+		PS_X(t.rumble, PSF_RUMBLE);
+		if (load)
+			g_typeRumbleScale[kind] =
+				(uint16_t)(r.v[PSF_RUMBLE2] * 2u);
+		else
+			r.v[PSF_RUMBLE2] =
+				(uint8_t)(g_typeRumbleScale[kind] / 2);
+		for (uint8_t h = 0; h < HAP_COUNT; h++)
+			if (kTypeHaptic[h].types & (1u << kind))
+				PS_X(g_typeHaptic[h][kind], PSF_HAP + h);
+	}
+	if (kind == ET_DS5) {
+		PS_X(g_audioHaptics, PSF_AUD_HAP);
+		PS_X(g_audioHapticGain, PSF_AUD_GAIN);
+		if (load)
+			g_audioSpeaker = (uint16_t)(r.v[PSF_SPK2] * 2u);
+		else
+			r.v[PSF_SPK2] = (uint8_t)(g_audioSpeaker / 2);
+		PS_X(g_audioSpeakerOut, PSF_SPK_OUT);
+	}
+	if (kind == ET_SWITCH) {
+		PS_X(g_swGyroLegacy, PSF_SW_GYRO);
+		if (load)
+			g_hdPadScale = (uint16_t)(r.v[PSF_HD_PAD2] * 2u);
+		else
+			r.v[PSF_HD_PAD2] = (uint8_t)(g_hdPadScale / 2);
+	}
+	if (kind == PS_JC2) {
+		PS_X(g_jc2Set[J2_PAD_HAPTICS], PSF_PAD_HAP);
+		PS_X(g_jc2Set[J2_LED], PSF_LED);
+		PS_X(g_jc2Set[J2_RUMBLE], PSF_RUMBLE);
+		PS_X(g_jc2Set[J2_RUMBLE_SCALE2], PSF_RUMBLE2);
+		for (uint8_t h = 0; h < HAP_COUNT; h++)
+			if (kTypeHaptic[h].types & (1u << ET_SWITCH))
+				PS_X(g_jc2Set[J2_HAP + h], PSF_HAP + h);
+		PS_X(g_jc2Set[J2_HD_PAD2], PSF_HD_PAD2);
+	}
+	if (kind == PS_LIZARD) {
+		PS_X(g_lizardHaptic[LZH_MODE], PSF_PAD_HAP);
+		PS_X(g_lizardHaptic[LZH_CLICK], PSF_HAP + HAP_CLICK);
+		PS_X(g_lizardHaptic[LZH_TICK], PSF_HAP + HAP_TICK);
+		PS_X(g_lizardHaptic[LZH_TICKGAIN], PSF_HAP + HAP_TICKGAIN);
+	}
+#undef PS_X
+}
+
+// a kind's own copies: the gyro gate, the digital trigger, the pressure mode it drives and the feedback
 static void psLoadKind(uint8_t kind, const ProfSetRec &r)
 {
 	if (kind < ET_COUNT)
@@ -55,6 +119,8 @@ static void psLoadKind(uint8_t kind, const ProfSetRec &r)
 		g_swDigTrig[0] = r.v[PSF_DT_CLICK];
 		g_swDigTrig[1] = r.v[PSF_DT_PCT];
 	}
+	ProfSetRec fb = r;
+	psFeedback(kind, fb, true);
 	const uint8_t m = profsetPressMode(kind);
 	if (m < PRESS_MODES) {
 		pressureCfgLoad(&g_pressCfg[m], m, &r.v[PSF_PRESS_ON]);
@@ -67,6 +133,7 @@ static void psLoadKind(uint8_t kind, const ProfSetRec &r)
 
 static void psStoreKind(uint8_t kind, ProfSetRec &r)
 {
+	psFeedback(kind, r, false);
 	if (kind < ET_COUNT)
 		r.v[PSF_GATE] = g_gyroGateCfg[kind];
 	if (kind == PS_JC2) {
@@ -86,9 +153,14 @@ static void psStoreKind(uint8_t kind, ProfSetRec &r)
 	}
 }
 
-// the single settings: triggers, dampening, deadzones, and the gyro mouse when the kind is Lizard
+// the single settings: triggers, dampening, deadzones, the gyro mouse when the kind is Lizard, and the trackpad
+// mouse (one for Xbox 360 and Lizard mode) when it is either
 static void psLoadShared(uint8_t kind, const ProfSetRec &r)
 {
+	if (kind == ET_XBOX || kind == PS_LIZARD) {
+		g_mDiv = r.v[PSF_M_DIV];
+		g_mFric = r.v[PSF_M_FRIC];
+	}
 	g_trigInner = r.v[PSF_TRIG_IN];
 	g_trigOuter = r.v[PSF_TRIG_OUT];
 	g_gyroDampBtns = r.v[PSF_DAMP_BTNS];
@@ -110,6 +182,10 @@ static void psLoadShared(uint8_t kind, const ProfSetRec &r)
 
 static void psStoreShared(uint8_t kind, ProfSetRec &r)
 {
+	if (kind == ET_XBOX || kind == PS_LIZARD) {
+		r.v[PSF_M_DIV] = (uint8_t)(g_mDiv > 255 ? 255 : g_mDiv);
+		r.v[PSF_M_FRIC] = (uint8_t)g_mFric;
+	}
 	r.v[PSF_TRIG_IN] = g_trigInner;
 	r.v[PSF_TRIG_OUT] = g_trigOuter;
 	r.v[PSF_DAMP_BTNS] = g_gyroDampBtns;
@@ -156,12 +232,30 @@ void profsetSaveTask(bool flush)
 void profsetInit()
 {
 	int got = 0;
+	uint8_t fields = 0;
 	File f(InternalFS);
 	if (f.open(PROFSET_PATH, FILE_O_READ)) {
 		got = f.read(s_io, sizeof s_io);
 		f.close();
 	}
-	if (got <= 0 || !profsetLoad(g_profset, s_io, (size_t)got)) {
+	if (got > 0 && profsetLoad(g_profset, s_io, (size_t)got, &fields) &&
+	    fields < PSF_COUNT) {
+		// a file from before the feedback block: every profile takes the feedback in force now, as each kind
+		// had one copy of it for all its profiles
+		for (uint8_t k = 0; k < PS_KINDS; k++)
+			for (uint8_t p = 0; p < PS_PROFILES; p++) {
+				ProfSetRec &r = g_profset[k][p], now = r;
+				psStoreShared(k, now);
+				psStoreKind(k, now);
+				for (uint8_t i = fields < PSF_FEEDBACK ?
+							 PSF_FEEDBACK :
+							 fields;
+				     i < PSF_COUNT; i++)
+					r.v[i] = now.v[i];
+				profsetSanitize(k, &r);
+			}
+		psSave();
+	} else if (got <= 0 || !fields) {
 		// first boot with per-profile settings: every profile of a kind takes the settings in force now. The
 		// single settings were one for all, so each kind gets the same copy of them.
 		for (uint8_t k = 0; k < PS_KINDS; k++)

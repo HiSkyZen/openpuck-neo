@@ -389,6 +389,26 @@ enum {
 #define TRIG_HAPTICS_BOTH 3
 #define TRIG_HAPTICS_DEFAULT TRIG_HAPTICS_PADS
 #define DPAD_CLICK_DEFAULT 1
+// Each setting's range and the types that have it (bit et).
+struct TypeHapticSpec {
+	uint8_t min, max;
+	uint8_t types;
+};
+static const TypeHapticSpec kTypeHaptic[HAP_COUNT] = {
+	/* HAP_KNEE  */ { 50, 100, (1u << ET_SWITCH) | (1u << ET_DS5) },
+	/* HAP_STYLE */ { 0, AUDIO_STYLE_WAVE, (1u << ET_SWITCH) | (1u << ET_DS5) },
+	/* HAP_CLICK */ { PAD_CLICK_MIN, PAD_CLICK_MAX, 0xF },
+	/* HAP_TICK  */ { 0, PAD_TICK_MAX, 0xF },
+	/* HAP_TICKGAIN */ { PAD_CLICK_MIN, PAD_CLICK_MAX, 0xF },
+	/* HAP_LIFT  */ { 0, HAPTIC_LIFT_MAX, (1u << ET_SWITCH) | (1u << ET_DS5) },
+	/* HAP_TRIG  */ { 0, TRIG_HAPTICS_BOTH, 1u << ET_DS5 },
+	/* HAP_DPAD  */ { 0, 1, 0xF },
+};
+static inline bool typeHapticInRange(uint8_t setting, uint8_t value)
+{
+	return setting < HAP_COUNT && value >= kTypeHaptic[setting].min &&
+	       value <= kTypeHaptic[setting].max;
+}
 extern uint8_t g_typeHaptic[HAP_COUNT][ET_COUNT];
 extern uint8_t g_hapticLimitKnee;
 extern uint8_t g_hapticLift;

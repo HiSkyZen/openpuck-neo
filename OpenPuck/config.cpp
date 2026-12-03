@@ -141,25 +141,6 @@ uint8_t g_typeHaptic[HAP_COUNT][ET_COUNT] = {
 	{ DPAD_CLICK_DEFAULT, DPAD_CLICK_DEFAULT, DPAD_CLICK_DEFAULT,
 	  DPAD_CLICK_DEFAULT },
 };
-struct TypeHapticSpec {
-	uint8_t min, max;
-	uint8_t types; // bit et: the type has the setting
-};
-static const TypeHapticSpec kTypeHaptic[HAP_COUNT] = {
-	/* HAP_KNEE  */ { 50, 100, (1u << ET_SWITCH) | (1u << ET_DS5) },
-	/* HAP_STYLE */ { 0, AUDIO_STYLE_WAVE, (1u << ET_SWITCH) | (1u << ET_DS5) },
-	/* HAP_CLICK */ { PAD_CLICK_MIN, PAD_CLICK_MAX, 0xF },
-	/* HAP_TICK  */ { 0, PAD_TICK_MAX, 0xF },
-	/* HAP_TICKGAIN */ { PAD_CLICK_MIN, PAD_CLICK_MAX, 0xF },
-	/* HAP_LIFT  */ { 0, HAPTIC_LIFT_MAX, (1u << ET_SWITCH) | (1u << ET_DS5) },
-	/* HAP_TRIG  */ { 0, TRIG_HAPTICS_BOTH, 1u << ET_DS5 },
-	/* HAP_DPAD  */ { 0, 1, 0xF },
-};
-static bool typeHapticInRange(uint8_t setting, uint8_t value)
-{
-	return value >= kTypeHaptic[setting].min &&
-	       value <= kTypeHaptic[setting].max;
-}
 bool typeQamSelectSet(uint8_t et, uint8_t value)
 {
 	if (et >= ET_COUNT || value > QAM_SELECT_MAX)

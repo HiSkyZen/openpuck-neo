@@ -11,7 +11,9 @@ pins:
   - a file with fewer fields per record (an older layout) loads with the rest at the defaults, and one with
     more (a newer layout) loads the fields this build knows;
   - out-of-range values in a file load as the defaults;
-  - the 0xBE frame body.
+  - the 0xBE frame body;
+  - the feedback block (PSF_PAD_HAP on): which kinds have each field, the ranges, the per-type factory values,
+    and that an older file reports its field count, so the firmware can fill the block from the settings in force.
 
   python3 tests/profset/run.py
 """
@@ -75,6 +77,41 @@ int main()
 	assert(profsetPressMode(ET_DS4) == PRESS_PS3);
 	assert(profsetPressMode(ET_XBOX) == PRESS_XOG);
 	assert(profsetPressMode(ET_DS5) == 0xFF);
+	// the feedback block
+	for (uint8_t k = 0; k < PS_KINDS; k++)
+		assert(profsetFieldApplies(k, PSF_PAD_HAP) &&
+		       profsetFieldApplies(k, PSF_HAP + HAP_CLICK) &&
+		       profsetFieldApplies(k, PSF_HAP + HAP_TICKGAIN));
+	assert(!profsetFieldApplies(PS_LIZARD, PSF_LED) && !profsetFieldApplies(PS_LIZARD, PSF_RUMBLE2) &&
+	       !profsetFieldApplies(PS_LIZARD, PSF_HAP + HAP_DPAD));
+	assert(profsetFieldApplies(PS_JC2, PSF_RUMBLE2) && profsetFieldApplies(PS_JC2, PSF_HAP + HAP_KNEE) &&
+	       !profsetFieldApplies(PS_JC2, PSF_HAP + HAP_TRIG) && profsetFieldApplies(PS_JC2, PSF_HD_PAD2));
+	assert(profsetFieldApplies(ET_DS5, PSF_HAP + HAP_TRIG) && !profsetFieldApplies(ET_SWITCH, PSF_HAP + HAP_TRIG));
+	assert(!profsetFieldApplies(ET_XBOX, PSF_HAP + HAP_KNEE) && profsetFieldApplies(ET_SWITCH, PSF_HAP + HAP_LIFT));
+	for (uint8_t id = PSF_AUD_HAP; id <= PSF_SPK_OUT; id++)
+		for (uint8_t k = 0; k < PS_KINDS; k++)
+			assert(profsetFieldApplies(k, id) == (k == ET_DS5));
+	for (uint8_t k = 0; k < PS_KINDS; k++) {
+		assert(profsetFieldApplies(k, PSF_SW_GYRO) == (k == ET_SWITCH));
+		assert(profsetFieldApplies(k, PSF_HD_PAD2) == (k == ET_SWITCH || k == PS_JC2));
+		assert(profsetFieldApplies(k, PSF_M_DIV) == (k == ET_XBOX || k == PS_LIZARD));
+		assert(profsetFieldApplies(k, PSF_M_FRIC) == (k == ET_XBOX || k == PS_LIZARD));
+	}
+	{
+		// factory values: each type's (config.cpp g_typeDefault and friends)
+		ProfSetRec x, s, d5, j, l;
+		profsetDefaults(ET_XBOX, &x);
+		profsetDefaults(ET_SWITCH, &s);
+		profsetDefaults(ET_DS5, &d5);
+		profsetDefaults(PS_JC2, &j);
+		profsetDefaults(PS_LIZARD, &l);
+		assert(x.v[PSF_PAD_HAP] == PAD_HAPTICS_ON && s.v[PSF_PAD_HAP] == PAD_HAPTICS_OFF && j.v[PSF_PAD_HAP] == PAD_HAPTICS_OFF);
+		assert(x.v[PSF_RUMBLE2] == 100 && s.v[PSF_RUMBLE2] == 50 && x.v[PSF_RUMBLE] == 1 && x.v[PSF_LED] == 0);
+		assert(d5.v[PSF_HAP + HAP_LIFT] == HAPTIC_LIFT_DS5_DEFAULT && s.v[PSF_HAP + HAP_LIFT] == HAPTIC_LIFT_DEFAULT);
+		assert(s.v[PSF_HAP + HAP_STYLE] == AUDIO_STYLE_WAVE && d5.v[PSF_SPK_OUT] == SPK_OUT_PADS && d5.v[PSF_AUD_HAP] == 1);
+		assert(l.v[PSF_PAD_HAP] == PAD_HAPTICS_ON && l.v[PSF_HAP + HAP_CLICK] == PAD_CLICK_DEFAULT);
+		assert(x.v[PSF_M_DIV] == 64 && x.v[PSF_M_FRIC] == 94 && s.v[PSF_HD_PAD2] == 50);
+	}
 
 	// ranges
 	ProfSetRec r;
@@ -109,6 +146,22 @@ int main()
 	assert(!profsetFieldValid(ET_DS4, PSF_PRESS_TGT, PRESS_PS3_COUNT, r));
 	assert(!profsetFieldValid(ET_XBOX, PSF_PRESS_TGT, PRESS_XOG_COUNT, r));
 	assert(profsetFieldValid(ET_XBOX, PSF_PRESS_SRC, PRESS_SRC_PADS, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_PAD_HAP, PAD_HAPTICS_CLICK, r) && !profsetFieldValid(ET_XBOX, PSF_PAD_HAP, 3, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_LED, 100, r) && !profsetFieldValid(ET_XBOX, PSF_LED, 101, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_RUMBLE, 2, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_RUMBLE2, PS_RUMBLE2_MIN, r) && !profsetFieldValid(ET_XBOX, PSF_RUMBLE2, PS_RUMBLE2_MIN - 1, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_RUMBLE2, PS_RUMBLE2_MAX, r) && !profsetFieldValid(ET_XBOX, PSF_RUMBLE2, PS_RUMBLE2_MAX + 1, r));
+	assert(profsetFieldValid(ET_XBOX, PSF_HAP + HAP_CLICK, PAD_CLICK_MAX, r) && !profsetFieldValid(ET_XBOX, PSF_HAP + HAP_CLICK, PAD_CLICK_MAX + 1, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_HAP + HAP_KNEE, 85, r)); // not an Xbox setting
+	assert(profsetFieldValid(ET_SWITCH, PSF_HAP + HAP_KNEE, 50, r) && !profsetFieldValid(ET_SWITCH, PSF_HAP + HAP_KNEE, 49, r));
+	assert(!profsetFieldValid(ET_DS5, PSF_HAP + HAP_TRIG, TRIG_HAPTICS_BOTH + 1, r));
+	assert(profsetFieldValid(ET_DS5, PSF_SPK_OUT, SPK_OUT_BOTH, r) && !profsetFieldValid(ET_DS5, PSF_SPK_OUT, SPK_OUT_BOTH + 1, r));
+	assert(!profsetFieldValid(ET_DS5, PSF_AUD_GAIN, 101, r) && !profsetFieldValid(ET_DS5, PSF_SPK2, 101, r));
+	assert(profsetFieldValid(ET_SWITCH, PSF_HD_PAD2, 250, r) && !profsetFieldValid(ET_SWITCH, PSF_HD_PAD2, 251, r));
+	assert(!profsetFieldValid(ET_SWITCH, PSF_SW_GYRO, 2, r));
+	assert(!profsetFieldValid(ET_XBOX, PSF_M_DIV, 3, r) && profsetFieldValid(ET_XBOX, PSF_M_DIV, 255, r));
+	assert(!profsetFieldValid(PS_LIZARD, PSF_M_FRIC, 100, r));
+	assert(!profsetFieldValid(PS_LIZARD, PSF_HAP + HAP_TICK, PAD_TICK_MAX + 1, r));
 
 	// round trip
 	fill();
@@ -162,7 +215,8 @@ int main()
 			s = (uint16_t)(s + *b);
 		*q++ = (uint8_t)s;
 		*q++ = (uint8_t)(s >> 8);
-		assert(profsetLoad(back, old, (size_t)(q - old)));
+		uint8_t got = 0;
+		assert(profsetLoad(back, old, (size_t)(q - old), &got) && got == 6);
 		ProfSetRec d;
 		profsetDefaults(ET_DS5, &d);
 		assert(back[ET_DS5][1].v[PSF_TRIG_IN] == 5 &&
@@ -172,6 +226,9 @@ int main()
 		assert(back[ET_DS5][1].v[PSF_DZ_L] == d.v[PSF_DZ_L]);
 		profsetDefaults(PS_JC2, &d);
 		assert(!memcmp(&back[PS_JC2][0], &d, sizeof d));
+		// the feedback block of a file from before it: the defaults here, the settings in force in the firmware
+		profsetDefaults(ET_SWITCH, &d);
+		assert(!memcmp(&back[ET_SWITCH][2].v[PSF_FEEDBACK], &d.v[PSF_FEEDBACK], PSF_COUNT - PSF_FEEDBACK));
 	}
 
 	// a newer layout: an extra field per record is skipped
@@ -206,6 +263,9 @@ int main()
 		recs[ET_XBOX][1].v[PSF_TRIG_OUT] = 60;
 		recs[ET_DS5][0].v[PSF_PRESS_ON] = 1; // not a DS5 field
 		recs[PS_LIZARD][2].v[PSF_LZ_SENS] = 0;
+		recs[ET_XBOX][2].v[PSF_HAP + HAP_KNEE] = 60; // not an Xbox field
+		recs[ET_DS5][1].v[PSF_SPK_OUT] = 9;
+		recs[PS_LIZARD][1].v[PSF_M_DIV] = 20; // in range: kept
 		const size_t m = profsetSerialize(recs, buf, sizeof buf);
 		assert(profsetLoad(back, buf, m));
 		assert(back[ET_XBOX][0].v[PSF_GATE] == GYRO_ALWAYS);
@@ -213,6 +273,8 @@ int main()
 		       back[ET_XBOX][1].v[PSF_TRIG_OUT] == 100);
 		assert(back[ET_DS5][0].v[PSF_PRESS_ON] == 0);
 		assert(back[PS_LIZARD][2].v[PSF_LZ_SENS] == 10);
+		assert(back[ET_XBOX][2].v[PSF_HAP + HAP_KNEE] == HAPTIC_LIMIT_KNEE_DEFAULT);
+		assert(back[ET_DS5][1].v[PSF_SPK_OUT] == SPK_OUT_PADS && back[PS_LIZARD][1].v[PSF_M_DIV] == 20);
 	}
 
 	// the 0xBE body
