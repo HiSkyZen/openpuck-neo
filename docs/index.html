@@ -701,14 +701,14 @@
     </div>
     <div class="card hide" id="advBindsCard" data-cat="binds" data-kinds="0,1,2,3,5">
       <h2>Button binds and macros</h2>
-      <div class="row"><label id="advBindsTypeLabel">Controller type</label><select id="advBindsType"></select><button id="advBindsLoad">Reload</button><button id="advBindsSave" class="primary">Save to puck</button></div>
+      <div class="row"><button id="advBindsLoad">Reload</button><button id="advBindsSave" class="primary">Save to puck</button></div>
       <p class="note" id="advBindsState"></p>
       <div id="advBindsRows"></div>
       <p class="note hide" id="advBindsNone">No binds for this controller type yet.</p>
       <div class="row"><button id="advBindsAdd" disabled>Add bind</button></div>
       <h3 class="sub">Macros</h3>
       <div class="lz-fields" id="advMacros"></div>
-      <div class="note"><span class="note-lead">Assigns a custom action to a single button or a two-button chord across this controller type.</span><ul class="note-list"><li>One-button binds override that button's assignment from the Buttons tab.</li><li>Two-button binds trigger only while both are held; each button still works normally alone.</li><li>Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.</li></ul><span class="note-lead">Macros run up to 16 steps once per press; click Save to puck to apply.</span><ul class="note-list"><li>Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.</li><li>Back paddles cannot be triggered by combos or macros.</li><li>Keyboard and mouse binds require a PC host (set in Advanced &gt; Keyboard and mouse host).</li></ul><p class="note" style="margin:4px 0 0">Button names: <span id="advTbNames" style="font-family:ui-monospace,Menlo,monospace"></span></p><details class="note-more"><summary>Details</summary><span>If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.</span></details></div>
+      <div class="note"><span class="note-lead">Assigns a custom action to a single button or a two-button chord.</span><ul class="note-list"><li>One-button binds override that button's assignment from the Buttons tab.</li><li>Two-button binds trigger only while both are held; each button still works normally alone.</li><li>Unbound buttons follow the Buttons tab.</li></ul><span class="note-lead">Macros run up to 16 steps once per press; click Save to puck to apply.</span><ul class="note-list"><li>Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.</li><li>Back paddles cannot be triggered by combos or macros.</li><li>Keyboard and mouse binds require a PC host (set in Advanced &gt; Keyboard and mouse host).</li></ul><p class="note" style="margin:4px 0 0">Button names: <span id="advTbNames" style="font-family:ui-monospace,Menlo,monospace"></span></p><details class="note-more"><summary>Details</summary><span>If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.</span></details></div>
     </div>
     </div>
 
@@ -2773,10 +2773,8 @@ const i18nEn = {
   "Only buttons available on the selected controller type are shown.": "Only buttons available on the selected controller type are shown.",
   "A dot marks the controller type used by the active USB mode.": "A dot marks the controller type used by the active USB mode.",
   "Steam mode handles its own remapping.": "Steam mode handles its own remapping.",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "Assigns a custom action to a single button or a two-button chord across this controller type.",
   "One-button binds override that button's assignment from the Buttons tab.": "One-button binds override that button's assignment from the Buttons tab.",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "Two-button binds trigger only while both are held; each button still works normally alone.",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "Macros run up to 16 steps once per press; click Save to puck to apply.",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.",
@@ -2799,7 +2797,10 @@ const i18nEn = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -4525,10 +4526,8 @@ const i18nKo = {
   "Only buttons available on the selected controller type are shown.": "선택한 컨트롤러 유형에서 사용할 수 있는 버튼만 표시됩니다.",
   "A dot marks the controller type used by the active USB mode.": "활성 USB 모드에서 사용하는 컨트롤러 유형에는 점이 표시됩니다.",
   "Steam mode handles its own remapping.": "Steam 모드는 자체 리매핑을 처리합니다.",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "이 컨트롤러 유형 전체에서 단일 버튼 또는 두 버튼 동시 입력에 사용자 지정 동작을 할당합니다.",
   "One-button binds override that button's assignment from the Buttons tab.": "단일 버튼 바인드는 버튼 탭의 해당 버튼 할당을 덮어씁니다.",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "두 버튼 바인드는 두 버튼을 모두 누르고 있을 때만 작동하며, 각 버튼은 단독으로 정상 작동합니다.",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "바인드되지 않은 버튼은 버튼 탭 설정을 따릅니다. Joy-Con 2는 별도의 바인드 테이블을 사용합니다.",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "버튼에 단일 바인드와 동시 입력 바인드가 모두 있으면, 동시 입력을 누르고 있는 동안 단일 바인드는 대기합니다. 콤보/매크로 버튼 이름은 +로 연결하세요.",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "매크로는 누를 때마다 최대 16단계까지 1회 실행됩니다. 적용하려면 퍽에 저장을 클릭하세요.",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "한 줄에 한 단계씩 작성하세요: 버튼과 유지 시간(ms, 예: A+B 80) 또는 pause 40.",
@@ -4551,7 +4550,10 @@ const i18nKo = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -6277,10 +6279,8 @@ const i18nJa = {
   "Only buttons available on the selected controller type are shown.": "選択したコントローラー種別で使用できるボタンのみ表示されます。",
   "A dot marks the controller type used by the active USB mode.": "現在の USB モードで使用されているコントローラー種別には点が付きます。",
   "Steam mode handles its own remapping.": "Steam モードでは Steam 側でリマッピングを処理します。",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "このコントローラー種別全体で、単一ボタンまたは2ボタン同時押しにカスタム動作を割り当てます。",
   "One-button binds override that button's assignment from the Buttons tab.": "単一ボタンのバインドは、「ボタン」タブでのそのボタンの割り当てを上書きします。",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "2ボタンのバインドは両方同時押ししている間だけ発動し、各ボタンは単独でも通常どおり動作します。",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "バインドされていないボタンは「ボタン」タブに従います。Joy-Con 2 には専用のバインドテーブルがあります。",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "ボタンに単一バインドと同時押しバインドの両方がある場合、同時押し中は単一バインドが待機します。コンボ/マクロのボタン名は + でつなげてください。",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "マクロは1回の押下で最大16ステップまで1回実行されます。適用するには「レシーバーに保存」をクリックしてください。",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "1行に1ステップずつ記述してください: ボタンと保持時間（ms、例: A+B 80）、または pause 40。",
@@ -6303,7 +6303,10 @@ const i18nJa = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -8029,10 +8032,8 @@ const i18nZhHans = {
   "Only buttons available on the selected controller type are shown.": "仅显示所选控制器类型上可用的按键。",
   "A dot marks the controller type used by the active USB mode.": "圆点标记当前活动 USB 模式所使用的控制器类型。",
   "Steam mode handles its own remapping.": "Steam 模式会自行处理按键映射。",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "为此控制器类型上的单个按键或双键组合分配自定义操作。",
   "One-button binds override that button's assignment from the Buttons tab.": "单键绑定会覆盖“按键”选项卡中该按键的分配。",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "双键绑定仅在同时按住两键时触发；单个按键仍可正常使用。",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "未绑定的按键遵循“按键”选项卡设置。Joy-Con 2 拥有独立的绑定表。",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "如果按键同时设置了单键绑定和组合键绑定，按住组合键时单键绑定会等待。组合/宏的按键名请用 + 连接。",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "每次按下宏最多执行 16 个步骤（运行一次）；点击“保存到接收器”即可应用。",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "每行写一个步骤：按键与按住时长（单位 ms，例如 A+B 80），或 pause 40。",
@@ -8055,7 +8056,10 @@ const i18nZhHans = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n-es.js ----
@@ -9781,10 +9785,8 @@ const i18nEs = {
   "Only buttons available on the selected controller type are shown.": "Solo se muestran los botones disponibles en el tipo de mando seleccionado.",
   "A dot marks the controller type used by the active USB mode.": "Un punto marca el tipo de mando usado por el modo USB activo.",
   "Steam mode handles its own remapping.": "El modo Steam gestiona su propia reasignación.",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "Asigna una acción personalizada a un solo botón o a una combinación de dos botones en este tipo de mando.",
   "One-button binds override that button's assignment from the Buttons tab.": "Las asignaciones de un botón sobrescriben la asignación de ese botón en la pestaña Botones.",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "Las asignaciones de dos botones solo se activan mientras se mantienen ambos; cada botón sigue funcionando normalmente por separado.",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "Los botones sin asignar siguen la pestaña Botones. Joy-Con 2 tiene su propia tabla de asignaciones.",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "Si un botón tiene tanto una asignación individual como una combinación, la individual espera mientras se mantiene la combinación. Una los nombres de botones de combo/macro con +.",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "Las macros ejecutan hasta 16 pasos una vez por pulsación; haga clic en Guardar en el receptor para aplicar.",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "Escriba un paso por línea: botones y tiempo de pulsación en ms (p. ej., A+B 80) o pause 40.",
@@ -9807,7 +9809,10 @@ const i18nEs = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n-de.js ----
@@ -11533,10 +11538,8 @@ const i18nDe = {
   "Only buttons available on the selected controller type are shown.": "Es werden nur Tasten angezeigt, die für den ausgewählten Controllertyp verfügbar sind.",
   "A dot marks the controller type used by the active USB mode.": "Ein Punkt markiert den vom aktiven USB-Modus verwendeten Controllertyp.",
   "Steam mode handles its own remapping.": "Der Steam-Modus übernimmt die Neubelegung selbst.",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "Weist einer einzelnen Taste oder einer Zweitastenkombination für diesen Controllertyp eine benutzerdefinierte Aktion zu.",
   "One-button binds override that button's assignment from the Buttons tab.": "Eintastenbelegungen überschreiben die Zuweisung dieser Taste aus dem Tab „Tasten“.",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "Zweitastenbelegungen werden nur ausgelöst, solange beide Tasten gedrückt gehalten werden; jede Taste funktioniert einzeln weiterhin normal.",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "Nicht belegte Tasten folgen dem Tab „Tasten“. Joy-Con 2 verfügt über eine eigene Belegungstabelle.",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "Hat eine Taste sowohl eine Einzel- als auch eine Kombinationsbelegung, wartet die Einzelbelegung, solange die Kombination gehalten wird. Verbinden Sie Combo-/Makro-Tastennamen mit +.",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "Makros führen pro Tastendruck einmalig bis zu 16 Schritte aus; klicken Sie zum Anwenden auf „Auf Empfänger speichern“.",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "Schreiben Sie einen Schritt pro Zeile: Tasten und Haltedauer in ms (z. B. A+B 80) oder pause 40.",
@@ -11559,7 +11562,10 @@ const i18nDe = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -13285,10 +13291,8 @@ const i18nFr = {
   "Only buttons available on the selected controller type are shown.": "Seuls les boutons disponibles sur le type de manette sélectionné sont affichés.",
   "A dot marks the controller type used by the active USB mode.": "Un point indique le type de manette utilisé par le mode USB actif.",
   "Steam mode handles its own remapping.": "Le mode Steam gère son propre remappage.",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "Attribue une action personnalisée à un seul bouton ou à une combinaison de deux boutons pour ce type de manette.",
   "One-button binds override that button's assignment from the Buttons tab.": "Les raccourcis à un bouton remplacent l'attribution de ce bouton dans l'onglet Boutons.",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "Les raccourcis à deux boutons ne se déclenchent que lorsque les deux sont maintenus ; chaque bouton fonctionne normalement seul.",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "Les boutons non attribués suivent l'onglet Boutons. Joy-Con 2 possède sa propre table de raccourcis.",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "Si un bouton possède à la fois un raccourci simple et une combinaison, le raccourci simple attend pendant le maintien de la combinaison. Reliez les noms de boutons de combo/macro avec +.",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "Les macros exécutent jusqu'à 16 étapes une fois par pression ; cliquez sur Enregistrer sur le récepteur pour appliquer.",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "Écrivez une étape par ligne : boutons et durée de maintien en ms (ex. A+B 80), ou pause 40.",
@@ -13311,7 +13315,10 @@ const i18nFr = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -15037,10 +15044,8 @@ const i18nPtBR = {
   "Only buttons available on the selected controller type are shown.": "Apenas os botões disponíveis no tipo de controle selecionado são exibidos.",
   "A dot marks the controller type used by the active USB mode.": "Um ponto marca o tipo de controle usado pelo modo USB ativo.",
   "Steam mode handles its own remapping.": "O modo Steam cuida do próprio remapeamento.",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "Atribui uma ação personalizada a um único botão ou a uma combinação de dois botões neste tipo de controle.",
   "One-button binds override that button's assignment from the Buttons tab.": "Atalhos de um botão substituem a atribuição desse botão na aba Botões.",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "Atalhos de dois botões só são acionados enquanto ambos estão pressionados; cada botão continua funcionando normalmente sozinho.",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "Botões sem atalho seguem a aba Botões. O Joy-Con 2 tem sua própria tabela de atalhos.",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "Se um botão tiver tanto um atalho simples quanto uma combinação, o atalho simples aguarda enquanto a combinação está pressionada. Una os nomes dos botões de combo/macro com +.",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "As macros executam até 16 etapas uma vez por pressionamento; clique em Salvar no receptor para aplicar.",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "Escreva uma etapa por linha: botões e tempo de retenção em ms (ex.: A+B 80) ou pause 40.",
@@ -15063,7 +15068,10 @@ const i18nPtBR = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };
 
 // ---- panel/i18n.js ----
@@ -19142,9 +19150,7 @@ function syncMotionCap(p){
 // never searched for the marker byte, so a payload byte can't pass for a frame header.
 
 const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
-const TYPE_NAMES = ["Xbox", "Switch", "DualShock 4", "PS5 (DualSense)"];
 // the binds tables: the four types, then Joy-Con 2 mode (binds version 4)
-const BIND_TABLE_NAMES = [...TYPE_NAMES, "Joy-Con 2"];
 const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
 const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
 // RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
@@ -19418,8 +19424,8 @@ async function bindsLoad() {
   const c = await withPipe(bindsReadRaw);
   if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
   binds = c; bindsKey = bindsCtxKey();
-  if (psCapable()) { const t = bindsTableOf(psCtx().kind); if (t >= 0) { bindsType = t; $("#advBindsType").value = t; } }
-  bindsTypeOptions(); renderBinds(); renderPressure();
+  { const t = bindsTableOf(psCtx().kind); if (t >= 0) bindsType = t; }
+  renderBinds(); renderPressure();
   $("#advBindsState").textContent = psCapable() ? "Loaded profile " + (psCtx().prof + 1) + " from the puck." : "Loaded from the puck.";
   return true;
 }
@@ -19475,11 +19481,14 @@ const KEY_NAMES = (() => {
   return n;
 })();
 
-// the controller types the puck keeps binds for: Joy-Con 2 mode has its own on firmware with binds version 4
-function bindsTypeOptions() {
-  const bt = $("#advBindsType"), n = binds ? BV[binds.ver].tables : ET_COUNT;
-  for (const o of bt.options) o.hidden = o.disabled = +o.value >= n;
-  if (bindsType >= n) { bindsType = 0; bt.value = 0; }
+// The editor shows the binds of the profile page's controller type; there is no picker of its own. Firmware
+// without per-profile settings keeps one table per type, so moving to another type's page switches the table
+// here (the edits on screen are kept in `binds` until Save).
+function bindsFollowKind() {
+  const t = bindsTableOf(psCtx().kind);
+  if (t < 0 || t === bindsType) return;
+  if (binds) { const e = collectBinds(); if (e) { $("#advBindsState").textContent = e; return; } }
+  bindsType = t; renderBinds();
 }
 const ACT_TYPES = ["Button combo", "Macro", "Keyboard key", "Mouse"]; // BA_COMBO..BA_MOUSE (1..4)
 function sourceSelect(cls, v, none) {
@@ -19521,7 +19530,11 @@ function renderBinds() {
   const box = $("#advBindsRows"); box.innerHTML = "";
   $("#advBindsAdd").disabled = !binds;
   if (!binds) return;
-  for (const a of binds.rule[bindsType]) box.appendChild(bindRow(a));
+  // Joy-Con 2 mode has its own table on firmware with binds version 4
+  if (bindsType >= BV[binds.ver].tables) {
+    $("#advBindsAdd").disabled = true;
+    $("#advBindsState").textContent = "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.";
+  } else for (const a of binds.rule[bindsType]) box.appendChild(bindRow(a));
   bindsEmptyNote();
   binds.macro.forEach((m, i) => {
     const ta = $("#advMacro" + i);
@@ -19620,9 +19633,6 @@ function advApplyCaps() {
   if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
   const adv = !!(c2 & CAP2_ADV);
   for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard"]) $("#" + id).classList.toggle("hide", !adv);
-  // per profile, the binds editor shows the shown type's table only
-  $("#advBindsType").classList.toggle("hide", psCapable());
-  $("#advBindsTypeLabel").classList.toggle("hide", psCapable());
   $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
   $("#advHitchSet").classList.toggle("hide", !adv);
   syncRfCard();
@@ -19691,9 +19701,7 @@ function initAdvanced() {
     opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
     [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
   }
-  const bt = $("#advBindsType"); opt(bt, BIND_TABLE_NAMES); bindsTypeOptions();
   $("#advBindsAdd").onclick = bindsAdd;
-  bt.onchange = () => { if (binds) { const e = collectBinds(); if (e) { bt.value = bindsType; $("#advBindsState").textContent = e; return; } } bindsType = +bt.value; renderBinds(); };
   const mb = $("#advMacros");
   for (let i = 0; i < MACROS; i++) {
     const w = document.createElement("div"); w.className = "lz-f";
@@ -19712,6 +19720,7 @@ function initAdvanced() {
   document.addEventListener("profctx", () => {
     renderAdv(); renderPressure();
     if (psCapable() && binds && bindsKey !== bindsCtxKey()) { binds = null; renderBinds(); if ($("#pgMap") && !$("#pgMap").classList.contains("hide")) bindsLoad(); }
+    else if (!psCapable()) bindsFollowKind();
   });
   advApplyCaps();
   syncNav();

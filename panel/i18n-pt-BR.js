@@ -1718,10 +1718,8 @@ export const i18nPtBR = {
   "Only buttons available on the selected controller type are shown.": "Apenas os botões disponíveis no tipo de controle selecionado são exibidos.",
   "A dot marks the controller type used by the active USB mode.": "Um ponto marca o tipo de controle usado pelo modo USB ativo.",
   "Steam mode handles its own remapping.": "O modo Steam cuida do próprio remapeamento.",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "Atribui uma ação personalizada a um único botão ou a uma combinação de dois botões neste tipo de controle.",
   "One-button binds override that button's assignment from the Buttons tab.": "Atalhos de um botão substituem a atribuição desse botão na aba Botões.",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "Atalhos de dois botões só são acionados enquanto ambos estão pressionados; cada botão continua funcionando normalmente sozinho.",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "Botões sem atalho seguem a aba Botões. O Joy-Con 2 tem sua própria tabela de atalhos.",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "Se um botão tiver tanto um atalho simples quanto uma combinação, o atalho simples aguarda enquanto a combinação está pressionada. Una os nomes dos botões de combo/macro com +.",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "As macros executam até 16 etapas uma vez por pressionamento; clique em Salvar no receptor para aplicar.",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "Escreva uma etapa por linha: botões e tempo de retenção em ms (ex.: A+B 80) ou pause 40.",
@@ -1744,5 +1742,8 @@ export const i18nPtBR = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };

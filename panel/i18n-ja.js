@@ -1718,10 +1718,8 @@ export const i18nJa = {
   "Only buttons available on the selected controller type are shown.": "選択したコントローラー種別で使用できるボタンのみ表示されます。",
   "A dot marks the controller type used by the active USB mode.": "現在の USB モードで使用されているコントローラー種別には点が付きます。",
   "Steam mode handles its own remapping.": "Steam モードでは Steam 側でリマッピングを処理します。",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "このコントローラー種別全体で、単一ボタンまたは2ボタン同時押しにカスタム動作を割り当てます。",
   "One-button binds override that button's assignment from the Buttons tab.": "単一ボタンのバインドは、「ボタン」タブでのそのボタンの割り当てを上書きします。",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "2ボタンのバインドは両方同時押ししている間だけ発動し、各ボタンは単独でも通常どおり動作します。",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "バインドされていないボタンは「ボタン」タブに従います。Joy-Con 2 には専用のバインドテーブルがあります。",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "ボタンに単一バインドと同時押しバインドの両方がある場合、同時押し中は単一バインドが待機します。コンボ/マクロのボタン名は + でつなげてください。",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "マクロは1回の押下で最大16ステップまで1回実行されます。適用するには「レシーバーに保存」をクリックしてください。",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "1行に1ステップずつ記述してください: ボタンと保持時間（ms、例: A+B 80）、または pause 40。",
@@ -1744,5 +1742,8 @@ export const i18nJa = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };

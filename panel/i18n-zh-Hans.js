@@ -1718,10 +1718,8 @@ export const i18nZhHans = {
   "Only buttons available on the selected controller type are shown.": "仅显示所选控制器类型上可用的按键。",
   "A dot marks the controller type used by the active USB mode.": "圆点标记当前活动 USB 模式所使用的控制器类型。",
   "Steam mode handles its own remapping.": "Steam 模式会自行处理按键映射。",
-  "Assigns a custom action to a single button or a two-button chord across this controller type.": "为此控制器类型上的单个按键或双键组合分配自定义操作。",
   "One-button binds override that button's assignment from the Buttons tab.": "单键绑定会覆盖“按键”选项卡中该按键的分配。",
   "Two-button binds trigger only while both are held; each button still works normally alone.": "双键绑定仅在同时按住两键时触发；单个按键仍可正常使用。",
-  "Unbound buttons follow the Buttons tab. Joy-Con 2 has its own bind table.": "未绑定的按键遵循“按键”选项卡设置。Joy-Con 2 拥有独立的绑定表。",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +.": "如果按键同时设置了单键绑定和组合键绑定，按住组合键时单键绑定会等待。组合/宏的按键名请用 + 连接。",
   "Macros run up to 16 steps once per press; click Save to puck to apply.": "每次按下宏最多执行 16 个步骤（运行一次）；点击“保存到接收器”即可应用。",
   "Write one step per line: buttons and hold time in ms (e.g. A+B 80), or pause 40.": "每行写一个步骤：按键与按住时长（单位 ms，例如 A+B 80），或 pause 40。",
@@ -1744,5 +1742,8 @@ export const i18nZhHans = {
   "Overwrite another profile of this controller type with a copy of this one": "Overwrite another profile of this controller type with a copy of this one",
   "Copy profile {0} to:": "Copy profile {0} to:",
   "Unsaved changes on screen are not copied. Save them first to include them.": "Unsaved changes on screen are not copied. Save them first to include them.",
-  "Cancel": "Cancel"
+  "Cancel": "Cancel",
+  "Assigns a custom action to a single button or a two-button chord.": "Assigns a custom action to a single button or a two-button chord.",
+  "Unbound buttons follow the Buttons tab.": "Unbound buttons follow the Buttons tab.",
+  "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.": "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them."
 };

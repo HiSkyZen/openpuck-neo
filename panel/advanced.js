@@ -19,9 +19,7 @@ import { PSF, PS_JC2, fieldPsf, onProfset, pressModeOf, psCapable, psCtx, psCtxR
 // never searched for the marker byte, so a payload byte can't pass for a frame header.
 
 const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
-const TYPE_NAMES = ["Xbox", "Switch", "DualShock 4", "PS5 (DualSense)"];
 // the binds tables: the four types, then Joy-Con 2 mode (binds version 4)
-const BIND_TABLE_NAMES = [...TYPE_NAMES, "Joy-Con 2"];
 export const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
 const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
 // RemapSource order (remap.h RS_*): the physical buttons a bind can sit on
@@ -295,8 +293,8 @@ async function bindsLoad() {
   const c = await withPipe(bindsReadRaw);
   if (!c) { $("#advBindsState").textContent = "Couldn't read the binds from the puck."; return false; }
   binds = c; bindsKey = bindsCtxKey();
-  if (psCapable()) { const t = bindsTableOf(psCtx().kind); if (t >= 0) { bindsType = t; $("#advBindsType").value = t; } }
-  bindsTypeOptions(); renderBinds(); renderPressure();
+  { const t = bindsTableOf(psCtx().kind); if (t >= 0) bindsType = t; }
+  renderBinds(); renderPressure();
   $("#advBindsState").textContent = psCapable() ? "Loaded profile " + (psCtx().prof + 1) + " from the puck." : "Loaded from the puck.";
   return true;
 }
@@ -352,11 +350,14 @@ const KEY_NAMES = (() => {
   return n;
 })();
 
-// the controller types the puck keeps binds for: Joy-Con 2 mode has its own on firmware with binds version 4
-function bindsTypeOptions() {
-  const bt = $("#advBindsType"), n = binds ? BV[binds.ver].tables : ET_COUNT;
-  for (const o of bt.options) o.hidden = o.disabled = +o.value >= n;
-  if (bindsType >= n) { bindsType = 0; bt.value = 0; }
+// The editor shows the binds of the profile page's controller type; there is no picker of its own. Firmware
+// without per-profile settings keeps one table per type, so moving to another type's page switches the table
+// here (the edits on screen are kept in `binds` until Save).
+function bindsFollowKind() {
+  const t = bindsTableOf(psCtx().kind);
+  if (t < 0 || t === bindsType) return;
+  if (binds) { const e = collectBinds(); if (e) { $("#advBindsState").textContent = e; return; } }
+  bindsType = t; renderBinds();
 }
 const ACT_TYPES = ["Button combo", "Macro", "Keyboard key", "Mouse"]; // BA_COMBO..BA_MOUSE (1..4)
 function sourceSelect(cls, v, none) {
@@ -398,7 +399,11 @@ function renderBinds() {
   const box = $("#advBindsRows"); box.innerHTML = "";
   $("#advBindsAdd").disabled = !binds;
   if (!binds) return;
-  for (const a of binds.rule[bindsType]) box.appendChild(bindRow(a));
+  // Joy-Con 2 mode has its own table on firmware with binds version 4
+  if (bindsType >= BV[binds.ver].tables) {
+    $("#advBindsAdd").disabled = true;
+    $("#advBindsState").textContent = "This puck's firmware keeps no binds for Joy-Con 2 mode. Update it to add them.";
+  } else for (const a of binds.rule[bindsType]) box.appendChild(bindRow(a));
   bindsEmptyNote();
   binds.macro.forEach((m, i) => {
     const ta = $("#advMacro" + i);
@@ -497,9 +502,6 @@ export function advApplyCaps() {
   if (S.dev !== lastDev) { lastDev = S.dev; lastCap2 = -1; }
   const adv = !!(c2 & CAP2_ADV);
   for (const id of ["advGyroCard", "advLzCard", "advHostCard", "advPressCard", "advBindsCard"]) $("#" + id).classList.toggle("hide", !adv);
-  // per profile, the binds editor shows the shown type's table only
-  $("#advBindsType").classList.toggle("hide", psCapable());
-  $("#advBindsTypeLabel").classList.toggle("hide", psCapable());
   $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
   $("#advHitchSet").classList.toggle("hide", !adv);
   syncRfCard();
@@ -568,9 +570,7 @@ export function initAdvanced() {
     opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
     [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
   }
-  const bt = $("#advBindsType"); opt(bt, BIND_TABLE_NAMES); bindsTypeOptions();
   $("#advBindsAdd").onclick = bindsAdd;
-  bt.onchange = () => { if (binds) { const e = collectBinds(); if (e) { bt.value = bindsType; $("#advBindsState").textContent = e; return; } } bindsType = +bt.value; renderBinds(); };
   const mb = $("#advMacros");
   for (let i = 0; i < MACROS; i++) {
     const w = document.createElement("div"); w.className = "lz-f";
@@ -589,6 +589,7 @@ export function initAdvanced() {
   document.addEventListener("profctx", () => {
     renderAdv(); renderPressure();
     if (psCapable() && binds && bindsKey !== bindsCtxKey()) { binds = null; renderBinds(); if ($("#pgMap") && !$("#pgMap").classList.contains("hide")) bindsLoad(); }
+    else if (!psCapable()) bindsFollowKind();
   });
   advApplyCaps();
   syncNav();
