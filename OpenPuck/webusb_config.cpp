@@ -150,6 +150,9 @@ static uint8_t webusbCapBits(void)
 // bit5 = the analog pressure source may be the trackpads (fields 165 / 168 value 2, pressure.h PRESS_SRC_PADS);
 // bit6 = per-profile settings and binds: ops 0x48 / 0x49 (frame 0xBE) and 0x4A (profile_fw.h, binds_fw.h);
 // bit7 = the profile switch has its own modifier and pulse: op 0x4B, frame 0xB0's gesture bytes 4/5.
+// The highest opcode the command parser accepts (see webusbTask's resync filter).
+#define WB_OP_LAST 0x4B
+
 static uint8_t webusbCap2Bits(void)
 {
 	// hitch quality, Joy-Con 2 mapping profiles (type BM_JC2 in ops 0x2C..0x33), advanced settings
@@ -1445,10 +1448,12 @@ void webusbPoll()
 			// 0x36 = HD pan test, 0x37..0x44 = the v31 consolidated range (0x37..0x39 paddle
 			// profiles, 0x3B..0x3F binds, 0x40/0x41 JC2, 0x43/0x44 hitch quality implemented,
 			// the rest reserved no-ops, see docs/PROTOCOL.md section 10.2), 0x45 = advanced
-			// settings readback (frame 0xBC); extend this
-			// range whenever a new opcode is added, or the parser drops it as garbage.
+			// settings readback (frame 0xBC), 0x46/0x47 Joy-Con 2 settings, 0x48..0x4A per-profile settings and
+			// binds, 0x4B the profile-switch modifier. WB_OP_LAST must cover every opcode: one past it is dropped
+			// as garbage and its ARGUMENT bytes then parse as commands (a kind byte of 3 became op 0x03, a mode
+			// switch; tests/webusb_ops checks this).
 			if ((op < 0x01 || op > 0x1A) &&
-			    (op < 0x20 || op > 0x47)) { // resync: drop one byte
+			    (op < 0x20 || op > WB_OP_LAST)) { // resync: drop one byte
 				memmove(buf, buf + 1, --n);
 				continue;
 			}
