@@ -8,6 +8,7 @@
 #include "pressure.h" // fields 164..169 (analog pressure, stored in binds.bin)
 #include "radio.h"
 #include "storage.h"
+#include "settings_journal.h"
 #include "bonds.h"
 #include "rf_link.h"
 #include "hitch_policy.h" // hitchQualitySnapshot / hitchStatsReset (op 0x43/0x44, v31)
@@ -1120,6 +1121,17 @@ static void webusbSendBindsDiag(void)
 	usb_web.flush();
 }
 
+// Before a firmware update (DFU entry, or the reboot that applies a WebUSB-staged image): pending saves written,
+// the settings journal written back to LittleFS and its pages left erased (settings_journal.h). The journal window
+// is outside every update path anyway; this leaves the update starting from LittleFS alone, so even firmware
+// without the journal (a downgrade) finds every setting.
+static void settingsPrepareUpdate()
+{
+	btnmapFlush();
+	cfgSaveFlush();
+	(void)sjPrepareUpdate();
+}
+
 static void webusbSofDrain(void)
 {
 	// If loop() has stopped beating, it's wedged -- keep pushing the blob (which carries the live stuck stage)
@@ -1795,6 +1807,7 @@ void webusbPoll()
 
 				// reboot into serial DFU (adafruit-nrfutil)
 			} else if (op == 0x0B) {
+				settingsPrepareUpdate();
 				usb_web.flush();
 				delay(40);
 				faultDiagArmIntentionalReset();
@@ -1802,6 +1815,7 @@ void webusbPoll()
 
 				// reboot into UF2 bootloader (USB mass storage)
 			} else if (op == 0x0C) {
+				settingsPrepareUpdate();
 				usb_web.flush();
 				delay(40);
 				faultDiagArmIntentionalReset();
@@ -1976,7 +1990,8 @@ void webusbPoll()
 				// 0x23: plain clean reboot. After a committed 0x22 the boot path applies the staged
 				// image; unarmed it is just a normal restart.
 			} else if (op == 0x23) {
-				cfgSaveFlush();
+				// after a committed 0x22 this boots into the new image
+				settingsPrepareUpdate();
 				usb_web.flush();
 				delay(40);
 				faultDiagArmIntentionalReset();

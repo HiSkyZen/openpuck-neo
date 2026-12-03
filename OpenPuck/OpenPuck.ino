@@ -21,6 +21,7 @@ using namespace Adafruit_LittleFS_Namespace;
 
 #include "config.h"
 #include "storage.h"
+#include "settings_journal.h"
 #include "board_config.h"
 
 // OPK_GIT_HASH: tags the one-time factory-reset build
@@ -186,6 +187,7 @@ void setup()
 	for (int s = 0; s < NSLOT; s++)
 		rfGenSessionAddr(s);
 	storageBegin();
+	sjBegin(); // settings journal: replayed before loadCfg / profsetInit read cfg.bin / profset.bin
 #if OPK_FACTORY_RESET
 	// Recovery build (-DOPK_FACTORY_RESET=1): wipe ALL persistent storage ONCE on the first boot after flashing,
 	// then persist normally (tracked by a git-hash tag so it does NOT wipe every boot). See config.h / config.cpp.
@@ -520,6 +522,8 @@ void loop()
 	kbmFwTask();
 	// deferred settings save (saveCfgSoon): without this call no panel setting ever reaches flash
 	cfgSaveTask();
+	// settings journal: saves journal only while a controller is linked; spare-page erase / idle write-back
+	sjTask(millis(), anySlotLinkUp());
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)
@@ -582,6 +586,8 @@ void loop()
 	kbmFwTask();
 	// deferred settings save (saveCfgSoon): without this call no panel setting ever reaches flash
 	cfgSaveTask();
+	// settings journal: saves journal only while a controller is linked; spare-page erase / idle write-back
+	sjTask(millis(), anySlotLinkUp());
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)

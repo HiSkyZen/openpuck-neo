@@ -4792,6 +4792,10 @@ void rfFlashKeepalive()
 		return;
 	if (!(g_connOn && rfConnectOpen()) || rfChannelHandoffOwnsRadio())
 		return;
+	// Only after a page write-back stopped the CPU: polling on every cycle gate in between turned the CPU time
+	// of LittleFS's cached work into poll time and stretched a 0.7 s save to 2.7 s.
+	if ((uint32_t)(micros() - g_lastPollUs) < 20000u)
+		return;
 	s_inLinkTask = true;
 	// rfConnStep is cycle-gated, so the cheap cached writes between two page write-backs cost a micros()
 	// compare. After a write-back (the CPU stopped for ~85-130 ms) give the link two full poll cycles, so one
