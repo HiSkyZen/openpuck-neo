@@ -128,7 +128,6 @@ export function setTab(et){
   // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
   const jc2Own=jc2ProfilesCapable();
   $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
-  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent=jc2SetCapable() ? "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile." : "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
 }
 export function currentType(){ return curTab; }
 

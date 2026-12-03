@@ -256,8 +256,6 @@ export function buildProfileCards(sec, et, def){
     if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory mapping?\n\nIts button map and trackpad settings are replaced. The other profiles stay as they are."))) return;
     return profileOp([0x2F, et, sel0(et)]);
   });
-  const note = document.createElement("p"); note.className = "note"; setNote(note, N("A dot marks the active profile (1 to 3).", ["Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.", "The controller buzzes once, twice, or three times to confirm the profile number."]));
-  cA.appendChild(note);
 
   // the switch buttons: one setting for the whole puck, shown on every type
   const cC = card("span hide"); rec.cards.push(cC);

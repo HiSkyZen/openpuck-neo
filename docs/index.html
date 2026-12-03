@@ -542,7 +542,7 @@
         <span><span class="wu no"></span>No WebUSB: the panel disconnects in this mode</span>
       </div>
       <p class="note mode-desc" id="modeDesc"></p>
-      <div class="note"><span class="note-lead">Switching modes reboots the puck and reconnects USB in about 2 seconds.</span><ul class="note-list"><li>In Steam and Lizard modes, WebUSB works even while Steam is running.</li><li>Switch HORIPAD with WebUSB works on PC only.</li></ul></div>
+      <div class="note"><span class="note-lead">Switching modes reboots the puck and reconnects USB in about 2 seconds.</span><ul class="note-list"><li>Switch HORIPAD with WebUSB works on PC only.</li></ul></div>
     </div>
 
     <div class="card">
@@ -589,7 +589,7 @@
     <div id="mapTypesPane">
     <div class="card wide" id="mapIntro">
       <div class="card-head"><h2>Profiles <span id="mapTypeName"></span></h2><button id="mapReset" title="Put every setting of this controller type back to its factory value">Reset to defaults</button></div>
-      <div class="note" style="margin-top:0"><span id="mapUsedBy"></span> <span class="note-lead">Only buttons available on the selected controller type are shown.</span><ul class="note-list"><li>A dot marks the controller type used by the active USB mode.</li><li>Steam mode handles its own remapping.</li></ul></div>
+      <div class="note" style="margin-top:0"><span id="mapUsedBy"></span> <span class="note-lead">Only buttons available on the selected controller type are shown.</span></div>
     </div>
     <div id="typeCfgs"></div>
     </div>
@@ -656,7 +656,7 @@
       <div class="row"><label>DualShock 4</label><select id="advGate2"></select></div>
       <div class="row"><label>PS5 (DualSense)</label><select id="advGate3"></select></div>
       <div class="row hide"><label>Joy-Con 2</label><select id="advGateJc2"></select></div>
-      <div class="note"><span class="note-lead">Pauses gyro output unless you are touching the selected grip(s).</span><ul class="note-list"><li>Accelerometer data still passes through so games keep gravity tracking.</li><li>Steam mode uses Steam's own setting; Lizard sets activation per binding in its profile.</li></ul></div>
+      <div class="note"><span class="note-lead">Pauses gyro output unless you are touching the selected grip(s).</span><ul class="note-list"><li>Accelerometer data still passes through so games keep gravity tracking.</li></ul></div>
       </div>
       <h3 class="sub">Gyro dampening</h3>
       <div class="adv-checks" id="advDampGroups"></div>
@@ -17921,8 +17921,6 @@ function buildProfileCards(sec, et, def){
     if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory mapping?\n\nIts button map and trackpad settings are replaced. The other profiles stay as they are."))) return;
     return profileOp([0x2F, et, sel0(et)]);
   });
-  const note = document.createElement("p"); note.className = "note"; setNote(note, N("A dot marks the active profile (1 to 3).", ["Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.", "The controller buzzes once, twice, or three times to confirm the profile number."]));
-  cA.appendChild(note);
 
   // the switch buttons: one setting for the whole puck, shown on every type
   const cC = card("span hide"); rec.cards.push(cC);
@@ -18254,7 +18252,6 @@ function setTab(et){
   // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
   const jc2Own=jc2ProfilesCapable();
   $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
-  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent=jc2SetCapable() ? "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile." : "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
 }
 function currentType(){ return curTab; }
 
