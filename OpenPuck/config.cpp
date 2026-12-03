@@ -577,6 +577,12 @@ void cfgSaveFlush()
 
 void saveCfg()
 {
+	// asked for from the controller poll that runs between the page flushes of another save (flash_yield.cpp):
+	// LittleFS cannot start a second operation inside the first, so this one waits its turn like a panel edit
+	if (storageBusy()) {
+		saveCfgSoon();
+		return;
+	}
 	g_cfgSavePending = false;
 	profsetCapture();
 	// ext byte 3 held the gain on the old 10-500% scale; 0 leaves an older build on Auto

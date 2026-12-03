@@ -458,6 +458,7 @@ void loop()
 		// A bond flash write erases+programs a page with interrupts effectively stalled for ms -- a known
 		// watchdog-hang class on slow-flash clones, so leave a crumb bracketing it in the recorder.
 		faultDiagTrace(FR_SAVE, 0);
+		faultDiagSetStage(9);
 		saveBonds();
 	}
 #if OPK_DIAG_LOOP_TIMING
@@ -483,7 +484,10 @@ void loop()
 	if (g_active && g_active->pollRadioCoex()) {
 		// coex step ran inside the gate; keep the rflink bucket honest
 		acc[4] += (uint32_t)(micros() - t);
+		rfFlashKeepaliveArm(
+			false); // the mode owns the radio: no ESB poll during saves
 	} else {
+		rfFlashKeepaliveArm(true);
 		faultDiagSetStage(3);
 		rfDiagTask();
 		acc[3] += (uint32_t)(micros() - t);
@@ -506,6 +510,8 @@ void loop()
 #endif
 	faultDiagSetStage(7);
 	usbMountTask(); // dynamic mount/unmount of connected controllers (no-op unless enabled)
+	// flash writers from here on (btnmap, host.bin, cfg / binds / profset): their time shows as "save"
+	faultDiagSetStage(9);
 	btnmapTask(
 		millis()); // button profile edits made on the RF path or over USB are written here
 	paddleLearnTask(
@@ -546,7 +552,11 @@ void loop()
 	serialConsolePoll();
 	// A mode that owns NRF_RADIO itself (mode 14's BLE) steps its coexistence
 	// scheduler in the gate; the shared ESB tasks must stand down meanwhile.
-	if (!(g_active && g_active->pollRadioCoex())) {
+	const bool esbOwnsRadio = !(g_active && g_active->pollRadioCoex());
+	// a save in this iteration may poll the controller between its flash page writes (flash_yield.cpp) only
+	// when the shared ESB link owns the radio
+	rfFlashKeepaliveArm(esbOwnsRadio);
+	if (esbOwnsRadio) {
 		faultDiagSetStage(3);
 		rfDiagTask();
 		faultDiagSetStage(4);
@@ -562,6 +572,8 @@ void loop()
 #endif
 	faultDiagSetStage(7);
 	usbMountTask(); // dynamic mount/unmount of connected controllers (no-op unless enabled)
+	// flash writers from here on (btnmap, host.bin, cfg / binds / profset): their time shows as "save"
+	faultDiagSetStage(9);
 	btnmapTask(
 		millis()); // button profile edits made on the RF path or over USB are written here
 	paddleLearnTask(

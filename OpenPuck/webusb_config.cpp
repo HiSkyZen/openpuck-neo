@@ -431,7 +431,9 @@ static void webusbSendBlob()
 	p[128] = faultDiagHangStage();
 	// LIVE hang localization: current loop stage + how long loop() has been stuck (40ms units, capped). When
 	// loop() wedges these keep updating because the blob is sent from the SOF interrupt, not loop().
-	p[129] = faultDiagCurStage();
+	// the stage this iteration spent its time in, not the current one: the blob is built in usbtx, so the current
+	// stage here is always usbtx (a settings save showed as "LOOP STALL @ usbtx")
+	p[129] = faultDiagSlowStage();
 	uint32_t sms = faultDiagStallMs();
 	p[130] = (uint8_t)(sms / 40 > 255 ? 255 : sms / 40);
 	// relay-ring fault count: non-zero = we caught+recovered a desynced/corrupt ring that would otherwise be an

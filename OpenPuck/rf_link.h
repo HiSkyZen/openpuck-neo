@@ -271,3 +271,11 @@ void rfHitchPolicyState(LinkStatsPolicy *out);
 bool rfChannelHandoffHostGrace(int slot);
 // Per-loop: host-frame beacons + connected-mode poll + remote-wakeup + QoS hop + per-second stats.
 void rfLinkTask();
+// Settings saves stop the CPU for ~700 ms per file (one 4 KB flash page erase + program at a time), longer
+// than the controller's link supervision, so every save dropped the controller. flash_yield.cpp calls
+// rfFlashKeepalive() after each flash write while a save runs: one cycle-gated rfConnStep(), so the poll
+// keeps going between page flushes instead of stopping for the whole save. No-op unless loop() armed it this
+// iteration (rfFlashKeepaliveArm: false while a mode owns the radio, e.g. mode 14's BLE coex) and the save
+// did not start inside rfLinkTask itself (rfConnStep is not reentrant).
+void rfFlashKeepaliveArm(bool armed);
+void rfFlashKeepalive();
