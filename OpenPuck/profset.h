@@ -1,5 +1,7 @@
 // profset.h -- the settings each mapping profile carries besides its button map: triggers, grip gyro gate,
-// gyro dampening, stick deadzones, the digital trigger click, the Lizard gyro mouse and analog pressure.
+// gyro dampening, stick deadzones, the digital trigger click, the Lizard gyro mouse and analog pressure, and
+// (fields PSF_PAD_HAP on) the feedback: trackpad haptics, lights, rumble, the per-type haptic settings, the
+// DualSense audio haptics and speaker, the Switch Pro gyro mapping, the HD trackpad strength and the trackpad mouse.
 //
 // One record per profile of every map kind (btnmap.h: the four emulated types, BM_LIZARD, BM_JC2). Each record
 // is PSF_COUNT bytes, one per PSF_* field; a field that does nothing for a kind (pressure outside Xbox and DS4,
@@ -9,11 +11,15 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "config.h" // HAP_COUNT
 
 #define PS_KINDS 6 // BM kinds: ET_XBOX..ET_DS5, BM_LIZARD (4), BM_JC2 (5)
 #define PS_PROFILES 3 // BM_PROFILES
 #define PS_LIZARD 4
 #define PS_JC2 5
+// PSF_RUMBLE2's range: RUMBLE_SCALE_MIN..MAX (haptics.h) in halves, checked there by profset_fw.cpp
+#define PS_RUMBLE2_MIN 5
+#define PS_RUMBLE2_MAX 250
 
 enum {
 	PSF_TRIG_IN, // trigger deadzone, %
@@ -37,8 +43,23 @@ enum {
 	PSF_PRESS_ON, // analog pressure (pressure.h): on, source, target
 	PSF_PRESS_SRC,
 	PSF_PRESS_TGT,
+	PSF_PAD_HAP, // trackpad haptics, PAD_HAPTICS_* (Lizard: its own, LZH_MODE)
+	PSF_LED, // LED brightness, %, 0 = the controller's own
+	PSF_RUMBLE, // rumble on (0/1)
+	PSF_RUMBLE2, // grip rumble strength, % / 2
+	PSF_HAP, // HAP_COUNT entries, config.h HAP_* (Lizard: click, tick and tick gain only)
+	PSF_AUD_HAP = PSF_HAP + HAP_COUNT, // DualSense audio haptics on (0/1)
+	PSF_AUD_GAIN, // DualSense haptic gain, %, 0 = auto
+	PSF_SPK2, // DualSense speaker volume, % / 2
+	PSF_SPK_OUT, // DualSense speaker output, SPK_OUT_*
+	PSF_SW_GYRO, // Switch Pro gyro mapping, 1 = legacy
+	PSF_HD_PAD2, // HD trackpad strength, % / 2 (Switch, Joy-Con 2)
+	PSF_M_DIV, // trackpad mouse speed divider (Xbox, Lizard)
+	PSF_M_FRIC, // trackpad mouse glide
 	PSF_COUNT
 };
+// the first field of the feedback block: a file written before it fills these from the settings in force
+#define PSF_FEEDBACK PSF_PAD_HAP
 
 struct ProfSetRec {
 	uint8_t v[PSF_COUNT];
@@ -67,8 +88,9 @@ size_t profsetSerialize(const ProfSetRec (*recs)[PS_PROFILES], uint8_t *buf,
 			size_t cap);
 // Fill recs from a file image. False (recs untouched) for a bad header, length or sum; a field holding a value
 // that fails profsetFieldValid loads as the default.
+// fields, when given, gets the file's fields per record.
 bool profsetLoad(ProfSetRec (*recs)[PS_PROFILES], const uint8_t *buf,
-		 size_t len);
+		 size_t len, uint8_t *fields = nullptr);
 
 // The 0xBE frame body for one kind: [ver=1][kind][PS_PROFILES][PSF_COUNT][active], then the records.
 #define PROFSET_DUMP_LEN (5 + PS_PROFILES * PSF_COUNT)

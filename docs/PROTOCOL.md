@@ -1024,7 +1024,7 @@ Device→host frames (v31):
 | `0xBB` | 198 | **hitch / quality readout** (answers `0x43`): `[0xBB][198][linkStatsBuildFrame body: ver][ch][flags][futile][recentHitches][uptime u32][per-slot 25 B ×4: flags (bit0 bonded, bit1 up), rssi, connected s, stutters u16, freezes u16, worst gap ms u16, delivery ‰ u16 (0xFFFF = no polls), total stutters u32, total freezes u32, connected s u32, worst gap u16][logN][moves 11 B ×8: age s u16, from, to, cause (bit7 = landed; 1 hitch, 2 other), before u16, beforeConn, after u16, afterConn]` | **implemented (v31)** |
 | `0xBC` | 18 | **advanced settings** (answers `0x45`), section 10.3 | **implemented (v31)** |
 | `0xBD` | 2 + n | **Joy-Con 2 settings** (answers `0x46`/`0x47`), section 10.4 | **implemented (WB_CAP2 bit4)** |
-| `0xBE` | 68 | **per-profile settings** (answers `0x48`/`0x49`), section 10.5 | **implemented (WB_CAP2 bit6)** |
+| `0xBE` | 68 or 128 | **per-profile settings** (answers `0x48`/`0x49`), section 10.5 | **implemented (WB_CAP2 bit6)** |
 
 `0x02` fields (v31) — the free range above 159:
 
@@ -1136,11 +1136,12 @@ If those pieces match, the controller-to-puck protocol is fully reimplemented.
 
 Each mapping profile (three per kind: the four emulated types `0`-`3`, Lizard `4`, Joy-Con 2 `5`, as in
 section 6) carries a record of the settings below as well as its button map. The live settings (and so the
-older fields `102`/`103`, `164..169`, `170..182`, `187`/`188`, `190`/`191`, `232`/`233` and the Joy-Con 2
-fields of section 10.4) are the active profile's: a profile switch or a mode change loads its record, and a
-write through an older field lands in the active record. The gyro gate, digital trigger and pressure follow
-each kind's active profile; the triggers, dampening, stick deadzones and the Lizard gyro mouse follow the
-running mode's kind (Lizard in mode 3, Joy-Con 2 in mode 14, the emulated type, else the Xbox type).
+older fields `102`/`103`, `164..169`, `170..182`, `187`/`188`, `190`/`191`, `232`/`233`, the feedback fields
+in the table below and the Joy-Con 2 fields of section 10.4) are the active profile's: a profile switch or a
+mode change loads its record, and a write through an older field lands in the active record. The gyro gate,
+digital trigger, pressure and feedback follow each kind's active profile; the triggers, dampening, stick
+deadzones, the Lizard gyro mouse and the trackpad mouse follow the running mode's kind (Lizard in mode 3,
+Joy-Con 2 in mode 14, the emulated type, else the Xbox type).
 
 Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older field in brackets:
 
@@ -1154,9 +1155,20 @@ Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older
 | 10, 11 | digital trigger click, point % (`190`/`191`) | Switch, Joy-Con 2 |
 | 12..17 | Lizard gyro mouse: flags, dots, sensitivity, mixer, deadzone, precision (`177..182`) | Lizard |
 | 18, 19, 20 | analog pressure on, source, target (`164..169`) | Xbox (Original Xbox mode), DS4 (PS3 mode) |
+| 21 | trackpad haptics, `PAD_HAPTICS_*` (`40 + type × 9 + 6`; Lizard `156`) | all |
+| 22 | LED brightness, % (`40 + type × 9 + 7`) | all but Lizard |
+| 23 | rumble on (`40 + type × 9 + 8`) | all but Lizard |
+| 24 | grip rumble strength, % / 2 (`108 + type`, 5..250) | all but Lizard |
+| 25..32 | the per-type haptic settings `HAP_KNEE`..`HAP_DPAD` (`120 + 4 × setting + type`; Lizard click, tick, tick gain `157..159`) | as the type has them (Joy-Con 2 as the Switch; Lizard click, tick, tick gain) |
+| 33, 34 | DualSense audio haptics on, haptic gain % (`31`, `30`) | DS5 |
+| 35, 36 | DualSense speaker volume % / 2, speaker output (`114`, `189`) | DS5 |
+| 37 | Switch Pro gyro mapping, 1 = legacy (`38`) | Switch |
+| 38 | HD trackpad strength, % / 2 (`231`) | Switch, Joy-Con 2 |
+| 39, 40 | trackpad mouse speed divider (4..255), glide (0..99) (`1`, `2`) | Xbox, Lizard |
 
-`0xBE` frame: `[0xBE][68][ver=1][kind][profiles=3][fields=21][active profile][3 × 21 record bytes]`.
-A field that does nothing for the kind is refused and reads as its default.
+`0xBE` frame: `[0xBE][len][ver=1][kind][profiles=3][fields][active profile][3 × fields record bytes]`, with
+`fields` 21 on the first per-profile builds and 41 since the feedback block (fields 21..40); read the count from
+the frame. A field that does nothing for the kind is refused and reads as its default.
 
 Profile reset (`0x2F`) and copy (`0x32`) also reset / copy the record and the kind's binds rules.
 
@@ -1168,6 +1180,8 @@ the record's); after `0x4A 0xFF`, or without `0x4A`, they work on the live view 
 each type's rules into its active profile.
 
 Storage: `/profset.bin` = `[0x50][version 1][kinds][fields]`, the records kind-major, then a u16 LE byte sum.
-A later build appends fields (a larger `fields`); a file with fewer fields loads the rest as defaults. A puck
-without the file builds it from the settings in force, so every profile starts with them; a puck without
+A later build appends fields (a larger `fields`); a file with fewer fields loads the rest as defaults, except
+the feedback block (fields 21..40), which a file from before it takes from the settings in force, so every
+profile keeps the feedback the type had. A puck without the file builds it from the settings in force, so every
+profile starts with them; a puck without
 `/binds1.bin` / `/binds2.bin` gets copies of `/binds.bin`.

@@ -2399,6 +2399,8 @@ void webusbPoll()
 				case 38:
 					g_swGyroLegacy = v ? 1 : 0;
 					swProSaveCfg();
+					// the active Switch profile keeps it (profset_fw.h), as a saveCfgSoon would
+					profsetCapture();
 					persist = false;
 					break;
 

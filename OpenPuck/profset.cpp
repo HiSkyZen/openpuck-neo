@@ -3,9 +3,37 @@
 #include "pressure.h"
 #include <string.h>
 
+// the factory feedback of each type (config.cpp g_typeDefault, g_typeRumbleScaleDefault, g_typeHaptic); Joy-Con 2
+// starts as the Switch
+static const uint8_t kPadHapDefault[ET_COUNT] = {
+	PAD_HAPTICS_ON, PAD_HAPTICS_OFF, PAD_HAPTICS_ON, PAD_HAPTICS_ON
+};
+static const uint8_t kRumble2Default[ET_COUNT] = { 100, 50, 100, 100 };
+static uint8_t psHapDefault(uint8_t h, uint8_t et)
+{
+	switch (h) {
+	case HAP_KNEE:
+		return HAPTIC_LIMIT_KNEE_DEFAULT;
+	case HAP_STYLE:
+		return AUDIO_STYLE_WAVE;
+	case HAP_CLICK:
+		return PAD_CLICK_DEFAULT;
+	case HAP_TICK:
+		return PAD_TICK_DEFAULT;
+	case HAP_TICKGAIN:
+		return PAD_TICKGAIN_DEFAULT;
+	case HAP_LIFT:
+		return et == ET_DS5 ? HAPTIC_LIFT_DS5_DEFAULT :
+				      HAPTIC_LIFT_DEFAULT;
+	case HAP_TRIG:
+		return TRIG_HAPTICS_DEFAULT;
+	default:
+		return DPAD_CLICK_DEFAULT;
+	}
+}
+
 void profsetDefaults(uint8_t kind, ProfSetRec *r)
 {
-	(void)kind;
 	memset(r->v, 0, sizeof r->v);
 	r->v[PSF_TRIG_OUT] = 100;
 	r->v[PSF_GATE] = GYRO_ALWAYS;
@@ -18,6 +46,48 @@ void profsetDefaults(uint8_t kind, ProfSetRec *r)
 	r->v[PSF_LZ_SENS] = 10;
 	r->v[PSF_LZ_MIX] = 100;
 	r->v[PSF_LZ_DZ] = 15;
+	const uint8_t et = kind < ET_COUNT ? kind : ET_SWITCH;
+	r->v[PSF_PAD_HAP] = kind == PS_LIZARD ? PAD_HAPTICS_ON :
+						kPadHapDefault[et];
+	r->v[PSF_RUMBLE] = 1;
+	r->v[PSF_RUMBLE2] = kRumble2Default[et];
+	for (uint8_t h = 0; h < HAP_COUNT; h++)
+		r->v[PSF_HAP + h] = psHapDefault(h, et);
+	r->v[PSF_AUD_HAP] = 1;
+	r->v[PSF_SPK_OUT] = SPK_OUT_PADS;
+	r->v[PSF_HD_PAD2] = 50;
+	r->v[PSF_M_DIV] = 64;
+	r->v[PSF_M_FRIC] = 94;
+}
+
+// which kinds have a feedback field
+static bool psFeedbackApplies(uint8_t kind, uint8_t id)
+{
+	if (id >= PSF_HAP && id < PSF_HAP + HAP_COUNT) {
+		const uint8_t h = (uint8_t)(id - PSF_HAP);
+		if (kind == PS_LIZARD)
+			return h == HAP_CLICK || h == HAP_TICK ||
+			       h == HAP_TICKGAIN;
+		const uint8_t et = kind == PS_JC2 ? ET_SWITCH : kind;
+		return (kTypeHaptic[h].types & (1u << et)) != 0;
+	}
+	switch (id) {
+	case PSF_PAD_HAP:
+		return true;
+	case PSF_LED:
+	case PSF_RUMBLE:
+	case PSF_RUMBLE2:
+		return kind != PS_LIZARD;
+	case PSF_SW_GYRO:
+		return kind == ET_SWITCH;
+	case PSF_HD_PAD2:
+		return kind == ET_SWITCH || kind == PS_JC2;
+	case PSF_M_DIV:
+	case PSF_M_FRIC:
+		return kind == ET_XBOX || kind == PS_LIZARD;
+	default: // the DualSense audio haptics and speaker
+		return kind == ET_DS5;
+	}
 }
 
 uint8_t profsetPressMode(uint8_t kind)
@@ -29,6 +99,8 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 {
 	if (kind >= PS_KINDS || id >= PSF_COUNT)
 		return false;
+	if (id >= PSF_FEEDBACK)
+		return psFeedbackApplies(kind, id);
 	if (id >= PSF_PRESS_ON)
 		return profsetPressMode(kind) != 0xFF;
 	if (id >= PSF_LZ_FLAGS)
@@ -81,7 +153,30 @@ bool profsetFieldValid(uint8_t kind, uint8_t id, uint8_t v, const ProfSetRec &r)
 		return v <= 50;
 	case PSF_LZ_PREC:
 		return v <= 100;
+	case PSF_PAD_HAP:
+		return v <= PAD_HAPTICS_CLICK;
+	case PSF_LED:
+		return v <= 100;
+	case PSF_RUMBLE:
+	case PSF_AUD_HAP:
+	case PSF_SW_GYRO:
+		return v <= 1;
+	case PSF_RUMBLE2: // RUMBLE_SCALE_MIN..MAX (haptics.h) in halves
+		return v >= PS_RUMBLE2_MIN && v <= PS_RUMBLE2_MAX;
+	case PSF_AUD_GAIN:
+	case PSF_SPK2:
+		return v <= 100;
+	case PSF_SPK_OUT:
+		return v <= SPK_OUT_BOTH;
+	case PSF_HD_PAD2:
+		return v <= 250;
+	case PSF_M_DIV:
+		return v >= 4;
+	case PSF_M_FRIC:
+		return v <= 99;
 	default:
+		if (id >= PSF_HAP && id < PSF_HAP + HAP_COUNT)
+			return typeHapticInRange((uint8_t)(id - PSF_HAP), v);
 		return pressureFieldValid(profsetPressMode(kind),
 					  (uint8_t)(id - PSF_PRESS_ON), v);
 	}
@@ -132,7 +227,7 @@ size_t profsetSerialize(const ProfSetRec (*recs)[PS_PROFILES], uint8_t *buf,
 }
 
 bool profsetLoad(ProfSetRec (*recs)[PS_PROFILES], const uint8_t *buf,
-		 size_t len)
+		 size_t len, uint8_t *fieldsOut)
 {
 	if (len < 6 || buf[0] != PROFSET_MAGIC || buf[1] != PROFSET_VERSION)
 		return false;
@@ -158,6 +253,8 @@ bool profsetLoad(ProfSetRec (*recs)[PS_PROFILES], const uint8_t *buf,
 			profsetSanitize(k, &r);
 			recs[k][p] = r;
 		}
+	if (fieldsOut)
+		*fieldsOut = fields;
 	return true;
 }
 
