@@ -124,19 +124,19 @@ $("#isMachineInternal").onclick=async()=>{
 for(const id of ["mDiv","mFric"]){
   const field={mDiv:1,mFric:2}[id];
   $("#"+id).addEventListener("input", ()=>{ $("#"+id+"V").textContent=fmtSlider(id,$("#"+id).value); });
-  $("#"+id).addEventListener("change", ()=>setField(field, +$("#"+id).value));
+  $("#"+id).addEventListener("change", ()=>psWriteField(field, +$("#"+id).value, setField));
 }
 // per-type back/QAM/A-B-swap/haptics handlers are wired in buildTypeCfgs()
 $("#rumbleTest").onclick=async()=>{ if(S.dev){ await send([0x16]); log("test rumble sent"); } };
 $("#rumbleHdTest").onclick=async()=>{ if(S.dev){ await send([0x36]); log("HD pan test sent"); } };
 for(const [id,bit] of SC_BITS)$('#'+id).onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);};
-$("#hdPadScale").addEventListener("change",()=>setField(231,+$("#hdPadScale").value/2));
+$("#hdPadScale").addEventListener("change",()=>psWriteField(231,+$("#hdPadScale").value/2,setField));
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
 $("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
 $("#trigInner").addEventListener("change", ()=>psWriteField(102, +$("#trigInner").value, setField));
 $("#trigOuter").addEventListener("change", ()=>psWriteField(103, +$("#trigOuter").value, setField));
-$("#swGyroMap").addEventListener("change", ()=>setField(38, +$("#swGyroMap").value));
+$("#swGyroMap").addEventListener("change", ()=>psWriteField(38, +$("#swGyroMap").value, setField));
 $("#ledMode").addEventListener("change", ()=>{
   const v = +$("#ledMode").value;
   setField(32, v);

@@ -2,6 +2,9 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, held, log, N, setNote } from './util.js';
 import { setField } from './protocol.js';
+import { psWriteField } from './profset.js';
+// the cards here set the shown profile's record on firmware that keeps feedback per profile (profset.js), else the field
+const typeField = (f, v) => psWriteField(f, v, setField);
 import { MODE_NAMES, MODE_ORDER } from './status.js';
 import { openNav } from './nav.js';
 import { iconEl } from './icons.js';
@@ -180,7 +183,7 @@ export async function resetTypeDefaults(et){
       await profileOp([0x30,et,0]);
       S.profileSel[et]=0;
     }
-    for(const [field,value] of fields) await setField(field,value);
+    for(const [field,value] of fields) await typeField(field,value);
     log(name+" controller type reset to defaults ("+fields.length+" settings"+(prof?", 3 profiles":"")+")");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
@@ -220,7 +223,7 @@ const LZH_DEFAULTS = [1, 26, 0, 11];
 const fmtLzClick=(pos,dflt)=>{ const db=clickDb(pos); return (db>0?"+":"")+db+" dB"+(pos===dflt?" (default)":""); };
 function initLizardHaptics(){
   const ctl=[$("#lzHapMode"),$("#lzHapClick"),$("#lzHapTick"),$("#lzHapTickG")];
-  ctl.forEach((el,k)=>el.addEventListener("change",()=>setField(LZH_FIELD0+k,+el.value)));
+  ctl.forEach((el,k)=>el.addEventListener("change",()=>typeField(LZH_FIELD0+k,+el.value)));
   $("#lzHapClick").addEventListener("input",()=>{ $("#lzHapClickV").textContent=fmtLzClick(+$("#lzHapClick").value,LZH_DEFAULTS[1]); });
   $("#lzHapTick").addEventListener("input",()=>{ $("#lzHapTickV").textContent=PAD_TICK_LABELS[+$("#lzHapTick").value]; });
   $("#lzHapTickG").addEventListener("input",()=>{ $("#lzHapTickGV").textContent=fmtLzClick(+$("#lzHapTickG").value,LZH_DEFAULTS[3]); });
@@ -244,7 +247,7 @@ function lizardHapticsApply(s){
 
 export function initTypes(){
   initLizardHaptics();
-  $("#swClickFeedback").onchange=()=>setField(230,+$("#swClickFeedback").value);
+  $("#swClickFeedback").onchange=()=>typeField(230,+$("#swClickFeedback").value);
   (function buildTypeCfgs(){
     const host=document.getElementById("typeCfgs"), tabs=document.getElementById("mapTabs");
     // one tab per controller type; the dot marks the type of the current mode
@@ -271,13 +274,13 @@ export function initTypes(){
       const gBack=group("Back buttons"); gBack.classList.add("prof-legacy");
       for(let i=0;i<4;i++){
         const sel=mkSelect(def,true); row(gBack,"",glyphSelect(sel)).querySelector("label").append(iconEl(BACK_KEYS[i])," "+BACK_KEYS[i]);
-        sel.addEventListener("change",()=>setField(40+et*9+i, +sel.value));
+        sel.addEventListener("change",()=>typeField(40+et*9+i, +sel.value));
         rec.back.push(sel);
       }
       // QAM + A/B swap
       const gBtn=group("Buttons");
       { const sel=mkSelect(def,false); row(gBtn,"",glyphSelect(sel)).classList.add("prof-legacy"); const lab=sel.closest(".row").querySelector("label"); lab.append(iconEl("qam")," QAM");
-        sel.addEventListener("change",()=>setField(40+et*9+4, +sel.value));
+        sel.addEventListener("change",()=>typeField(40+et*9+4, +sel.value));
         rec.qam=sel; }
       const ab=toggle(gBtn,"","off"); ab.parentElement.classList.add("prof-legacy");
       // with profiles the whole card is replaced: its Create switch is a preset now
@@ -310,11 +313,11 @@ export function initTypes(){
       const pad=document.createElement("select");
       for(const [v,lbl] of [[1,"On"],[2,"Clicks only"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; pad.appendChild(o); }
       row(gPadH,"Trackpad haptics",pad);
-      pad.addEventListener("change",()=>setField(40+et*9+6, +pad.value));
+      pad.addEventListener("change",()=>typeField(40+et*9+6, +pad.value));
       // D-pad click feedback (every type): a pulse when a trackpad in a D-pad mode is clicked
       { const sel=document.createElement("select");
         for(const [v,lbl] of [[1,"On (default)"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; sel.appendChild(o); }
-        sel.addEventListener("change",()=>setField(hapField(HAP.DPAD,et),+sel.value));
+        sel.addEventListener("change",()=>typeField(hapField(HAP.DPAD,et),+sel.value));
         const note=document.createElement("p"); note.className="note";
         setNote(note, N("Pulses a D-pad trackpad each time your thumb crosses into a new direction.", ["Also pulses on click when Trackpad haptics is Off."], "When Trackpad haptics is On, clicks already pulse."));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gPadH,"D-pad feedback",sel),note); gPadH.appendChild(wrap);
@@ -326,15 +329,15 @@ export function initTypes(){
         const clickV=document.createElement("span"); clickV.className="val";
         const fmtClick=(pos,key="click")=>{ const db=clickDb(pos); return (db>0?"+":"")+db+" dB"+(pos===typeDefaults(def)[key]?" (default)":""); };
         click.addEventListener("input",()=>{ clickV.textContent=fmtClick(+click.value); });
-        click.addEventListener("change",()=>setField(hapField(HAP.CLICK,et), +click.value));
+        click.addEventListener("change",()=>typeField(hapField(HAP.CLICK,et), +click.value));
         const tick=document.createElement("input"); tick.type="range"; tick.min=0; tick.max=4; tick.step=1;
         const tickV=document.createElement("span"); tickV.className="val";
         tick.addEventListener("input",()=>{ tickV.textContent=PAD_TICK_LABELS[+tick.value]; });
-        tick.addEventListener("change",()=>setField(hapField(HAP.TICK,et), +tick.value));
+        tick.addEventListener("change",()=>typeField(hapField(HAP.TICK,et), +tick.value));
         const tickG=document.createElement("input"); tickG.type="range"; tickG.min=0; tickG.max=31; tickG.step=1;
         const tickGV=document.createElement("span"); tickGV.className="val";
         tickG.addEventListener("input",()=>{ tickGV.textContent=fmtClick(+tickG.value,"tickGain"); });
-        tickG.addEventListener("change",()=>setField(hapField(HAP.TICKGAIN,et), +tickG.value));
+        tickG.addEventListener("change",()=>typeField(hapField(HAP.TICKGAIN,et), +tickG.value));
         const note=document.createElement("p"); note.className="note";
         setNote(note, N("Controls the strength and spacing of trackpad clicks and movement ticks.", ["Click strength applies to puck-generated clicks (Clicks only, PlayStation, Switch D-pad).", "Movement ticks only play when Trackpad haptics is On.", "Choose a Tick spacing to replace the controller's fixed ticks with custom Tick and Click strengths.", "Set Tick spacing back to Controller's own to restore built-in ticks immediately."], "The puck pauses movement ticks briefly around each click. Tick spacing and strength are untested on Steam Controller 2."));
         gHap.append(row(gPadH,"Click strength",click,clickV),row(gPadH,"Tick spacing",tick,tickV),row(gPadH,"Tick strength",tickG,tickGV),note);
@@ -355,7 +358,7 @@ export function initTypes(){
       if(ds5){
         const aud=toggle(gHapt,"Haptics","on");
         rec.audioHaptics=aud;
-        aud.onclick=()=>{ const on=aud.classList.contains("active"); setField(31, on?0:1); };
+        aud.onclick=()=>{ const on=aud.classList.contains("active"); typeField(31, on?0:1); };
       }
       // Haptics style (Switch from protocol v30, DualSense from v22): 0 rumble = the stronger band as motor rumble,
       // 1 tone = smooth per-actuator tones, 2 split = the low band as rumble and the rest as tones, 3 wave = the
@@ -369,10 +372,10 @@ export function initTypes(){
           : N("Chooses how the grips play DualSense audio haptics.", ["Wave: streams the audio track directly, closest to a real DualSense.", "Tone: plays each side as a smooth tone.", "Split: plays low frequencies as rumble and higher frequencies as tones.", "Rumble: converts audio haptics to standard motor rumble."]));
         const wrap=document.createElement("div"); wrap.append(row(gHapt,"Style",sty),note); gHapt.appendChild(wrap);
         if(sw){
-          sty.addEventListener("change",()=>setField(hapField(HAP.STYLE,et),+sty.value));
+          sty.addEventListener("change",()=>typeField(hapField(HAP.STYLE,et),+sty.value));
           wrap.classList.add("hide"); rec.hdStyle=sty; rec.hdStyleWrap=wrap;
         } else {
-          sty.addEventListener("change",()=>setField(perTypeHaptics()?hapField(HAP.STYLE,et):88, +sty.value));
+          sty.addEventListener("change",()=>typeField(perTypeHaptics()?hapField(HAP.STYLE,et):88, +sty.value));
           rec.audioStyle=sty;
         }
       }
@@ -387,7 +390,7 @@ export function initTypes(){
           : ds5 ? "The game's motor rumble. The haptics below have their own strength." : "");
         if(note.textContent) wrap.appendChild(note);
         (sw?gHapt:gRum).appendChild(wrap);
-        sel.addEventListener("change",()=>setField(108+et, (+sel.value)/2));
+        sel.addEventListener("change",()=>typeField(108+et, (+sel.value)/2));
         rec.rumbleScl=sel; rec.rumbleSclWrap=wrap; }
       if(ds5){
         // Haptics strength: 0-100% of the style's strongest (protocol v30). 0 = Auto (firmware default): the loudest
@@ -400,7 +403,7 @@ export function initTypes(){
         sl.value=0; vspan.textContent=gainLabel(0);
         sl.addEventListener("input",()=>{ vspan.textContent=gainLabel(sl.value); });
         sty.addEventListener("change",()=>{ vspan.textContent=gainLabel(sl.value); });
-        sl.addEventListener("change",()=>setField(30, S.lastP && S.lastP[0]<30 ? Math.round(sl.value*5/2) : +sl.value));
+        sl.addEventListener("change",()=>typeField(30, S.lastP && S.lastP[0]<30 ? Math.round(sl.value*5/2) : +sl.value));
         rec.audioGain=sl; rec.audioGainV=vspan; rec.audioGainLabel=gainLabel;
         const gnote=document.createElement("p"); gnote.className="note";
         setNote(gnote, N("Sets DualSense haptic intensity; 100% is the maximum for the selected style.", ["In Wave, Auto (25%) matches a real DualSense; 100% scales up to 2×.", "In Tone, Split, and Rumble, Auto automatically levels volume per game.", "Use Grip limiter below to soften loud peaks before they clip."], "Above roughly 2× gain, the grips reach their physical maximum output."));
@@ -410,7 +413,7 @@ export function initTypes(){
       if(sw||ds5){
         const sel=document.createElement("select");
         for(const v of [50,60,70,80,85,90,95,100]){ const o=document.createElement("option"); o.value=v; o.textContent=v===100?"Off (hard clip)":v+"%"+(v===85?" (default)":""); sel.appendChild(o); }
-        sel.addEventListener("change",()=>setField(perTypeHaptics()?hapField(HAP.KNEE,et):115,+sel.value));
+        sel.addEventListener("change",()=>typeField(perTypeHaptics()?hapField(HAP.KNEE,et):115,+sel.value));
         const note=document.createElement("p"); note.className="note";
         setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips.", "Saved separately for each controller type."]));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Grip limiter",sel),note); gHapt.appendChild(wrap);
@@ -420,7 +423,7 @@ export function initTypes(){
       if(sw||ds5){
         const sel=document.createElement("select");
         for(const [v,lbl] of [[0,"Off"],[1,"Gentle (up to 1.5×)"],[2,"Low (up to 2×)"],[3,"Medium (up to 3×)"],[4,"High (up to 4×)"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl+(v===typeDefaults(def).lift?" (default)":""); sel.appendChild(o); }
-        sel.addEventListener("change",()=>setField(hapField(HAP.LIFT,et),+sel.value));
+        sel.addEventListener("change",()=>typeField(hapField(HAP.LIFT,et),+sel.value));
         const note=document.createElement("p"); note.className="note";
         setNote(note, N("Boosts subtle haptics like footsteps without changing strong hits.", ["Applies to the Wave style only."], "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost."));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Soft boost",sel),note); gHapt.appendChild(wrap);
@@ -432,7 +435,7 @@ export function initTypes(){
         stackL.append(gTrig);
         const sel=document.createElement("select");
         for(const [v,lbl] of [[0,"Off"],[1,"Trackpads"],[2,"Grips"],[3,"Trackpads and grips"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl+(v===typeDefaults(def).trig?" (default)":""); sel.appendChild(o); }
-        sel.addEventListener("change",()=>setField(hapField(HAP.TRIG,et),+sel.value));
+        sel.addEventListener("change",()=>typeField(hapField(HAP.TRIG,et),+sel.value));
         const note=document.createElement("p"); note.className="note";
         setNote(note, N("Simulates DualSense adaptive-trigger effects using haptic feedback.", ["Resistance steps feel like ticks, weapon breaks feel like sharp clicks, and vibrations buzz.", "L2 plays on the left side and R2 on the right; stationary triggers stay quiet."]));
         row(gTrig,"Trigger haptics",sel); gTrig.appendChild(note);
@@ -445,18 +448,18 @@ export function initTypes(){
         row(gLed,"LED brightness",sl,vspan);
         function fmtLed(v){ return (+v===0)?"Auto":v+"%"; }
         sl.addEventListener("input",()=>{ vspan.textContent=fmtLed(sl.value); });
-        sl.addEventListener("change",()=>setField(40+et*9+7, +sl.value));
+        sl.addEventListener("change",()=>typeField(40+et*9+7, +sl.value));
         rec.led=sl; rec.ledV=vspan; }
       if(ds5){
         // Create button presses the touchpad click instead (protocol v29)
         const ct=toggle(gBtn,"","off");
         relabel(ct,iconEl("view")," Create = ",iconEl("padClick")," touchpad click");
         rec.createTouch=ct;
-        ct.onclick=()=>setField(116, ct.classList.contains("active")?0:1);
+        ct.onclick=()=>typeField(116, ct.classList.contains("active")?0:1);
         // Controller speaker (protocol v26): the DualSense speaker channels played on the grips
         const sel=document.createElement("select");
         for(const v of [0,25,50,75,100,150,200]){ const o=document.createElement("option"); o.value=v; o.textContent=v?v+"%":"Off (default)"; sel.appendChild(o); }
-        sel.addEventListener("change",()=>setField(114,(+sel.value)/2));
+        sel.addEventListener("change",()=>typeField(114,(+sel.value)/2));
         const note=document.createElement("p"); note.className="note";
         setNote(note, N("Plays DualSense controller speaker audio through the controller's actuators.", ["Voices are audible but thin and buzzy; other sounds mostly feel like vibration.", "100% is full volume; higher values are louder but more compressed.", "Off by default."], "Uses the first two channels of the DualSense audio device up to ~1.6 kHz, with automatic gain and bass cut so it sounds rather than rumbles."));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Controller speaker",sel),note); gHapt.appendChild(wrap);
@@ -464,18 +467,18 @@ export function initTypes(){
         // Speaker output (field 189): trackpads, grips, both or off; blob byte 259 is 1 + the value
         const out=document.createElement("select");
         for(const [v,t] of [[1,"Trackpads (default)"],[2,"Grips"],[3,"Trackpads + grips"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=t; out.appendChild(o); }
-        out.addEventListener("change",()=>setField(189,+out.value));
+        out.addEventListener("change",()=>typeField(189,+out.value));
         const outNote=document.createElement("p"); outNote.className="note";
         setNote(outNote, N("Chooses which actuators play DualSense speaker audio.", ["Trackpads: mono audio on both pads (capped at 100%), leaving grips free for haptics.", "Grips: mixed into the grip haptic stream.", "Trackpads + grips: plays on both, which doubles radio traffic."], "The right trackpad cannot be addressed alone. Trackpad speaker streaming is untested on hardware."));
         const outWrap=document.createElement("div"); outWrap.className="hide"; outWrap.append(row(gHapt,"Speaker output",out),outNote); gHapt.appendChild(outWrap);
         rec.speakerOut=out; rec.speakerOutWrap=outWrap;
       }
-      ab.onclick=()=>{ const on=ab.classList.contains("active"); setField(40+et*9+5, on?0:1); };
-      rumble.onclick=()=>{ const on=rumble.classList.contains("active"); setField(40+et*9+8, on?0:1); };
+      ab.onclick=()=>{ const on=ab.classList.contains("active"); typeField(40+et*9+5, on?0:1); };
+      rumble.onclick=()=>{ const on=rumble.classList.contains("active"); typeField(40+et*9+8, on?0:1); };
       rec.abSwap=ab; rec.pad=pad; rec.rumble=rumble;
-      // Switch Pro-only settings get their own card on the Switch profile
+      // the Switch Pro mode's gyro mapping (not the HORIPAD's) gets its own card on the Switch profile
       if(def.key==="SWITCH"){
-        const g=group("Switch Pro mode only"); g.classList.add("span"); rec.prof.cards[2].after(g); // right below the Button map card
+        const g=group("Switch Pro gyro"); g.classList.add("span"); rec.prof.cards[2].after(g); // right below the Button map card
         for(const id of ["swGyroMapBlock","swGyroOld"]) g.appendChild(document.getElementById(id));
         // the D-pad click feedback and the HD trackpad strength belong with the trackpad feedback
         for(const id of ["swClickControls","hdPadBlock"]) gPadH.appendChild(document.getElementById(id));

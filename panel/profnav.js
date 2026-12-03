@@ -1,11 +1,12 @@
 import { S } from './state.js';
 import { $ } from './util.js';
-import { psCapable } from './profset.js';
+import { onProfset, psCapable, psFeedback } from './profset.js';
 
 // ---- Profiles page, third level: category tabs ----
 // Type tabs (#mapTabs) pick the kind, the profile bar the profile, and these the part of it on screen. Every card
 // of the page carries data-cat (its category) and, when only some kinds have it, data-kinds; cards that hold one
-// setting for every profile of the type carry data-scope="type" and an "All profiles" pill.
+// setting for every profile of the type carry data-scope="type" and an "All profiles" pill, which firmware that
+// keeps the feedback per profile (profset.js psFeedback) has no need of.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
   ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"]];
 // per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2): the categories it has
@@ -22,7 +23,7 @@ const TITLE_CAT = {
   "Mapping profile": ["bar"], "Profile switch shortcut": ["map"], "Button map": ["map"],
   "Back buttons": ["map"], "Buttons": ["map"], "Trackpads": ["pads"], "Trackpad feedback": ["pads", "type"],
   "Rumble": ["feel", "type"], "Haptics": ["feel", "type"], "Adaptive triggers": ["feel", "type"], "Lights": ["feel", "type"],
-  "Switch Pro mode only": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
+  "Switch Pro gyro": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
 };
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);
@@ -79,9 +80,9 @@ export function profNavApply(){
     for(const el of host.querySelectorAll("[data-kinds]")) el.classList.toggle("kind-off", !el.dataset.kinds.split(",").includes(String(kind)));
     for(const el of host.querySelectorAll(".ps-dup")) el.classList.toggle("kind-off", per);
   }
-  // "All profiles" only means something where there are profiles
+  // "All profiles" only means something where there are profiles, and they share the setting
   const profs = lizard ? !!document.querySelector("#lzProfBar .prof-lz:not(.hide)") : !!(sec && sec.querySelector('[data-cat="bar"]:not(.hide)'));
-  for(const p of document.querySelectorAll("#pgMap .scope-pill")) p.classList.toggle("hide", !profs);
+  for(const p of document.querySelectorAll("#pgMap .scope-pill")) p.classList.toggle("hide", !profs || psFeedback());
 }
 
 export function initProfNav(){
@@ -93,6 +94,7 @@ export function initProfNav(){
   $("#mapLizardPane").prepend(lzBar);
   for(const el of document.querySelectorAll('#pgMap [data-scope="type"]')) scopePill(el);
   document.addEventListener("profctx", profNavApply);
+  onProfset(profNavApply);
   document.addEventListener("pagechange", ev => { if(ev.detail === "pgMap") profNavApply(); });
   profNavApply();
 }

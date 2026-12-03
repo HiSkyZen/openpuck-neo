@@ -10,7 +10,14 @@ import { readFrame, send } from './protocol.js';
 const CAP2_PROFSET = 0x40;
 export const psCapable = () => !!(S.dev && (S.cap2 & CAP2_PROFSET));
 export const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP_HOLD:5, DZ_L:6, DZ_R:7, DZO_L:8, DZO_R:9,
-  DT_CLICK:10, DT_PCT:11, LZ_FLAGS:12, LZ_DOTS:13, LZ_SENS:14, LZ_MIX:15, LZ_DZ:16, LZ_PREC:17, PRESS_ON:18, PRESS_SRC:19, PRESS_TGT:20};
+  DT_CLICK:10, DT_PCT:11, LZ_FLAGS:12, LZ_DOTS:13, LZ_SENS:14, LZ_MIX:15, LZ_DZ:16, LZ_PREC:17, PRESS_ON:18, PRESS_SRC:19, PRESS_TGT:20,
+  // the feedback block (firmware whose records have 41 fields): what the Feedback and Trackpads cards set
+  PAD_HAP:21, LED:22, RUMBLE:23, RUMBLE2:24, HAP:25, AUD_HAP:33, AUD_GAIN:34, SPK2:35, SPK_OUT:36, SW_GYRO:37, HD_PAD2:38,
+  M_DIV:39, M_FRIC:40};
+// HAP_* (config.h): the order of the per-type haptic settings inside PSF.HAP
+const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
+// the records carry the feedback block: read from any kind's frame (the field count is the firmware's)
+export const psFeedback = () => psCapable() && !!S.profset && S.profset.some(k => k && k.recs[0] && k.recs[0].length > PSF.M_FRIC);
 export const PS_KINDS = 6, PS_LIZARD = 4, PS_JC2 = 5;
 // the pressure mode a kind's pressure fields drive: PS3 mode is the DS4 type, Original Xbox the Xbox type
 export const pressModeOf = kind => kind === 2 ? 0 : kind === 0 ? 1 : -1;
@@ -27,7 +34,68 @@ export function fieldPsf(f){
   if(f === 232 || f === 233) return [null, PSF.DZO_L + f - 232];
   if(f === 190 || f === 191) return [null, PSF.DT_CLICK + f - 190];
   if(f >= 164 && f <= 169){ const m = Math.floor((f - 164) / 3); return [m === 0 ? 2 : 0, PSF.PRESS_ON + (f - 164) % 3]; }
+  return psFeedback() ? feedbackPsf(f) : null;
+}
+// the feedback fields: the per-type block 40 + type * 9 (6 trackpad haptics, 7 LED, 8 rumble), grip strength
+// 108 + type, the haptic grid 120 + 4 * setting + type, the DualSense's 30 / 31 / 114 / 189, the Switch's 38 / 231
+// (and 230, its D-pad feedback), Lizard's 156..159 and the trackpad mouse 1 / 2 (Xbox or Lizard, the shown one)
+function feedbackPsf(f){
+  if(f >= 40 && f < 76){ const et = Math.floor((f - 40) / 9), k = (f - 40) % 9; return k >= 6 ? [et, [PSF.PAD_HAP, PSF.LED, PSF.RUMBLE][k - 6]] : null; }
+  if(f >= 108 && f <= 111) return [f - 108, PSF.RUMBLE2];
+  if(f >= 120 && f < 152) return [(f - 120) % 4, PSF.HAP + Math.floor((f - 120) / 4)];
+  const one = {31: [3, PSF.AUD_HAP], 30: [3, PSF.AUD_GAIN], 114: [3, PSF.SPK2], 189: [3, PSF.SPK_OUT], 38: [1, PSF.SW_GYRO],
+    231: [1, PSF.HD_PAD2], 230: [1, PSF.HAP + H_DPAD], 156: [PS_LIZARD, PSF.PAD_HAP], 157: [PS_LIZARD, PSF.HAP + H_CLICK],
+    158: [PS_LIZARD, PSF.HAP + H_TICK], 159: [PS_LIZARD, PSF.HAP + H_TICKGAIN]}[f];
+  if(one) return one;
+  const k = psCtx().kind;
+  if((f === 1 || f === 2) && (k === 0 || k === PS_LIZARD)) return [k, f === 1 ? PSF.M_DIV : PSF.M_FRIC];
   return null;
+}
+// Joy-Con 2 mode's own settings (jc2set.js, op 0x46) are numbered as the Switch's fields: on firmware with the
+// feedback block they are the shown Joy-Con 2 profile's record
+export function psJc2Field(f){
+  if(!psFeedback() || psCtx().kind !== PS_JC2) return null;
+  const m = feedbackPsf(f);
+  return m && m[0] === 1 ? m[1] : null;
+}
+
+// The status blob (p), the 0xAE frame (s) and the Joy-Con 2 frame carry the live settings: the active profile's.
+// The Profiles page shows the profile picked there, so its record goes over the copies the cards read.
+export function psOverlay(p, s){
+  const c = psCtx(), r = psFeedback() ? psRec(c.kind, c.prof) : null, k = c.kind;
+  if(!r) return [p, s];
+  if(p){
+    p = Array.from(p);
+    const put = (i, v) => { if(i < p.length) p[i] = v; };
+    if(k < 4){
+      put(73 + k * 9 + 6, r[PSF.PAD_HAP]); put(73 + k * 9 + 7, r[PSF.LED]); put(73 + k * 9 + 8, r[PSF.RUMBLE]);
+      put(210 + k, r[PSF.RUMBLE2]);
+      for(let h = 0; h < 8; h++) put(214 + 4 * h + k, r[PSF.HAP + h]);
+    }
+    if(k === 3){
+      put(196, r[PSF.AUD_HAP]); put(195, r[PSF.AUD_GAIN]); put(206, r[PSF.SPK2]);
+      if(p.length > 257 && p[257] > 0) p[257] = r[PSF.SPK_OUT] + 1;
+    }
+    if(k === 1) put(184, r[PSF.SW_GYRO]);
+    if(k === 0 || k === PS_LIZARD){ put(2, r[PSF.M_DIV]); put(3, r[PSF.M_FRIC]); }
+  }
+  if(s){
+    s = Array.from(s);
+    if(k === 1 && s.length > 40) s[40] = r[PSF.HD_PAD2];
+    if(k === PS_LIZARD && s.length > 51){ s[48] = r[PSF.PAD_HAP]; s[49] = r[PSF.HAP + H_CLICK]; s[50] = r[PSF.HAP + H_TICK]; s[51] = r[PSF.HAP + H_TICKGAIN]; }
+  }
+  return [p, s];
+}
+// the Joy-Con 2 frame's entries (jc2set.js J2I): 0 trackpad haptics, 1 LED, 2 rumble, 3 strength / 2, 4..11 the
+// haptic grid, 14 HD trackpad strength / 2
+export function psOverlayJc2(s){
+  const c = psCtx(), r = s && c.kind === PS_JC2 && psFeedback() ? psRec(c.kind, c.prof) : null;
+  if(!r) return s;
+  s = Array.from(s);
+  [PSF.PAD_HAP, PSF.LED, PSF.RUMBLE, PSF.RUMBLE2].forEach((f, i) => { s[i] = r[f]; });
+  for(let h = 0; h < 8; h++) s[4 + h] = r[PSF.HAP + h];
+  if(s.length > 14) s[14] = r[PSF.HD_PAD2];
+  return s;
 }
 
 // what the Profiles page shows: the kind and the profile picked there

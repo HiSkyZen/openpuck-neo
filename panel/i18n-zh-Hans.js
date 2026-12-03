@@ -737,7 +737,6 @@ export const i18nZhHans = {
   "Switch HORIPAD": "Switch HORIPAD",
   "Switch Pro": "Switch Pro",
   "Switch Pro Controller with gyro and HD rumble, for a Switch console or PC.": "Switch Pro 控制器模式，支持陀螺仪与 HD 振动，适用于 Switch 主机或 PC。",
-  "Switch Pro mode only": "仅限 Switch Pro 模式",
   "Switch to": "切换到",
   "Switch to Lizard": "切换到 Lizard",
   "Switch to Steam mode to update": "请先切换到 Steam 模式再更新",
@@ -1747,5 +1746,6 @@ export const i18nZhHans = {
   "With the confirmation pulse on, the controller buzzes the new profile's number (1 to 3).": "With the confirmation pulse on, the controller buzzes the new profile's number (1 to 3).",
   "Works whether or not Mode shortcuts are on. In Lizard mode it switches the Lizard profile.": "Works whether or not Mode shortcuts are on. In Lizard mode it switches the Lizard profile.",
   "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.": "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes.",
-  "All four back buttons, or Quick Access (QAM)": "All four back buttons, or Quick Access (QAM)"
+  "All four back buttons, or Quick Access (QAM)": "All four back buttons, or Quick Access (QAM)",
+  "Switch Pro gyro": "Switch Pro gyro"
 };
