@@ -119,7 +119,11 @@ let pendingInRead = null;
 // bytes, or null on timeout; throws on a USB error. The default read length covers a whole v31 status blob
 // (262 B), so a pending read can never split it across transfers.
 export async function readIn(readLen, timeoutMs){
-  if(!pendingInRead) pendingInRead = S.dev.transferIn(S.epIn, readLen||384);
+  // Ask for more than the puck's whole 512 B TX FIFO can hold: frames queued back to back (a late status blob and
+  // the reply being waited for) arrive as one transfer, and a shorter read split it, dropping the tail frame (the
+  // 130 B profile settings frame behind a 262 B blob overran the old 384 B read). The puck ends every transfer
+  // with a short packet or a ZLP, so a long read returns as soon as it has the data.
+  if(!pendingInRead) pendingInRead = S.dev.transferIn(S.epIn, Math.max(readLen || 0, 1024));
   const pr = pendingInRead;
   let timer;
   try{
