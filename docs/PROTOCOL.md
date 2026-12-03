@@ -693,10 +693,12 @@ Messages:
     - `0x31 <type> <profile> <pad> <value>`: trackpad -> stick for `pad` 0 (left) / 1 (right); the values are
       those of fields 80-87.
     - `0x32 <type> <from> <to>`: copy a profile over another.
-    - `0x33 <type> <enabled> <prev> <next>`: the profile-switch gesture. With the shortcut modifier held (all
-      four back buttons, or Quick Access, as set in the Mode shortcuts card), the `prev` / `next` source steps
-      the running type's active profile, wrapping, and the controller buzzes the new profile's number (1-3)
-      even when shortcut feedback is off. The two buttons are hidden from the host while the modifier is held.
+    - `0x33 <type> <enabled> <prev> <next>`: the profile-switch gesture. With its modifier held (all four back
+      buttons, or Quick Access: op `0x4B`; before that op, and on a puck that has not set it, the Mode shortcuts'
+      modifier), the `prev` / `next` source steps the running type's active profile, wrapping, and the
+      controller buzzes the new profile's number (1-3) when the gesture's pulse is on (op `0x4B`, default on;
+      the Mode shortcuts' feedback setting does not apply). The two buttons are hidden from the host while the
+      modifier is held.
       It is a puck-wide setting (`type` only addresses the reply), works whether or not the Mode shortcuts are
       on. In Lizard mode it steps the Lizard profile; in Steam, DirectInput and SInput mode it does nothing.
       `enabled` is 0 or 1 (default 1);
@@ -800,7 +802,9 @@ Messages:
   - `0xB0 <len> <payload>` (status-blob version ≥ 30): one type's mapping profiles, answering ops
     `0x2C`-`0x34`: `[1][type][active][profiles][sources]`, then for each profile its `sources` target codes
     and the two trackpad -> stick bytes (`profiles × (sources + 2)` bytes), then the gesture
-    `[enabled][prev][next]`. Type `4` (Lizard) has no sources, so it is the header and the gesture. Read the counts from the frame rather than assuming three profiles and 24
+    `[enabled][prev][next]`, then (WB_CAP2 bit7) `[modifier][pulse]`: the modifier the gesture uses now (0 = the
+    four back buttons, 1 = Quick Access) and whether it buzzes. Type `4` (Lizard) has no sources, so it is the
+    header and the gesture. Read the counts from the frame rather than assuming three profiles and 24
     sources. A later version may append further sections after
     those bytes (button combinations, macros); skip what the length covers beyond what you know.
   - `0xAE 55 <payload>`: Switch Pro / HD rumble / shortcut settings: `[ver=1][digTrigClick + 1][digTrigPct][35 zero bytes]`
@@ -939,7 +943,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | byte | name | bits / meaning |
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
-| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); bit6 = per-profile settings and binds (ops `0x48`/`0x49`, frame `0xBE`, op `0x4A`, section 10.5); all other bits reserved 0 |
+| `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); bit6 = per-profile settings and binds (ops `0x48`/`0x49`, frame `0xBE`, op `0x4A`, section 10.5); bit7 = the profile switch's own modifier and pulse (op `0x4B`, frame `0xB0` gesture bytes 4/5) |
 | `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
 | `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
 | `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
@@ -978,6 +982,7 @@ the op byte:
 | `0x47` | 1 | **Joy-Con 2 settings readback** → one `0xBD` frame (section 10.4) | **implemented (WB_CAP2 bit4)** |
 | `0x48` | 2 | **per-profile settings readback** `[kind]` → one `0xBE` frame (section 10.5) | **implemented (WB_CAP2 bit6)** |
 | `0x49` | 5 | **per-profile setting** `[kind][profile][field][value]` → one `0xBE` frame; a refused value reads back unchanged (section 10.5) | **implemented (WB_CAP2 bit6)** |
+| `0x4B` | 4 | **profile switch modifier and pulse** `[type][modifier 0 = back buttons, 1 = Quick Access][pulse 0/1]`, puck-wide like `0x33` → the type's `0xB0` frame; a bad value reads back unchanged (section 6) | **implemented (WB_CAP2 bit7)** |
 | `0x4A` | 2 | **binds profile select** `[profile 0..2 \| 0xFF]`: the profile `0x3B`/`0x3D`/`0x3E` read and write from now on; `0xFF` = the live view, as before → `0xB3` ack (section 10.5) | **implemented (WB_CAP2 bit6)** |
 
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how

@@ -363,11 +363,11 @@ int main()
 		g_gesture = { 0, RS_START, RS_SELECT };
 		btnmapLoad();
 		assert(g_gesture.enabled == 1 && g_gesture.prev == RS_LB && g_gesture.next == RS_RB && g_profileActive[ET_DS5] == activeNow);
-		assert(file() == v1); // read as it is; the next change writes version 4
+		assert(file() == v1); // read as it is; the next change writes version 5
 		assert(btnmapSetGesture(1, RS_LB, RS_RB));
 		btnmapFlush();
 		std::vector<uint8_t> v3 = file();
-		assert(v3.size() == BM_LEN_FOR_TEST && v3[1] == 4);
+		assert(v3.size() == BM_LEN_FOR_TEST && v3[1] == 5);
 		v3[BM_V3_FOR_TEST - 3] = RS_A; // a gesture button no shortcut may lose
 		files["/btnmap.bin"] = v3;
 		forget();
@@ -378,7 +378,52 @@ int main()
 	{
 		uint8_t frame[BM_DUMP_LEN];
 		assert(btnmapDump(ET_DS5, frame) == BM_DUMP_LEN);
-		assert(frame[BM_DUMP_LEN - 3] == 1 && frame[BM_DUMP_LEN - 2] == RS_LB && frame[BM_DUMP_LEN - 1] == RS_RB);
+		assert(frame[BM_DUMP_LEN - 5] == 1 && frame[BM_DUMP_LEN - 4] == RS_LB && frame[BM_DUMP_LEN - 3] == RS_RB);
+		// then the modifier as it works now (the Mode shortcuts' one, back buttons, until set) and the pulse
+		assert(g_gestureMod == GESTURE_MOD_FOLLOW && frame[BM_DUMP_LEN - 2] == GESTURE_MOD_BACK4 && frame[BM_DUMP_LEN - 1] == 1);
+		g_shortcutFlags = SHORTCUT_QAM;
+		assert(btnmapDump(ET_DS5, frame) == BM_DUMP_LEN && frame[BM_DUMP_LEN - 2] == GESTURE_MOD_QAM);
+		g_shortcutFlags = 0;
+	}
+	// the profile switch's own modifier and pulse (op 0x4B)
+	{
+		assert(!btnmapSetGestureMod(2, 1) && !btnmapSetGestureMod(GESTURE_MOD_FOLLOW, 1) && !btnmapSetGestureMod(0, 2));
+		assert(g_gestureMod == GESTURE_MOD_FOLLOW && g_gesturePulse == 1); // refused: unchanged
+		assert(btnmapSetGestureMod(GESTURE_MOD_QAM, 0) && g_gestureMod == GESTURE_MOD_QAM && g_gesturePulse == 0);
+		// the back buttons no longer switch, QAM does, whatever the Mode shortcuts use
+		const uint8_t was = g_profileActive[ET_DS5];
+		assert(btnmapGesture(1, CHORD_BACK4 | TB_RB, 9000, false) == 0 && btnmapGesture(1, CHORD_BACK4 | TB_RB, 9100, false) == 0);
+		assert(g_profileActive[ET_DS5] == was);
+		assert(btnmapGesture(1, 0, 9110, false) == 0);
+		assert(btnmapGesture(1, TB_QAM | TB_RB, 9120, false) == 0 && btnmapGesture(1, TB_QAM | TB_RB, 9160, false) == (was + 1) % BM_PROFILES + 1);
+		assert(btnmapGesture(1, 0, 9170, false) == 0);
+		// the host does not see the switch buttons while the gesture's modifier is held, and does with the other one
+		btnmapUpdateGestureMask();
+		assert(shortcutHostButtons(TB_QAM | TB_RB) == TB_QAM && shortcutHostButtons(CHORD_BACK4 | TB_RB) == (CHORD_BACK4 | TB_RB));
+		// saved: survives a reboot
+		btnmapFlush();
+		assert(file().size() == BM_LEN_FOR_TEST && file()[BM_LEN_FOR_TEST - 2] == GESTURE_MOD_QAM && file()[BM_LEN_FOR_TEST - 1] == 0);
+		forget();
+		g_gestureMod = GESTURE_MOD_FOLLOW; g_gesturePulse = 1;
+		btnmapLoad();
+		assert(g_gestureMod == GESTURE_MOD_QAM && g_gesturePulse == 0);
+		// a version 4 file has neither: the Mode shortcuts' modifier, and a pulse
+		std::vector<uint8_t> v4 = file();
+		v4.resize(BM_V4_FOR_TEST);
+		v4[1] = 4;
+		files["/btnmap.bin"] = v4;
+		forget();
+		btnmapLoad();
+		assert(g_gestureMod == GESTURE_MOD_FOLLOW && g_gesturePulse == 1 && g_profileActive[ET_DS5] == (was + 1) % BM_PROFILES);
+		// a bad pair in a version 5 file is dropped alone
+		assert(btnmapSetGestureMod(GESTURE_MOD_BACK4, 0));
+		btnmapFlush();
+		std::vector<uint8_t> v5 = file();
+		v5[BM_LEN_FOR_TEST - 2] = 7;
+		files["/btnmap.bin"] = v5;
+		forget();
+		btnmapLoad();
+		assert(g_gestureMod == GESTURE_MOD_FOLLOW && g_gesturePulse == 1 && g_profileActive[ET_DS5] == (was + 1) % BM_PROFILES);
 	}
 	g_etype = ET_NONE;
 	g_shortcutFlags = SHORTCUT_ENABLED;
@@ -426,8 +471,9 @@ int main()
 		assert(g_lizardActive == 1);
 		// the 0xB0 frame for Lizard is the header and the gesture
 		uint8_t lf[BM_DUMP_LEN];
-		assert(btnmapDump(BM_LIZARD, lf) == 8 && lf[1] == BM_LIZARD && lf[2] == 1 && lf[3] == BM_PROFILES && lf[4] == 0);
+		assert(btnmapDump(BM_LIZARD, lf) == 10 && lf[1] == BM_LIZARD && lf[2] == 1 && lf[3] == BM_PROFILES && lf[4] == 0);
 		assert(lf[5] == g_gesture.enabled && lf[6] == g_gesture.prev && lf[7] == g_gesture.next);
+		assert(lf[8] == gestureModEffective() && lf[9] == g_gesturePulse);
 		assert(btnmapDump(BM_JC2 + 1, lf) == 0);
 		// in Lizard mode the live map is the active profile, and selecting loads the new one
 		g_usbMode = MODE_LIZARD;
@@ -560,7 +606,7 @@ int main()
 		// a Switch profile takes no Joy-Con 2 only button
 		assert(!btnmapSetEntry(ET_SWITCH, 0, RS_B, REMAP_CODE_JC2_R_SR));
 		btnmapFlush();
-		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 4);
+		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 5);
 		forget();
 		btnmapLoad();
 		assert(g_jc2Active == 2 && g_jc2Profile[1].map.target[RS_B] == REMAP_CODE_JC2_R_SR);
@@ -585,7 +631,7 @@ int main()
 	btnmapLegacySet(ET_DS4, 0, 1);
 	assert(g_profile[ET_DS4][0].map.target[RS_L4] == 1);
 }
-'''.replace('BM_LEN_FOR_TEST', '(BM_V3_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V3_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
+'''.replace('BM_LEN_FOR_TEST', '(BM_V4_FOR_TEST + 2)').replace('BM_V4_FOR_TEST', '(BM_V3_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V3_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
 head = '''#include <stdint.h>
 #include <stddef.h>
 #include <string.h>

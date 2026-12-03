@@ -82,12 +82,16 @@ bool btnmapSetProfilePadStick(uint8_t et, uint8_t profile, uint8_t pad,
 // The profile switch: with the modifier held, the previous / next button steps the running type's active profile
 // (in Lizard mode, the Lizard profile) and the gesture answers with the new profile number (1-3) for the caller
 // to buzz. Puck-wide, not per profile, and independent of the Mode shortcuts switch. prev / next are RemapSource
-// values and must differ.
+// values and must differ. Its modifier (g_gestureMod, triton.h) and whether it buzzes (g_gesturePulse) are its own:
+// op 0x4B, firmware with WB_CAP2 bit 7.
 struct ProfileGesture {
 	uint8_t enabled, prev, next;
 };
 extern ProfileGesture g_gesture;
 bool btnmapSetGesture(uint8_t enabled, uint8_t prev, uint8_t next);
+extern uint8_t g_gesturePulse;
+// mod GESTURE_MOD_BACK4 or GESTURE_MOD_QAM, pulse 0 / 1
+bool btnmapSetGestureMod(uint8_t mod, uint8_t pulse);
 // Call with every fresh report of a slot. Returns the profile number when it switched on this call, else 0.
 uint8_t btnmapGesture(uint8_t slot, uint32_t buttons, uint32_t now,
 		      bool suspended);
@@ -95,9 +99,10 @@ uint8_t btnmapGesture(uint8_t slot, uint32_t buttons, uint32_t now,
 void btnmapUpdateGestureMask();
 
 // A type's profiles as the payload of the 0xB0 frame: [1][type][active][profiles][sources], then per profile
-// the targets and the two pad settings, then the gesture [enabled][prev][next]. Returns its length
-// (BM_DUMP_LEN), 0 for a bad type. BM_LIZARD reports 0 sources, so it is the header and the gesture only.
-#define BM_DUMP_LEN (5 + BM_PROFILES * (RS_COUNT + 2) + 3)
+// the targets and the two pad settings, then the gesture [enabled][prev][next][modifier][pulse] (modifier as
+// gestureModEffective). Returns its length (BM_DUMP_LEN), 0 for a bad type. BM_LIZARD reports 0 sources, so it is
+// the header and the gesture only.
+#define BM_DUMP_LEN (5 + BM_PROFILES * (RS_COUNT + 2) + 5)
 size_t btnmapDump(uint8_t et, uint8_t *out);
 
 // The paddle-only view of the profiles, as the payload of the 0xB6 frame (WebUSB ops 0x37..0x39):

@@ -52,6 +52,7 @@ int g_mDiv = 64, g_mFric = 50;
 uint8_t g_usbMode = MODE_LIZARD;
 uint8_t g_shortcutFlags = SHORTCUT_ENABLED;
 uint32_t g_gestureMask = 0;
+uint8_t g_gestureMod = 0xFF;
 LizardMap g_lizardMap;
 uint32_t s_us = 0;
 uint8_t g_etype = ET_NONE;
