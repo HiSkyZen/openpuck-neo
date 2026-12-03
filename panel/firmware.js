@@ -325,11 +325,11 @@ async function pickUf2(f){
   updateUf2UI();
 }
 
-// ---- release source: list from the GitHub API, binaries from the CORS-reachable firmware mirror ----
-// api.github.com sends Access-Control-Allow-Origin:* but release-asset downloads redirect to a CDN that does
-// NOT, so the release workflow mirrors every OpenPuck .uf2 onto the repo's orphan `firmware` branch and the
-// panel fetches it from raw.githubusercontent.com (which is CORS-clean). Fallbacks: the API asset endpoint
-// (in case GitHub ever fixes its CDN), then a plain new-tab download + the local-file card.
+// ---- release source: list and binaries from the repo's `firmware` branch ----
+// Release-asset downloads redirect to a CDN that sends no CORS headers, so the release workflow mirrors every
+// OpenPuck .uf2 (with releases.json, the release list) onto the `firmware` branch and the panel fetches them
+// from raw.githubusercontent.com, which is CORS-clean. Fallbacks: the API asset endpoint (when the record came
+// from the API), then a plain new-tab download + the local-file card.
 // releases come from the repo hosting this page (<owner>.github.io/<repo>/ on GitHub Pages); served from
 // anywhere else (localhost, a file) it uses this fork, HiSkyZen/openpuck-neo
 const REL_REPO=(()=>{
@@ -357,7 +357,7 @@ async function downloadAsset(asset){
     const r=await fetch("https://raw.githubusercontent.com/"+REL_REPO+"/firmware/"+asset.name,{cache:"no-store"});
     if(r.ok) resp=r;
   }catch(e){}
-  if(!resp){
+  if(!resp && asset.url){
     try{
       const r=await fetch(asset.url,{headers:{Accept:"application/octet-stream"}});
       if(r.ok) resp=r;
@@ -488,24 +488,30 @@ export async function loadReleases(force){
   const list=$("#relList");
   list.textContent="loading…";
   try{
-    const H={cache:"no-store",headers:{Accept:"application/vnd.github+json"}};
-    const [r,mr,nr]=await Promise.all([
-      // no-store: the pre-release flag and the notes are edited on GitHub after the fact, and a cached
-      // list would keep showing the stale state after a refresh.
-      fetch("https://api.github.com/repos/"+REL_REPO+"/releases?per_page=15",
-            {cache:"no-store",headers:{Accept:"application/vnd.github+json"}}),
-      fetch("https://raw.githubusercontent.com/"+REL_REPO+"/firmware/manifest.json",{cache:"no-store"})
-        .catch(()=>null),
-      // GitHub's release list can leave out a release that exists (seen on this fork: the list and the Releases
-      // page came back empty while releases/tags/nightly answered), so ask for the nightly by its tag as well.
-      fetch("https://api.github.com/repos/"+REL_REPO+"/releases/tags/nightly",H).catch(()=>null),
-    ]);
-    if(!r.ok) throw new Error("GitHub API "+r.status);
-    try{ relManifest=(mr && mr.ok) ? await mr.json() : null; }catch(e){ relManifest=null; }
-    relCache=(await r.json()).filter(x=>!x.draft);
-    let nightly=null;
-    try{ nightly=(nr && nr.ok) ? await nr.json() : null; }catch(e){ nightly=null; }
-    if(nightly && !nightly.draft && !relCache.some(x=>x.id===nightly.id)) relCache.unshift(nightly);
+    const RAW="https://raw.githubusercontent.com/"+REL_REPO+"/firmware/";
+    const json=async p=>{ try{ const x=await p; return x && x.ok ? await x.json() : null; }catch(e){ return null; } };
+    // The list comes from releases.json on the firmware branch (fork-release.yml rewrites it with every build),
+    // not from api.github.com: that allows 60 unauthenticated calls an hour per IP and answers 403 past it,
+    // which a few refreshes on a shared network reach. raw.githubusercontent.com caches for up to ~5 minutes,
+    // so a release edited on GitHub (notes, pre-release flag) shows here after the next firmware build.
+    const [idx,man]=await Promise.all([json(fetch(RAW+"releases.json",{cache:"no-store"})),
+                                       json(fetch(RAW+"manifest.json",{cache:"no-store"}))]);
+    relManifest=man;
+    if(idx && Array.isArray(idx.releases)){
+      relCache=idx.releases;
+    }else{
+      // a mirror from before releases.json (upstream's, or a fork that hasn't built since): ask the API
+      const H={cache:"no-store",headers:{Accept:"application/vnd.github+json"}};
+      const [r,nr]=await Promise.all([
+        fetch("https://api.github.com/repos/"+REL_REPO+"/releases?per_page=15",H),
+        // the list can leave out a release that exists (seen on this fork with the nightly), so ask by tag too
+        fetch("https://api.github.com/repos/"+REL_REPO+"/releases/tags/nightly",H).catch(()=>null),
+      ]);
+      if(!r.ok) throw new Error("GitHub API "+r.status);
+      relCache=(await r.json()).filter(x=>!x.draft);
+      const nightly=await json(Promise.resolve(nr));
+      if(nightly && !nightly.draft && !relCache.some(x=>x.id===nightly.id)) relCache.unshift(nightly);
+    }
     renderReleases();
     checkUpdateNotice(); // the connect-time blob usually lands before this fetch does
   }catch(e){
