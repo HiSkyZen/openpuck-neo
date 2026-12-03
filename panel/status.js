@@ -12,7 +12,9 @@ import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
 import { jc2SetApply, jc2SetNoteBlob } from './jc2set.js';
 import { JC2_TYPE, QAM_SELECT_INDEX0, jc2ProfilesCapable, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility } from './profiles.js';
-import { psCapable, psReset } from './profset.js';
+import { onProfset, psCapable, psOverlay, psReset } from './profset.js';
+// another profile on screen, or its record changed: the feedback cards redraw from the last blobs
+onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
 export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","DualShock 4","PS5 DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
@@ -48,6 +50,7 @@ export const CHORD_DPAD_FIELD = [34, 35, 36, 37]; // back4 + D-pad left/up/right
 const CHORD_DPAD_DEF = [9, 8, 7, 2];       // firmware defaults: PS3, DS4 game, PS5 game, Switch HORIPAD
 export function applySw(s){
   S.lastSw=s;
+  s=psOverlay(null,s)[1]; // the shown profile's feedback (profset.js)
   swStatusApply(s);
   profilesNoteSw(s);
   $("#shortcutToggles").classList.toggle("hide",!s);
@@ -94,13 +97,17 @@ export function fakeBlob(p){
   }
   return q;
 }
-export function applyBlob(p){
-  S.realP = p;
+// again is a redraw for another profile on screen (profset.js), not a new blob from the puck
+export function applyBlob(p, again){
+  if(!again) S.realP = p;
   if (S.fake.controllers || S.fake.reset) p = fakeBlob(p);
   for(const rec of typeEls) for(const sel of rec.padStick) for(const o of sel.options) if(+o.value>=3) o.disabled=p[0]<(+o.value===5?30:23);
   S.lastP=p; // remember for Export (carries every config field the panel shows)
-  S.blobSeen=true; // the puck answers: it is done booting and takes commands
-  window._lastBlobTs=Date.now(); // feeds the host-side heartbeat watchdog (hard-wedge detection)
+  if(!again){
+    S.blobSeen=true; // the puck answers: it is done booting and takes commands
+    window._lastBlobTs=Date.now(); // feeds the host-side heartbeat watchdog (hard-wedge detection)
+  }
+  p=psOverlay(p,null)[0]; // the cards below show the profile picked on the Profiles page (profset.js)
   // Lazy, capability-gated lizard-map load: only after a blob proves the puck speaks v16+ (the op-0x11 dump).
   // On older firmware 0x11 is dropped silently and readLizard() would block the endpoint forever, so we must
   // NEVER send it blind at connect. One-shot per connection (reset in openDevice). Run by the poll loop once this

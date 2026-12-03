@@ -5,7 +5,7 @@ import { DIG_TRIG_DEFAULT, DIG_TRIG_RANGE, HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD
 import { makeStepper } from './stepper.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { tagCard } from './profnav.js';
-import { psCapable } from './profset.js';
+import { PS_JC2, psCapable, psCtx, psJc2Field, psOverlayJc2, psSet } from './profset.js';
 
 // ---- Joy-Con 2 mode's own settings (firmware WB_CAP2 bit4: ops 0x46 / 0x47, frame 0xBD) ----
 // Mode 14 is a Switch controller to the firmware, but plays these instead of the Switch type's haptics, gyro and
@@ -42,7 +42,10 @@ async function j2Op(bytes){
   finally{ S.fieldBusy = false; }
 }
 export const jc2SetLoad = () => j2Op([0x47]);
-export const jc2SetSend = (field, v) => j2Op([0x46, field, v & 0xff]);
+export const jc2SetSend = (field, v) => {
+  const id = psJc2Field(field);
+  return id !== null ? psSet(PS_JC2, psCtx().prof, id, v) : j2Op([0x46, field, v & 0xff]);
+};
 // read them again on the next poll: at connect, and whenever the Joy-Con 2 tab opens
 export function jc2SetNoteBlob(){ if(jc2SetCapable() && !S.jc2Set) S.jc2SetDue = true; }
 // the settings as a backup keeps them: [Switch field, value] pairs, so a restore needs no index table
@@ -129,7 +132,7 @@ export function buildJc2Settings(sec, after){
 const j2Range = ([r, v, fmt], val) => { if(!held(r)){ r.value = val; v.textContent = fmt(val); } };
 export function jc2SetApply(){
   if(!j2Els.cards) return;
-  const s = jc2SetCapable() ? S.jc2Set : null;
+  const s = jc2SetCapable() ? psOverlayJc2(S.jc2Set) : null;
   for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT));
   const gate = $("#advGateJc2");
   // the Gyro card's Joy-Con 2 row: per-profile firmware keeps it in the profile's record, older firmware here
