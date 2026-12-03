@@ -1,12 +1,11 @@
 import { S } from './state.js';
 import { $ } from './util.js';
-import { onProfset, psCapable, psFeedback } from './profset.js';
+import { onProfset, psCapable } from './profset.js';
 
 // ---- Profiles page, third level: category tabs ----
 // Type tabs (#mapTabs) pick the kind, the profile bar the profile, and these the part of it on screen. Every card
-// of the page carries data-cat (its category) and, when only some kinds have it, data-kinds; cards that hold one
-// setting for every profile of the type carry data-scope="type" and an "All profiles" pill, which firmware that
-// keeps the feedback per profile (profset.js psFeedback) has no need of.
+// of the page carries data-cat (its category) and, when only some kinds have it, data-kinds. Every setting here is
+// the shown profile's (profset.js), so no card says otherwise.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
   ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"]];
 // per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2): the categories it has
@@ -28,18 +27,10 @@ const TITLE_CAT = {
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);
 
-function scopePill(el){
-  if(el.querySelector(":scope > .scope-pill, :scope > h2 > .scope-pill, :scope > .card-head .scope-pill")) return;
-  const h = el.querySelector("h2"); if(!h) return;
-  const p = document.createElement("span"); p.className = "pill scope-pill"; p.textContent = "All profiles";
-  p.title = "One setting for every profile of this controller type";
-  h.appendChild(p);
-}
 // tag a card a builder made (types.js, jc2set.js, profiles.js); jc2 = one of the Joy-Con 2 settings cards
 export function tagCard(el, title, jc2){
   const t = TITLE_CAT[title]; if(!t) return el;
   el.dataset.cat = t[0];
-  if(t[1]) el.dataset.scope = t[1];
   if(jc2 && PS_DUP.has(title)) el.classList.add("ps-dup");
   return el;
 }
@@ -80,9 +71,8 @@ export function profNavApply(){
     for(const el of host.querySelectorAll("[data-kinds]")) el.classList.toggle("kind-off", !el.dataset.kinds.split(",").includes(String(kind)));
     for(const el of host.querySelectorAll(".ps-dup")) el.classList.toggle("kind-off", per);
   }
-  // "All profiles" only means something where there are profiles, and they share the setting
-  const profs = lizard ? !!document.querySelector("#lzProfBar .prof-lz:not(.hide)") : !!(sec && sec.querySelector('[data-cat="bar"]:not(.hide)'));
-  for(const p of document.querySelectorAll("#pgMap .scope-pill")) p.classList.toggle("hide", !profs || psFeedback());
+  // Lizard has no gyro gate: its card holds only the dampening of the Lizard gyro mouse
+  const gt = $("#advGyroTitle"); if(gt) gt.textContent = lizard ? "Gyro dampening" : "Gyro activation & dampening";
 }
 
 export function initProfNav(){
@@ -92,7 +82,6 @@ export function initProfNav(){
   const h = document.createElement("h2"); h.textContent = "Mapping profile"; lzBar.appendChild(h);
   const lzBox = document.querySelector("#lizardCard .prof-lz"); if(lzBox) lzBar.appendChild(lzBox);
   $("#mapLizardPane").prepend(lzBar);
-  for(const el of document.querySelectorAll('#pgMap [data-scope="type"]')) scopePill(el);
   document.addEventListener("profctx", profNavApply);
   onProfset(profNavApply);
   document.addEventListener("pagechange", ev => { if(ev.detail === "pgMap") profNavApply(); });

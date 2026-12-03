@@ -281,7 +281,7 @@ export function buildProfileCards(sec, et, def){
     });
   }
   rec.reset = btn("Reset this profile", "Put this profile's mapping back to the factory one", () => {
-    if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory mapping?\n\nIts button map and trackpad settings are replaced. The other profiles stay as they are."))) return;
+    if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory settings?\n\nIts button map and every setting on these tabs go back to their factory values. The other profiles stay as they are."))) return;
     return profileOp([0x2F, et, sel0(et)]);
   });
 
