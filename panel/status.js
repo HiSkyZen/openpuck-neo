@@ -137,7 +137,6 @@ export function applyBlob(p){
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);
   if(MODE_GLYPHS[mode]) fillIcon($("#hdrModeIc"), MODE_GLYPHS[mode]);
-  $("#mouseCard").style.opacity = (mode===1||mode===3)?1:0.5;
   // The custom map applies ONLY to pure Lizard mode. Firmware v28+ edits the saved map from any mode;
   // before that the map ops hit the running map, which outside Lizard mode is the built-in defaults, so a save
   // there would overwrite the saved map with them. Older firmware gets a switch-mode note instead of the editor.
