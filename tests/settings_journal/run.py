@@ -18,18 +18,26 @@ test = r'''
 #include <vector>
 #include "settings_journal.h"
 
-static uint32_t flash[2][1024];
-static int eraseLeft[2] = {0, 0}; // partial steps still needed
+// the journal window: 4 pages (2 banks of 2). Every access is checked against it, so the journal can never
+// program or erase anything outside its own pages.
+#define NP 4
+static uint32_t flash[NP][1024];
+static int eraseLeft[NP];         // partial steps still needed
+static long erases[NP];
 static long budget = -1;          // program ops until "power loss", -1 = never
 static long programs = 0;
 struct PowerLoss {};
 std::map<std::string, std::vector<uint8_t>> base; // LittleFS
 static int baseWrites = 0;
 
-const volatile uint32_t *sjHwPage(uint8_t p) { return flash[p]; }
+const volatile uint32_t *sjHwPage(uint8_t p)
+{
+	assert(p < NP);
+	return flash[p];
+}
 bool sjHwProgram(uint8_t p, uint16_t w, uint32_t v)
 {
-	assert(p < 2 && w < 1024);
+	assert(p < NP && w < 1024);
 	if (budget == 0)
 		throw PowerLoss();
 	if (budget > 0)
@@ -42,6 +50,8 @@ bool sjHwProgram(uint8_t p, uint16_t w, uint32_t v)
 }
 void sjHwEraseStep(uint8_t p, bool stepwise)
 {
+	assert(p < NP);
+	erases[p]++;
 	if (!stepwise) {
 		for (auto &w : flash[p]) w = 0xFFFFFFFFu;
 		eraseLeft[p] = 0;
@@ -86,15 +96,206 @@ static void reboot() { sjBegin(); }
 static void fresh()
 {
 	for (auto &p : flash) for (auto &w : p) w = 0xFFFFFFFFu;
-	eraseLeft[0] = eraseLeft[1] = 0;
+	for (int i = 0; i < NP; i++) eraseLeft[i] = 0;
 	base.clear();
 	budget = -1;
 	reboot();
 }
 static uint32_t now = 1000;
+static uint8_t tmp8[8];
 static void tick(bool link, int n = 1)
 {
 	for (int i = 0; i < n; i++) { now += 10; sjTask(now, link); }
+}
+
+static bool allBlank()
+{
+	for (auto &p : flash)
+		for (auto w : p)
+			if (w != 0xFFFFFFFFu) return false;
+	return true;
+}
+
+// every journaled file at its real size: cfg, profset, btnmap, binds x3
+static const char *const ALL[] = { "/cfg.bin", "/profset.bin", "/btnmap.bin", "/binds.bin", "/binds1.bin", "/binds2.bin" };
+static const size_t SZ[] = { 300, 1436, 406, 1436, 1436, 1436 };
+
+static void allFiles()
+{
+	std::vector<uint8_t> v[6];
+	fresh();
+	tick(true);
+	for (int f = 0; f < 6; f++) {
+		v[f] = pattern(SZ[f], 30 + f);
+		assert(wr(ALL[f], v[f]));
+	}
+	reboot();
+	tick(true);
+	for (int f = 0; f < 6; f++) assert(rd(ALL[f]) == v[f]);
+	// a long session of mapping / bind edits: several compactions, each a snapshot of all six files
+	long e0[NP];
+	memcpy(e0, erases, sizeof e0);
+	for (int i = 0; i < 1500; i++) {
+		const int f = i % 6;
+		v[f][(i * 31) % SZ[f]] ^= (uint8_t)(1 + i);
+		assert(wr(ALL[f], v[f]));
+		tick(true);
+		if (i % 97 == 0) {
+			reboot();
+			tick(true);
+			for (int g = 0; g < 6; g++) assert(rd(ALL[g]) == v[g]);
+		}
+	}
+	SjStats st;
+	sjStats(&st);
+	assert(st.compactions >= 3);
+	for (int p = 0; p < NP; p++) assert(erases[p] > e0[p]); // both banks, both pages of each, got recycled
+	reboot();
+	tick(true);
+	for (int f = 0; f < 6; f++) assert(rd(ALL[f]) == v[f]);
+
+	// power loss at every program op of a compaction that carries all six files
+	for (long k = 0;; k++) {
+		fresh();
+		tick(true);
+		for (int f = 0; f < 6; f++) assert(wr(ALL[f], pattern(SZ[f], 50 + f)));
+		auto c = pattern(SZ[1], 51);
+		for (;;) {
+			SjStats s2;
+			sjStats(&s2);
+			if (s2.used + 620 > 8192) break;
+			c[k % 7] ^= 0xFF;
+			assert(wr(ALL[1], c));
+		}
+		auto oldc = c, newc = c;
+		// a 600-byte span patch (a 612-byte record) that no longer fits: compaction
+		for (int i = 300; i < 900; i++) newc[i] ^= 0x3C;
+		budget = k;
+		bool lost = false;
+		try {
+			wr(ALL[1], newc);
+		} catch (PowerLoss &) {
+			lost = true;
+		}
+		budget = -1;
+		reboot();
+		tick(true);
+		auto got = rd(ALL[1]);
+		assert(got == oldc || got == newc);
+		for (int f = 0; f < 6; f++)
+			if (f != 1) assert(rd(ALL[f]) == pattern(SZ[f], 50 + f));
+		if (!lost) break;
+	}
+
+	// a file over its journal slot goes to LittleFS, and the journal forgets its old copy
+	fresh();
+	tick(true);
+	assert(wr(ALL[3], v[3]));
+	auto big = pattern(SJ_CAP_BINDS + 4, 1);
+	assert(!wr(ALL[3], big));
+	base[ALL[3]] = big;
+	reboot();
+	assert(rd(ALL[3]) == big);
+
+	// controller gone (the old way): every save is a LittleFS write, the journal keeps nothing
+	fresh();
+	tick(false);
+	for (int f = 0; f < 6; f++) assert(!wr(ALL[f], v[f]));
+	assert(allBlank());
+
+	// before a firmware update: all six written back, the whole window empty apart from one bank header
+	fresh();
+	tick(true);
+	for (int f = 0; f < 6; f++) assert(wr(ALL[f], v[f]));
+	for (int i = 0; i < 300; i++) { // until a compaction has left a used bank to erase
+		v[4][i] ^= 1;
+		assert(wr(ALL[4], v[4]));
+	}
+	baseWrites = 0;
+	base.clear();
+	assert(sjPrepareUpdate());
+	assert(baseWrites == 6);
+	for (int f = 0; f < 6; f++) assert(base[ALL[f]] == v[f]);
+	int nonBlank = 0;
+	for (int p = 0; p < NP; p++)
+		for (int i = 0; i < 1024; i++) nonBlank += flash[p][i] != 0xFFFFFFFFu;
+	assert(nonBlank == 2); // the empty active bank's magic + generation
+	reboot();
+	for (int f = 0; f < 6; f++) assert(sjRead(ALL[f], tmp8, sizeof tmp8) == -1 && rd(ALL[f]) == v[f]);
+
+	// factory erase: all four pages blank, nothing left to replay
+	fresh();
+	tick(true);
+	for (int f = 0; f < 6; f++) assert(wr(ALL[f], v[f]));
+	for (int i = 0; i < 400; i++) {
+		v[1][i] ^= 2;
+		assert(wr(ALL[1], v[1]));
+	}
+	sjErase();
+	assert(allBlank());
+	base.clear();
+	reboot();
+	for (int f = 0; f < 6; f++) assert(sjRead(ALL[f], tmp8, sizeof tmp8) == -1);
+}
+
+// a journal left by the first build (one 4 KB page per log, magic "SJRN"): replayed into LittleFS, then wiped
+static uint32_t crc32(uint32_t c, const uint8_t *p, size_t n)
+{
+	c = ~c;
+	while (n--) {
+		c ^= *p++;
+		for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+	}
+	return ~c;
+}
+static int v1Rec(int page, int at, int type, int file, int off, const std::vector<uint8_t> &d)
+{
+	uint32_t w0 = 0x5Au << 24 | (uint32_t)type << 16 | (uint32_t)file << 8, w1 = (uint32_t)off << 16 | d.size();
+	uint8_t h[8];
+	memcpy(h, &w0, 4);
+	memcpy(h + 4, &w1, 4);
+	uint32_t c = crc32(crc32(0, h, 8), d.data(), d.size());
+	if (c == 0xFFFFFFFFu) c = 0xFFFFFFFEu;
+	flash[page][at++] = w0;
+	flash[page][at++] = w1;
+	for (size_t i = 0; i < d.size(); i += 4) {
+		uint32_t w = 0xFFFFFFFFu;
+		memcpy(&w, d.data() + i, d.size() - i < 4 ? d.size() - i : 4);
+		flash[page][at++] = w;
+	}
+	flash[page][at++] = c;
+	return at;
+}
+static void legacy()
+{
+	for (int newer = 0; newer < 2; newer++) {
+		for (auto &p : flash) for (auto &w : p) w = 0xFFFFFFFFu;
+		base.clear();
+		base["/cfg.bin"] = pattern(244, 1); // what LittleFS had before the journal's edits
+		// one older, invalidated log and the live one, on either page
+		auto c = pattern(244, 2), ps = pattern(1436, 3);
+		const int live = newer ? 1 : 0, dead = live ^ 1;
+		flash[dead][0] = 0;
+		flash[dead][1] = 4;
+		v1Rec(dead, 2, 1, 0, 0, pattern(244, 99));
+		flash[live][0] = 0x4E524A53u;
+		flash[live][1] = 5;
+		int at = v1Rec(live, 2, 1, 0, 0, c);
+		at = v1Rec(live, at, 1, 1, 0, ps);
+		c[10] ^= 0x77;
+		v1Rec(live, at, 2, 0, 10, std::vector<uint8_t>(c.begin() + 10, c.begin() + 11));
+		baseWrites = 0;
+		reboot();
+		assert(baseWrites == 2 && base["/cfg.bin"] == c && base["/profset.bin"] == ps);
+		assert(allBlank());
+		assert(rd("/cfg.bin") == c && sjRead("/cfg.bin", tmp8, sizeof tmp8) == -1);
+		// and the banked journal works from there
+		tick(true);
+		c[0] ^= 1;
+		assert(wr("/cfg.bin", c));
+		reboot();
+		assert(rd("/cfg.bin") == c);
+	}
 }
 
 int main()
@@ -163,7 +364,7 @@ int main()
 				auto c = oldc;
 				for (;;) {
 					sjStats(&s2);
-					if (s2.used + 300 > 4096) break;
+					if (s2.used + 90 > 8192) break;
 					c[5] ^= 0xFF;
 					assert(wr(CFG, c));
 				}
@@ -219,10 +420,10 @@ int main()
 	assert(sjRead(CFG, tmp, sizeof tmp) == -1);
 	reboot();
 	assert(sjRead(CFG, tmp, sizeof tmp) == -1 && rd(CFG) == c1);
-	for (int p = 0; p < 2; p++) {
+	for (int p = 0; p < NP; p++) {
 		bool blank = true;
-		for (int i = 2; i < 1024; i++) blank &= flash[p][i] == 0xFFFFFFFFu;
-		assert(blank); // at most a header left, the spare fully erased
+		for (int i = p % 2 ? 0 : 2; i < 1024; i++) blank &= flash[p][i] == 0xFFFFFFFFu;
+		assert(blank); // at most a bank header left, the spare fully erased
 	}
 
 	// before a firmware update: written back and erased even while linked
@@ -244,6 +445,9 @@ int main()
 	// files the journal does not handle always go to LittleFS
 	tick(true);
 	assert(!sjWrite("/bonds.bin", tmp, 4));
+
+	allFiles();
+	legacy();
 	return 0;
 }
 '''
@@ -254,4 +458,5 @@ with tempfile.TemporaryDirectory() as td:
 			'-fsanitize=address,undefined', '-I' + str(r / 'OpenPuck'), str(p),
 			str(r / 'OpenPuck/settings_journal.cpp'), '-o', td + '/t'], check=True)
 	subprocess.run([td + '/t'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
-print('Settings journal: patch/full records, compaction, power loss at every write, idle write-back, update prep')
+print('Settings journal: 6 files in 2x8 KB banks, patch/full records, compaction, power loss at every write, '
+      'idle write-back, update prep, factory erase, window bounds, first-layout migration')

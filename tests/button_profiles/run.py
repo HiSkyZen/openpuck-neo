@@ -181,7 +181,7 @@ int main()
 
 	// a file that is not ours, or is out of range, is rebuilt from the older settings
 	const std::vector<uint8_t> good = file();
-	for (int bad = 0; bad < 6; bad++) {
+	for (int bad = 0; bad < 7; bad++) {
 		std::vector<uint8_t> d = good;
 		if (bad == 0) d[0] ^= 1; // magic
 		if (bad == 1) d[1] = 5; // version
@@ -189,6 +189,7 @@ int main()
 		if (bad == 3) d.pop_back();
 		if (bad == 4) d[BM_HDR_FOR_TEST] = BM_PROFILES; // active profile out of range
 		if (bad == 5) d[BM_HDR_FOR_TEST + 1 + RS_COUNT] = PS_MAX + 1; // pad setting out of range
+		if (bad == 6) d.push_back(0); // longer than any version (a newer build's file)
 		files["/btnmap.bin"] = d;
 		defaults();
 		forget();
