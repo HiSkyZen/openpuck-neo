@@ -1,6 +1,6 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
-import { held, log } from './util.js';
+import { held, log, N, setNote } from './util.js';
 import { readFrame, send, setField } from './protocol.js';
 import { BTN_GLYPH, TYPE_DEFS, jc2El, typeEls } from './types.js';
 import { iconEl } from './icons.js';
@@ -256,7 +256,7 @@ export function buildProfileCards(sec, et, def){
     if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory mapping?\n\nIts button map and trackpad settings are replaced. The other profiles stay as they are."))) return;
     return profileOp([0x2F, et, sel0(et)]);
   });
-  const note = document.createElement("p"); note.className = "note"; note.textContent = "A dot marks the profile in use. Hold the shortcut modifier and press the switch buttons set below on the controller to step through them; it buzzes the profile's number.";
+  const note = document.createElement("p"); note.className = "note"; setNote(note, N("A dot marks the active profile (1 to 3).", ["Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.", "The controller buzzes once, twice, or three times to confirm the profile number."]));
   cA.appendChild(note);
 
   // the switch buttons: one setting for the whole puck, shown on every type
@@ -281,7 +281,7 @@ export function buildProfileCards(sec, et, def){
   g.prev.addEventListener("change", () => send3(S.gesture && S.gesture.enabled ? 1 : 0, +g.prev.value, +g.next.value));
   g.next.addEventListener("change", () => send3(S.gesture && S.gesture.enabled ? 1 : 0, +g.prev.value, +g.next.value));
   const n2 = document.createElement("p"); n2.className = "note";
-  n2.textContent = "Hold the shortcut modifier (set in Mode shortcuts) and press one of these buttons; the controller buzzes the new profile's number. The two buttons are hidden from the game while the modifier is held. This works whether or not the mode shortcuts are on, and applies to every controller type.";
+  setNote(n2, N("Switch profiles from the controller by holding the shortcut modifier and pressing these buttons.", ["The controller buzzes the new profile's number.", "Both buttons are hidden from the game while the modifier is held.", "Works for every controller type even if Mode shortcuts are turned off."]));
   cC.appendChild(n2);
 
   // every button and what it acts as

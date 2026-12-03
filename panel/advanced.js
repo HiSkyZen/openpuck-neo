@@ -544,7 +544,7 @@ export function initAdvanced() {
   slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");
   slider("advLzDz", 181, v => (v / 10).toFixed(1) + "°/s");
   slider("advLzPrec", 182, v => v ? (v / 10).toFixed(1) + "°/s" : "off");
-  opt($("#advHitch"), ["Off (default): only the average-delivery recovery moves the channel", "On: also move when one controller's input stutters"]);
+  opt($("#advHitch"), ["Off (default): switch only on low delivery", "On: also switch on input stutter"]);
   $("#advHitch").onchange = () => setAdv(183, +$("#advHitch").value);
   $("#advHitchRead").onclick = hitchRead;
   $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };

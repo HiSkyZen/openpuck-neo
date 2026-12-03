@@ -1,24 +1,24 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
-import { $, log } from './util.js';
+import { $, log, N, setNote } from './util.js';
 import { readFrame, send, waitIdle } from './protocol.js';
 
 // ---- RF recovery / journal status ----
 // One entry per control carrying data-rf-help: [name, description]. The Hop / Startup / On controls are rebuilt
 // on every status refresh, so the box listens on the card rather than on them.
 const RF_HELP = {
-  channels: ["Recovery channels", "the channels automatic recovery, the Journal Builder, Hop and Startup may use. Default is the original 14-channel set; All even channels enables every even channel from 4 to 80. Nothing above Ch 80 (2480 MHz) is offered, so the puck stays inside the 2400–2483.5 MHz band that is licence-exempt in all major regions. Ticking or unticking a channel in the On column switches to Custom."],
-  poor: ["Disable poor channels", "lists the enabled channels the journal rates poor and unticks them once you confirm. The rating comes from the latest Journal Builder run, so passing interference can cause it, and a disabled channel is no longer retested: tick it again in the On column to bring it back."],
-  enable: ["On", "lets automatic recovery, the Journal Builder, Hop and Startup use this channel. Untick a channel the ambient survey shows is always busy. The last enabled channel can't be switched off."],
-  survey: ["Survey Ambient RF", "samples background RF interference across every channel in the table, enabled or not, and updates the Ambient measurements."],
-  builder: ["Build RF Journal", "tests every enabled channel for about a minute to build the RF journal ahead of time, then saves the winning channel as Startup. While a build runs the button cancels it: the puck finishes its current safe step, returns to the channel it started on and keeps the existing journal."],
-  clear: ["Clear RF Journal", "erases the saved journal and forgets every channel's learned quality (the Startup channel is kept). It runs once no controller has been connected for a second, so turn the controllers off for a couple of seconds after clicking."],
-  hop: ["Hop", "moves to this channel with the same neutral-gated coordinated channel migration that automatic RF recovery uses. Only enabled channels can be hopped to."],
-  startup: ["Startup", "saves this channel as the starting channel for subsequent boots. It doesn't mark the channel good, and automatic RF learning may replace it later."],
+  channels: ["Recovery channels", N("Chooses which 2.4 GHz channels automatic recovery, testing, Hop, and Startup can use.", ["Default: 14-channel preset. All even channels: Ch 4 to 80.", "Toggling any channel in the On column switches to Custom."], "Channels stop at Ch 80 (2480 MHz) to stay within the globally license-exempt 2400–2483.5 MHz band.")],
+  poor: ["Disable poor channels", N("Disables channels rated poor in the latest channel test, after you confirm.", ["Disabled channels are skipped by recovery and future tests.", "Re-enable any channel at any time in the On column."], "Ratings come from the last test run, so temporary interference can flag an otherwise usable channel.")],
+  enable: ["On", N("Enables or disables this channel for automatic recovery, testing, Hop, and Startup.", ["Untick channels that show constant interference in the ambient scan.", "At least one channel must stay enabled."])],
+  survey: ["Scan interference", "samples background RF interference across every channel in the table, enabled or not, and updates the Ambient measurements."],
+  builder: ["Test all channels", N("Tests each enabled channel for about 1 minute and sets the best one as Startup.", ["Click again while running to cancel safely and keep your existing journal."])],
+  clear: ["Clear channel history", N("Erases learned channel quality scores while keeping your Startup channel.", ["Turn off connected controllers for a couple of seconds after clicking so the clear can run."])],
+  hop: ["Hop", N("Switches the link to this channel once controller inputs are idle.", ["Only enabled channels can be selected."], "Uses the same neutral-gated coordinated channel migration as automatic RF recovery.")],
+  startup: ["Startup", N("Sets this channel as the starting channel on future boots.", ["Does not mark the channel as good; automatic RF learning may replace it later."])],
 };
 function showRfHelp(key){
   const h = RF_HELP[key];
-  $("#rfHelp").innerHTML = h ? `<b>${h[0]}</b>: ${h[1]}` : "Point at a control to see what it does.";
+  if(h) setNote($("#rfHelp"), h[1], h[0]); else $("#rfHelp").textContent = "Point at a control to see what it does.";
 }
 export function initRfHelp(){
   const card = $("#rfRecoveryCard");
@@ -176,7 +176,7 @@ function applyRfStatus(p){
   S.rfHandoffActive=handoff;
   rfHandoffPhase=hopPhase;
   if(rfBuilderStartPending&&builderPhase!==0) rfBuilderStartPending=false;
-  $("#rfBuilder").textContent=S.rfBuilderActive?"Cancel Journal Build":rfBuilderStartPending?"Starting…":"Build RF Journal";
+  $("#rfBuilder").textContent=S.rfBuilderActive?"Cancel Journal Build":rfBuilderStartPending?"Starting…":"Test all channels";
   syncRfBuilderDisabled();
   S.rfSurveyRunning=running;
   S.rfSurveyPending=pending;
@@ -342,7 +342,7 @@ function rfHopWorkflowBlocked(){
 function syncRfBuilderDisabled(){
   $("#rfBuilder").disabled=rfSurveyLockActive||rfBuilderSaving||rfBuilderStartPending||(!S.rfBuilderActive&&rfBuilderWorkflowBlocked());
   const clr=$("#rfJournalClear");
-  clr.textContent=rfJournalClearPending?"Clear pending · turn controllers off":"Clear RF Journal";
+  clr.textContent=rfJournalClearPending?"Clear pending · turn controllers off":"Clear channel history";
   clr.disabled=rfJournalClearPending||S.rfBuilderActive||rfBuilderStartPending||rfSurveyLockActive;
 }
 function setRfHopButtonsDisabled(disabled){
@@ -457,7 +457,7 @@ export async function manualJournalBuilderRf(){
   $("#rfBuilder").disabled=true;
   if(!(await waitRfUiIdle())){
     rfBuilderStartPending=false;
-    $("#rfBuilder").textContent="Build RF Journal";
+    $("#rfBuilder").textContent="Test all channels";
     syncRfBuilderDisabled();
     return;
   }
@@ -479,13 +479,13 @@ export async function manualJournalBuilderRf(){
     if(rfBuilderStartPending){
       rfBuilderStartPending=false;
       $("#rfBuilderStatus").textContent=sawStatus?"Start outcome unknown · waiting for RF status":"Start status unavailable";
-      $("#rfBuilder").textContent="Build RF Journal";
+      $("#rfBuilder").textContent="Test all channels";
       syncRfBuilderDisabled();
     }
     if(sawStatus) S.rfLastRefresh=Date.now();
   }catch(e){
     rfBuilderStartPending=false;
-    $("#rfBuilder").textContent="Build RF Journal";
+    $("#rfBuilder").textContent="Test all channels";
     syncRfBuilderDisabled();
     log("RF journal builder err: "+e.message);
   }

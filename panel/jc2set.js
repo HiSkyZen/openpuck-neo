@@ -1,5 +1,5 @@
 import { S } from './state.js';
-import { $, held, log } from './util.js';
+import { $, held, log, N, setNote } from './util.js';
 import { readFrame, send } from './protocol.js';
 import { DIG_TRIG_DEFAULT, DIG_TRIG_RANGE, HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD_TICK_LABELS, RUMBLE_RANGE, clickDb, jc2El } from './types.js';
 import { makeStepper } from './stepper.js';
@@ -58,7 +58,7 @@ export function buildJc2Settings(sec, after){
   const cards = [];
   const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return tagCard(g, title, true); };
   const row = (g, label, ...el) => { const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label"); l.textContent = label; r.append(l, ...el); g.appendChild(r); return r; };
-  const note = (g, text) => { const n = document.createElement("p"); n.className = "note"; n.textContent = text; g.appendChild(n); return n; };
+  const note = (g, text) => { const n = document.createElement("p"); n.className = "note"; setNote(n, text); g.appendChild(n); return n; };
   const select = (items, field, dflt) => {
     const s = document.createElement("select");
     for(const [v, lbl] of items){ const o = document.createElement("option"); o.value = v; o.textContent = lbl + (v === dflt ? " (default)" : ""); s.appendChild(o); }
@@ -88,7 +88,7 @@ export function buildJc2Settings(sec, after){
   j2Els.hdPad = document.createElement("input");
   row(gPad, "HD trackpad strength", makeStepper(j2Els.hdPad, {...HD_PAD_RANGE, label:"HD trackpad strength", dflt:J2_DFLT.hdPad}));
   j2Els.hdPad.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.HDPAD2], (+j2Els.hdPad.value) / 2));
-  note(gPad, "The same trackpad settings as on the Switch tab, for Joy-Con 2 mode only. HD trackpad strength scales the high band of the game's HD rumble, which plays on the trackpads as tones.");
+  note(gPad, N("Trackpad feedback settings for Joy-Con 2 mode only.", ["HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads."]));
 
   // ZL/ZR: firmware that has them answers 17 entries
   const gTrig = group("Triggers");
@@ -97,7 +97,7 @@ export function buildJc2Settings(sec, after){
   j2Els.dtPct = document.createElement("input");
   row(gTrig, "ZL/ZR press at", makeStepper(j2Els.dtPct, {...DIG_TRIG_RANGE, label:"ZL/ZR press at", dflt:DIG_TRIG_DEFAULT}));
   j2Els.dtPct.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.DTPCT], +j2Els.dtPct.value));
-  note(gTrig, "ZL and ZR are plain buttons on a Switch controller. The analog triggers press them at this point of their travel and let go a little before it. Trigger click has the trackpad on that side give a short click as each one presses and lets go, the feel of a real ZL/ZR.");
+  note(gTrig, N("Sets how far you must pull the analog triggers to press digital ZL and ZR.", ["Release happens slightly before the press threshold.", "Trigger click adds a short haptic click on the matching trackpad on press and release."]));
   j2Els.trigCard = gTrig;
 
   const gRum = group("Rumble");
@@ -108,7 +108,7 @@ export function buildJc2Settings(sec, after){
   const gHap = group("Haptics");
   j2Els.style = select(HAPTIC_STYLES.filter(([v]) => v !== 3), J2_FIELD[j2Hap(HAP.STYLE)], 1);
   row(gHap, "Style", j2Els.style);
-  note(gHap, "How the grips play the game's HD rumble. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. Joy-Con 2 mode has no Wave style: the radio time Bluetooth leaves has no room for the stream, so Wave plays as Tone there.");
+  note(gHap, N("Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.", ["Tone: plays each side's stronger band as a smooth tone.", "Split: plays low band as rumble and high band as a tone.", "Rumble: plays the stronger band as standard motor rumble."], "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone."));
   j2Els.scale = document.createElement("input");
   row(gHap, "Strength", makeStepper(j2Els.scale, {...RUMBLE_RANGE, label:"Strength", dflt:J2_DFLT.rumble}));
   j2Els.scale.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.SCALE2], (+j2Els.scale.value) / 2));
@@ -121,7 +121,7 @@ export function buildJc2Settings(sec, after){
   const gGyro = group("Gyro");
   j2Els.gate = select(GATE_NAMES.map((n, i) => [i, n]), J2_FIELD[J2I.GATE]);
   row(gGyro, "Gyro active", j2Els.gate);
-  note(gGyro, "While the chosen grip is not touched the Joy-Con 2 hold still, so a loose hand cannot move the aim. Gyro dampening (Advanced) applies here too.");
+  note(gGyro, N("Pauses Joy-Con 2 gyro movement whenever the chosen grip is not touched.", ["Gyro dampening in the Gyro tab also applies here."]));
 
   // after the Trackpads card, in the order of the other types' pages
   let at = after;

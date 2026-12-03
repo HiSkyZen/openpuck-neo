@@ -16,7 +16,7 @@ const KP = 2.0; // accel correction gain of the fallback filter (rad/s per unit 
 
 let q = [1, 0, 0, 0], ref = [1, 0, 0, 0], needRecenter = true, lastMs = 0, polling = false, source = "";
 let lastSlot = -1;
-// "Turn on IMU" in progress: { t0, sends, timer }
+// "Enable motion sensor" in progress: { t0, sends, timer }
 let imuWait = null;
 const IMU_ON_RESEND_MS = 1000, IMU_ON_GIVEUP_MS = 90000;
 // a build that predates op 0x2A drops it and never answers: stop asking after a few misses (until the next
@@ -97,7 +97,7 @@ function imuOnTick(){
 }
 function imuOnEnd(msg){
   clearInterval(imuWait.timer); imuWait = null;
-  $("#imuOn").disabled = false; $("#imuOn").textContent = "Turn on IMU";
+  $("#imuOn").disabled = false; $("#imuOn").textContent = "Enable motion sensor";
   $("#imuOnState").textContent = msg;
 }
 function imuOnDone(){
