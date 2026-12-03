@@ -43,7 +43,6 @@ TOKEN_ALLOWLIST = {
     "This is NOT a factory reset. It erases:": "NOT is English prose emphasis",
     "WIPE THE ENTIRE BOARD?": "Uppercase English warning heading",
     "WIPE THE ENTIRE BOARD? This is NOT a factory reset. It erases: • the OpenPuck FIRMWARE itself • every setting (mode, chords, back paddles, mapping profiles, sensitivity) • the paired-controller bond • the RF channel journal The board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then. This CANNOT be undone from software.": "Uppercase English warning heading and prose emphasis",
-    "build of that version: on its first boot it wipes ALL settings and the controller pairing (you must re-pair), then behaves like the standard build. Use it to recover from a bad config or stale bond.": "ALL is English prose emphasis",
     "controller pairing(s) and ALL settings, then reboots it.": "ALL is English prose emphasis",
     "controller pairing(s) and ALL settings, then reboots it. Result: any controller paired to the original puck will connect to this one with no re-pairing.": "ALL is English prose emphasis",
     "controller pairing(s) onto the CONNECTED OpenPuck (serial": "CONNECTED is English prose emphasis",

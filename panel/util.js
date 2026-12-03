@@ -39,3 +39,24 @@ export function log(m, kind){
 }
 export function fmtSlider(id,v){ return id==="hapBlockS" ? v+" s" : ""+v; }
 export function setSlider(id,v){ const el=$("#"+id); if(document.activeElement!==el){ el.value=v; } $("#"+id+"V").textContent=fmtSlider(id,el.value); }
+
+// A note as the text audit shapes it: a lead sentence, its points as a list, and the rest behind "Details".
+// N() builds one; setNote() fills an element with one (or with a plain string), after an optional bold name.
+export const N = (lead, items, more) => ({lead, items: items || [], more: more || ""});
+export function setNote(el, v, name){
+  el.textContent = "";
+  if(name){ const b = document.createElement("b"); b.textContent = name; el.append(b, ": "); }
+  if(!v || typeof v === "string"){ el.append(v || ""); return el; }
+  const lead = document.createElement("span"); lead.className = "note-lead"; lead.textContent = v.lead; el.appendChild(lead);
+  if(v.items.length){
+    const ul = document.createElement("ul"); ul.className = "note-list";
+    for(const t of v.items){ const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }
+    el.appendChild(ul);
+  }
+  if(v.more){
+    const d = document.createElement("details"); d.className = "note-more";
+    const sm = document.createElement("summary"); sm.textContent = "Details"; const t = document.createElement("span"); t.textContent = v.more;
+    d.append(sm, t); el.appendChild(d);
+  }
+  return el;
+}

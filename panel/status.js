@@ -1,5 +1,5 @@
 import { S } from './state.js';
-import { $, fmtDur, held, log, setSlider } from './util.js';
+import { $, fmtDur, held, log, N, setNote, setSlider } from './util.js';
 import { HAP, hapIndex, LIZARD_TAB, PAD_TICK_LABELS, TYPE_DEFS, currentType, etypeForMode, hapValue, jc2El, setTab, swStatusApply, typeEls } from './types.js';
 import { refreshRfStatus } from './rf.js';
 import { renderSingleCtlr, renderSlotTabs } from './slots.js';
@@ -22,26 +22,26 @@ const MODE_GLYPHS = ["sysSteam","sysXbox","sysSwitch","sysLizard","sysSwitch","s
 // one line per mode for the Mode page (shown for the running mode, or the mode button under the pointer/focus)
 const MODE_DESC = [
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.",
-  "Xbox 360 controller (XInput), the most widely supported. Back buttons and trackpads follow the Xbox mapping tab.",
+  "Xbox 360 controller (XInput), the most widely supported. Back buttons and trackpads follow your Xbox profile.",
   "Basic Switch pad: buttons and sticks, no gyro or rumble.",
-  "Keyboard and mouse only, even while Steam is running. Bindings are on the Lizard mapping tab.",
+  "Keyboard and mouse only, even while Steam is running. Configure bindings in your Lizard profile.",
   "Switch Pro Controller with gyro and HD rumble, for a Switch console or PC.",
   "DualSense with gyro, touchpad and 4-channel audio haptics (PC).",
   "DualShock 4 with gyro and touchpad (PC).",
-  "The DualSense as a bare single-HID device, for PC games that refuse composite devices (e.g. Fortnite). One controller; the panel can't connect in this mode.",
+  N("Single-HID DualSense mode for PC games that reject composite USB devices (such as Fortnite).", ["Supports one controller at a time.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
   "The DualShock 4 as a bare single-HID device. One controller; the panel can't connect in this mode.",
   "DualShock 3 / Sixaxis with motion and rumble, for a real PS3. The panel can't connect in this mode.",
-  "Controller S for a real Original Xbox console (a PC needs a driver for it). Uses the Xbox mapping tab; LB/RB become White/Black.",
-  "For flight and space sims: every analog input live at once, split over two joysticks (sticks, triggers and buttons; trackpads and gyro). Trackpad axes hold their position until a pad click re-centres them.",
-  "The open SDL-native protocol: SDL3 and Steam Input read sticks, analog triggers, gyro, both trackpads and battery, with rumble back from the host.",
-  "A real PS5 console, via the P5General authentication handshake over a MAX3421E host adapter. The panel can't connect in this mode.",
-  "Joy-Con 2 over Bluetooth LE, with the pads acting as a mouse. The panel works in this mode: pair from the Joy-Con 2 card on the Advanced page.",
+  N("Emulates an Original Xbox Controller S for a real console.", ["Uses your Xbox profile; LB and RB act as White and Black.", "Requires a driver if used on a PC."]),
+  N("Exposes all analog inputs at once across two joysticks for flight and space sims.", ["Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.", "Trackpad axes hold their position until you click the pad to recenter."]),
+  N("Open SDL-native protocol supported by SDL3 and Steam Input.", ["Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble."]),
+  N("Connects to a real PS5 console via a MAX3421E host adapter.", ["WebUSB is disabled, so this panel cannot connect in this mode."], "Uses the P5General authentication handshake."),
+  N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Joy-Con 2."]),
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
-  "A bare USB keyboard that powers the PC on from a full shutdown: it types the BIOS smart-power-on hotkey (set on the Advanced page, default Alt+P) when a controller turns on, then reboots back into the normal mode. The panel can't connect in this mode.",
+  N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
 ];
 export function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }
-  el.innerHTML = `<b>${MODE_NAMES[m]}</b>: ${MODE_DESC[m]}`;
+  setNote(el, MODE_DESC[m], MODE_NAMES[m]);
 }
 export const CHORD_FIELD = [17, 18, 19];          // back4 + B/X/Y
 export const CHORD_DPAD_FIELD = [34, 35, 36, 37]; // back4 + D-pad left/up/right/down (firmware protocol >= 18)

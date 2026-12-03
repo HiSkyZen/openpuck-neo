@@ -1,6 +1,6 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
-import { $, held, log } from './util.js';
+import { $, held, log, N, setNote } from './util.js';
 import { setField } from './protocol.js';
 import { MODE_NAMES, MODE_ORDER } from './status.js';
 import { openNav } from './nav.js';
@@ -128,7 +128,7 @@ export function setTab(et){
   // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
   const jc2Own=jc2ProfilesCapable();
   $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
-  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent=jc2SetCapable() ? "Joy-Con 2 mode has its own button map, trackpads, haptics, lights and gyro on the Joy-Con 2 tab." : "Joy-Con 2 mode has its own button map and trackpads on the Joy-Con 2 tab, and uses the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
+  if(et===1 && jc2Own){ const s=document.createElement("span"); s.textContent=jc2SetCapable() ? "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile." : "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here."; $("#mapUsedBy").append(" ",s); }
 }
 export function currentType(){ return curTab; }
 
@@ -298,11 +298,11 @@ export function initTypes(){
         buildPadClick(et,pad,col);
       }
       { const note=document.createElement("p"); note.className="note";
-        note.textContent={
-          XBOX:"In Xbox 360 mode the right trackpad moves a mouse pointer while its Touch is Mouse, and a click acts as set here: by default the right pad is the left mouse button and the left pad the right one. Disabled stops the pointer; the click is separate. The Original Xbox has no mouse.",
-          SWITCH:"A click does nothing in the Switch modes unless you map it to a button here. The D-pad modes read the trackpad themselves, so they work whatever Click is set to.",
-        }[def.key] || "A trackpad that is disabled, drives a stick or acts as a D-pad no longer reports as a touchpad, but its click still presses the touchpad unless you map Click to something else.";
-        note.textContent+=" On D-pad on click, the click presses the D-pad instead.";
+        setNote(note, {
+          XBOX:N("In Xbox 360 mode, setting Touch to Mouse lets the right trackpad move the cursor.", ["By default, right pad click is left-click and left pad click is right-click.", "Setting Touch to Disabled stops cursor movement; Click is mapped separately.", "Original Xbox mode does not support mouse output."]),
+          SWITCH:N("Trackpad clicks do nothing in Switch modes unless mapped here.", ["D-pad trackpad modes work regardless of what Click is set to."]),
+        }[def.key] || N("Disabled, stick, and D-pad trackpads stop reporting touch to the touchpad.", ["Their click still triggers the PlayStation touchpad unless you remap Click."]));
+        { const li=document.createElement("li"); li.textContent="On D-pad on click, the click presses the D-pad instead."; (note.querySelector(".note-list")||note).append(li); }
         gPad.appendChild(note); }
       // one grid cell for Trackpad feedback and the small cards under it (Adaptive triggers, Lights), balancing the Rumble column
       const stackL=document.createElement("div"); stackL.className="stack";
@@ -317,7 +317,7 @@ export function initTypes(){
         for(const [v,lbl] of [[1,"On (default)"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; sel.appendChild(o); }
         sel.addEventListener("change",()=>setField(hapField(HAP.DPAD,et),+sel.value));
         const note=document.createElement("p"); note.className="note";
-        note.textContent="A short pulse on a trackpad that is a D-pad each time its direction changes, so sliding from down to down-right is felt without lifting your finger, and on each click while Trackpad haptics is Off (with it on, every click already pulses).";
+        setNote(note, N("Pulses a D-pad trackpad each time your thumb crosses into a new direction.", ["Also pulses on click when Trackpad haptics is Off."], "When Trackpad haptics is On, clicks already pulse."));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gPadH,"D-pad feedback",sel),note); gPadH.appendChild(wrap);
         rec.dpad=sel; rec.dpadWrap=wrap; }
       // Click strength (protocol v30): the slider position is the firmware's step, weak -> strong.
@@ -337,7 +337,7 @@ export function initTypes(){
         tickG.addEventListener("input",()=>{ tickGV.textContent=fmtClick(+tickG.value,"tickGain"); });
         tickG.addEventListener("change",()=>setField(hapField(HAP.TICKGAIN,et), +tickG.value));
         const note=document.createElement("p"); note.className="note";
-        note.textContent="Click strength applies to the clicks the puck sends itself: Clicks only, the PlayStation modes and the Switch D-pad click feedback. Movement ticks only play with Trackpad haptics On. The controller plays its own ticks and clicks at a fixed strength; choose a spacing and the puck plays both instead, ticks at the Tick strength and clicks at the Click strength, pausing the ticks around a click. Back on Controller's own they return at once. Clicks only has no ticks. Tick spacing and strength are untested on the Steam Controller 2.";
+        setNote(note, N("Controls the strength and spacing of trackpad clicks and movement ticks.", ["Click strength applies to puck-generated clicks (Clicks only, PlayStation, Switch D-pad).", "Movement ticks only play when Trackpad haptics is On.", "Choose a Tick spacing to replace the controller's fixed ticks with custom Tick and Click strengths.", "Set Tick spacing back to Controller's own to restore built-in ticks immediately."], "The puck pauses movement ticks briefly around each click. Tick spacing and strength are untested on Steam Controller 2."));
         gHap.append(row(gPadH,"Click strength",click,clickV),row(gPadH,"Tick spacing",tick,tickV),row(gPadH,"Tick strength",tickG,tickGV),note);
         gPadH.appendChild(gHap);
         Object.assign(rec,{padHap:gHap,padClick:click,padClickV:clickV,padClickFmt:fmtClick,padTick:tick,padTickV:tickV,padTickG:tickG,padTickGV:tickGV}); }
@@ -366,8 +366,8 @@ export function initTypes(){
         sty=document.createElement("select");
         for(const [v,lbl] of HAPTIC_STYLES){ const o=document.createElement("option"); o.value=v; o.textContent=v===typeDefaults(def).style?lbl+" (default)":lbl; sty.appendChild(o); }
         const note=document.createElement("p"); note.className="note";
-        note.textContent=sw ? "How the grips play HD rumble. Wave streams both bands as a waveform. Tone plays each side's stronger band as a smooth tone. Split plays the low band as rumble and the high band as a tone. Rumble plays the stronger band as plain motor rumble. The trackpads always play the high band as tones."
-          : "How the grips play the game's haptics audio. Wave streams it as sent, like a real DualSense. Tone plays each side as a smooth tone. Split plays the lows as rumble and the rest as tones. Rumble plays it as plain motor rumble.";
+        setNote(note, sw ? N("Chooses how the grips reproduce Switch HD rumble.", ["Wave: streams both bands as a full waveform.", "Tone: plays each side's stronger band as a smooth tone.", "Split: plays low band as rumble and high band as a tone.", "Rumble: plays the stronger band as standard motor rumble."], "The trackpads always play the high band as tones regardless of grip style.")
+          : N("Chooses how the grips play DualSense audio haptics.", ["Wave: streams the audio track directly, closest to a real DualSense.", "Tone: plays each side as a smooth tone.", "Split: plays low frequencies as rumble and higher frequencies as tones.", "Rumble: converts audio haptics to standard motor rumble."]));
         const wrap=document.createElement("div"); wrap.append(row(gHapt,"Style",sty),note); gHapt.appendChild(wrap);
         if(sw){
           sty.addEventListener("change",()=>setField(hapField(HAP.STYLE,et),+sty.value));
@@ -384,8 +384,8 @@ export function initTypes(){
         const wrap=document.createElement("div"); wrap.className="hide";
         wrap.appendChild(row(sw?gHapt:gRum,label,box));
         const note=document.createElement("p"); note.className="note";
-        note.textContent=sw ? "Switch games send all their vibration as HD rumble, so this is also the rumble strength. Wave stops getting stronger at 100%: past that a full-strength effect overdrives the grips and they grind. Higher strengths still apply to the Tone, Split and Rumble styles."
-          : ds5 ? "The game's motor rumble. The haptics below have their own strength." : "";
+        setNote(note, sw ? N("Scales Switch HD rumble strength on the grips.", ["Wave caps at 100% to prevent the grips from distorting or grinding.", "Values above 100% apply only to Tone, Split, and Rumble."])
+          : ds5 ? "The game's motor rumble. The haptics below have their own strength." : "");
         if(note.textContent) wrap.appendChild(note);
         (sw?gHapt:gRum).appendChild(wrap);
         sel.addEventListener("change",()=>setField(108+et, (+sel.value)/2));
@@ -404,7 +404,7 @@ export function initTypes(){
         sl.addEventListener("change",()=>setField(30, S.lastP && S.lastP[0]<30 ? Math.round(sl.value*5/2) : +sl.value));
         rec.audioGain=sl; rec.audioGainV=vspan; rec.audioGainLabel=gainLabel;
         const gnote=document.createElement("p"); gnote.className="note";
-        gnote.textContent="100% is the strongest each style plays. Wave plays the game's haptic track as sent, scaled up to 2× at 100%. Auto, 25%, shakes the grips about as hard as a real DualSense; past about 2× the grips can't get stronger. The Grip limiter rounds off a loud track before it clips. In the Tone, Split and Rumble styles Auto evens out each game's level.";
+        setNote(gnote, N("Sets DualSense haptic intensity; 100% is the maximum for the selected style.", ["In Wave, Auto (25%) matches a real DualSense; 100% scales up to 2×.", "In Tone, Split, and Rumble, Auto automatically levels volume per game.", "Use Grip limiter below to soften loud peaks before they clip."], "Above roughly 2× gain, the grips reach their physical maximum output."));
         gHapt.appendChild(gnote);
       }
       // Grip limiter (protocol v27, per controller type from v30): the Switch's HD rumble grips and the DualSense's wave haptics/speaker
@@ -413,7 +413,7 @@ export function initTypes(){
         for(const v of [50,60,70,80,85,90,95,100]){ const o=document.createElement("option"); o.value=v; o.textContent=v===100?"Off (hard clip)":v+"%"+(v===85?" (default)":""); sel.appendChild(o); }
         sel.addEventListener("change",()=>setField(perTypeHaptics()?hapField(HAP.KNEE,et):115,+sel.value));
         const note=document.createElement("p"); note.className="note";
-        note.textContent="Grip vibration above this level is rounded off toward full strength instead of clipping, which plays as a pop. Lower is smoother on the strongest hits, higher keeps more of their punch. It shapes the waveform streamed to the grips (the Wave style, and the DualSense speaker). Each controller type has its own.";
+        setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips.", "Saved separately for each controller type."]));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Grip limiter",sel),note); gHapt.appendChild(wrap);
         rec.limiter=sel; rec.limiterWrap=wrap;
       }
@@ -423,7 +423,7 @@ export function initTypes(){
         for(const [v,lbl] of [[0,"Off"],[1,"Gentle (up to 1.5×)"],[2,"Low (up to 2×)"],[3,"Medium (up to 3×)"],[4,"High (up to 4×)"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl+(v===typeDefaults(def).lift?" (default)":""); sel.appendChild(o); }
         sel.addEventListener("change",()=>setField(hapField(HAP.LIFT,et),+sel.value));
         const note=document.createElement("p"); note.className="note";
-        note.textContent="Raises quiet haptics, like soft footsteps, so you can feel them. Strong hits are left as they are. The grips play even very soft vibration, but a hand barely notices it below a few percent of full strength. Applies to the Wave style.";
+        setNote(note, N("Boosts subtle haptics like footsteps without changing strong hits.", ["Applies to the Wave style only."], "Very low-level grip vibrations (a few percent of full strength) are hard to feel without a boost."));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Soft boost",sel),note); gHapt.appendChild(wrap);
         rec.lift=sel; rec.liftWrap=wrap;
       }
@@ -435,7 +435,7 @@ export function initTypes(){
         for(const [v,lbl] of [[0,"Off"],[1,"Trackpads"],[2,"Grips"],[3,"Trackpads and grips"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl+(v===typeDefaults(def).trig?" (default)":""); sel.appendChild(o); }
         sel.addEventListener("change",()=>setField(hapField(HAP.TRIG,et),+sel.value));
         const note=document.createElement("p"); note.className="note";
-        note.textContent="The Steam Controller has no trigger motors, so a game's adaptive-trigger effects are played here: a tick for each step the trigger goes into a resistance zone, a sharp click when a weapon trigger breaks, and trigger vibration as a buzz. R2 plays on the right, L2 on the left. A trigger held still stays quiet.";
+        setNote(note, N("Simulates DualSense adaptive-trigger effects using haptic feedback.", ["Resistance steps feel like ticks, weapon breaks feel like sharp clicks, and vibrations buzz.", "L2 plays on the left side and R2 on the right; stationary triggers stay quiet."]));
         row(gTrig,"Trigger haptics",sel); gTrig.appendChild(note);
         rec.trig=sel; rec.trigWrap=gTrig;
       }
@@ -459,7 +459,7 @@ export function initTypes(){
         for(const v of [0,25,50,75,100,150,200]){ const o=document.createElement("option"); o.value=v; o.textContent=v?v+"%":"Off (default)"; sel.appendChild(o); }
         sel.addEventListener("change",()=>setField(114,(+sel.value)/2));
         const note=document.createElement("p"); note.className="note";
-        note.textContent="Plays what a game sends to the DualSense speaker (the first two channels of its audio device) through the grips, up to about 1.6 kHz, like a small speaker. Quiet audio is raised automatically, and bass is cut so it sounds rather than rumbles. 100% is full volume with the system volume at 100%; above that it gets louder but more compressed. The grips are vibration actuators, not a speaker: voices come through but sound buzzy and thin, and most other sounds just play as vibration. Off by default for that reason.";
+        setNote(note, N("Plays DualSense controller speaker audio through the controller's actuators.", ["Voices are audible but thin and buzzy; other sounds mostly feel like vibration.", "100% is full volume; higher values are louder but more compressed.", "Off by default."], "Uses the first two channels of the DualSense audio device up to ~1.6 kHz, with automatic gain and bass cut so it sounds rather than rumbles."));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Controller speaker",sel),note); gHapt.appendChild(wrap);
         rec.speaker=sel; rec.speakerWrap=wrap;
         // Speaker output (field 189): trackpads, grips, both or off; blob byte 259 is 1 + the value
@@ -467,7 +467,7 @@ export function initTypes(){
         for(const [v,t] of [[1,"Trackpads (default)"],[2,"Grips"],[3,"Trackpads + grips"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=t; out.appendChild(o); }
         out.addEventListener("change",()=>setField(189,+out.value));
         const outNote=document.createElement("p"); outNote.className="note";
-        outNote.textContent="Where the speaker plays. Trackpads: one mono stream to both trackpads (the right one alone can't be addressed), volume capped at 100%, so the grips stay free for the haptics. Grips: as before, mixed into the grip stream. Trackpads + grips: both at once, which doubles the radio traffic. Settings saved before this option existed keep the grips if the speaker was on. The trackpad stream is untested on hardware.";
+        setNote(outNote, N("Chooses which actuators play DualSense speaker audio.", ["Trackpads: mono audio on both pads (capped at 100%), leaving grips free for haptics.", "Grips: mixed into the grip haptic stream.", "Trackpads + grips: plays on both, which doubles radio traffic."], "The right trackpad cannot be addressed alone. Trackpad speaker streaming is untested on hardware."));
         const outWrap=document.createElement("div"); outWrap.className="hide"; outWrap.append(row(gHapt,"Speaker output",out),outNote); gHapt.appendChild(outWrap);
         rec.speakerOut=out; rec.speakerOutWrap=outWrap;
       }
@@ -505,7 +505,7 @@ export function initTypes(){
         buildPadClick(JC2_TYPE,pad,col);
       }
       const note=document.createElement("p"); note.className="note";
-      note.textContent="Mouse makes the pad the Joy-Con 2 mouse of its side, and its click that mouse's button (R, L); on another setting the click is that side's stick click (R-Stick, L-Stick). Map Click to change it. The back buttons start on the rail buttons (L4 the left SL, L5 the left SR, R4 the right SR, R5 the right SL) and Quick Access on GameChat, and any button can take them.";
+      setNote(note, N("Set Touch to Mouse to use a trackpad as that side's Joy-Con 2 mouse.", ["In Mouse mode, pad click acts as L or R; in other modes it acts as L-Stick or R-Stick.", "Remap Click to override either default.", "Default back buttons: L4 = left SL, L5 = left SR, R4 = right SR, R5 = right SL, QAM = GameChat."]));
       gPad.appendChild(note);
       buildJc2Settings(sec,gPad);
       host.appendChild(sec); }
