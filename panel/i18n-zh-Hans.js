@@ -1746,5 +1746,5 @@ export const i18nZhHans = {
   "Button names:": "按键名称：",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "如果按键同时设置了单键绑定和组合键绑定，按住组合键时单键绑定会等待。组合/宏的按键名请用 + 连接。同时按住全部四个背键保留用于切换模式组合，始终原样透传。",
   "Rumble test": "Rumble test",
-  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
+  "waiting for the controller to start sending motion data": "正在等待控制器开始发送运动数据"
 };
