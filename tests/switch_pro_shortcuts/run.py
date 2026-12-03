@@ -14,6 +14,7 @@ head='''#include <stdint.h>
 uint8_t g_padClick=26;
 uint8_t g_usbMode=MODE_SW_PRO,g_shortcutFlags=63;
 uint32_t g_gestureMask=0;
+uint8_t g_gestureMod=0xFF;
 uint8_t g_rumbleStyle=8;
 uint16_t g_hdPadScale=100,g_rumbleScale=200;
 int confirmations=0;uint8_t confirmationSlot=0;

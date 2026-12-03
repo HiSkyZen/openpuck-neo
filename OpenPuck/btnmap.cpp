@@ -9,17 +9,18 @@ using namespace Adafruit_LittleFS_Namespace;
 #define BM_FILE "/btnmap.bin"
 #define BM_TMP "/btnmap.tmp"
 #define BM_MAGIC 0x42
-#define BM_VERSION 4
+#define BM_VERSION 5
 // [magic][version][types][profiles][sources], then per type [active] and its profiles [target x sources][pad x2],
 // then (version 2) the gesture [enabled][prev][next], then (version 3) the active Lizard profile, then (version 4)
-// the Joy-Con 2 [active] and profiles in the per-type layout. Older versions read with the defaults for what they
-// lack.
+// the Joy-Con 2 [active] and profiles in the per-type layout, then (version 5) the gesture's [modifier][pulse].
+// Older versions read with the defaults for what they lack.
 #define BM_HDR 5
 #define BM_PROFILE_BYTES (RS_COUNT + 2)
 #define BM_LEN_V1 (BM_HDR + ET_COUNT * (1 + BM_PROFILES * BM_PROFILE_BYTES))
 #define BM_LEN_V2 (BM_LEN_V1 + 3)
 #define BM_LEN_V3 (BM_LEN_V2 + 1)
-#define BM_LEN (BM_LEN_V3 + 1 + BM_PROFILES * BM_PROFILE_BYTES)
+#define BM_LEN_V4 (BM_LEN_V3 + 1 + BM_PROFILES * BM_PROFILE_BYTES)
+#define BM_LEN (BM_LEN_V4 + 2)
 static_assert(BM_PROFILES == LZ_PROFILES,
 	      "Lizard keeps as many profiles as the emulated types");
 // how long a profile change made on the controller waits for the next one before it is written
@@ -35,6 +36,9 @@ uint8_t g_jc2Active;
 
 ProfileGesture g_gesture = { 1, RS_LB, RS_RB };
 uint32_t g_gestureMask;
+// the profile switch's own modifier and confirmation pulse (btnmap.h); a file from before version 5 leaves the
+// modifier GESTURE_MOD_FOLLOW, the Mode shortcuts' one it used until then, until the panel sets it
+uint8_t g_gestureMod = GESTURE_MOD_FOLLOW, g_gesturePulse = 1;
 // parked by the profile switch below (triton.h: shortcutHostButtonsParked masks them from the host)
 uint32_t g_paddlePark[NSLOT];
 
@@ -155,6 +159,8 @@ void btnmapUpdateGestureMask()
 static void bmFromLegacy()
 {
 	g_gesture = { 1, RS_LB, RS_RB };
+	g_gestureMod = GESTURE_MOD_FOLLOW;
+	g_gesturePulse = 1;
 	g_lizardActive = 0;
 	for (uint8_t et = 0; et < ET_COUNT; et++) {
 		MapProfile &p = g_profile[et][0];
@@ -200,6 +206,14 @@ static void bmSerialize(uint8_t *d)
 		*d++ = g_jc2Profile[i].padStick[0];
 		*d++ = g_jc2Profile[i].padStick[1];
 	}
+	*d++ = g_gestureMod;
+	*d++ = g_gesturePulse;
+}
+
+static bool bmGestureModOk(uint8_t mod, uint8_t pulse)
+{
+	return (mod <= GESTURE_MOD_QAM || mod == GESTURE_MOD_FOLLOW) &&
+	       pulse <= 1;
 }
 
 // Takes the file only if every value is in range; anything else is rebuilt from the older settings.
@@ -207,8 +221,9 @@ static bool bmParse(const uint8_t *d, size_t n)
 {
 	const bool v1 = n == BM_LEN_V1 && d[1] == 1,
 		   v2 = n == BM_LEN_V2 && d[1] == 2,
-		   v3 = n == BM_LEN_V3 && d[1] == 3;
-	if (!(v1 || v2 || v3 || (n == BM_LEN && d[1] == BM_VERSION)) ||
+		   v3 = n == BM_LEN_V3 && d[1] == 3,
+		   v4 = n == BM_LEN_V4 && d[1] == 4;
+	if (!(v1 || v2 || v3 || v4 || (n == BM_LEN && d[1] == BM_VERSION)) ||
 	    d[0] != BM_MAGIC || d[2] != ET_COUNT || d[3] != BM_PROFILES ||
 	    d[4] != RS_COUNT)
 		return false;
@@ -266,6 +281,15 @@ static bool bmParse(const uint8_t *d, size_t n)
 		// rebuilt on every load until the next write stores it, so reading an older file writes nothing
 		bmJc2FromSwitch();
 	}
+	// version 5: the gesture's modifier and pulse; before it, the Mode shortcuts' modifier and always a pulse
+	const uint8_t *m = d + BM_LEN_V4;
+	if (n == BM_LEN && bmGestureModOk(m[0], m[1])) {
+		g_gestureMod = m[0];
+		g_gesturePulse = m[1];
+	} else {
+		g_gestureMod = GESTURE_MOD_FOLLOW;
+		g_gesturePulse = 1;
+	}
 	return true;
 }
 
@@ -287,8 +311,8 @@ void btnmapLoad()
 		File f(InternalFS);
 		if (f.open(BM_FILE, FILE_O_READ)) {
 			const int n = (int)f.size();
-			ok = (n == BM_LEN || n == BM_LEN_V3 || n == BM_LEN_V2 ||
-			      n == BM_LEN_V1) &&
+			ok = (n == BM_LEN || n == BM_LEN_V4 || n == BM_LEN_V3 ||
+			      n == BM_LEN_V2 || n == BM_LEN_V1) &&
 			     f.read(data, (uint16_t)n) == n &&
 			     bmParse(data, (size_t)n);
 			f.close();
@@ -433,6 +457,16 @@ bool btnmapSelect(uint8_t et, uint8_t profile, uint32_t holdMs)
 	return true;
 }
 
+bool btnmapSetGestureMod(uint8_t mod, uint8_t pulse)
+{
+	if (!g_bmReady || mod > GESTURE_MOD_QAM || pulse > 1)
+		return false;
+	g_gestureMod = mod;
+	g_gesturePulse = pulse;
+	btnmapTouch();
+	return true;
+}
+
 bool btnmapSetGesture(uint8_t enabled, uint8_t prev, uint8_t next)
 {
 	if (!g_bmReady || !bmGestureOk(enabled, prev, next))
@@ -515,7 +549,7 @@ uint8_t btnmapGesture(uint8_t slot, uint32_t buttons, uint32_t now,
 		return 0;
 	int8_t dir = 0;
 	if (g_bmReady && g_gesture.enabled && bmGestureKind() != ET_NONE &&
-	    !suspended && shortcutModifierHeld(buttons)) {
+	    !suspended && gestureModifierHeld(buttons)) {
 		const bool p = buttons & remapSourceTb(g_gesture.prev),
 			   n = buttons & remapSourceTb(g_gesture.next);
 		if (p != n)
@@ -563,10 +597,16 @@ size_t btnmapDump(uint8_t et, uint8_t *out)
 	if (!g_bmReady || (et > BM_LIZARD && et != BM_JC2))
 		return 0;
 	if (et == BM_LIZARD) {
-		const uint8_t f[] = {
-			1, BM_LIZARD,	      g_lizardActive, BM_PROFILES,
-			0, g_gesture.enabled, g_gesture.prev, g_gesture.next
-		};
+		const uint8_t f[] = { 1,
+				      BM_LIZARD,
+				      g_lizardActive,
+				      BM_PROFILES,
+				      0,
+				      g_gesture.enabled,
+				      g_gesture.prev,
+				      g_gesture.next,
+				      gestureModEffective(),
+				      g_gesturePulse };
 		memcpy(out, f, sizeof f);
 		return sizeof f;
 	}
@@ -586,6 +626,8 @@ size_t btnmapDump(uint8_t et, uint8_t *out)
 	*d++ = g_gesture.enabled;
 	*d++ = g_gesture.prev;
 	*d++ = g_gesture.next;
+	*d++ = gestureModEffective();
+	*d++ = g_gesturePulse;
 	return BM_DUMP_LEN;
 }
 

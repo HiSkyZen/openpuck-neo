@@ -148,13 +148,13 @@ static uint8_t webusbCapBits(void)
 // bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB);
 // bit4 = Joy-Con 2 mode's own settings, ops 0x46/0x47 (frame 0xBD);
 // bit5 = the analog pressure source may be the trackpads (fields 165 / 168 value 2, pressure.h PRESS_SRC_PADS);
-// bit6 = per-profile settings and binds: ops 0x48 / 0x49 (frame 0xBE) and 0x4A (profile_fw.h, binds_fw.h).
-// The rest reserved 0.
+// bit6 = per-profile settings and binds: ops 0x48 / 0x49 (frame 0xBE) and 0x4A (profile_fw.h, binds_fw.h);
+// bit7 = the profile switch has its own modifier and pulse: op 0x4B, frame 0xB0's gesture bytes 4/5.
 static uint8_t webusbCap2Bits(void)
 {
 	// hitch quality, Joy-Con 2 mapping profiles (type BM_JC2 in ops 0x2C..0x33), advanced settings
-	uint8_t cap2 = (uint8_t)((1u << 6) | (1u << 5) | (1u << 4) | (1u << 3) |
-				 (1u << 2) | (1u << 1));
+	uint8_t cap2 = (uint8_t)((1u << 7) | (1u << 6) | (1u << 5) | (1u << 4) |
+				 (1u << 3) | (1u << 2) | (1u << 1));
 	if (g_usbMode == MODE_SW_JC2)
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;
@@ -1500,6 +1500,7 @@ void webusbPoll()
 				 op == 0x49) ?
 							     5 :
 				(op == 0x2E || op == 0x2F || op == 0x30) ? 3 :
+				(op == 0x4B)				 ? 4 :
 				(op == 0x32)				 ? 4 :
 				(op == 0x39 || op == 0x42 || op == 0x46) ? 3 :
 				(op == 0x38)				 ? 7 :
@@ -1753,6 +1754,13 @@ void webusbPoll()
 					applyActiveType();
 				if (et <= BM_LIZARD || et == BM_JC2)
 					g_mapDumpType = et;
+			}
+			// 0x4B <type> <modifier> <pulse>: the profile switch's modifier (0 = the four back buttons, 1 =
+			// QAM) and confirmation pulse (0 / 1), puck-wide like 0x33; answered with the type's 0xB0 frame
+			else if (op == 0x4B) {
+				btnmapSetGestureMod(buf[2], buf[3]);
+				if (buf[1] <= BM_LIZARD || buf[1] == BM_JC2)
+					g_mapDumpType = buf[1];
 			}
 
 			// trigger controller power-off (same path Steam 0x9F / host-suspend use)

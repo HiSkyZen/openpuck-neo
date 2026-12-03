@@ -43,6 +43,7 @@ uint8_t g_abSwap, g_back[4], g_qamMap, g_shortcutFlags, g_qamSelect, g_padStick[
 uint8_t g_trigInner = 0, g_trigOuter = 100, g_swGyroLegacy;
 bool g_touchpadDisabled;
 uint32_t g_gestureMask;
+uint8_t g_gestureMod = 0xFF; // GESTURE_MOD_FOLLOW: the Mode shortcuts' modifier
 uint32_t g_paddlePark[NSLOT]; // parked by the profile switch; all zero here, so nothing is masked
 volatile uint8_t g_battery[NSLOT], g_batteryState[NSLOT];
 int8_t g_usbToBond[NSLOT] = { 0, 1, 2, 3 };

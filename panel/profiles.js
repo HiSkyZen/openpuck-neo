@@ -3,7 +3,7 @@ import { S } from './state.js';
 import { held, log, N, setNote } from './util.js';
 import { readFrame, send, setField } from './protocol.js';
 import { BTN_GLYPH, TYPE_DEFS, jc2El, typeEls } from './types.js';
-import { iconEl } from './icons.js';
+import { fillIcon, iconEl } from './icons.js';
 import { glyphSelect, repaintGlyphSelects } from './glyphselect.js';
 import { lzIsDirty, lzV2Load } from './lizard.js';
 import { JC2_QAM_FIELD, jc2SetSend } from './jc2set.js';
@@ -112,14 +112,16 @@ export function syncReservedQam(){
 
 // ---- the exchange: one op, answered with the type's 0xB0 frame ----
 // A frame is [1][type][active][profiles][sources], then each profile's targets and its two pad settings, then
-// (when present) the gesture [enabled][prev][next]. The counts come from the frame, so a firmware that grows
-// either one still reads.
+// (when present) the gesture [enabled][prev][next], then (WB_CAP2 bit7) its [modifier][pulse]. The counts come
+// from the frame, so a firmware that grows either one still reads.
+const gestureOf = (p, g) => ({enabled: p[g], prev: p[g + 1], next: p[g + 2],
+  ...(p.length >= g + 5 ? {mod: p[g + 3], pulse: p[g + 4]} : {})});
 function applyFrame(p){
   if(p.length < 5 || p[0] !== 1 || p[1] > JC2_TYPE) return false;
   if(p[1] === LZ_TYPE){
     if(!p[3]) return false;
     S.profiles[LZ_TYPE] = {active: p[2], count: p[3]};
-    if(p.length >= 8) S.gesture = {enabled: p[5], prev: p[6], next: p[7]};
+    if(p.length >= 8) S.gesture = gestureOf(p, 5);
     if(S.profileSel[LZ_TYPE] === undefined || S.profileSel[LZ_TYPE] >= p[3]){ S.profileSel[LZ_TYPE] = p[2]; document.dispatchEvent(new CustomEvent("profctx")); }
     renderLizardProfiles(); renderGesture();
     return true;
@@ -129,7 +131,7 @@ function applyFrame(p){
   const maps = [], pads = [];
   for(let i = 0; i < np; i++){ const b = 5 + i * per; maps.push(Array.from(p.slice(b, b + ns))); pads.push([p[b + ns], p[b + ns + 1]]); }
   S.profiles[et] = {active: p[2], maps, pads};
-  if(p.length >= 5 + np * per + 3){ const g = 5 + np * per; S.gesture = {enabled: p[g], prev: p[g + 1], next: p[g + 2]}; }
+  if(p.length >= 5 + np * per + 3) S.gesture = gestureOf(p, 5 + np * per);
   const first = S.profileSel[et] === undefined || S.profileSel[et] >= np;
   if(first) S.profileSel[et] = p[2];
   renderProfiles(et);
@@ -285,11 +287,21 @@ export function buildProfileCards(sec, et, def){
 
   // the switch buttons: one setting for the whole puck, shown on every type
   const cC = card("span hide"); rec.cards.push(cC);
-  head(cC, "Switch profiles from the controller");
+  head(cC, "Profile switch shortcut");
   const g = rec.gesture = {};
   const onoff = document.createElement("button"); onoff.textContent = "on";
   const rOn = document.createElement("div"); rOn.className = "row"; const lOn = document.createElement("label"); lOn.textContent = "Profile switch";
   rOn.append(lOn, onoff); cC.appendChild(rOn);
+  // its own modifier and pulse (op 0x4B), on firmware whose 0xB0 frame carries them; like the Mode shortcuts card,
+  // the modifier button shows its glyph and toggles between the four back buttons and Quick Access
+  const tog = (label, el) => { const r = document.createElement("div"); r.className = "row hide"; const l = document.createElement("label"); l.textContent = label; r.append(l, el); cC.appendChild(r); return r; };
+  g.mod = document.createElement("button"); g.mod.title = "All four back buttons, or Quick Access (QAM)";
+  g.modIc = document.createElement("span"); g.modIc.className = "ic-gmod"; g.mod.appendChild(g.modIc);
+  g.modRow = tog("Shortcut modifier", g.mod);
+  g.pulse = document.createElement("button"); g.pulseRow = tog("Confirmation pulse", g.pulse);
+  const sendMod = (mod, pulse) => profileOp([0x4B, et, mod, pulse]);
+  g.mod.onclick = () => S.gesture && S.gesture.mod !== undefined && sendMod(S.gesture.mod ? 0 : 1, S.gesture.pulse);
+  g.pulse.onclick = () => S.gesture && S.gesture.mod !== undefined && sendMod(S.gesture.mod, S.gesture.pulse ? 0 : 1);
   // previous and next side by side, in the columns the Trackpads card uses
   const pair = document.createElement("div"); pair.className = "mapsrc"; cC.appendChild(pair);
   const mk = text => {
@@ -305,7 +317,11 @@ export function buildProfileCards(sec, et, def){
   g.prev.addEventListener("change", () => send3(S.gesture && S.gesture.enabled ? 1 : 0, +g.prev.value, +g.next.value));
   g.next.addEventListener("change", () => send3(S.gesture && S.gesture.enabled ? 1 : 0, +g.prev.value, +g.next.value));
   const n2 = document.createElement("p"); n2.className = "note";
-  setNote(n2, N("Switch profiles from the controller by holding the shortcut modifier and pressing these buttons.", ["The controller buzzes the new profile's number.", "Both buttons are hidden from the game while the modifier is held.", "Works for every controller type even if Mode shortcuts are turned off."]));
+  setNote(n2, N("Hold the modifier and press one of these buttons to switch to the previous or next profile of the controller type in use.",
+    ["With the confirmation pulse on, the controller buzzes the new profile's number (1 to 3).",
+      "Both buttons are hidden from the game while the modifier is held.",
+      "Works whether or not Mode shortcuts are on. In Lizard mode it switches the Lizard profile."],
+    "One setting for the whole puck, shown on every controller type. Older firmware has no modifier or pulse setting here: it uses the Mode shortcuts' modifier and always buzzes."));
   cC.appendChild(n2);
 
   // every button and what it acts as
@@ -397,7 +413,7 @@ function renderLizardProfiles(){
   lz.use.disabled = sel === st.active;
   if(lz.copy.pick.dataset.sel !== String(sel)){ lz.copy.pick.classList.add("hide"); lz.copy.pick.dataset.sel = sel; }
   lz.title.textContent = "Editing profile " + (sel + 1) + (sel === st.active ? ", the one Lizard mode uses." : ". Lizard mode uses profile " + (st.active + 1) + ".") +
-    " Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).";
+    " Switch between them on the controller with the profile switch shortcut (set on any controller type's Buttons tab).";
 }
 
 // the cards this firmware can use, and the older controls it cannot
@@ -475,6 +491,12 @@ function renderGesture(){
     g.onoff.textContent = S.gesture.enabled ? "on" : "off"; g.onoff.classList.toggle("active", !!S.gesture.enabled);
     if(!held(g.prev)) g.prev.value = S.gesture.prev;
     if(!held(g.next)) g.next.value = S.gesture.next;
+    const own = S.gesture.mod !== undefined;
+    g.modRow.classList.toggle("hide", !own); g.pulseRow.classList.toggle("hide", !own);
+    if(own){
+      fillIcon(g.modIc, S.gesture.mod ? "qam" : "back4");
+      g.pulse.textContent = S.gesture.pulse ? "on" : "off"; g.pulse.classList.toggle("active", !!S.gesture.pulse);
+    }
   });
   repaintGlyphSelects();
 }

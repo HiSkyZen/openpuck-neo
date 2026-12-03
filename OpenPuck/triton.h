@@ -68,7 +68,7 @@
 extern uint8_t g_shortcutFlags;
 extern uint8_t g_qamSelect;
 
-// The modifier is held, whether or not the mode shortcuts are switched on: the profile switch uses it too.
+// The Mode shortcuts' modifier is held, whether or not the mode shortcuts are switched on.
 static inline bool shortcutModifierHeld(uint32_t buttons)
 {
 	uint32_t mask = (g_shortcutFlags & SHORTCUT_QAM) ? TB_QAM : CHORD_BACK4;
@@ -81,13 +81,34 @@ static inline bool shortcutHeld(uint32_t buttons)
 	       shortcutModifierHeld(buttons);
 }
 
-// The two buttons that switch the mapping profile while the modifier is held (btnmap.cpp); 0 when the profile
+// The profile switch's modifier (btnmap.cpp): GESTURE_MOD_BACK4 (all four back buttons) or GESTURE_MOD_QAM, or
+// GESTURE_MOD_FOLLOW, the Mode shortcuts' modifier, for a puck whose saved profiles predate the setting.
+#define GESTURE_MOD_BACK4 0
+#define GESTURE_MOD_QAM 1
+#define GESTURE_MOD_FOLLOW 0xFF
+extern uint8_t g_gestureMod;
+static inline uint8_t gestureModEffective(void)
+{
+	if (g_gestureMod != GESTURE_MOD_FOLLOW)
+		return g_gestureMod;
+	return (g_shortcutFlags & SHORTCUT_QAM) ? GESTURE_MOD_QAM :
+						  GESTURE_MOD_BACK4;
+}
+static inline bool gestureModifierHeld(uint32_t buttons)
+{
+	uint32_t mask = gestureModEffective() == GESTURE_MOD_QAM ? TB_QAM :
+								   CHORD_BACK4;
+	return (buttons & mask) == mask;
+}
+
+// The two buttons that switch the mapping profile while its modifier is held (btnmap.cpp); 0 when the profile
 // switch is off or the running mode has no profiles.
 extern uint32_t g_gestureMask;
 
 static inline uint32_t shortcutHostButtons(uint32_t buttons)
 {
-	const bool modifier = shortcutModifierHeld(buttons);
+	const bool modifier = shortcutModifierHeld(buttons),
+		   gesture = gestureModifierHeld(buttons);
 	if (modifier && (g_shortcutFlags & SHORTCUT_ENABLED)) {
 		uint32_t mask = (g_shortcutFlags & SHORTCUT_QAM) ? TB_QAM :
 								   CHORD_BACK4;
@@ -95,7 +116,7 @@ static inline uint32_t shortcutHostButtons(uint32_t buttons)
 		buttons &= ~(mask | TB_A | TB_B | TB_X | TB_Y | TB_DUP |
 			     TB_DDN | TB_DLF | TB_DRT | TB_LPADC | TB_RPADC);
 	}
-	if (modifier)
+	if (gesture)
 		buttons &= ~g_gestureMask;
 	return buttons;
 }

@@ -4381,14 +4381,15 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 					}
 				}
 				// Modifier + the configured previous / next button steps the mapping profile of the running
-				// type; the controller that did it buzzes the profile number, whatever the feedback setting.
+				// type; the controller that did it buzzes the profile number when the gesture's pulse is on
+				// (its own setting, not the Mode shortcuts' feedback one).
 				{
 					const uint8_t profile = btnmapGesture(
 						g_curSlot,
 						g_in[g_curSlot].buttons,
 						millis(),
 						USBDevice.suspended());
-					if (profile)
+					if (profile && g_gesturePulse)
 						hapticShortcutFeedback(
 							g_curSlot, profile,
 							true);

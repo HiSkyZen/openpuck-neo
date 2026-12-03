@@ -19,7 +19,7 @@ const KIND_CATS = {
 };
 // the built cards, by their (English) title: [category, scope]
 const TITLE_CAT = {
-  "Mapping profile": ["bar"], "Switch profiles from the controller": ["map"], "Button map": ["map"],
+  "Mapping profile": ["bar"], "Profile switch shortcut": ["map"], "Button map": ["map"],
   "Back buttons": ["map"], "Buttons": ["map"], "Trackpads": ["pads"], "Trackpad feedback": ["pads", "type"],
   "Rumble": ["feel", "type"], "Haptics": ["feel", "type"], "Adaptive triggers": ["feel", "type"], "Lights": ["feel", "type"],
   "Switch Pro mode only": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
