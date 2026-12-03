@@ -1746,5 +1746,5 @@ export const i18nKo = {
   "Button names:": "버튼 이름:",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "버튼에 단일 바인드와 동시 입력 바인드가 모두 있으면, 동시 입력을 누르고 있는 동안 단일 바인드는 대기합니다. 콤보/매크로 버튼 이름은 +로 연결하세요. 후면 패들 4개를 모두 누르고 있는 동작은 모드 전환 조합으로 예약되어 있으며 항상 변경 없이 그대로 전달됩니다.",
   "Rumble test": "Rumble test",
-  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
+  "waiting for the controller to start sending motion data": "컨트롤러의 모션 데이터 전송 대기 중"
 };

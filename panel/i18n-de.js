@@ -1746,5 +1746,5 @@ export const i18nDe = {
   "Button names:": "Tastennamen:",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Hat eine Taste sowohl eine Einzel- als auch eine Kombinationsbelegung, wartet die Einzelbelegung, solange die Kombination gehalten wird. Verbinden Sie Combo-/Makro-Tastennamen mit +. Das Gedrückthalten aller vier rückseitigen Paddles ist für den Moduswechsel reserviert und wird immer unverändert durchgereicht.",
   "Rumble test": "Rumble test",
-  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
+  "waiting for the controller to start sending motion data": "warte auf Bewegungsdaten vom Controller"
 };

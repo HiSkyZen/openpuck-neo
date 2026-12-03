@@ -1746,5 +1746,5 @@ export const i18nPtBR = {
   "Button names:": "Nomes dos botões:",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "Se um botão tiver tanto um atalho simples quanto uma combinação, o atalho simples aguarda enquanto a combinação está pressionada. Una os nomes dos botões de combo/macro com +. Segurar os quatro botões traseiros é reservado para a combinação de troca de modo e sempre passa sem alterações.",
   "Rumble test": "Rumble test",
-  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
+  "waiting for the controller to start sending motion data": "aguardando o controle começar a enviar dados de movimento"
 };
