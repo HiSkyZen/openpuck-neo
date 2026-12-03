@@ -3,7 +3,6 @@ import { $, held, log, N, setNote } from './util.js';
 import { readFrame, send } from './protocol.js';
 import { DIG_TRIG_DEFAULT, DIG_TRIG_RANGE, HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD_TICK_LABELS, RUMBLE_RANGE, clickDb, jc2El } from './types.js';
 import { makeStepper } from './stepper.js';
-import { GATE_NAMES } from './advanced.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { tagCard } from './profnav.js';
 import { psCapable } from './profset.js';
@@ -118,10 +117,7 @@ export function buildJc2Settings(sec, after){
   j2Els.led[0].step = 5;
   row(gLed, "LED brightness", j2Els.led[0], j2Els.led[1]);
 
-  const gGyro = group("Gyro");
-  j2Els.gate = select(GATE_NAMES.map((n, i) => [i, n]), J2_FIELD[J2I.GATE]);
-  row(gGyro, "Gyro active", j2Els.gate);
-  note(gGyro, N("Pauses Joy-Con 2 gyro movement whenever the chosen grip is not touched.", ["Gyro dampening in the Gyro tab also applies here."]));
+  // Gyro active: the Joy-Con 2 row of the Gyro tab's "Gyro activation & dampening" card (advanced.js)
 
   // after the Trackpads card, in the order of the other types' pages
   let at = after;
@@ -136,7 +132,7 @@ export function jc2SetApply(){
   const s = jc2SetCapable() ? S.jc2Set : null;
   for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT));
   const gate = $("#advGateJc2");
-  // per-profile firmware keeps it in the profile's record, which the Gyro card shows on the Joy-Con 2 tab
+  // the Gyro card's Joy-Con 2 row: per-profile firmware keeps it in the profile's record, older firmware here
   if(gate) gate.closest(".row").classList.toggle("hide", !s && !psCapable());
   const qam = jc2El.prof && jc2El.prof.qamSelect;
   if(qam) qam.closest(".row").classList.toggle("hide", !s);
@@ -155,7 +151,7 @@ export function jc2SetApply(){
   if(!held(j2Els.style)) j2Els.style.value = s[j2Hap(HAP.STYLE)] === 3 ? 1 : s[j2Hap(HAP.STYLE)];
   if(!held(j2Els.scale)) j2Els.scale.value = s[J2I.SCALE2] * 2;
   j2Range(j2Els.led, s[J2I.LED]);
-  if(!held(j2Els.gate)) j2Els.gate.value = s[J2I.GATE];
+  if(gate && !psCapable() && !held(gate)) gate.value = s[J2I.GATE];
   if(s.length > J2I.DTPCT){
     if(!held(j2Els.dtClick)) j2Els.dtClick.value = s[J2I.DTCLICK];
     if(!held(j2Els.dtPct)) j2Els.dtPct.value = s[J2I.DTPCT];

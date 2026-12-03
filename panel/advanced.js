@@ -133,10 +133,10 @@ function advView() {
 }
 function renderAdv() {
   const a = advView(); if (!a) return;
-  // one profile shows one gate: its own type's (Joy-Con 2's has its own row)
+  // one profile page shows one gate: its own type's (Joy-Con 2's has its own row)
   const per = psCapable(), k = psCtx().kind;
-  for (let et = 0; et < ET_COUNT; et++) $("#advGate" + et).closest(".row").classList.toggle("kind-off", per && et !== k);
-  $("#advGateJc2").closest(".row").classList.toggle("kind-off", per && k !== PS_JC2);
+  for (let et = 0; et < ET_COUNT; et++) $("#advGate" + et).closest(".row").classList.toggle("kind-off", et !== k);
+  $("#advGateJc2").closest(".row").classList.toggle("kind-off", k !== PS_JC2);
   if (per && k === PS_JC2) setVal($("#advGateJc2"), a.jc2Gate);
   for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
   for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);

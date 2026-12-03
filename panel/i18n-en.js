@@ -1593,8 +1593,6 @@ export const i18nEn = {
   "Temporarily lowers gyro sensitivity while you press selected buttons so clicks don't jerk your aim.": "Temporarily lowers gyro sensitivity while you press selected buttons so clicks don't jerk your aim.",
   "Uncheck all groups to turn dampening off.": "Uncheck all groups to turn dampening off.",
   "Applies to all emulated modes, SInput, DirectInput, and Lizard gyro mouse (not Steam mode).": "Applies to all emulated modes, SInput, DirectInput, and Lizard gyro mouse (not Steam mode).",
-  "Pauses Joy-Con 2 gyro movement whenever the chosen grip is not touched.": "Pauses Joy-Con 2 gyro movement whenever the chosen grip is not touched.",
-  "Gyro dampening in the Gyro tab also applies here.": "Gyro dampening in the Gyro tab also applies here.",
   "Left inner deadzone": "Left inner deadzone",
   "Left outer deadzone": "Left outer deadzone",
   "Right inner deadzone": "Right inner deadzone",
