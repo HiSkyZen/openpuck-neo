@@ -2,7 +2,7 @@
   "id": "../",
   "name": "Configuração OpenPuck-Neo",
   "short_name": "OpenPuck-Neo",
-  "description": "Painel de configurações do firmware do puck OpenPuck-Neo, via WebUSB.",
+  "description": "Painel de configurações do firmware do receptor OpenPuck-Neo, via WebUSB.",
   "lang": "pt-BR",
   "start_url": "../",
   "scope": "../",

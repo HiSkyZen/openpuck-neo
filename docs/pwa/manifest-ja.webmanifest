@@ -2,7 +2,7 @@
   "id": "../",
   "name": "OpenPuck-Neo設定",
   "short_name": "OpenPuck-Neo",
-  "description": "OpenPuck-Neo パックファームウェアの設定パネル（WebUSB）。",
+  "description": "OpenPuck-Neo レシーバーファームウェアの設定パネル（WebUSB）。",
   "lang": "ja",
   "start_url": "../",
   "scope": "../",
