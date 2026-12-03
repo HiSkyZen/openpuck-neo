@@ -14,7 +14,7 @@ import { jc2SetApply, jc2SetNoteBlob } from './jc2set.js';
 import { JC2_TYPE, QAM_SELECT_INDEX0, jc2ProfilesCapable, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility } from './profiles.js';
 import { psCapable, psReset } from './profset.js';
 
-export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","PS4 DualShock","PS5 DualSense (single HID)","PS4 DualShock (single HID)","PS3 DualShock","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
+export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","DualShock 4","PS5 DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 export const MODE_ORDER = [0, 3, 1, 10, 4, 2, 9, 6, 8, 5, 7, 11, 12, 13, 14, 15, 16];
 // the glyph for each mode's console (panel/icons.js), indexed like MODE_NAMES

@@ -19,7 +19,7 @@ import { PSF, PS_JC2, fieldPsf, onProfset, pressModeOf, psCapable, psCtx, psCtxR
 // never searched for the marker byte, so a payload byte can't pass for a frame header.
 
 const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
-const TYPE_NAMES = ["Xbox", "Switch", "PS4 (DualShock 4)", "PS5 (DualSense)"];
+const TYPE_NAMES = ["Xbox", "Switch", "DualShock 4", "PS5 (DualSense)"];
 // the binds tables: the four types, then Joy-Con 2 mode (binds version 4)
 const BIND_TABLE_NAMES = [...TYPE_NAMES, "Joy-Con 2"];
 export const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
