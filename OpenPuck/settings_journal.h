@@ -1,4 +1,5 @@
-// settings_journal.h -- append-only journal for the settings files a panel edit rewrites (cfg.bin, profset.bin).
+// settings_journal.h -- append-only journal for the settings files a panel edit rewrites (cfg.bin, profset.bin,
+// btnmap.bin and the three binds files).
 //
 // Why: a LittleFS save writes the core's 4 KB flash cache page back about six times (each an ~85 ms page erase +
 // program with the CPU stopped), so changing one setting froze loop() -- and with it the controller poll -- for
@@ -7,14 +8,16 @@
 // does that: a save diffs the new file against the last saved one and appends only the changed bytes as a record
 // (a few words, ~40 us each to program, no erase), so a setting change costs well under a millisecond.
 //
-// Layout: two 4 KB pages at SJ_BASE (inside the gap the WebUSB updater leaves free between the RF journal and the
-// staged image, fw_update.cpp). One page is active: [magic][generation] then records. A record is
+// Layout: two banks of two 4 KB pages each at SJ_BASE (inside the gap the WebUSB updater leaves free between the
+// RF journal and the staged image, fw_update.cpp). One bank is active: [magic][generation] then records. A record is
 //   [0x5A | type | file | 0] [offset u16 | length u16] [data, padded to words] [crc32]
 // and the crc word is programmed last, so a record torn by power loss is simply where the log ends. Types:
 // FULL (the whole file), PATCH (bytes at an offset), BASE (forget the journal copy: LittleFS holds the file).
-// When the active page fills, the current images are written as FULL records into the other page, its header goes
-// in last, and the old page is invalidated and then erased in the background with partial erases (2 ms each,
-// loop-paced), so no step ever stops the CPU for a whole page erase.
+// When the active bank fills, the current images are written as FULL records into the other bank, its header goes
+// in last, and the old bank is invalidated and then erased in the background with partial erases (2 ms each,
+// loop-paced), so no step ever stops the CPU for a whole page erase. A bank is 8 KB so that a snapshot of every
+// file (~6.5 KB at most)
+// still leaves room for about a hundred edits between compactions.
 //
 // LittleFS keeps the files as the base: a file with no journal record reads from LittleFS, so settings from older
 // firmware load unchanged. When the puck is idle (no controller linked for a while) the journaled files are
@@ -28,7 +31,13 @@
 #define SJ_BASE 0x88000UL
 #endif
 #define SJ_PAGE_BYTES 4096u
-#define SJ_PAGES 2u
+#define SJ_PAGES 4u
+#define SJ_BANK_PAGES 2u
+// the largest content each journaled file may have (a bigger one is written to LittleFS instead)
+#define SJ_CAP_CFG 320u
+#define SJ_CAP_PROFSET 1600u
+#define SJ_CAP_BTNMAP 512u
+#define SJ_CAP_BINDS 1440u
 
 // Scan the journal. Call once after storageBegin(), before any settings file is read.
 void sjBegin();
@@ -37,7 +46,7 @@ int sjRead(const char *path, uint8_t *buf, size_t max);
 // Record a new file content. False = not a journaled file, or the journal cannot take it: write it to LittleFS
 // (the caller does; sjWrite has then already made the journal forget its copy, or the journal is unusable).
 bool sjWrite(const char *path, const uint8_t *data, size_t len);
-// Loop. linkUp = a controller is linked: saves go to the journal and the spare page is erased in 2 ms steps.
+// Loop. linkUp = a controller is linked: saves go to the journal and the spare bank is erased in 2 ms steps.
 // Without one, saves go straight to LittleFS (a CPU stop costs nothing then) and the journal is written back
 // and its spare erased right away -- the idle cleanup.
 void sjTask(uint32_t nowMs, bool linkUp);
@@ -46,7 +55,7 @@ void sjTask(uint32_t nowMs, bool linkUp);
 bool sjPrepareUpdate();
 // Factory erase: drop every journal record (blocking; the caller reformats LittleFS and reboots).
 void sjErase();
-// Diagnostics: bytes used in the active page, generation, records appended since boot.
+// Diagnostics: bytes used in the active bank, generation, records appended since boot.
 struct SjStats {
 	uint16_t used;
 	uint32_t generation;
@@ -57,7 +66,7 @@ struct SjStats {
 void sjStats(SjStats *out);
 
 // ---- flash backend (hardware in settings_journal.cpp; a RAM model in tests/settings_journal) ----
-// The page's mapped words.
+// The page's mapped words (page 0..SJ_PAGES-1 of the window).
 const volatile uint32_t *sjHwPage(uint8_t page);
 // Program one word (only 1 -> 0 bits change). False if the flash cannot be written now.
 bool sjHwProgram(uint8_t page, uint16_t word, uint32_t value);

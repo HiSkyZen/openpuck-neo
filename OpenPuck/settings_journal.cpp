@@ -2,9 +2,14 @@
 #include <string.h>
 
 // See settings_journal.h for the why and the layout.
-#define SJ_WORDS (SJ_PAGE_BYTES / 4u)
+#define SJ_PAGE_WORDS (SJ_PAGE_BYTES / 4u)
+#define SJ_BANKS (SJ_PAGES / SJ_BANK_PAGES)
+// words per bank: header and record offsets are bank words, and a record may run on into the bank's next page
+#define SJ_WORDS (SJ_BANK_PAGES * SJ_PAGE_WORDS)
 #define SJ_HDR_WORDS 2u
-#define SJ_MAGIC 0x4E524A53u // "SJRN"
+#define SJ_MAGIC 0x324A5253u // "SRJ2": the banked layout
+// "SJRN": the first journal build's layout, one 4 KB page per log (pages 0 and 1), same record format
+#define SJ_MAGIC_V1 0x4E524A53u
 #define SJ_TAG 0x5Au
 enum : uint8_t { SJ_REC_FULL = 1, SJ_REC_PATCH = 2, SJ_REC_BASE = 3 };
 #define SJ_NONE 0xFFu
@@ -14,28 +19,43 @@ enum : uint8_t { SJ_REC_FULL = 1, SJ_REC_PATCH = 2, SJ_REC_BASE = 3 };
 #define SJ_IDLE_SETTLE_MS 3000u
 // loop-paced background erase: one partial erase (2 ms of CPU stop) at most this often
 #define SJ_ERASE_STEP_MS 8u
-// a page still not blank after this many partial erases (85 ms page erase = ~43 steps) is given up on
+// a bank still not blank after this many partial erases (85 ms page erase = ~43 steps a page) is given up on
 #define SJ_ERASE_STEP_MAX 400u
 
 struct SjFile {
 	const char *path;
 	uint16_t cap;
 };
-static const SjFile kFiles[] = { { "/cfg.bin", 320 },
-				 { "/profset.bin", 1600 } };
+// each file's whole content is kept in RAM, so a save can be diffed against it
+static const SjFile kFiles[] = {
+	{ "/cfg.bin", SJ_CAP_CFG },	  { "/profset.bin", SJ_CAP_PROFSET },
+	{ "/btnmap.bin", SJ_CAP_BTNMAP }, { "/binds.bin", SJ_CAP_BINDS },
+	{ "/binds1.bin", SJ_CAP_BINDS },  { "/binds2.bin", SJ_CAP_BINDS },
+};
 #define SJ_FILES ((uint8_t)(sizeof kFiles / sizeof kFiles[0]))
-static uint8_t s_img0[320], s_img1[1600];
-static uint8_t *const kImg[SJ_FILES] = { s_img0, s_img1 };
+static uint8_t s_imgCfg[SJ_CAP_CFG], s_imgPs[SJ_CAP_PROFSET],
+	s_imgBm[SJ_CAP_BTNMAP], s_imgB0[SJ_CAP_BINDS], s_imgB1[SJ_CAP_BINDS],
+	s_imgB2[SJ_CAP_BINDS];
+static uint8_t *const kImg[SJ_FILES] = { s_imgCfg, s_imgPs, s_imgBm,
+					 s_imgB0,  s_imgB1, s_imgB2 };
+#define SJ_REC_WORDS(len) (3u + ((len) + 3u) / 4u)
+// a compaction writes every file as a FULL record; it must fit a bank with room left for the patches after it
+static_assert(SJ_HDR_WORDS + SJ_REC_WORDS(SJ_CAP_CFG) +
+			      SJ_REC_WORDS(SJ_CAP_PROFSET) +
+			      SJ_REC_WORDS(SJ_CAP_BTNMAP) +
+			      3u * SJ_REC_WORDS(SJ_CAP_BINDS) <=
+		      SJ_WORDS - 256u,
+	      "settings journal snapshot does not fit a bank");
 
 static bool s_usable;
 static uint8_t s_active = SJ_NONE;
 static uint32_t s_gen;
-static uint16_t s_wp; // next free word in the active page
+static uint16_t s_wp; // next free word in the active bank
 static bool s_have[SJ_FILES];
 static uint16_t s_len[SJ_FILES];
 static bool s_unsynced; // the journal holds content LittleFS does not
-static bool s_eraseDue[SJ_PAGES];
-static uint16_t s_eraseSteps[SJ_PAGES];
+static bool s_eraseDue[SJ_BANKS];
+static uint16_t s_eraseSteps[SJ_BANKS];
 static bool s_linkUp;
 static uint32_t s_lastWriteMs, s_lastStepMs;
 static uint16_t s_appends, s_compactions;
@@ -63,83 +83,120 @@ static uint32_t sjCrc(uint32_t crc, const uint8_t *p, size_t n)
 }
 
 // the crc word must never read as erased, or a committed record would look torn
+static uint32_t sjCrcFinal(uint32_t c)
+{
+	return c == 0xFFFFFFFFu ? 0xFFFFFFFEu : c;
+}
+
 static uint32_t sjCrcWord(uint32_t w0, uint32_t w1, const uint8_t *data,
 			  uint16_t len)
 {
 	uint8_t h[8];
 	memcpy(h, &w0, 4);
 	memcpy(h + 4, &w1, 4);
-	uint32_t c = sjCrc(sjCrc(0, h, 8), data, len);
-	return c == 0xFFFFFFFFu ? 0xFFFFFFFEu : c;
+	return sjCrcFinal(sjCrc(sjCrc(0, h, 8), data, len));
 }
 
-static void sjCopyOut(uint8_t page, uint16_t word, uint8_t *dst, uint16_t len)
+static uint8_t sjPageOf(uint8_t bank, uint16_t w)
 {
-	const volatile uint32_t *p = sjHwPage(page) + word;
+	return (uint8_t)(bank * SJ_BANK_PAGES + w / SJ_PAGE_WORDS);
+}
+
+static uint32_t sjRd(uint8_t bank, uint16_t w)
+{
+	return sjHwPage(sjPageOf(bank, w))[w % SJ_PAGE_WORDS];
+}
+
+static bool sjProg(uint8_t bank, uint16_t w, uint32_t v)
+{
+	return sjHwProgram(sjPageOf(bank, w), (uint16_t)(w % SJ_PAGE_WORDS), v);
+}
+
+static void sjCopyOut(uint8_t bank, uint16_t word, uint8_t *dst, uint16_t len)
+{
 	for (uint16_t i = 0; i < len; i += 4) {
-		const uint32_t w = p[i / 4];
+		const uint32_t w = sjRd(bank, (uint16_t)(word + i / 4));
 		const uint16_t n = (uint16_t)(len - i < 4 ? len - i : 4);
 		memcpy(dst + i, &w, n);
 	}
 }
 
-static bool sjBlank(uint8_t page)
+// the crc of a record still in flash, so a scan needs no buffer as big as the largest file
+static uint32_t sjCrcFlash(uint8_t bank, uint16_t at, uint16_t len)
+{
+	uint8_t b[8];
+	const uint32_t w0 = sjRd(bank, at), w1 = sjRd(bank, (uint16_t)(at + 1));
+	memcpy(b, &w0, 4);
+	memcpy(b + 4, &w1, 4);
+	uint32_t c = sjCrc(0, b, 8);
+	for (uint16_t i = 0; i < len; i += 4) {
+		const uint32_t w = sjRd(bank, (uint16_t)(at + 2u + i / 4));
+		memcpy(b, &w, 4);
+		c = sjCrc(c, b, (size_t)(len - i < 4 ? len - i : 4));
+	}
+	return sjCrcFinal(c);
+}
+
+static bool sjPageBlank(uint8_t page)
 {
 	const volatile uint32_t *p = sjHwPage(page);
-	for (uint16_t i = 0; i < SJ_WORDS; i++)
+	for (uint16_t i = 0; i < SJ_PAGE_WORDS; i++)
 		if (p[i] != 0xFFFFFFFFu)
 			return false;
 	return true;
 }
 
-static bool sjHeaderValid(uint8_t page, uint32_t *gen)
+static bool sjBlank(uint8_t bank)
 {
-	const volatile uint32_t *p = sjHwPage(page);
-	if (p[0] != SJ_MAGIC || p[1] == 0xFFFFFFFFu)
-		return false;
-	*gen = p[1];
+	for (uint8_t i = 0; i < SJ_BANK_PAGES; i++)
+		if (!sjPageBlank((uint8_t)(bank * SJ_BANK_PAGES + i)))
+			return false;
 	return true;
 }
 
-// Replay the active page's records into the images; s_wp ends after the last good record. Anything unexpected
-// (a torn record, a bad tag) ends the log there and marks the page full, so the next write compacts.
-static void sjScan(uint8_t page)
+static bool sjHeaderValid(uint8_t bank, uint32_t *gen)
 {
-	const volatile uint32_t *p = sjHwPage(page);
-	uint16_t i = SJ_HDR_WORDS;
-	static uint8_t data[1600];
-	while (i < SJ_WORDS) {
-		const uint32_t w0 = p[i];
+	if (sjRd(bank, 0) != SJ_MAGIC || sjRd(bank, 1) == 0xFFFFFFFFu)
+		return false;
+	*gen = sjRd(bank, 1);
+	return true;
+}
+
+// Replay the records in bank words [from, end) into the images; s_wp ends after the last good record. Anything
+// unexpected (a torn record, a bad tag) ends the log there and marks the bank full, so the next write compacts.
+static void sjScan(uint8_t bank, uint16_t from, uint16_t end)
+{
+	uint16_t i = from;
+	while (i < end) {
+		const uint32_t w0 = sjRd(bank, i);
 		if (w0 == 0xFFFFFFFFu)
 			break;
 		const uint8_t type = (uint8_t)(w0 >> 16),
 			      file = (uint8_t)(w0 >> 8);
 		if ((w0 >> 24) != SJ_TAG || type < SJ_REC_FULL ||
-		    type > SJ_REC_BASE || file >= SJ_FILES ||
-		    i + 3u > SJ_WORDS) {
+		    type > SJ_REC_BASE || file >= SJ_FILES || i + 3u > end) {
 			i = SJ_WORDS;
 			break;
 		}
-		const uint32_t w1 = p[i + 1];
+		const uint32_t w1 = sjRd(bank, (uint16_t)(i + 1));
 		const uint16_t off = (uint16_t)(w1 >> 16), len = (uint16_t)w1;
 		const uint16_t n = (uint16_t)((len + 3u) / 4u);
-		if (len > sizeof data || (uint32_t)i + 3u + n > SJ_WORDS) {
+		if ((uint32_t)i + 3u + n > end ||
+		    sjRd(bank, (uint16_t)(i + 2u + n)) !=
+			    sjCrcFlash(bank, i, len)) {
+			// torn: its words are not erased any more, never append after it
 			i = SJ_WORDS;
-			break;
-		}
-		sjCopyOut(page, (uint16_t)(i + 2), data, len);
-		if (p[i + 2 + n] != sjCrcWord(w0, w1, data, len)) {
-			i = SJ_WORDS; // torn: its words are not erased any more, never append after it
 			break;
 		}
 		const uint16_t cap = kFiles[file].cap;
 		if (type == SJ_REC_FULL && len <= cap) {
-			memcpy(kImg[file], data, len);
+			sjCopyOut(bank, (uint16_t)(i + 2u), kImg[file], len);
 			s_len[file] = len;
 			s_have[file] = true;
 		} else if (type == SJ_REC_PATCH && s_have[file] &&
 			   (uint32_t)off + len <= cap) {
-			memcpy(kImg[file] + off, data, len);
+			sjCopyOut(bank, (uint16_t)(i + 2u), kImg[file] + off,
+				  len);
 			if (off + len > s_len[file])
 				s_len[file] = (uint16_t)(off + len);
 		} else if (type == SJ_REC_BASE) {
@@ -150,28 +207,23 @@ static void sjScan(uint8_t page)
 	s_wp = i;
 }
 
-static bool sjProgramBytes(uint8_t page, uint16_t word, const uint8_t *data,
+static bool sjProgramBytes(uint8_t bank, uint16_t word, const uint8_t *data,
 			   uint16_t len)
 {
 	for (uint16_t i = 0; i < len; i += 4) {
 		uint32_t w = 0xFFFFFFFFu;
 		memcpy(&w, data + i, (size_t)(len - i < 4 ? len - i : 4));
-		if (!sjHwProgram(page, (uint16_t)(word + i / 4), w))
+		if (!sjProg(bank, (uint16_t)(word + i / 4), w))
 			return false;
 	}
 	return true;
 }
 
-static uint16_t sjRecWords(uint16_t len)
-{
-	return (uint16_t)(3u + (len + 3u) / 4u);
-}
-
-// Append one record at *wp. On a failed program the page is treated as full (the words are no longer erased).
-static bool sjAppend(uint8_t page, uint16_t *wp, uint8_t type, uint8_t file,
+// Append one record at *wp. On a failed program the bank is treated as full (the words are no longer erased).
+static bool sjAppend(uint8_t bank, uint16_t *wp, uint8_t type, uint8_t file,
 		     uint16_t off, const uint8_t *data, uint16_t len)
 {
-	const uint16_t need = sjRecWords(len);
+	const uint16_t need = (uint16_t)SJ_REC_WORDS(len);
 	if ((uint32_t)*wp + need > SJ_WORDS)
 		return false;
 	const uint32_t w0 = ((uint32_t)SJ_TAG << 24) | ((uint32_t)type << 16) |
@@ -179,41 +231,54 @@ static bool sjAppend(uint8_t page, uint16_t *wp, uint8_t type, uint8_t file,
 	const uint32_t w1 = ((uint32_t)off << 16) | len;
 	const uint16_t at = *wp;
 	*wp = SJ_WORDS; // until the commit word is in
-	if (!sjHwProgram(page, at, w0) || !sjHwProgram(page, at + 1u, w1) ||
-	    !sjProgramBytes(page, (uint16_t)(at + 2u), data, len) ||
-	    !sjHwProgram(page, (uint16_t)(at + 2u + (len + 3u) / 4u),
-			 sjCrcWord(w0, w1, data, len)))
+	if (!sjProg(bank, at, w0) || !sjProg(bank, (uint16_t)(at + 1u), w1) ||
+	    !sjProgramBytes(bank, (uint16_t)(at + 2u), data, len) ||
+	    !sjProg(bank, (uint16_t)(at + 2u + (len + 3u) / 4u),
+		    sjCrcWord(w0, w1, data, len)))
 		return false;
 	*wp = (uint16_t)(at + need);
 	s_appends++;
 	return true;
 }
 
-static void sjEraseNow(uint8_t page)
+static void sjEraseNow(uint8_t bank)
 {
-	if (sjBlank(page)) {
-		s_eraseDue[page] = false;
-		return;
+	for (uint8_t i = 0; i < SJ_BANK_PAGES; i++) {
+		const uint8_t pg = (uint8_t)(bank * SJ_BANK_PAGES + i);
+		if (!sjPageBlank(pg))
+			sjHwEraseStep(pg, false);
 	}
-	sjHwEraseStep(page, false);
-	s_eraseDue[page] = !sjBlank(page);
-	s_eraseSteps[page] = 0;
+	s_eraseDue[bank] = !sjBlank(bank);
+	s_eraseSteps[bank] = 0;
 }
 
-// Make `page` the active one: its records (already written) are followed by the header, generation word first
-// and the magic last, so a page only counts once everything before it is in. Then the old page is invalidated
+// One 2 ms partial erase on the bank's first page that is not blank yet. The header page goes first, so a bank
+// whose erase was cut short never shows its old header over half-erased records.
+static void sjEraseStep(uint8_t bank)
+{
+	for (uint8_t i = 0; i < SJ_BANK_PAGES; i++) {
+		const uint8_t pg = (uint8_t)(bank * SJ_BANK_PAGES + i);
+		if (!sjPageBlank(pg)) {
+			sjHwEraseStep(pg, true);
+			return;
+		}
+	}
+}
+
+// Make `bank` the active one: its records (already written) are followed by the header, generation word first
+// and the magic last, so a bank only counts once everything before it is in. Then the old bank is invalidated
 // (magic -> 0, a 1 -> 0 write) and queued for the background erase.
-static bool sjActivate(uint8_t page, uint16_t wp)
+static bool sjActivate(uint8_t bank, uint16_t wp)
 {
 	const uint32_t gen = s_gen + 1u;
-	if (!sjHwProgram(page, 1, gen) || !sjHwProgram(page, 0, SJ_MAGIC))
+	if (!sjProg(bank, 1, gen) || !sjProg(bank, 0, SJ_MAGIC))
 		return false;
 	const uint8_t old = s_active;
-	s_active = page;
+	s_active = bank;
 	s_gen = gen;
 	s_wp = wp;
 	if (old != SJ_NONE) {
-		(void)sjHwProgram(old, 0, 0);
+		(void)sjProg(old, 0, 0);
 		s_eraseDue[old] = true;
 		s_eraseSteps[old] = 0;
 	}
@@ -225,21 +290,21 @@ static uint8_t sjSpare()
 	return s_active == SJ_NONE ? 0 : (uint8_t)(s_active ^ 1u);
 }
 
-// Write the current images as FULL records into the spare page and switch to it. The spare is normally already
+// Write the current images as FULL records into the spare bank and switch to it. The spare is normally already
 // erased by the background task; if not, it is erased here (the one blocking erase, only when edits outran it).
 static bool sjCompact()
 {
-	const uint8_t page = sjSpare();
-	if (!sjBlank(page))
-		sjEraseNow(page);
-	if (!sjBlank(page))
+	const uint8_t bank = sjSpare();
+	if (!sjBlank(bank))
+		sjEraseNow(bank);
+	if (!sjBlank(bank))
 		return false;
 	uint16_t wp = SJ_HDR_WORDS;
 	for (uint8_t f = 0; f < SJ_FILES; f++)
 		if (s_have[f] &&
-		    !sjAppend(page, &wp, SJ_REC_FULL, f, 0, kImg[f], s_len[f]))
+		    !sjAppend(bank, &wp, SJ_REC_FULL, f, 0, kImg[f], s_len[f]))
 			return false;
-	if (!sjActivate(page, wp))
+	if (!sjActivate(bank, wp))
 		return false;
 	s_compactions++;
 	return true;
@@ -249,10 +314,10 @@ static bool sjAppendOrCompact(uint8_t type, uint8_t file, uint16_t off,
 			      const uint8_t *data, uint16_t len)
 {
 	if (s_active == SJ_NONE) {
-		const uint8_t page = sjSpare();
-		if (!sjBlank(page))
-			sjEraseNow(page);
-		if (!sjBlank(page) || !sjActivate(page, SJ_HDR_WORDS))
+		const uint8_t bank = sjSpare();
+		if (!sjBlank(bank))
+			sjEraseNow(bank);
+		if (!sjBlank(bank) || !sjActivate(bank, SJ_HDR_WORDS))
 			return false;
 	}
 	if (sjAppend(s_active, &s_wp, type, file, off, data, len))
@@ -268,6 +333,32 @@ static bool sjDrop(uint8_t f)
 		return true;
 	s_have[f] = false;
 	return sjAppendOrCompact(SJ_REC_BASE, f, 0, nullptr, 0);
+}
+
+// A journal left by the first (one-page) layout: replay its newest page, write the files to LittleFS and wipe
+// the window, so the banked layout starts empty. Power lost midway leaves the old page to redo it from.
+static void sjMigrateV1()
+{
+	uint32_t g[2] = { 0, 0 };
+	bool v[2];
+	for (uint8_t p = 0; p < 2; p++) {
+		const volatile uint32_t *w = sjHwPage(p);
+		v[p] = w[0] == SJ_MAGIC_V1 && w[1] != 0xFFFFFFFFu;
+		g[p] = w[1];
+	}
+	if (!v[0] && !v[1])
+		return;
+	const uint8_t p = v[0] && (!v[1] || (int32_t)(g[0] - g[1]) > 0) ? 0 : 1;
+	sjScan(0, (uint16_t)(p * SJ_PAGE_WORDS + SJ_HDR_WORDS),
+	       (uint16_t)((p + 1u) * SJ_PAGE_WORDS));
+	for (uint8_t f = 0; f < SJ_FILES; f++)
+		if (s_have[f] &&
+		    !sjHwBaseWrite(kFiles[f].path, kImg[f], s_len[f])) {
+			// keep serving the replayed files this boot, but leave the flash alone
+			s_usable = false;
+			return;
+		}
+	sjErase();
 }
 
 void sjBegin()
@@ -290,9 +381,13 @@ void sjBegin()
 		s_gen = g1;
 	}
 	if (s_active != SJ_NONE)
-		sjScan(s_active);
-	for (uint8_t p = 0; p < SJ_PAGES; p++)
-		s_eraseDue[p] = p != s_active && !sjBlank(p);
+		sjScan(s_active, SJ_HDR_WORDS, SJ_WORDS);
+	else if (s_usable)
+		sjMigrateV1();
+	for (uint8_t b = 0; b < SJ_BANKS; b++) {
+		s_eraseDue[b] = b != s_active && !sjBlank(b);
+		s_eraseSteps[b] = 0;
+	}
 	s_unsynced = false;
 	for (uint8_t f = 0; f < SJ_FILES; f++)
 		s_unsynced |= s_have[f];
@@ -352,7 +447,7 @@ bool sjWrite(const char *path, const uint8_t *data, size_t len)
 	return false;
 }
 
-// Write every journaled file back to LittleFS and start an empty journal page. Blocking (~0.7 s per file);
+// Write every journaled file back to LittleFS and start an empty journal bank. Blocking (~0.7 s per file);
 // only called while no controller is linked or before a firmware update.
 static bool sjWriteBack()
 {
@@ -362,12 +457,12 @@ static bool sjWriteBack()
 			return false;
 	s_unsynced = false;
 	if (s_active != SJ_NONE) {
-		// an empty page: LittleFS is the truth again. Until it is active the journal's copies stay in force
+		// an empty bank: LittleFS is the truth again. Until it is active the journal's copies stay in force
 		// (they equal LittleFS now), so s_have only drops once it is.
-		const uint8_t page = sjSpare();
-		if (!sjBlank(page))
-			sjEraseNow(page);
-		if (!sjBlank(page) || !sjActivate(page, SJ_HDR_WORDS))
+		const uint8_t bank = sjSpare();
+		if (!sjBlank(bank))
+			sjEraseNow(bank);
+		if (!sjBlank(bank) || !sjActivate(bank, SJ_HDR_WORDS))
 			return false;
 	}
 	for (uint8_t f = 0; f < SJ_FILES; f++)
@@ -399,25 +494,22 @@ void sjTask(uint32_t nowMs, bool linkUp)
 		if (s_unsynced &&
 		    (uint32_t)(nowMs - s_lastWriteMs) >= SJ_IDLE_SETTLE_MS)
 			(void)sjWriteBack();
-		for (uint8_t p = 0; p < SJ_PAGES; p++)
-			if (s_eraseDue[p] && p != s_active)
-				sjEraseNow(p);
+		for (uint8_t b = 0; b < SJ_BANKS; b++)
+			if (s_eraseDue[b] && b != s_active)
+				sjEraseNow(b);
 		return;
 	}
 	// linked: erase the spare in 2 ms steps between loop iterations
 	if ((uint32_t)(nowMs - s_lastStepMs) < SJ_ERASE_STEP_MS)
 		return;
-	for (uint8_t p = 0; p < SJ_PAGES; p++) {
-		if (!s_eraseDue[p] || p == s_active)
+	for (uint8_t b = 0; b < SJ_BANKS; b++) {
+		if (!s_eraseDue[b] || b == s_active)
 			continue;
 		s_lastStepMs = nowMs;
-		sjHwEraseStep(p, true);
-		if (sjBlank(p)) {
-			s_eraseDue[p] = false;
-		} else if (++s_eraseSteps[p] >= SJ_ERASE_STEP_MAX) {
-			s_eraseDue[p] =
-				false; // give up; a compaction erases it whole if it ever needs it
-		}
+		sjEraseStep(b);
+		// past the step limit: give up; a compaction erases it whole if it ever needs it
+		if (sjBlank(b) || ++s_eraseSteps[b] >= SJ_ERASE_STEP_MAX)
+			s_eraseDue[b] = false;
 		break;
 	}
 }
@@ -428,22 +520,23 @@ bool sjPrepareUpdate()
 		return true;
 	if (s_unsynced && !sjWriteBack())
 		return false;
-	for (uint8_t p = 0; p < SJ_PAGES; p++)
-		if (p != s_active && !sjBlank(p))
-			sjEraseNow(p);
+	for (uint8_t b = 0; b < SJ_BANKS; b++)
+		if (b != s_active && !sjBlank(b))
+			sjEraseNow(b);
 	return true;
 }
 
 void sjErase()
 {
 	for (uint8_t p = 0; p < SJ_PAGES; p++)
-		if (!sjBlank(p))
+		if (!sjPageBlank(p))
 			sjHwEraseStep(p, false);
 	s_active = SJ_NONE;
 	for (uint8_t f = 0; f < SJ_FILES; f++)
 		s_have[f] = false;
 	s_unsynced = false;
-	s_eraseDue[0] = s_eraseDue[1] = false;
+	for (uint8_t b = 0; b < SJ_BANKS; b++)
+		s_eraseDue[b] = false;
 }
 
 void sjStats(SjStats *out)
@@ -484,6 +577,9 @@ static void sjNvmcWait()
 
 bool sjHwProgram(uint8_t page, uint16_t word, uint32_t value)
 {
+	// never outside the journal window, whatever a caller computes
+	if (page >= SJ_PAGES || word >= SJ_PAGE_WORDS)
+		return false;
 	volatile uint32_t *a = (volatile uint32_t *)(sjHwPage(page) + word);
 	if ((*a & value) != value)
 		return false; // would need a 0 -> 1
@@ -501,6 +597,8 @@ bool sjHwProgram(uint8_t page, uint16_t word, uint32_t value)
 
 void sjHwEraseStep(uint8_t page, bool stepwise)
 {
+	if (page >= SJ_PAGES)
+		return;
 	const uint32_t addr = (uint32_t)sjHwPage(page);
 	NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Een;
 	sjNvmcWait();

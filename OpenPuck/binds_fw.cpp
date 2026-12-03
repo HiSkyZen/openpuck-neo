@@ -8,6 +8,7 @@
 #include "pressure.h"
 #include "profset_fw.h"
 #include "rf_link.h" // g_curSlot, g_connReplyMs, g_battery
+#include "settings_journal.h"
 #include "storage.h"
 #include "triton.h"
 #include "usb_mount.h" // g_usbMountCount
@@ -23,6 +24,8 @@ BindsDiag g_bindsDiag;
 
 // Serialize / stage buffers are static: loop task stack is small and the blob is ~1.4 KB.
 static uint8_t s_io[BINDS_BLOB_BYTES];
+static_assert(BINDS_BLOB_BYTES <= SJ_CAP_BINDS,
+	      "binds files outgrew their journal slot");
 static BindsStage s_stage;
 
 // ---- persistence ----
@@ -146,12 +149,7 @@ void bindsFwSave()
 
 static bool bindsReadFile(uint8_t p, BindsCfg &c)
 {
-	int got = 0;
-	File f(InternalFS);
-	if (f.open(BINDS_PATH[p], FILE_O_READ)) {
-		got = f.read(s_io, sizeof s_io);
-		f.close();
-	}
+	const int got = storageReadFile(BINDS_PATH[p], s_io, sizeof s_io);
 	return bindsLoad(c, s_io, got > 0 ? (size_t)got : 0);
 }
 

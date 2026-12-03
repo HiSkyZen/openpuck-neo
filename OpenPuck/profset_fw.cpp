@@ -5,6 +5,7 @@
 #include "config.h"
 #include "haptics.h"
 #include "pressure.h"
+#include "settings_journal.h"
 #include "storage.h"
 #include <Arduino.h>
 #include <Adafruit_LittleFS.h>
@@ -28,6 +29,8 @@ static uint8_t s_sharedKind = 0xFF, s_sharedProf = 0xFF;
 static bool s_savePending;
 static uint32_t s_saveRequestedMs;
 static uint8_t s_io[PROFSET_FILE_BYTES];
+static_assert(PROFSET_FILE_BYTES <= SJ_CAP_PROFSET,
+	      "profset.bin outgrew its journal slot");
 
 static uint8_t psActive(uint8_t kind)
 {

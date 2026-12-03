@@ -524,6 +524,7 @@ struct Cfg {
 	// the Switch type's digital triggers (g_swDigTrig); 0xFF (older file) or out of range -> the default
 	uint8_t swDigTrig[2];
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
+static_assert(sizeof(Cfg) <= SJ_CAP_CFG, "cfg.bin outgrew its journal slot");
 
 // Shortest cfg.bin we still accept: the layout as of CFG_MAGIC 0xCF, i.e. everything before the appended tail.
 // A file that stops anywhere in the tail leaves those bytes at the 0xFF prefill loadCfg() applies, which every

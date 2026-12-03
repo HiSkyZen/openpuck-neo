@@ -1,5 +1,6 @@
 #include "btnmap.h"
 #include "config.h" // ps5AudioStreaming()
+#include "settings_journal.h"
 #include "storage.h"
 #include <Adafruit_LittleFS.h>
 #include <InternalFileSystem.h>
@@ -21,6 +22,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #define BM_LEN_V3 (BM_LEN_V2 + 1)
 #define BM_LEN_V4 (BM_LEN_V3 + 1 + BM_PROFILES * BM_PROFILE_BYTES)
 #define BM_LEN (BM_LEN_V4 + 2)
+static_assert(BM_LEN <= SJ_CAP_BTNMAP, "btnmap.bin outgrew its journal slot");
 static_assert(BM_PROFILES == LZ_PROFILES,
 	      "Lizard keeps as many profiles as the emulated types");
 // how long a profile change made on the controller waits for the next one before it is written
@@ -307,16 +309,12 @@ void btnmapLoad()
 {
 	bool ok = false;
 	if (g_storageState != 0) {
-		static uint8_t data[BM_LEN];
-		File f(InternalFS);
-		if (f.open(BM_FILE, FILE_O_READ)) {
-			const int n = (int)f.size();
-			ok = (n == BM_LEN || n == BM_LEN_V4 || n == BM_LEN_V3 ||
-			      n == BM_LEN_V2 || n == BM_LEN_V1) &&
-			     f.read(data, (uint16_t)n) == n &&
-			     bmParse(data, (size_t)n);
-			f.close();
-		}
+		// one byte over BM_LEN, so a longer file (a newer build's) reads as the wrong length
+		static uint8_t data[BM_LEN + 1];
+		const int n = storageReadFile(BM_FILE, data, sizeof data);
+		ok = (n == BM_LEN || n == BM_LEN_V4 || n == BM_LEN_V3 ||
+		      n == BM_LEN_V2 || n == BM_LEN_V1) &&
+		     bmParse(data, (size_t)n);
 	}
 	if (!ok) {
 		bmFromLegacy();
