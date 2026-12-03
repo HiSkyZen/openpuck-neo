@@ -412,10 +412,13 @@ export function renderProfiles(et){
   const map = st.maps[sel];
   // one op does both: it reverts when the four face buttons are already exchanged
   const swapped = isSwapped(map);
-  rec.nintendo.textContent = swapped ? "Revert Nintendo layout" : "Apply Nintendo layout";
+  // Switch and Joy-Con 2: undoing the swap puts the buttons where an Xbox controller has them
+  const nin = rec.def.key === "SWITCH" || rec.def.key === "JC2";
+  rec.nintendo.textContent = swapped ? (nin ? "Apply Xbox layout" : "Revert Nintendo layout") : "Apply Nintendo layout";
   const faces = rec.ps ? "Cross and Circle, and Square and Triangle (A and B, X and Y trade places)" : "A and B, and X and Y";
-  rec.nintendo.title = swapped ?
-    "Put the four face buttons back as themselves. Only their four entries in this profile change." :
+  rec.nintendo.title = swapped ? (nin ?
+    "Swap A and B, and X and Y back, as on an Xbox controller. Only the four face-button entries of this profile change." :
+    "Put the four face buttons back as themselves. Only their four entries in this profile change.") :
     "Swap " + faces + ", as on a Nintendo controller. Only the four face-button entries of this profile change; press it again to revert.";
   if(rec.create){
     const on = map[SRC_SELECT] === CODE_TOUCHPAD, name = rec.def.labels[9];
