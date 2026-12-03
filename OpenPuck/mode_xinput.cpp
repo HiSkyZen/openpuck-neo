@@ -196,6 +196,12 @@ const usbd_class_driver_t *xinputClassDriver(void)
 	return &g_xiDriver;
 }
 
+// Internal linkage (anonymous namespace): mode_xbox360.cpp has its own XInput interface class. Two classes of the
+// same name at namespace scope in two files are one class to the linker, which keeps ONE of the two inline
+// getInterfaceDescriptor bodies for both -- mode 15's, which returns nothing for interface numbers other than 0,
+// so mode 1 enumerated without its XInput pads (tests/odr_classes guards this).
+namespace
+{
 class Adafruit_USBD_XInput : public Adafruit_USBD_Interface {
     public:
 	uint16_t getInterfaceDescriptor(uint8_t, uint8_t *buf,
@@ -227,6 +233,7 @@ class Adafruit_USBD_XInput : public Adafruit_USBD_Interface {
 		return TinyUSBDevice.addInterface(*this);
 	}
 };
+} // namespace
 // NSLOT instances: each registers its own XInput interface (own itfnum + IN/OUT ep pair) during begin().
 // begin() in XboxController::begin() runs in order 0..NSLOT-1, so xi_open's first-free assignment lines up.
 static Adafruit_USBD_XInput g_xinput[NSLOT];

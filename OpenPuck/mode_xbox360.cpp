@@ -232,7 +232,12 @@ const usbd_class_driver_t *xbox360ClassDriver(void)
 	return &g_xiDriver;
 }
 
-class Adafruit_USBD_XInput : public Adafruit_USBD_Interface {
+// Internal linkage + its own name: mode_xinput.cpp (mode 1) has an XInput interface class too, and two
+// namespace-scope classes of one name in two files make the linker share one set of inline methods between
+// them (tests/odr_classes).
+namespace
+{
+class Adafruit_USBD_Xbox360Pad : public Adafruit_USBD_Interface {
     public:
 	uint16_t getInterfaceDescriptor(uint8_t itfnum, uint8_t *buf,
 					uint16_t bufsize) override
@@ -258,8 +263,9 @@ class Adafruit_USBD_XInput : public Adafruit_USBD_Interface {
 		return TinyUSBDevice.addInterface(*this);
 	}
 };
+} // namespace
 
-static Adafruit_USBD_XInput g_xbox360If;
+static Adafruit_USBD_Xbox360Pad g_xbox360If;
 
 static void xinputSend(uint8_t slot, uint32_t generation, uint16_t buttons,
 		       uint8_t lt, uint8_t rt, int16_t lx, int16_t ly,
