@@ -1452,8 +1452,9 @@ void webusbPoll()
 			// binds, 0x4B the profile-switch modifier. WB_OP_LAST must cover every opcode: one past it is dropped
 			// as garbage and its ARGUMENT bytes then parse as commands (a kind byte of 3 became op 0x03, a mode
 			// switch; tests/webusb_ops checks this).
+			// resync: drop one byte
 			if ((op < 0x01 || op > 0x1A) &&
-			    (op < 0x20 || op > WB_OP_LAST)) { // resync: drop one byte
+			    (op < 0x20 || op > WB_OP_LAST)) {
 				memmove(buf, buf + 1, --n);
 				continue;
 			}
