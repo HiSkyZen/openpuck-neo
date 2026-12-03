@@ -1,0 +1,69 @@
+// settings_journal.h -- append-only journal for the settings files a panel edit rewrites (cfg.bin, profset.bin).
+//
+// Why: a LittleFS save writes the core's 4 KB flash cache page back about six times (each an ~85 ms page erase +
+// program with the CPU stopped), so changing one setting froze loop() -- and with it the controller poll -- for
+// ~0.7 s per file. nRF52840 flash can only be erased a whole 4 KB page at a time and programmed 1 -> 0, so a byte
+// can never be rewritten in place; what CAN be cheap is writing new data into already-erased space. This journal
+// does that: a save diffs the new file against the last saved one and appends only the changed bytes as a record
+// (a few words, ~40 us each to program, no erase), so a setting change costs well under a millisecond.
+//
+// Layout: two 4 KB pages at SJ_BASE (inside the gap the WebUSB updater leaves free between the RF journal and the
+// staged image, fw_update.cpp). One page is active: [magic][generation] then records. A record is
+//   [0x5A | type | file | 0] [offset u16 | length u16] [data, padded to words] [crc32]
+// and the crc word is programmed last, so a record torn by power loss is simply where the log ends. Types:
+// FULL (the whole file), PATCH (bytes at an offset), BASE (forget the journal copy: LittleFS holds the file).
+// When the active page fills, the current images are written as FULL records into the other page, its header goes
+// in last, and the old page is invalidated and then erased in the background with partial erases (2 ms each,
+// loop-paced), so no step ever stops the CPU for a whole page erase.
+//
+// LittleFS keeps the files as the base: a file with no journal record reads from LittleFS, so settings from older
+// firmware load unchanged. When the puck is idle (no controller linked for a while) the journaled files are
+// written back to LittleFS and the journal starts empty, so a downgrade to firmware without the journal still
+// finds current settings.
+#pragma once
+#include <stddef.h>
+#include <stdint.h>
+
+#ifndef SJ_BASE
+#define SJ_BASE 0x88000UL
+#endif
+#define SJ_PAGE_BYTES 4096u
+#define SJ_PAGES 2u
+
+// Scan the journal. Call once after storageBegin(), before any settings file is read.
+void sjBegin();
+// The file's current content if the journal holds it: its length (0..max), or -1 = read it from LittleFS.
+int sjRead(const char *path, uint8_t *buf, size_t max);
+// Record a new file content. False = not a journaled file, or the journal cannot take it: write it to LittleFS
+// (the caller does; sjWrite has then already made the journal forget its copy, or the journal is unusable).
+bool sjWrite(const char *path, const uint8_t *data, size_t len);
+// Loop. linkUp = a controller is linked: saves go to the journal and the spare page is erased in 2 ms steps.
+// Without one, saves go straight to LittleFS (a CPU stop costs nothing then) and the journal is written back
+// and its spare erased right away -- the idle cleanup.
+void sjTask(uint32_t nowMs, bool linkUp);
+// Before a firmware update: write the journal back to LittleFS and leave an empty, fully erased journal, so the
+// update starts from settings LittleFS alone holds (blocking). False if the write-back failed.
+bool sjPrepareUpdate();
+// Factory erase: drop every journal record (blocking; the caller reformats LittleFS and reboots).
+void sjErase();
+// Diagnostics: bytes used in the active page, generation, records appended since boot.
+struct SjStats {
+	uint16_t used;
+	uint32_t generation;
+	uint16_t appends;
+	uint16_t compactions;
+	uint8_t usable;
+};
+void sjStats(SjStats *out);
+
+// ---- flash backend (hardware in settings_journal.cpp; a RAM model in tests/settings_journal) ----
+// The page's mapped words.
+const volatile uint32_t *sjHwPage(uint8_t page);
+// Program one word (only 1 -> 0 bits change). False if the flash cannot be written now.
+bool sjHwProgram(uint8_t page, uint16_t word, uint32_t value);
+// One erase step on a page: a partial erase when stepwise is true, else a whole page erase.
+void sjHwEraseStep(uint8_t page, bool stepwise);
+// False while the flash cannot be programmed directly (SoftDevice enabled).
+bool sjHwUsable();
+// Write a file to LittleFS, bypassing the journal (the idle write-back).
+bool sjHwBaseWrite(const char *path, const uint8_t *data, size_t len);

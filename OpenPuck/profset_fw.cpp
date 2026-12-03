@@ -231,13 +231,9 @@ void profsetSaveTask(bool flush)
 
 void profsetInit()
 {
-	int got = 0;
 	uint8_t fields = 0;
-	File f(InternalFS);
-	if (f.open(PROFSET_PATH, FILE_O_READ)) {
-		got = f.read(s_io, sizeof s_io);
-		f.close();
-	}
+	// the journal's copy when it holds one (settings_journal.h), else LittleFS
+	int got = storageReadFile(PROFSET_PATH, s_io, sizeof s_io);
 	if (got > 0 && profsetLoad(g_profset, s_io, (size_t)got, &fields) &&
 	    fields < PSF_COUNT) {
 		// a file from before the feedback block: every profile takes the feedback in force now, as each kind

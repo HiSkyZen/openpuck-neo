@@ -1,6 +1,7 @@
 #include "storage.h"
 #include "fault_diag.h"
 #include "lfs_check.h"
+#include "settings_journal.h"
 #include <Adafruit_LittleFS.h>
 #include <InternalFileSystem.h>
 #include <flash/flash_nrf5x.h>
@@ -79,8 +80,8 @@ bool storageBusy()
 static bool storageWriteFileInner(const char *path, const char *temporary,
 				  const uint8_t *data, size_t length);
 
-bool storageWriteFile(const char *path, const char *temporary,
-		      const uint8_t *data, size_t length)
+bool storageWriteFileBase(const char *path, const char *temporary,
+			  const uint8_t *data, size_t length)
 {
 	// Not reentrant: the controller poll that runs between page flushes (flash_yield.cpp) must not start a
 	// second LittleFS operation in the middle of this one. saveCfg defers instead of getting here.
@@ -90,6 +91,33 @@ bool storageWriteFile(const char *path, const char *temporary,
 	const bool ok = storageWriteFileInner(path, temporary, data, length);
 	s_writing = false;
 	return ok;
+}
+
+bool storageWriteFile(const char *path, const char *temporary,
+		      const uint8_t *data, size_t length)
+{
+	// the settings files a panel edit rewrites go to the append-only journal while a controller is linked
+	// (settings_journal.h): only the changed bytes, no page erase, no CPU stop
+	if (g_storageState == 0 || s_writing)
+		return false;
+	if (sjWrite(path, data, length))
+		return true;
+	return storageWriteFileBase(path, temporary, data, length);
+}
+
+int storageReadFile(const char *path, uint8_t *buf, size_t max)
+{
+	const int j = sjRead(path, buf, max);
+	if (j >= 0)
+		return j;
+	if (g_storageState == 0)
+		return -1;
+	File f(InternalFS);
+	if (!f.open(path, FILE_O_READ))
+		return -1;
+	const int n = f.read(buf, (uint16_t)(max > 0xFFFF ? 0xFFFF : max));
+	f.close();
+	return n;
 }
 
 static bool storageWriteFileInner(const char *path, const char *temporary,

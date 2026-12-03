@@ -114,6 +114,16 @@ bool mountOk = true, failWrite = false, failRead = false, failRename = false;
 int formats = 0;
 std::map<std::string, std::vector<uint8_t>> files;
 InternalFileSystem InternalFS;
+// storage.cpp's reader without the settings journal (no journal record = LittleFS)
+int storageReadFile(const char *path, uint8_t *buf, size_t max)
+{
+	File f(InternalFS);
+	if (!f.open(path, FILE_O_READ))
+		return -1;
+	int n = f.read(buf, max);
+	f.close();
+	return n;
+}
 
 uint8_t g_storageState = 1;
 int g_mDiv = 64, g_mFric = 94;

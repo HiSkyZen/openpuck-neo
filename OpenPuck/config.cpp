@@ -1,5 +1,6 @@
 #include "config.h"
 #include "storage.h"
+#include "settings_journal.h"
 #include "triton.h"
 #include "remap.h"
 #include "binds.h" // bindsChordValid (CHORD_NONE, binds.h)
@@ -686,10 +687,10 @@ void loadCfg()
 	// 0xFF prefill: bytes a SHORT (pre-tail) cfg.bin never wrote stay 0xFF, which is not a valid mode/flag, so
 	// each tail field below falls back to its compiled default instead of reading whatever was on the stack.
 	memset(&c, 0xFF, sizeof c);
-	File f(InternalFS);
 	bool consume = false;
-	if (f.open(CFG_FILE, FILE_O_READ)) {
-		int got = f.read((uint8_t *)&c, sizeof c);
+	// the journal's copy when it holds one (settings_journal.h), else LittleFS
+	const int got = storageReadFile(CFG_FILE, (uint8_t *)&c, sizeof c);
+	if (got >= 0) {
 		// Accept a file that is short only in the appended tail (>= CFG_LEN_MIN): an upgrade from a build
 		// predating the tail keeps mode/paddles/chords instead of silently reverting to factory defaults.
 		// Anything shorter, or a stale magic, is a real layout change -> discard and use defaults.
@@ -825,7 +826,6 @@ void loadCfg()
 			}
 			// The poll RX window is now FIXED (g_rxWin is const) -- any persisted rxWin10 is ignored.
 		}
-		f.close();
 	}
 	if (c.createAsTouch <= 1)
 		g_createAsTouch = c.createAsTouch;
@@ -985,6 +985,7 @@ void factoryErase()
 	// ensure mounted before we reformat (no-op if already up)
 	InternalFS.begin();
 	InternalFS.format();
+	sjErase(); // the settings journal would otherwise bring the old settings back over the fresh files
 }
 
 // One-time factory reset for the -DOPK_FACTORY_RESET recovery build: clear a bad config/bond ONCE (first boot
