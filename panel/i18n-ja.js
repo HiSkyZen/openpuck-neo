@@ -1746,5 +1746,7 @@ export const i18nJa = {
   "Button names:": "ボタン名:",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "ボタンに単一バインドと同時押しバインドの両方がある場合、同時押し中は単一バインドが待機します。コンボ/マクロのボタン名は + でつなげてください。背面パドル4つすべての同時長押しはモード切り替え用に予約されており、常にそのまま通過します。",
   "Rumble test": "Rumble test",
-  "waiting for the controller to start sending motion data": "コントローラーからのモーションデータ送信を待機中"
+  "waiting for the controller to start sending motion data": "コントローラーからのモーションデータ送信を待機中",
+  "Apply Xbox layout": "Apply Xbox layout",
+  "Swap A and B, and X and Y back, as on an Xbox controller. Only the four face-button entries of this profile change.": "Swap A and B, and X and Y back, as on an Xbox controller. Only the four face-button entries of this profile change."
 };

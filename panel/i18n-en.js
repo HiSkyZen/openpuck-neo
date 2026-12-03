@@ -1746,5 +1746,7 @@ export const i18nEn = {
   "Button names:": "Button names:",
   "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.": "If a button has both a single bind and a chord bind, the single bind waits while the chord is held. Join combo/macro button names with +. Holding all four back paddles is reserved for the mode-switch chord and always passes through untouched.",
   "Rumble test": "Rumble test",
-  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data"
+  "waiting for the controller to start sending motion data": "waiting for the controller to start sending motion data",
+  "Apply Xbox layout": "Apply Xbox layout",
+  "Swap A and B, and X and Y back, as on an Xbox controller. Only the four face-button entries of this profile change.": "Swap A and B, and X and Y back, as on an Xbox controller. Only the four face-button entries of this profile change."
 };
