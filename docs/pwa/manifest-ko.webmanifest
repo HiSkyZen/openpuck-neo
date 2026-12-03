@@ -2,7 +2,7 @@
   "id": "../",
   "name": "OpenPuck-Neo 설정",
   "short_name": "OpenPuck-Neo",
-  "description": "OpenPuck-Neo 퍽 펌웨어 설정 패널 (WebUSB).",
+  "description": "OpenPuck-Neo 수신기 펌웨어 설정 패널 (WebUSB).",
   "lang": "ko",
   "start_url": "../",
   "scope": "../",

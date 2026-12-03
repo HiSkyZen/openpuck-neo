@@ -2,7 +2,7 @@
   "id": "../",
   "name": "OpenPuck-Neo-Konfiguration",
   "short_name": "OpenPuck-Neo",
-  "description": "Einstellungsseite für die OpenPuck-Neo-Puck-Firmware, über WebUSB.",
+  "description": "Einstellungsseite für die OpenPuck-Neo-Empfänger-Firmware, über WebUSB.",
   "lang": "de",
   "start_url": "../",
   "scope": "../",
