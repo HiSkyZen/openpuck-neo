@@ -182,7 +182,38 @@ export async function profilesDrain(){
 }
 
 // ---- the UI: three cards per type, built by buildProfileCards (types.js) ----
-const recs = []; // by type: {strip, use, copy, copyFrom, reset, nintendo, title, sources[], gesture{...}, cards[]}
+const recs = []; // by type: {strip, use, copy, reset, nintendo, title, sources[], gesture{...}, cards[]}
+
+// "Copy this profile": the button opens a row of the other profiles; picking one overwrites it with a copy
+// of the profile on screen (op 0x32 [type, from, to]). count() = how many profiles the type has.
+function copyButton(acts, et, count, confirmText, after){
+  const b = document.createElement("button"); b.textContent = "Copy this profile";
+  b.title = "Overwrite another profile of this controller type with a copy of this one";
+  const pick = document.createElement("span"); pick.className = "row hide"; pick.style.margin = "0";
+  b.onclick = () => {
+    const open = pick.classList.contains("hide");
+    pick.textContent = "";
+    if(open){
+      const from = sel0(et), lab = document.createElement("span"); lab.className = "note"; lab.style.margin = "0";
+      lab.textContent = "Copy profile " + (from + 1) + " to:"; pick.appendChild(lab);
+      for(let to = 0; to < count(); to++){
+        if(to === from) continue;
+        const t = document.createElement("button"); t.textContent = "Profile " + (to + 1);
+        t.onclick = async () => {
+          if(!confirm(i18nDialog(confirmText(from, to)))) return;
+          pick.classList.add("hide");
+          if(await profileOp([0x32, et, from, to]) && after) await after();
+        };
+        pick.appendChild(t);
+      }
+      const c = document.createElement("button"); c.textContent = "Cancel"; c.onclick = () => pick.classList.add("hide");
+      pick.appendChild(c);
+    }
+    pick.classList.toggle("hide", !open);
+  };
+  acts.appendChild(b); acts.appendChild(pick);
+  return {b, pick};
+}
 
 // Quick Access + Select (the Select button held with Quick Access): what the game sees instead of either. One
 // setting per controller type, not part of a profile; the Switch's starts as Take screenshot. Firmware without
@@ -228,13 +259,8 @@ export function buildProfileCards(sec, et, def){
   const acts = document.createElement("div"); acts.className = "row prof-acts"; cA.appendChild(acts);
   const btn = (txt, title, fn) => { const b = document.createElement("button"); b.textContent = txt; b.title = title; b.onclick = fn; acts.appendChild(b); return b; };
   rec.use = btn("Use this profile", "Make this the profile the controller uses now", () => profileOp([0x30, et, sel0(et)]));
-  const copySel = document.createElement("select"); copySel.title = "The profile to copy over this one";
-  acts.appendChild(copySel); rec.copyFrom = copySel;
-  rec.copy = btn("Copy over this profile", "Replace this profile with a copy of the one chosen on the left", () => {
-    const from = +copySel.value, to = sel0(et);
-    if(from === to || !confirm(i18nDialog("Replace profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?"))) return;
-    return profileOp([0x32, et, from, to]);
-  });
+  rec.copy = copyButton(acts, et, () => S.profiles[et] ? S.profiles[et].maps.length : 3,
+    (from, to) => "Replace profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?");
   // Reverting writes the four entries rather than sending op 0x2E again, which only reverts on firmware that
   // toggles: the entries work on every protocol-30 build.
   rec.nintendo = btn("Apply Nintendo layout", "", async () => {
@@ -342,12 +368,10 @@ export function buildLizardProfiles(){
   const acts = document.createElement("div"); acts.className = "row prof-acts"; box.appendChild(acts);
   const btn = (txt, title, fn) => { const b = document.createElement("button"); b.textContent = txt; b.title = title; b.onclick = fn; acts.appendChild(b); return b; };
   lz.use = btn("Use this profile", "Make this the profile Lizard mode uses", () => profileOp([0x30, LZ_TYPE, sel0(LZ_TYPE)]));
-  lz.copyFrom = document.createElement("select"); lz.copyFrom.title = "The profile to copy over this one"; acts.appendChild(lz.copyFrom);
-  lz.copy = btn("Copy over this profile", "Replace this profile's bindings with a copy of the one chosen on the left", async () => {
-    const from = +lz.copyFrom.value, to = sel0(LZ_TYPE);
-    if(from === to || !confirm(i18nDialog("Replace Lizard profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?" + (lzIsDirty() ? "\n\nYour unsaved changes to it are lost." : "")))) return;
-    if(await profileOp([0x32, LZ_TYPE, from, to])) await lzV2Load();
-  });
+  // the copy is of the saved bindings: unsaved edits on screen stay on screen and are not copied
+  lz.copy = copyButton(acts, LZ_TYPE, () => S.profiles[LZ_TYPE] ? S.profiles[LZ_TYPE].count : 3,
+    (from, to) => "Replace Lizard profile " + (to + 1) + " with a copy of profile " + (from + 1) + "?" +
+      (lzIsDirty() ? "\n\nUnsaved changes on screen are not copied. Save them first to include them." : ""));
   lz.title = document.createElement("p"); lz.title.className = "note"; box.appendChild(lz.title);
   card.insertBefore(box, editor);
 }
@@ -371,12 +395,7 @@ function renderLizardProfiles(){
     b.querySelector(".active-dot").style.display = i === st.active ? "" : "none";
   });
   lz.use.disabled = sel === st.active;
-  if(!held(lz.copyFrom)){
-    const keep = +lz.copyFrom.value, from = [...Array(st.count).keys()].filter(i => i !== sel);
-    lz.copyFrom.textContent = "";
-    for(const i of from){ const o = document.createElement("option"); o.value = i; o.textContent = "Copy from profile " + (i + 1); lz.copyFrom.appendChild(o); }
-    if(from.includes(keep)) lz.copyFrom.value = keep;
-  }
+  if(lz.copy.pick.dataset.sel !== String(sel)){ lz.copy.pick.classList.add("hide"); lz.copy.pick.dataset.sel = sel; }
   lz.title.textContent = "Editing profile " + (sel + 1) + (sel === st.active ? ", the one Lizard mode uses." : ". Lizard mode uses profile " + (st.active + 1) + ".") +
     " Switch between them on the controller with the shortcut modifier and the profile switch buttons (set on any controller type's tab).";
 }
@@ -401,14 +420,8 @@ export function renderProfiles(et){
   });
   rec.use.disabled = sel === st.active;
   rec.use.classList.toggle("active", false);
-  // copy from any profile but the one being edited
-  const from = [...Array(st.maps.length).keys()].filter(i => i !== sel);
-  if(!held(rec.copyFrom)){
-    const keep = +rec.copyFrom.value;
-    rec.copyFrom.textContent = "";
-    for(const i of from){ const o = document.createElement("option"); o.value = i; o.textContent = "Copy from profile " + (i + 1); rec.copyFrom.appendChild(o); }
-    if(from.includes(keep)) rec.copyFrom.value = keep;
-  }
+  // the copy targets were listed for the profile then on screen
+  if(rec.copy.pick.dataset.sel !== String(sel)){ rec.copy.pick.classList.add("hide"); rec.copy.pick.dataset.sel = sel; }
   const map = st.maps[sel];
   // one op does both: it reverts when the four face buttons are already exchanged
   const swapped = isSwapped(map);
