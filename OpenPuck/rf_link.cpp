@@ -4777,7 +4777,50 @@ static void rfConnStep()
 	}
 }
 
+// see rf_link.h: rfFlashKeepalive
+static bool s_flashKeepaliveArmed;
+static bool s_inLinkTask;
+
+void rfFlashKeepaliveArm(bool armed)
+{
+	s_flashKeepaliveArmed = armed;
+}
+
+void rfFlashKeepalive()
+{
+	if (!s_flashKeepaliveArmed || s_inLinkTask)
+		return;
+	if (!(g_connOn && rfConnectOpen()) || rfChannelHandoffOwnsRadio())
+		return;
+	s_inLinkTask = true;
+	// rfConnStep is cycle-gated, so the cheap cached writes between two page write-backs cost a micros()
+	// compare. After a write-back (the CPU stopped for ~85-130 ms) give the link two full poll cycles, so one
+	// lost reply does not leave the controller without an exchange until the next gap.
+	static uint32_t lastUs;
+	const uint32_t t0 = micros();
+	const bool afterPause = (uint32_t)(t0 - lastUs) > 20000u;
+	uint8_t cycles = 0;
+	do {
+		const uint32_t gate = g_lastPollUs;
+		rfConnStep();
+		if (g_lastPollUs != gate)
+			cycles++;
+	} while (afterPause && g_curSlot >= 0 && cycles < 2 &&
+		 (uint32_t)(micros() - t0) < 12000u);
+	lastUs = micros();
+	s_inLinkTask = false;
+}
+
+static void rfLinkTaskBody();
+
 void rfLinkTask()
+{
+	s_inLinkTask = true;
+	rfLinkTaskBody();
+	s_inLinkTask = false;
+}
+
+static void rfLinkTaskBody()
 {
 	rfChannelHandoffTask();
 	rfJournalBuilderTask();

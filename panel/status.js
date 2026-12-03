@@ -259,16 +259,21 @@ export function applyBlob(p, again){
   // v12: LIVE loop heartbeat — curStage (firmware p[129]) + ms-since-beat (p[130], 40ms units). Updates even
   // while loop() is wedged (blob is pushed from the SOF interrupt), so a hang shows "STALLED @ <stage>" live.
   if(p.length>128){
-    const STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx"];
+    const STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
     const cur=p[127], stallMs=p[128]*40, name=(STAGE[cur]||("stage "+cur));
     if(stallMs>=200){
       $("#stLoopState").innerHTML='<span class="pill dn">STALLED @ '+name+' '+stallMs+'ms</span>';
-      if(!window._stallEpisode) trailAdd("STALLED @ "+name+" ("+stallMs+"ms, soft wedge — usbd still alive)");
+      if(!window._stallEpisode) trailAdd(name==="save" ? ("flash save "+stallMs+"ms (loop paused by design)")
+        : ("STALLED @ "+name+" ("+stallMs+"ms, soft wedge — usbd still alive)"));
       // Latch+log the stall so it survives the imminent watchdog reset + panel reconnect (host-side log
       // persists). Log once per episode + keep escalating if it climbs toward the ~8s watchdog.
       if(!window._stallEpisode || stallMs>window._stallPeak+800){
         window._stallEpisode=true; window._stallPeak=stallMs;
-        log("⚠ LOOP STALL @ "+name+" ("+stallMs+"ms) — watchdog reset imminent");
+        // A settings / pairing save stops the CPU for ~0.7 s per file by design (flash page writes) and the
+        // watchdog is ~8 s: only a stall climbing toward it is a hang. Firmware before the "save" stage
+        // reported every slow iteration as usbtx (the blob is built there), saves included.
+        log(name==="save" ? ("flash save paused the loop "+stallMs+"ms (settings / pairing write, not a hang)")
+          : ("⚠ LOOP STALL @ "+name+" ("+stallMs+"ms)"+(stallMs>=2000 ? " — watchdog reset imminent" : "")));
       }
     } else {
       if(window._stallEpisode) trailAdd("running again — stall recovered without a reset (peaked "+window._stallPeak+"ms)");
@@ -321,7 +326,7 @@ export function applyBlob(p, again){
     const raw = ((p[110]|(p[111]<<8)|(p[112]<<16)|(p[113]<<24))>>>0);
     const name = RR_NAMES[code] || ("code "+code);
     // v12: which loop stage was stuck when the last watchdog/lockup hang fired (0xFF = last boot wasn't a hang)
-    const STAGE_NAMES = ["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx"];
+    const STAGE_NAMES = ["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
     const hangStage = (p.length>126 ? p[126] : 0xFF);
     const stageName = hangStage!==0xFF ? (STAGE_NAMES[hangStage]||("stage "+hangStage)) : "";
     let label = name;

@@ -47,12 +47,19 @@ int main(){
  assert(files.count("/lizard_map3.bin")&&files["/lizard_map3.bin"].empty());
  failRename=false;assert(storageWriteFile("/lizard_map3.bin","/lizard.tmp",next,4));
  assert(files["/lizard_map3.bin"]==std::vector<uint8_t>(next,next+4));
+ // the busy flag that gates the between-flush controller poll (flash_yield.cpp) is down after every save
+ assert(!storageBusy());
 }
 '''
 with tempfile.TemporaryDirectory() as td:
  p=Path(td)/'test.cpp';p.write_text(s+healthyArr+test)
  subprocess.run(['g++','-std=c++11','-Wall','-Wextra','-Werror','-fsanitize=address,undefined','-I'+str(r/'tests/storage/stubs'),'-I'+str(r/'OpenPuck'),str(p),str(r/'OpenPuck/lfs_check.cpp'),'-o',td+'/test'],check=True)
  subprocess.run([td+'/test'],check=True,env={'ASAN_OPTIONS':'detect_leaks=0'})
+# flash_yield.cpp only runs if the link wraps both core entry points that can write a flash page back
+mk=(r/'Makefile').read_text();fy=(r/'OpenPuck/flash_yield.cpp').read_text()
+for sym in ('flash_nrf5x_write','flash_nrf5x_flush'):
+ assert '-Wl,--wrap='+sym in mk, sym+' not wrapped in Makefile'
+ assert '__wrap_'+sym in fy and '__real_'+sym in fy, sym+' wrapper missing'
 print('Storage mount, corruption repair and interrupted-save tests passed')
 
 # cfg.bin golden fixtures: the real struct Cfg + loadCfg (sliced verbatim out of

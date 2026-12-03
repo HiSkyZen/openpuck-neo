@@ -74,7 +74,8 @@ uint32_t faultDiagHangLR()
 #define G2_STAGE_FLAG 0x80u
 static const char *const STAGE_STR[] = { "webusb", "ctrl.task", "serial",
 					 "rfdiag", "rflink",	"haptic",
-					 "led",	   "usbmount",	"usbtx" };
+					 "led",	   "usbmount",	"usbtx",
+					 "save" };
 #define STAGE_COUNT ((uint8_t)(sizeof STAGE_STR / sizeof STAGE_STR[0]))
 
 static const char *const REASON_STR[RR_COUNT] = {
@@ -185,15 +186,47 @@ void faultDiagArmIntentionalReset()
 static volatile uint8_t g_curStage = 0xFF;
 static volatile uint32_t g_loopBeatMs = 0;
 
+// Where this loop() iteration's time went: the stage that ran longest since the last beat. The status blob is
+// built in the usbtx stage (usbTxPump drains it), so reporting the current stage there named usbtx for every
+// slow iteration -- a ~700 ms settings save showed as "LOOP STALL @ usbtx". Loop task only.
+static uint32_t g_stageStartMs;
+static uint32_t g_iterSlowMs;
+static uint8_t g_iterSlowStage = 0xFF;
+
+static void stageClose(uint32_t now)
+{
+	const uint32_t d = (uint32_t)(now - g_stageStartMs);
+	if (g_curStage != 0xFF && d >= g_iterSlowMs) {
+		g_iterSlowMs = d;
+		g_iterSlowStage = g_curStage;
+	}
+	g_stageStartMs = now;
+}
+
 void faultDiagSetStage(uint8_t stage)
 {
+	stageClose(millis());
 	g_curStage = stage;
 	NRF_POWER->GPREGRET2 = (uint8_t)(G2_STAGE_FLAG | (stage & 0x1Fu));
 }
 
 void faultDiagBeat()
 {
-	g_loopBeatMs = millis();
+	const uint32_t now = millis();
+	g_loopBeatMs = now;
+	// a new iteration: the stage still open (usbtx + the scheduler between iterations) belongs to the last one
+	g_stageStartMs = now;
+	g_iterSlowMs = 0;
+	g_iterSlowStage = 0xFF;
+}
+
+uint8_t faultDiagSlowStage()
+{
+	// the stage running now counts with the time it has had so far (a live wedge is in it)
+	const uint32_t open = (uint32_t)(millis() - g_stageStartMs);
+	if (g_iterSlowStage == 0xFF || open >= g_iterSlowMs)
+		return g_curStage;
+	return g_iterSlowStage;
 }
 uint8_t faultDiagCurStage()
 {

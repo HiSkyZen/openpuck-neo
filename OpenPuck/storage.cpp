@@ -69,11 +69,32 @@ bool storageBegin()
 	return mounted;
 }
 
+static volatile bool s_writing;
+
+bool storageBusy()
+{
+	return s_writing;
+}
+
+static bool storageWriteFileInner(const char *path, const char *temporary,
+				  const uint8_t *data, size_t length);
+
 bool storageWriteFile(const char *path, const char *temporary,
 		      const uint8_t *data, size_t length)
 {
-	if (g_storageState == 0)
+	// Not reentrant: the controller poll that runs between page flushes (flash_yield.cpp) must not start a
+	// second LittleFS operation in the middle of this one. saveCfg defers instead of getting here.
+	if (g_storageState == 0 || s_writing)
 		return false;
+	s_writing = true;
+	const bool ok = storageWriteFileInner(path, temporary, data, length);
+	s_writing = false;
+	return ok;
+}
+
+static bool storageWriteFileInner(const char *path, const char *temporary,
+				  const uint8_t *data, size_t length)
+{
 	// A rename onto an existing file replaces its directory entry in place. Onto a missing one it adds an entry,
 	// and adding one to a full metadata block is the case LittleFS v1 gets wrong (see storageBegin), so the
 	// destination is created empty first. A save that fails after this leaves an empty file, which every loader

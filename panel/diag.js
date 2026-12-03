@@ -47,7 +47,7 @@ function renderTrail(){
 // The firmware's SOF callback streams this while loop() is stuck. On boards that wipe retained RAM across the
 // watchdog reset (so the flight recorder / hang stage come back blank), this is the only way to see WHERE it
 // hung -- captured live, over the panel, in the ~8s before the watchdog fires. Log once per wedge episode.
-const WEDGE_STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx"];
+const WEDGE_STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
 export function onWedge(stage, stallMs){
   const name=WEDGE_STAGE[stage]||("stage "+stage);
   if(!window._wedgeEp) trailAdd("WEDGED @ "+name+" ("+stallMs+"ms — live 0xA9 report; watchdog reset imminent)");
@@ -69,7 +69,7 @@ export async function loadFlightTrail(){
   if(!S.dev||S.flightBusy) return; S.flightBusy=true;
   $("#flightSummary").textContent="loading…";
   flightHdr=null; flightEvents=[];
-  const STAGE_NAMES=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx"];
+  const STAGE_NAMES=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
   try{
     let restart=true, done=false, guard=0, acc=new Uint8Array(0);
     while(!done && guard++<600){
