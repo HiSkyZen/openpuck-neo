@@ -142,7 +142,7 @@ export async function importBackup(file){
   if((hc.swDpadHaptics!==undefined && !isInt(hc.swDpadHaptics,0,1)) ||
      (hc.hdPadScale!==undefined && (!isInt(hc.hdPadScale,0,500) || hc.hdPadScale%2)) ||
      (hc.swQamSelect!==undefined && !isInt(hc.swQamSelect,0,20)) ||
-     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,63)) ||
+     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,127)) ||
      (hc.swDigTrig!==undefined && !(Array.isArray(hc.swDigTrig) && hc.swDigTrig.length===2 && isInt(hc.swDigTrig[0],0,1) && isInt(hc.swDigTrig[1],5,95)))){
     log("import: invalid Switch Pro / HD rumble / shortcut settings");return;
   }

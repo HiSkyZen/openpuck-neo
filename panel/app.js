@@ -129,7 +129,7 @@ for(const id of ["mDiv","mFric"]){
 // per-type back/QAM/A-B-swap/haptics handlers are wired in buildTypeCfgs()
 $("#rumbleTest").onclick=async()=>{ if(S.dev){ await send([0x16]); log("test rumble sent"); } };
 $("#rumbleHdTest").onclick=async()=>{ if(S.dev){ await send([0x36]); log("HD pan test sent"); } };
-for(const [id,bit] of SC_BITS)$('#'+id).onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);};
+for(const [id,bit] of SC_BITS){ const el=$('#'+id); if(el) el.onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);}; }
 $("#hdPadScale").addEventListener("change",()=>psWriteField(231,+$("#hdPadScale").value/2,setField));
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
@@ -205,20 +205,33 @@ const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
 for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
 
-function requestModeSwitch(m){
+async function requestModeSwitch(m){
   const clean=NO_WEBUSB.has(m);
-  const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
+  const persistOn=!!(S.lastP && S.lastP.length>22 && S.lastP[22]);
+  const shortcutsOff=!!(S.lastSw && S.lastSw.length>46 && !(S.lastSw[46]&32));
+  const lockoutRisk=clean && persistOn && shortcutsOff;
+  const modName=S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles";
+  let msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot.";
+  if(clean){
+    msg+="\n\nNote: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+modName+" + A to return to Steam mode.";
+  }
+  if(lockoutRisk){
+    msg+='\n\nWarning: Mode shortcuts are off and "Remember last mode" is on. Switching to a mode without WebUSB would leave no way back to this panel, so "Remember last mode" will be turned off automatically (replug the puck to return to Steam mode).';
+  }
   // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
   // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
   // second, so a link still up after a few seconds means it did not.
   if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
   if(!confirm(i18nDialog(msg))) return;
+  if(lockoutRisk){
+    await setField(16, 0);
+    log("Remember last mode disabled automatically before switching to a no-WebUSB mode");
+  }
   const dev=S.dev;
-  send([0x03, m]).then(ok=>{
-    if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
-    log("mode switch requested — device will reboot");
-    setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
-  });
+  const ok=await send([0x03, m]);
+  if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
+  log("mode switch requested — device will reboot");
+  setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
 }
 
 function makeWuIcon(web){
@@ -240,9 +253,28 @@ function initModePicker(){
   const groupsHost=$("#modeGroups"), varHost=$("#modeVariants");
   if(!groupsHost || !varHost) return;
   groupsHost.textContent="";
+  const familyGroups=new Map();
   const familyBoxes=new Map();
   const mlButtons=new Map();
-  const restoreDesc=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
+  let lastVarKey="";
+  const defaultDescMode=()=>{
+    const active=S.lastP ? S.lastP[1] : 0;
+    if(S.selectedMainline){
+      const ml=MODE_MAINLINES.find(x=>x.id===S.selectedMainline);
+      if(ml){
+        const avail=ml.modes.filter(modeAvailable);
+        if(avail.length) return avail.includes(active) ? active : avail[0];
+      }
+    }
+    return active;
+  };
+  const previewMode=m=>{ S.hoveredMode=m; showModeDesc(m); };
+  // Restore description only when the pointer leaves the whole mode picker area,
+  // avoiding flicker while crossing the gap between mainline and variant buttons.
+  groupsHost.addEventListener("mouseleave", ()=>{ S.hoveredMode=null; showModeDesc(defaultDescMode()); });
+  groupsHost.addEventListener("focusout", e=>{
+    if(!groupsHost.contains(e.relatedTarget)){ S.hoveredMode=null; showModeDesc(defaultDescMode()); }
+  });
 
   for(const ml of MODE_MAINLINES){
     let box=familyBoxes.get(ml.family);
@@ -252,6 +284,7 @@ function initModePicker(){
       box=document.createElement("div"); box.className="modes";
       grp.append(h, box);
       groupsHost.appendChild(grp);
+      familyGroups.set(ml.family, grp);
       familyBoxes.set(ml.family, box);
     }
     const b=document.createElement("button");
@@ -264,16 +297,15 @@ function initModePicker(){
         S.selectedMainline=null;
         requestModeSwitch(avail[0] ?? ml.modes[0]);
       } else {
-        S.selectedMainline=ml.id;
+        S.selectedMainline=(S.selectedMainline===ml.id) ? null : ml.id;
         syncModePicker(S.lastP ? S.lastP[1] : 0);
-        showModeDesc(avail.includes(S.lastP ? S.lastP[1] : -1) ? S.lastP[1] : avail[0]);
+        showModeDesc(defaultDescMode());
       }
     };
     b.onmouseenter=b.onfocus=()=>{
       const cur=S.lastP ? S.lastP[1] : -1;
-      showModeDesc(ml.modes.includes(cur) ? cur : ml.modes[0]);
+      previewMode(ml.modes.includes(cur) ? cur : ml.modes[0]);
     };
-    b.onmouseleave=b.onblur=restoreDesc;
     box.appendChild(b);
     mlButtons.set(ml.id, b);
   }
@@ -291,8 +323,12 @@ function initModePicker(){
       const avail=ml.modes.filter(modeAvailable);
       b.classList.toggle("hide", avail.length===0);
       const isActive=ml.modes.includes(activeMode);
+      const isOpen=ml.id===openId && avail.length>1;
       b.classList.toggle("active", isActive);
-      b.classList.toggle("selected", ml.id===openId && avail.length>1);
+      b.classList.toggle("selected", isOpen);
+      const btnKey=avail.length<=1 ? "1:"+avail[0] : "m:"+avail.length+":"+(isActive?activeMode:-1)+":"+(isOpen?1:0);
+      if(b.dataset.renderKey===btnKey) continue;
+      b.dataset.renderKey=btnKey;
       if(avail.length<=1){
         const m=avail[0] ?? ml.modes[0];
         b.dataset.mode=m;
@@ -303,16 +339,25 @@ function initModePicker(){
         const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=ml.name;
         const badge=document.createElement("span"); badge.className="mvar";
         if(isActive && ml.variantLabels && ml.variantLabels[activeMode]) badge.textContent=ml.variantLabels[activeMode];
-        else { badge.textContent=String(avail.length); badge.dataset.i18nSkip=""; }
+        else { badge.textContent=(isOpen ? "▾ " : "▸ ") + avail.length; badge.dataset.i18nSkip=""; }
         b.append(lbl, badge);
       }
     }
 
     const openMl=openId ? MODE_MAINLINES.find(x=>x.id===openId) : null;
     const openAvail=openMl ? openMl.modes.filter(modeAvailable) : [];
+    const varKey=(openMl ? openMl.id : "") + ":" + activeMode + ":" + openAvail.join(",");
+    // Skip rebuilding #modeVariants on routine 500 ms status polls when nothing changed,
+    // so hovering a variant button never loses hover or flickers.
+    if(varKey===lastVarKey) return;
+    lastVarKey=varKey;
+
     varHost.classList.toggle("hide", openAvail.length<=1);
     varHost.textContent="";
     if(openAvail.length>1){
+      // Mount the variant picker directly inside the chosen mainline's family group.
+      const hostGrp=familyGroups.get(openMl.family);
+      if(hostGrp && varHost.parentElement!==hostGrp) hostGrp.appendChild(varHost);
       const head=document.createElement("div"); head.className="mode-variants-head";
       const title=document.createElement("span"); title.className="colhead"; title.textContent=openMl.name;
       const hint=document.createElement("span"); hint.className="note"; hint.style.margin="0"; hint.textContent="Select a variant to switch";
@@ -325,8 +370,7 @@ function initModePicker(){
         const vlabel=(openMl.variantLabels && openMl.variantLabels[m]) || MODE_NAMES[m];
         decorateModeBtn(vb, m, vlabel);
         vb.onclick=()=>requestModeSwitch(m);
-        vb.onmouseenter=vb.onfocus=()=>showModeDesc(m);
-        vb.onmouseleave=vb.onblur=restoreDesc;
+        vb.onmouseenter=vb.onfocus=()=>previewMode(m);
         row.appendChild(vb);
       }
       varHost.append(head, row);

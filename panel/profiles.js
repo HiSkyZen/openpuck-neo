@@ -191,35 +191,41 @@ export async function profilesDrain(){
 // ---- the UI: three cards per type, built by buildProfileCards (types.js) ----
 const recs = []; // by type: {strip, use, copy, reset, nintendo, title, sources[], gesture{...}, cards[]}
 
-// "Copy this profile": the button opens a row of the other profiles; picking one overwrites it with a copy
-// of the profile on screen (op 0x32 [type, from, to]). count() = how many profiles the type has.
+// "Copy this profile": opens a visually distinct nested block below the action row listing the other profiles;
+// picking one overwrites it with a copy of the profile on screen (op 0x32 [type, from, to]).
 function copyButton(acts, et, count, confirmText, after){
   const b = document.createElement("button"); b.textContent = "Copy this profile";
   b.title = "Overwrite another profile of this controller type with a copy of this one";
-  const pick = document.createElement("span"); pick.className = "row hide"; pick.style.margin = "0";
+  const pick = document.createElement("div"); pick.className = "prof-copy-panel hide";
+  const close = () => { pick.classList.add("hide"); b.classList.remove("selected"); };
   b.onclick = () => {
     const open = pick.classList.contains("hide");
     pick.textContent = "";
     if(open){
-      const from = sel0(et), lab = document.createElement("span"); lab.className = "note"; lab.style.margin = "0";
-      lab.textContent = "Copy profile " + (from + 1) + " to:"; pick.appendChild(lab);
+      const from = sel0(et);
+      const lab = document.createElement("div"); lab.className = "colhead";
+      lab.textContent = "Copy profile " + (from + 1) + " to:";
+      const btns = document.createElement("div"); btns.className = "prof-copy-btns";
       for(let to = 0; to < count(); to++){
         if(to === from) continue;
         const t = document.createElement("button"); t.textContent = "Profile " + (to + 1);
         t.onclick = async () => {
           if(!confirm(i18nDialog(confirmText(from, to)))) return;
-          pick.classList.add("hide");
+          close();
           if(await profileOp([0x32, et, from, to]) && after) await after();
         };
-        pick.appendChild(t);
+        btns.appendChild(t);
       }
-      const c = document.createElement("button"); c.textContent = "Cancel"; c.onclick = () => pick.classList.add("hide");
-      pick.appendChild(c);
+      const c = document.createElement("button"); c.textContent = "Cancel"; c.onclick = close;
+      btns.appendChild(c);
+      pick.append(lab, btns);
     }
     pick.classList.toggle("hide", !open);
+    b.classList.toggle("selected", open);
   };
-  acts.appendChild(b); acts.appendChild(pick);
-  return {b, pick};
+  acts.appendChild(b);
+  acts.after(pick);
+  return {b, pick, close};
 }
 
 // Quick Access + Select (the Select button held with Quick Access): what the game sees instead of either. One
@@ -294,12 +300,13 @@ export function buildProfileCards(sec, et, def){
   const cC = card("span hide"); rec.cards.push(cC);
   head(cC, "Profile switch shortcut");
   const g = rec.gesture = {};
+  const togGrid = document.createElement("div"); togGrid.className = "toggle-grid"; cC.appendChild(togGrid);
   const onoff = document.createElement("button"); onoff.textContent = "on";
   const rOn = document.createElement("div"); rOn.className = "row"; const lOn = document.createElement("label"); lOn.textContent = "Profile switch";
-  rOn.append(lOn, onoff); cC.appendChild(rOn);
+  rOn.append(lOn, onoff); togGrid.appendChild(rOn);
   // its own modifier and pulse (op 0x4B), on firmware whose 0xB0 frame carries them; like the Mode shortcuts card,
   // the modifier button shows its glyph and toggles between the four back buttons and Quick Access
-  const tog = (label, el) => { const r = document.createElement("div"); r.className = "row hide"; const l = document.createElement("label"); l.textContent = label; r.append(l, el); cC.appendChild(r); return r; };
+  const tog = (label, el) => { const r = document.createElement("div"); r.className = "row hide"; const l = document.createElement("label"); l.textContent = label; r.append(l, el); togGrid.appendChild(r); return r; };
   g.mod = document.createElement("button"); g.mod.title = "All four back buttons, or Quick Access (QAM)";
   g.modIc = document.createElement("span"); g.modIc.className = "ic-gmod"; g.mod.appendChild(g.modIc);
   g.modRow = tog("Shortcut modifier", g.mod);
@@ -416,7 +423,7 @@ function renderLizardProfiles(){
     b.querySelector(".active-dot").style.display = i === st.active ? "" : "none";
   });
   lz.use.disabled = sel === st.active;
-  if(lz.copy.pick.dataset.sel !== String(sel)){ lz.copy.pick.classList.add("hide"); lz.copy.pick.dataset.sel = sel; }
+  if(lz.copy.pick.dataset.sel !== String(sel)){ lz.copy.close(); lz.copy.pick.dataset.sel = sel; }
   lz.title.textContent = "Editing profile " + (sel + 1) + (sel === st.active ? ", the one Lizard mode uses." : ". Lizard mode uses profile " + (st.active + 1) + ".") +
     " Switch between them on the controller with the profile switch shortcut (set on any controller type's Buttons tab).";
 }
@@ -442,7 +449,7 @@ export function renderProfiles(et){
   rec.use.disabled = sel === st.active;
   rec.use.classList.toggle("active", false);
   // the copy targets were listed for the profile then on screen
-  if(rec.copy.pick.dataset.sel !== String(sel)){ rec.copy.pick.classList.add("hide"); rec.copy.pick.dataset.sel = sel; }
+  if(rec.copy.pick.dataset.sel !== String(sel)){ rec.copy.close(); rec.copy.pick.dataset.sel = sel; }
   const map = st.maps[sel];
   // one op does both: it reverts when the four face buttons are already exchanged
   const swapped = isSwapped(map);

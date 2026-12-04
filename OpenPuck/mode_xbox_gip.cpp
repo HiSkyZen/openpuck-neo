@@ -95,12 +95,14 @@ bool xboxGipVendorControlXfer(uint8_t rhport, uint8_t stage,
 	if (!request || request->bmRequestType_bit.type != TUSB_REQ_TYPE_VENDOR)
 		return false;
 	if (stage != CONTROL_STAGE_SETUP)
-		return (request->bRequest == 0x90 && request->wIndex == 4) ||
+		return (modeIsCleanXboxGip(g_usbMode) &&
+			request->bRequest == 0x90 && request->wIndex == 4) ||
 		       (!modeIsCleanXboxGip(g_usbMode) &&
 			request->bRequest == 2 && request->wIndex == 7);
 
-	// MS OS 1.0 Extended Compatible ID (clean + composite)
-	if (request->bRequest == 0x90 && request->wIndex == 4) {
+	// MS OS 1.0 Extended Compatible ID (clean single-interface GIP)
+	if (modeIsCleanXboxGip(g_usbMode) && request->bRequest == 0x90 &&
+	    request->wIndex == 4) {
 		uint16_t len = request->wLength;
 		if (len > sizeof(GIP_MS_OS_10_COMPAT))
 			len = sizeof(GIP_MS_OS_10_COMPAT);
@@ -311,18 +313,18 @@ class Adafruit_USBD_XboxGip : public Adafruit_USBD_Interface {
 		if (bufsize < total)
 			return 0;
 		uint8_t itfnum = TinyUSBDevice.allocInterface(1);
-		uint8_t epOut = TinyUSBDevice.allocEndpoint(TUSB_DIR_OUT);
 		uint8_t epIn = TinyUSBDevice.allocEndpoint(TUSB_DIR_IN);
+		uint8_t epOut = TinyUSBDevice.allocEndpoint(TUSB_DIR_OUT);
 		const uint8_t desc[23] = {
 			// Interface descriptor (FF/47/D0 = MS-GIPUSB)
 			9, TUSB_DESC_INTERFACE, itfnum, 0, 2, 0xFF, 0x47, 0xD0,
 			0,
+			// Interrupt IN endpoint first (matches genuine Xbox GIP)
+			7, TUSB_DESC_ENDPOINT, epIn, TUSB_XFER_INTERRUPT, 64, 0,
+			4,
 			// Interrupt OUT endpoint (64 B, 4 ms)
 			7, TUSB_DESC_ENDPOINT, epOut, TUSB_XFER_INTERRUPT, 64,
-			0, 4,
-			// Interrupt IN endpoint (64 B, 4 ms)
-			7, TUSB_DESC_ENDPOINT, epIn, TUSB_XFER_INTERRUPT, 64, 0,
-			4
+			0, 4
 		};
 		memcpy(buf, desc, sizeof(desc));
 		return sizeof(desc);
@@ -530,12 +532,30 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	uint8_t len = gipBuildInputReport(&g_gipProto, pkt, btn0, btn1, lt10,
 					  rt10, lx, ly, rx, ry, share, extMask);
 
+	// When an Elite 2 host enables extended/unmapped state (0x4D sub 0x07),
+	// also emit 0x0C on paddle changes so SDL3 / xbelite2 see unmapped state.
+	static uint8_t s_lastElitePaddles = 0xFF;
+	uint8_t unmapPkt[GIP_MAX_PACKET];
+	uint8_t unmapLen = 0;
+	if (g_gipProto.isElite2 && g_gipProto.eliteUnmapped &&
+	    extMask != s_lastElitePaddles && !g_gipUsb.ctrlTxPending) {
+		s_lastElitePaddles = extMask;
+		unmapLen = gipBuildUnmappedReport(&g_gipProto, unmapPkt, btn0,
+						  btn1, lt10, rt10, lx, ly, rx,
+						  ry, extMask);
+	}
+
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
 	if (g_gipGeneration == gen && g_gipUsb.bond == slot) {
 		memcpy(g_gipUsb.inTxBuf, pkt, len);
 		g_gipUsb.inTxLen = len;
 		g_gipUsb.inTxPending = true;
+		if (unmapLen && !g_gipUsb.ctrlTxPending) {
+			memcpy(g_gipUsb.ctrlTxBuf, unmapPkt, unmapLen);
+			g_gipUsb.ctrlTxLen = unmapLen;
+			g_gipUsb.ctrlTxPending = true;
+		}
 	}
 	__set_PRIMASK(pm);
 }
@@ -581,8 +601,10 @@ void XboxGipController::task()
 	if (!tud_mounted() || !g_gipUsb.inUse)
 		return;
 
-	// Drain host->device GIP packets staged by gip_xfer
-	while (g_gipUsb.rxTail != g_gipUsb.rxHead) {
+	// Drain host->device GIP packets one-by-one while no pending reply/ACK
+	// would be overwritten (back-to-back host commands each get their ACK).
+	while (g_gipUsb.rxTail != g_gipUsb.rxHead && !g_gipProto.ackPending &&
+	       !g_gipProto.serialPending && !g_gipProto.vendorPending) {
 		uint8_t t = g_gipUsb.rxTail;
 		GipRxMsg msg = g_gipUsb.rxQ[t];
 		g_gipUsb.rxTail = (uint8_t)((t + 1u) % GIP_RX_QLEN);

@@ -4309,8 +4309,9 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 					captureFeedbackChord(
 						g_curSlot,
 						g_in[g_curSlot].buttons);
-					// Modifier + trackpad click toggles the touchpad, independent of the mode shortcuts.
-					if (shortcutHeld(
+					// Modifier + trackpad click toggles the touchpad when enabled.
+					if (shortcutTouchpadToggleEnabled() &&
+					    shortcutModifierHeld(
 						    g_in[g_curSlot].buttons) &&
 					    (g_in[g_curSlot].buttons &
 					     (TB_LPADC | TB_RPADC))) {
