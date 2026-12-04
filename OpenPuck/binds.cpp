@@ -403,8 +403,11 @@ bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
 	if (!buf || len < 4 || buf[0] != BINDS_MAGIC)
 		return false;
 	const bool v3 = buf[1] == BINDS_VERSION_V3;
-	const size_t payLen = v3 ? BINDS_PAYLOAD_BYTES_V3 : BINDS_PAYLOAD_BYTES;
-	if ((!v3 && buf[1] != BINDS_VERSION) || len != 4 + payLen + 2 ||
+	const bool v4 = buf[1] == BINDS_VERSION_V4;
+	const size_t payLen = v3 ? BINDS_PAYLOAD_BYTES_V3 :
+			      v4 ? BINDS_PAYLOAD_BYTES_V4 :
+				   BINDS_PAYLOAD_BYTES;
+	if ((!v3 && !v4 && buf[1] != BINDS_VERSION) || len != 4 + payLen + 2 ||
 	    (size_t)(buf[2] | (buf[3] << 8)) != payLen)
 		return false;
 	const uint8_t *payload = buf + 4;
@@ -433,7 +436,8 @@ bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
 			}
 		}
 	} else {
-		for (int e = 0; e < BINDS_TYPES; e++)
+		const int tables = v4 ? (ET_COUNT + 1) : BINDS_TYPES;
+		for (int e = 0; e < tables; e++)
 			for (int k = 0; k < BINDS_RULES; k++) {
 				const uint8_t s0 = p[0], s1 = p[1], type = p[2],
 					      arg = p[3];

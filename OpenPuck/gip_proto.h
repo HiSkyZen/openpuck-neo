@@ -14,8 +14,10 @@ enum GipCmd : uint8_t {
 	GIP_CMD_GUIDE = 0x07,
 	GIP_CMD_RUMBLE = 0x09,
 	GIP_CMD_LED = 0x0A,
+	GIP_CMD_UNMAPPED = 0x0C,
 	GIP_CMD_SERIAL = 0x1E,
-	GIP_CMD_INPUT = 0x20
+	GIP_CMD_INPUT = 0x20,
+	GIP_CMD_VENDOR = 0x4D
 };
 
 enum GipFlags : uint8_t {
@@ -62,6 +64,8 @@ enum GipBtn1 : uint8_t {
 #define GIP_MAX_PACKET 64u
 #define GIP_CHUNK_PAYLOAD 58u
 #define GIP_ANNOUNCE_MS 500u
+#define GIP_STATUS_MS 15000u
+#define GIP_ID_ACK_TIMEOUT_MS 500u
 
 static inline uint8_t gipNextSeq(uint8_t &seq)
 {
@@ -109,17 +113,31 @@ static inline uint16_t gipGetLe16(const uint8_t *p)
 	return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
 }
 
+static inline void gipPutMsgDesc(uint8_t *p, uint8_t cmd, uint16_t maxLen,
+				 uint16_t flags)
+{
+	// 23-byte MS-GIPUSB client message descriptor (length=0x0017, dataType=1)
+	memset(p, 0, 23u);
+	gipPutLe16(p + 0, 23u);
+	p[2] = cmd;
+	gipPutLe16(p + 3, maxLen);
+	gipPutLe16(p + 5, 1u);
+	gipPutLe16(p + 7, flags);
+}
+
 // Build a GIP 0x04 binary metadata descriptor into out[0..cap-1]. Returns total
-// byte length. Lists IController, IGamepad, INavigationController, and
-// IConsoleFunctionMap (Share) so Windows xboxgip.sys and Linux xone bind as a
-// full Xbox Series X / Elite 2 gamepad.
+// byte length. Layout matches MS-GIPUSB / xone / GP2040-CE:
+//   [0..15]  header (offset=16, format 1.0, totalLen at bytes 14..15)
+//   [16..37] device metadata offset table (22 B, offsets relative to byte 16)
+//   payload sections: fw_versions, audio_formats, caps_out, caps_in, classes,
+//   interfaces (3 GUIDs for Elite 2, 4 incl. IConsoleFunctionMap for Series X),
+//   and client message descriptors (0x20 input, 0x0C unmapped for Elite 2, 0x09 rumble).
 static inline uint16_t gipBuildMetadataDesc(uint8_t *out, uint16_t cap,
 					    bool isElite2)
 {
-	(void)isElite2;
-	static const uint8_t kInCmds[] = { 0x01, 0x02, 0x03, 0x04,
-					   0x06, 0x07, 0x1E };
-	static const uint8_t kOutCmds[] = { 0x01, 0x04, 0x05, 0x06, 0x0A };
+	static const uint8_t kOutCmds[] = { 0x01, 0x02, 0x03, 0x04,
+					    0x06, 0x07, 0x1E };
+	static const uint8_t kInCmds[] = { 0x01, 0x04, 0x05, 0x06, 0x0A, 0x1E };
 	static const char kPrefType[] = "Windows.Xbox.Input.Gamepad";
 	// Little-endian GUIDs per MS-GIPUSB
 	static const uint8_t kGuids[4][16] = {
@@ -136,61 +154,76 @@ static inline uint16_t gipBuildMetadataDesc(uint8_t *out, uint16_t cap,
 		{ 0xFE, 0xD2, 0xDD, 0xEC, 0x87, 0xD3, 0x94, 0x42, 0xBD, 0x96,
 		  0x1A, 0x71, 0x2E, 0x3D, 0xC7, 0x7D },
 	};
-	const uint16_t prefLen = (uint16_t)(sizeof(kPrefType) - 1);
-	// Offsets inside the DeviceMetadata section (starts at byte 16)
-	const uint16_t offFw = 16u;
-	const uint16_t offIn = (uint16_t)(offFw + 1u + 4u);
-	const uint16_t offOut = (uint16_t)(offIn + 1u + sizeof(kInCmds));
-	const uint16_t offPref = (uint16_t)(offOut + 1u + sizeof(kOutCmds));
-	const uint16_t offGuids = (uint16_t)(offPref + 1u + 2u + prefLen);
-	const uint16_t devMetaLen = (uint16_t)(offGuids + 1u + sizeof(kGuids));
-	const uint16_t totalLen = (uint16_t)(16u + devMetaLen);
+	const uint8_t guidCount = isElite2 ? 3u : 4u;
+	const uint8_t msgCount = isElite2 ? 3u : 2u;
+	const uint16_t prefLen = (uint16_t)(sizeof(kPrefType) - 1u);
+
+	// Offsets inside the DeviceMetadata section (relative to out + 16)
+	const uint16_t offFw = 22u;
+	const uint16_t offAudio = (uint16_t)(offFw + 1u + 4u);
+	const uint16_t offCapOut = (uint16_t)(offAudio + 1u);
+	const uint16_t offCapIn = (uint16_t)(offCapOut + 1u + sizeof(kOutCmds));
+	const uint16_t offClasses = (uint16_t)(offCapIn + 1u + sizeof(kInCmds));
+	const uint16_t offIfaces = (uint16_t)(offClasses + 1u + 2u + prefLen);
+	const uint16_t offMsgs =
+		(uint16_t)(offIfaces + 1u + (uint16_t)guidCount * 16u);
+	const uint16_t totalLen =
+		(uint16_t)(16u + offMsgs + 1u + (uint16_t)msgCount * 23u);
 	if (cap < totalLen)
 		return 0;
 
 	memset(out, 0, totalLen);
-	// Header (16 bytes)
+	// Header (16 bytes): device block at 16, format 1.0, totalLen at [14..15]
 	gipPutLe16(out + 0, 16u);
-	gipPutLe16(out + 2, 1u); // version major
-	gipPutLe16(out + 4, 0u); // version minor
-	gipPutLe16(out + 6, 0u);
-	gipPutLe16(out + 8, 0u); // message metadata length
-	gipPutLe16(out + 10, devMetaLen);
-	gipPutLe16(out + 12, totalLen);
-	gipPutLe16(out + 14, 0u);
+	gipPutLe16(out + 2, 1u);
+	gipPutLe16(out + 14, totalLen);
 
-	// DeviceMetadata offset table (16 bytes at out + 16)
+	// DeviceMetadata offset table (22 bytes at out + 16; bytes [16..21] reserved 0)
 	uint8_t *dm = out + 16;
-	gipPutLe16(dm + 0, offFw);
-	gipPutLe16(dm + 2, 0u); // audio formats (none)
-	gipPutLe16(dm + 4, offIn);
-	gipPutLe16(dm + 6, offOut);
-	gipPutLe16(dm + 8, offPref);
-	gipPutLe16(dm + 10, offGuids);
-	gipPutLe16(dm + 12, 0u); // HID descriptor (none)
-	gipPutLe16(dm + 14, 0u);
+	gipPutLe16(dm + 0, offMsgs);
+	gipPutLe16(dm + 2, offFw);
+	gipPutLe16(dm + 4, offAudio);
+	gipPutLe16(dm + 6, offCapOut);
+	gipPutLe16(dm + 8, offCapIn);
+	gipPutLe16(dm + 10, offClasses);
+	gipPutLe16(dm + 12, offIfaces);
+	gipPutLe16(dm + 14, 0u); // no HID descriptor
 
-	// Firmware versions: 1 entry (1.0)
+	// Firmware versions: 1 entry (5.17, matches 0x02 Announce)
 	dm[offFw] = 1u;
-	gipPutLe16(dm + offFw + 1, 1u);
-	gipPutLe16(dm + offFw + 3, 0u);
+	gipPutLe16(dm + offFw + 1, 5u);
+	gipPutLe16(dm + offFw + 3, 17u);
 
-	// In system commands
-	dm[offIn] = (uint8_t)sizeof(kInCmds);
-	memcpy(dm + offIn + 1, kInCmds, sizeof(kInCmds));
+	// Audio formats: none
+	dm[offAudio] = 0u;
 
-	// Out system commands
-	dm[offOut] = (uint8_t)sizeof(kOutCmds);
-	memcpy(dm + offOut + 1, kOutCmds, sizeof(kOutCmds));
+	// System commands device -> host (capabilities_out)
+	dm[offCapOut] = (uint8_t)sizeof(kOutCmds);
+	memcpy(dm + offCapOut + 1, kOutCmds, sizeof(kOutCmds));
 
-	// Preferred types
-	dm[offPref] = 1u;
-	gipPutLe16(dm + offPref + 1, prefLen);
-	memcpy(dm + offPref + 3, kPrefType, prefLen);
+	// System commands host -> device (capabilities_in)
+	dm[offCapIn] = (uint8_t)sizeof(kInCmds);
+	memcpy(dm + offCapIn + 1, kInCmds, sizeof(kInCmds));
+
+	// Classes ("Windows.Xbox.Input.Gamepad")
+	dm[offClasses] = 1u;
+	gipPutLe16(dm + offClasses + 1, prefLen);
+	memcpy(dm + offClasses + 3, kPrefType, prefLen);
 
 	// Supported interface GUIDs
-	dm[offGuids] = 4u;
-	memcpy(dm + offGuids + 1, kGuids, sizeof(kGuids));
+	dm[offIfaces] = guidCount;
+	memcpy(dm + offIfaces + 1, kGuids, (size_t)guidCount * 16u);
+
+	// Client message descriptors (flags: 0x0010 = upstream, 0x0008 = downstream)
+	uint8_t *mp = dm + offMsgs;
+	*mp++ = msgCount;
+	gipPutMsgDesc(mp, GIP_CMD_INPUT, isElite2 ? 46u : 32u, 0x0010u);
+	mp += 23u;
+	if (isElite2) {
+		gipPutMsgDesc(mp, GIP_CMD_UNMAPPED, 17u, 0x0010u);
+		mp += 23u;
+	}
+	gipPutMsgDesc(mp, GIP_CMD_RUMBLE, 60u, 0x0008u);
 
 	return totalLen;
 }
@@ -305,7 +338,7 @@ struct GipProto {
 	uint16_t pid;
 	bool isElite2;
 
-	uint8_t desc[224];
+	uint8_t desc[256];
 	uint16_t descLen;
 
 	uint8_t seqSys;
@@ -315,13 +348,17 @@ struct GipProto {
 	bool identified;
 	bool poweredOn;
 	bool guideState;
+	bool eliteUnmapped;
+	bool firstInputSent;
 	unsigned long lastAnnounceMs;
+	unsigned long lastStatusMs;
 
 	// Chunked 0x04 Identify TX state
 	bool idTxActive;
 	bool idTxReady;
 	uint16_t idTxOffset;
 	uint8_t idTxSeq;
+	unsigned long idTxWaitMs;
 
 	// Pending 0x01 ACK
 	bool ackPending;
@@ -330,8 +367,18 @@ struct GipProto {
 	uint8_t ackSeq;
 	uint16_t ackLen;
 
-	// Pending 0x07 Guide edge
+	// Pending 0x03 Status / 0x1E Serial / 0x4D Vendor reply / 0x07 Guide /
+	// initial neutral 0x20 report
+	bool statusPending;
+	bool serialPending;
+	uint8_t serialSeq;
+	bool vendorPending;
+	uint8_t vendorSeq;
+	uint8_t vendorSub;
+	uint8_t vendorArg;
+	uint8_t vendorLen;
 	bool guidePending;
+	bool neutralInputPending;
 
 	GipRumbleState rumble;
 };
@@ -365,12 +412,60 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	gipPutLe16(p + 14, 17u);
 	gipPutLe16(p + 16, 3202u);
 	gipPutLe16(p + 18, 0u);
-	// Hardware version 1.0.0.0
+	// Hardware, RF, security, and GIP protocol versions (all 1 per MS-GIPUSB)
 	gipPutLe16(p + 20, 1u);
-	gipPutLe16(p + 22, 0u);
-	gipPutLe16(p + 24, 0u);
-	gipPutLe16(p + 26, 0u);
+	gipPutLe16(p + 22, 1u);
+	gipPutLe16(p + 24, 1u);
+	gipPutLe16(p + 26, 1u);
 	return 32u;
+}
+
+static inline uint8_t gipBuildStatus(GipProto *g, uint8_t out[GIP_MAX_PACKET])
+{
+	out[0] = GIP_CMD_STATUS;
+	out[1] = GIP_FLAG_SYSTEM;
+	out[2] = gipNextSeq(g->seqSys);
+	out[3] = 4u;
+	// Bit 7 = connected; wired power (no battery)
+	out[4] = 0x80u;
+	out[5] = 0x00u;
+	out[6] = 0x00u;
+	out[7] = 0x00u;
+	g->statusPending = false;
+	return 8u;
+}
+
+static inline uint8_t gipBuildSerial(GipProto *g, uint8_t out[GIP_MAX_PACKET])
+{
+	static const char kHex[17] = "0123456789ABCDEF";
+	out[0] = GIP_CMD_SERIAL;
+	out[1] = GIP_FLAG_SYSTEM;
+	out[2] = g->serialSeq ? g->serialSeq : gipNextSeq(g->seqSys);
+	out[3] = 16u;
+	out[4] = 0x04u;
+	out[5] = 0x00u;
+	for (uint8_t i = 0; i < 6; i++) {
+		out[6 + i * 2] = (uint8_t)kHex[g->addr[i] >> 4];
+		out[6 + i * 2 + 1] = (uint8_t)kHex[g->addr[i] & 0x0Fu];
+	}
+	out[18] = '0';
+	out[19] = '0';
+	g->serialPending = false;
+	return 20u;
+}
+
+static inline uint8_t gipBuildVendorReply(GipProto *g,
+					  uint8_t out[GIP_MAX_PACKET])
+{
+	out[0] = GIP_CMD_VENDOR;
+	out[1] = 0x00u;
+	out[2] = g->vendorSeq ? g->vendorSeq : gipNextSeq(g->seqSys);
+	out[3] = g->vendorLen;
+	out[4] = g->vendorSub;
+	if (g->vendorLen >= 2u)
+		out[5] = g->vendorArg;
+	g->vendorPending = false;
+	return (uint8_t)(4u + g->vendorLen);
 }
 
 static inline uint8_t gipBuildAck(const GipProto *g,
@@ -391,45 +486,59 @@ static inline uint8_t gipBuildAck(const GipProto *g,
 }
 
 static inline uint8_t gipBuildIdentifyChunk(GipProto *g,
-					    uint8_t out[GIP_MAX_PACKET])
+					    uint8_t out[GIP_MAX_PACKET],
+					    unsigned long nowMs)
 {
 	if (!g->idTxActive)
 		return 0;
-	uint8_t pos = 0;
-	out[pos++] = GIP_CMD_IDENTIFY;
+	out[0] = GIP_CMD_IDENTIFY;
 	const bool first = (g->idTxOffset == 0);
 	const uint16_t rem = (g->idTxOffset < g->descLen) ?
 				     (uint16_t)(g->descLen - g->idTxOffset) :
 				     0u;
 	if (rem == 0) {
-		// Final empty chunk signals descriptor completion
-		out[pos++] = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_CHUNK);
-		out[pos++] = g->idTxSeq;
-		out[pos++] = 0u;
-		pos += gipEncodeVlq(out + pos, g->descLen);
+		// Final empty chunk signals descriptor completion; keep 6-byte even header.
+		out[1] = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_CHUNK);
+		out[2] = g->idTxSeq;
+		if (g->descLen < 0x80u) {
+			out[3] = 0x80u;
+			out[4] = 0x00u;
+			out[5] = (uint8_t)g->descLen;
+		} else {
+			out[3] = 0x00u;
+			out[4] = (uint8_t)((g->descLen & 0x7Fu) | 0x80u);
+			out[5] = (uint8_t)(g->descLen >> 7);
+		}
 		g->idTxActive = false;
 		g->idTxReady = false;
 		g->identified = true;
-		return pos;
+		return 6u;
 	}
 	uint8_t flags = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_CHUNK |
 				  GIP_FLAG_NEEDS_ACK);
 	if (first)
 		flags |= GIP_FLAG_CHUNK_START;
-	out[pos++] = flags;
-	out[pos++] = g->idTxSeq;
-	// Reserve 1 byte for chunk payload len + up to 2 bytes for offset/total VLQ
-	uint16_t vlqVal = first ? g->descLen : g->idTxOffset;
-	uint8_t vlqLen = vlqVal < 0x80u ? 1u : 2u;
-	uint8_t maxData = (uint8_t)(GIP_MAX_PACKET - (3u + 1u + vlqLen));
-	uint8_t chunk = rem < maxData ? (uint8_t)rem : maxData;
-	out[pos++] = chunk;
-	pos += gipEncodeVlq(out + pos, vlqVal);
-	memcpy(out + pos, g->desc + g->idTxOffset, chunk);
-	pos += chunk;
+	out[1] = flags;
+	out[2] = g->idTxSeq;
+	const uint8_t chunk = rem < GIP_CHUNK_PAYLOAD ? (uint8_t)rem :
+							GIP_CHUNK_PAYLOAD;
+	const uint16_t vlqVal = first ? g->descLen : g->idTxOffset;
+	// GIP chunk headers must be even-aligned (6 bytes): zero-extend length
+	// when TLO/offset fits in one byte so payload always starts at out[6].
+	if (vlqVal < 0x80u) {
+		out[3] = (uint8_t)(chunk | 0x80u);
+		out[4] = 0x00u;
+		out[5] = (uint8_t)vlqVal;
+	} else {
+		out[3] = chunk;
+		out[4] = (uint8_t)((vlqVal & 0x7Fu) | 0x80u);
+		out[5] = (uint8_t)(vlqVal >> 7);
+	}
+	memcpy(out + 6, g->desc + g->idTxOffset, chunk);
 	g->idTxOffset = (uint16_t)(g->idTxOffset + chunk);
 	g->idTxReady = false;
-	return pos;
+	g->idTxWaitMs = nowMs ? nowMs : 1u;
+	return (uint8_t)(6u + chunk);
 }
 
 static inline uint8_t gipBuildGuide(GipProto *g, uint8_t out[GIP_MAX_PACKET])
@@ -442,6 +551,75 @@ static inline uint8_t gipBuildGuide(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	out[5] = 0x5Bu;
 	g->guidePending = false;
 	return 6u;
+}
+
+// Build a GIP 0x20 gamepad input report.
+// Series X (0B12): 36 bytes (32B payload), Share at data[18] bit 0 (len - 18).
+// Elite 2 (0B00, fw 5.x): 50 bytes (46B payload), paddles at data[22]
+// (P1=0x01, P2=0x02, P3=0x04, P4=0x08), profile=0 at data[23].
+static inline uint8_t
+gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
+		    uint8_t btn1, uint16_t lt10, uint16_t rt10, int16_t lx,
+		    int16_t ly, int16_t rx, int16_t ry, bool share,
+		    uint8_t paddles)
+{
+	const uint8_t plen = g->isElite2 ? 46u : 32u;
+	const uint8_t total = (uint8_t)(4u + plen);
+	memset(out, 0, total);
+	out[0] = GIP_CMD_INPUT;
+	out[1] = 0x00;
+	out[2] = gipNextSeq(g->seqInput);
+	out[3] = plen;
+	out[4] = btn0;
+	out[5] = btn1;
+	if (lt10 > 1023u)
+		lt10 = 1023u;
+	if (rt10 > 1023u)
+		rt10 = 1023u;
+	gipPutLe16(out + 6, lt10);
+	gipPutLe16(out + 8, rt10);
+	gipPutLe16(out + 10, (uint16_t)lx);
+	gipPutLe16(out + 12, (uint16_t)ly);
+	gipPutLe16(out + 14, (uint16_t)rx);
+	gipPutLe16(out + 16, (uint16_t)ry);
+	if (!g->isElite2) {
+		out[18] = share ? 0x01u : 0x00u;
+	} else {
+		out[22] = (uint8_t)(paddles & 0x0Fu);
+		out[23] = 0x00; // profile 0 -> raw paddles exposed
+	}
+	g->firstInputSent = true;
+	return total;
+}
+
+// Build an Elite Series 2 0x0C unmapped state report (21 bytes = 4B hdr + 17B
+// payload) used by SDL3 / xbelite2 once host enables 0x4D sub 0x07.
+static inline uint8_t
+gipBuildUnmappedReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
+		       uint8_t btn1, uint16_t lt10, uint16_t rt10, int16_t lx,
+		       int16_t ly, int16_t rx, int16_t ry, uint8_t paddles)
+{
+	memset(out, 0, 21u);
+	out[0] = GIP_CMD_UNMAPPED;
+	out[1] = 0x00;
+	out[2] = gipNextSeq(g->seqInput);
+	out[3] = 17u;
+	out[4] = btn0;
+	out[5] = btn1;
+	if (lt10 > 1023u)
+		lt10 = 1023u;
+	if (rt10 > 1023u)
+		rt10 = 1023u;
+	gipPutLe16(out + 6, lt10);
+	gipPutLe16(out + 8, rt10);
+	gipPutLe16(out + 10, (uint16_t)lx);
+	gipPutLe16(out + 12, (uint16_t)ly);
+	gipPutLe16(out + 14, (uint16_t)rx);
+	gipPutLe16(out + 16, (uint16_t)ry);
+	out[18] = (uint8_t)(paddles & 0x0Fu);
+	out[19] = 0x00; // profile 0 = unmapped
+	out[20] = 0x00;
+	return 21u;
 }
 
 // Handle one host->device GIP packet received on the interrupt OUT endpoint.
@@ -472,33 +650,77 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		plen = (uint16_t)(len - off);
 	const uint8_t *pl = buf + off;
 
-	if (cmd == GIP_CMD_ACK && plen >= 5) {
+	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_ACK && plen >= 5) {
 		const uint8_t ackedCmd = pl[1];
 		if (ackedCmd == GIP_CMD_IDENTIFY && g->idTxActive) {
 			uint16_t rcvd = gipGetLe16(pl + 3);
-			if (rcvd <= g->descLen)
+			if (rcvd > 0 && rcvd <= g->descLen)
 				g->idTxOffset = rcvd;
 			g->idTxReady = true;
 		}
 		return;
 	}
 
-	if (cmd == GIP_CMD_IDENTIFY) {
+	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_IDENTIFY) {
 		g->announced = true;
 		g->idTxActive = true;
 		g->idTxReady = true;
 		g->idTxOffset = 0;
-		g->idTxSeq = gipNextSeq(g->seqSys);
+		// Echo the host's request sequence per MS-GIPUSB / GP2040-CE
+		g->idTxSeq = seq ? seq : gipNextSeq(g->seqSys);
 		return;
 	}
 
-	if (cmd == GIP_CMD_POWER && plen >= 1) {
+	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_POWER && plen >= 1) {
 		g->announced = true;
-		g->poweredOn = (pl[0] == GIP_POWER_ON);
-		if (!g->poweredOn)
+		// Only explicit 1-byte SLEEP(0x01) / OFF(0x04) pauses streaming;
+		// 0x00 (ON), 0x05 (reload), and 0x0F 0x06 (BT->USB) keep us awake.
+		if (plen == 1 &&
+		    (pl[0] == GIP_POWER_SLEEP || pl[0] == GIP_POWER_OFF)) {
+			g->poweredOn = false;
 			gipRumbleReset(&g->rumble);
-	} else if (cmd == GIP_CMD_RUMBLE) {
+		} else if (!(plen >= 2 && pl[0] == 0x0Fu && pl[1] == 0x00u)) {
+			if (!g->poweredOn) {
+				g->poweredOn = true;
+				g->statusPending = true;
+				if (!g->firstInputSent)
+					g->neutralInputPending = true;
+			}
+		}
+	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_AUTH) {
+		g->announced = true;
+		if (!g->poweredOn) {
+			g->poweredOn = true;
+			g->statusPending = true;
+			if (!g->firstInputSent)
+				g->neutralInputPending = true;
+		}
+	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_LED) {
+		g->announced = true;
+	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_SERIAL) {
+		g->announced = true;
+		g->serialPending = true;
+		g->serialSeq = seq;
+	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_RUMBLE) {
+		g->announced = true;
 		gipRumbleApply(&g->rumble, pl, (uint8_t)plen, nowMs);
+	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_VENDOR &&
+		   g->isElite2 && plen >= 1) {
+		g->announced = true;
+		if (pl[0] == 0x07u) {
+			g->eliteUnmapped = true;
+			g->vendorPending = true;
+			g->vendorSeq = seq;
+			g->vendorSub = 0x07u;
+			g->vendorArg = plen >= 2 ? pl[1] : 0x00u;
+			g->vendorLen = 2u;
+		} else if (pl[0] == 0x03u) {
+			g->vendorPending = true;
+			g->vendorSeq = seq;
+			g->vendorSub = 0x03u;
+			g->vendorArg = 0x00u;
+			g->vendorLen = 1u;
+		}
 	}
 
 	if (flags & GIP_FLAG_NEEDS_ACK) {
@@ -510,8 +732,9 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 	}
 }
 
-// Pull the next pending control/system packet to transmit (ACK > Identify chunk >
-// Guide > periodic Arrival). Returns byte length or 0 if none due.
+// Pull the next pending control/system packet to transmit.
+// Priority: ACK > Identify chunk > Serial > Vendor reply > Status > Guide >
+// initial neutral Input > periodic Status / Arrival.
 static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 					 uint8_t out[GIP_MAX_PACKET],
 					 unsigned long nowMs)
@@ -520,10 +743,35 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 		g->ackPending = false;
 		return gipBuildAck(g, out);
 	}
-	if (g->idTxActive && g->idTxReady)
-		return gipBuildIdentifyChunk(g, out);
+	if (g->idTxActive) {
+		if (!g->idTxReady && g->idTxWaitMs &&
+		    (unsigned long)(nowMs - g->idTxWaitMs) >=
+			    GIP_ID_ACK_TIMEOUT_MS)
+			g->idTxReady = true;
+		if (g->idTxReady)
+			return gipBuildIdentifyChunk(g, out, nowMs);
+	}
+	if (g->serialPending)
+		return gipBuildSerial(g, out);
+	if (g->vendorPending)
+		return gipBuildVendorReply(g, out);
+	if (g->statusPending) {
+		g->lastStatusMs = nowMs ? nowMs : 1u;
+		return gipBuildStatus(g, out);
+	}
 	if (g->guidePending && g->poweredOn)
 		return gipBuildGuide(g, out);
+	if (g->neutralInputPending && g->poweredOn) {
+		g->neutralInputPending = false;
+		return gipBuildInputReport(g, out, 0, 0, 0, 0, 0, 0, 0, 0,
+					   false, 0);
+	}
+	if (g->poweredOn &&
+	    (!g->lastStatusMs ||
+	     (unsigned long)(nowMs - g->lastStatusMs) >= GIP_STATUS_MS)) {
+		g->lastStatusMs = nowMs ? nowMs : 1u;
+		return gipBuildStatus(g, out);
+	}
 	if (!g->announced &&
 	    (!g->lastAnnounceMs ||
 	     (unsigned long)(nowMs - g->lastAnnounceMs) >= GIP_ANNOUNCE_MS)) {
@@ -531,42 +779,4 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 		return gipBuildAnnounce(g, out);
 	}
 	return 0;
-}
-
-// Build a GIP 0x20 gamepad input report.
-// Series X (0B12): 36 bytes (32B payload), Share at data[18] bit 0.
-// Elite 2 (0B00, fw 5.x): 50 bytes (46B payload), Share at data[18] bit 0,
-// paddles at data[22] (P1=0x01, P2=0x02, P3=0x04, P4=0x08), profile=0 at data[23].
-static inline uint8_t
-gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
-		    uint8_t btn1, uint16_t lt10, uint16_t rt10, int16_t lx,
-		    int16_t ly, int16_t rx, int16_t ry, bool share,
-		    uint8_t paddles)
-{
-	const uint8_t plen = g->isElite2 ? 46u : 32u;
-	const uint8_t total = (uint8_t)(4u + plen);
-	memset(out, 0, total);
-	out[0] = GIP_CMD_INPUT;
-	out[1] = 0x00;
-	out[2] = gipNextSeq(g->seqInput);
-	out[3] = plen;
-	out[4] = btn0;
-	out[5] = btn1;
-	if (lt10 > 1023u)
-		lt10 = 1023u;
-	if (rt10 > 1023u)
-		rt10 = 1023u;
-	gipPutLe16(out + 6, lt10);
-	gipPutLe16(out + 8, rt10);
-	gipPutLe16(out + 10, (uint16_t)lx);
-	gipPutLe16(out + 12, (uint16_t)ly);
-	gipPutLe16(out + 14, (uint16_t)rx);
-	gipPutLe16(out + 16, (uint16_t)ry);
-	out[18] = share ? 0x01u : 0x00u;
-	if (g->isElite2) {
-		out[22] = (uint8_t)(paddles & 0x0Fu);
-		out[23] =
-			0x00; // unmapped default profile -> raw paddles exposed
-	}
-	return total;
 }

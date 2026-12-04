@@ -201,11 +201,17 @@
     border:1.5px solid currentColor;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;opacity:.85}
   .modebtn.active .mnum{background:#0b1020;border-color:#0b1020;color:var(--acc);opacity:1}
   .modebtn.active .wu{color:#0b1020}
-  .modebtn.selected:not(.active){border-color:var(--acc2);background:#142238}
+  button.selected:not(.active){border-color:var(--acc2);background:#142238}
   .modebtn .mvar{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:#0e1017;color:var(--mut);border:1px solid #2b3347}
   .modebtn.active .mvar{background:#0b1020;border-color:#0b1020;color:var(--acc)}
-  .mode-variants{margin:12px 0 0;padding:12px 14px;background:#0e1017;border:1px solid #2b3347;border-radius:10px}
+  .mode-variants{margin:8px 0 2px;padding:10px 12px;background:#0e1017;border:1px solid #2b3347;border-left:3px solid var(--acc2);border-radius:10px}
   .mode-variants-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px;flex-wrap:wrap}
+  .prof-copy-panel{margin:10px 0 0;padding:10px 12px;background:#0e1017;border:1px solid #2b3347;border-left:3px solid var(--acc2);border-radius:10px;display:flex;flex-direction:column;gap:8px}
+  .prof-copy-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .toggle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:10px 0}
+  .toggle-grid .row{margin:0;justify-content:space-between}
+  .toggle-grid .row label{flex:1 1 auto}
+  @media(max-width:600px){.toggle-grid{grid-template-columns:1fr}}
   .wu{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
   .wu svg{width:14px;height:14px}
   .wu.yes{color:var(--acc)} .wu.no{color:var(--warn)}
@@ -541,10 +547,11 @@
     <div class="card">
       <h2>Mode shortcuts</h2>
       <div class="note" style="margin-top:0"><span class="note-lead">Hold the modifier plus a face button or D-pad direction to switch modes from the controller.</span><ul class="note-list"><li>A always switches back to Steam mode.</li><li>Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).</li><li>Modifier + trackpad click toggles the touchpad.</li></ul></div>
-      <div id="shortcutToggles" class="hide">
+      <div id="shortcutToggles" class="toggle-grid hide">
         <div class="row"><label>Shortcuts enabled</label><button id="scEnabled"></button></div>
         <div class="row"><label>Shortcut modifier</label><button id="scQam"><span class="ic-mod" data-ic="back4"></span></button></div>
         <div class="row"><label>Confirmation pulse</label><button id="scFeedback"></button></div>
+        <div class="row"><label>Touchpad toggle</label><button id="scTouchpad"></button></div>
       </div>
       <div class="chord-cols">
         <div>
@@ -635,7 +642,7 @@
       <div class="row"><label>Xbox</label><select id="advGate0"></select></div>
       <div class="row"><label>Switch</label><select id="advGate1"></select></div>
       <div class="row"><label>DualShock 4</label><select id="advGate2"></select></div>
-      <div class="row"><label>PS5 (DualSense)</label><select id="advGate3"></select></div>
+      <div class="row"><label>DualSense</label><select id="advGate3"></select></div>
       <div class="row hide"><label>Joy-Con 2</label><select id="advGateJc2"></select></div>
       <div class="row hide"><label>Xbox Series X</label><select id="advGateXbsx"></select></div>
       <div class="note"><span class="note-lead">Pauses gyro output unless you are touching the selected grip(s).</span><ul class="note-list"><li>Accelerometer data still passes through so games keep gravity tracking.</li></ul></div>
@@ -681,7 +688,7 @@
       <div class="note"><span class="note-lead">Uses an analog trigger to drive a pressure-sensitive face or shoulder button.</span><ul class="note-list"><li>That trigger stops acting as L2 or R2 while pressure mapping is on.</li></ul></div>
       <div class="note"><span class="note-lead">Trackpads splits each pad into four X-shaped pressure zones while keeping triggers as L2/R2.</span><ul class="note-list"><li>Left pad maps to D-pad; right pad maps to face buttons (Triangle/Circle/Cross/Square or Y/B/A/X).</li><li>Pressing harder increases button pressure; clicking the pad sends a full press.</li><li>Trackpads perform no other function while this is enabled.</li></ul><details class="note-more"><summary>Details</summary><span>Original Xbox has no analog D-pad pressure, so left-pad directions are digital on/off.</span></details></div>
     </div>
-    <div class="card hide" id="advBindsCard" data-cat="binds" data-kinds="0,1,2,3,5">
+    <div class="card hide" id="advBindsCard" data-cat="binds" data-kinds="0,1,2,3,5,6">
       <h2>Button binds and macros</h2>
       <div class="row"><button id="advBindsLoad">Reload</button><button id="advBindsSave" class="primary">Save to puck</button></div>
       <p class="note" id="advBindsState"></p>
@@ -2783,13 +2790,9 @@ const i18nEn = {
   "Standard (PC)": "Standard (PC)",
   "Console (xSM3)": "Console (xSM3)",
   "Single HID": "Single HID",
-  "Clean (single interface)": "Clean (single interface)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (clean)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (clean)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (clean)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (single HID)",
   "HORIPAD": "HORIPAD",
@@ -2811,7 +2814,60 @@ const i18nEn = {
   "Click top/bottom split": "Click top/bottom split",
   "Touch top/bottom split": "Touch top/bottom split",
   "Click top/bottom split (Paddle / Fn)": "Click top/bottom split (Paddle / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "Touch top/bottom split (Paddle / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "Touch top/bottom split (Paddle / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense (single HID)",
+  "Console (PS5)": "Console (PS5)",
+  "DualSense — Console (PS5)": "DualSense — Console (PS5)",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — Console (xSM3)",
+  "Xbox Series X (single HID)": "Xbox Series X (single HID)",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2 (single HID)",
+  "Elite Series 2 (single HID)": "Elite Series 2 (single HID)",
+  "Select a variant to switch": "Select a variant to switch",
+  "Touchpad toggle": "Touchpad toggle",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "Single-HID DualSense Edge mode for games that reject composite USB devices.",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.",
+  "Reset the Xbox Series X controller type to its defaults?": "Reset the Xbox Series X controller type to its defaults?",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.",
+  "Grips: blends trigger motors into left/right grip rumble.": "Grips: blends trigger motors into left/right grip rumble.",
+  "Trackpads and grips: plays on both actuators at once.": "Trackpads and grips: plays on both actuators at once.",
+  "Click → P1 (Upper Right)": "Click → P1 (Upper Right)",
+  "Click → P2 (Lower Right)": "Click → P2 (Lower Right)",
+  "Click → P3 (Upper Left)": "Click → P3 (Upper Left)",
+  "Click → P4 (Lower Left)": "Click → P4 (Lower Left)",
+  "Touch → P1 (Upper Right)": "Touch → P1 (Upper Right)",
+  "Touch → P2 (Lower Right)": "Touch → P2 (Lower Right)",
+  "Touch → P3 (Upper Left)": "Touch → P3 (Upper Left)",
+  "Touch → P4 (Lower Left)": "Touch → P4 (Lower Left)",
+  "Click → Left Paddle": "Click → Left Paddle",
+  "Click → Right Paddle": "Click → Right Paddle",
+  "Click → Left Fn": "Click → Left Fn",
+  "Click → Right Fn": "Click → Right Fn",
+  "Touch → Left Paddle": "Touch → Left Paddle",
+  "Touch → Right Paddle": "Touch → Right Paddle",
+  "Touch → Left Fn": "Touch → Left Fn",
+  "Touch → Right Fn": "Touch → Right Fn",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode)."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -4565,13 +4621,9 @@ const i18nKo = {
   "Standard (PC)": "기본 (PC)",
   "Console (xSM3)": "콘솔 (xSM3)",
   "Single HID": "단일 HID",
-  "Clean (single interface)": "단일 인터페이스 (Clean)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (단일 인터페이스)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (단일 인터페이스)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (단일 인터페이스)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (단일 HID)",
   "HORIPAD": "HORIPAD",
@@ -4593,7 +4645,60 @@ const i18nKo = {
   "Click top/bottom split": "클릭 상/하 분할",
   "Touch top/bottom split": "터치 상/하 분할",
   "Click top/bottom split (Paddle / Fn)": "클릭 상/하 분할 (패들 / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "터치 상/하 분할 (패들 / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "터치 상/하 분할 (패들 / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense (단일 HID)",
+  "Console (PS5)": "콘솔 (PS5)",
+  "DualSense — Console (PS5)": "DualSense — 콘솔 (PS5)",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — 콘솔 (xSM3)",
+  "Xbox Series X (single HID)": "Xbox Series X (단일 HID)",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2 (단일 HID)",
+  "Elite Series 2 (single HID)": "Elite Series 2 (단일 HID)",
+  "Select a variant to switch": "전환할 파생형을 선택하세요",
+  "Touchpad toggle": "터치패드 켜기/끄기",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "MS-GIPUSB(Windows.Gaming.Input) 기반 Xbox Series X 컨트롤러입니다. 공유 버튼과 4모터 임펄스 트리거 햅틱을 지원합니다.",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "다기능 MS OS 2.0을 통해 호스트 깨우기 HID와 이 WebUSB 설정 패널을 함께 유지합니다.",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "Xbox Series X 프로필 탭에서 공유 버튼과 임펄스 트리거 액추에이터를 설정할 수 있습니다.",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "MS-GIPUSB 기반 Xbox Elite Series 2 컨트롤러입니다. 4개의 네이티브 후면 패들(P1–P4)과 4모터 임펄스 트리거 햅틱을 지원합니다.",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "Xbox Series X > Elite Series 2 탭에서 네이티브 패들과 트랙패드 패들 매핑을 설정할 수 있습니다.",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge(054C:0DF2) 모드입니다. 자이로, 터치패드, 오디오 햅틱 및 4개의 네이티브 추가 버튼(좌/우 패들 + Fn)을 지원합니다.",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "DS5 > DualSense Edge 탭에서 네이티브 패들, Fn 버튼 및 트랙패드 매핑을 설정할 수 있습니다.",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "복합 USB 장치를 거부하는 게임을 위한 단일 HID DualSense Edge 모드입니다.",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "엄격한 Windows xboxgip.sys / GameInput 호환성을 위한 단일 HID Xbox Series X (MS-GIPUSB) 모드입니다.",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "호스트 깨우기 HID와 WebUSB가 비활성화되므로 이 모드에서는 이 설정 패널에 연결할 수 없습니다.",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "4개의 네이티브 후면 패들과 4모터 임펄스 트리거 햅틱을 지원하는 단일 HID Xbox Elite Series 2 (MS-GIPUSB) 모드입니다.",
+  "Reset the Xbox Series X controller type to its defaults?": "Xbox Series X 컨트롤러 유형을 기본값으로 초기화하시겠습니까?",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "3개의 매핑 프로필, 공유 버튼, 임펄스 트리거 햅틱 및 Elite Series 2 설정이 모두 공장 기본값으로 돌아가고 프로필 1이 활성화됩니다.",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "Xbox Series X / Elite Series 2의 임펄스 트리거 모터를 Steam Controller 2 액추에이터로 재현합니다.",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "트랙패드 (기본값): 그립 진동과 분리하여 좌/우 임펄스 트리거를 트랙패드에서 선명하고 독립적인 진동으로 재생합니다.",
+  "Grips: blends trigger motors into left/right grip rumble.": "그립: 트리거 모터를 좌/우 그립 진동에 혼합하여 재생합니다.",
+  "Trackpads and grips: plays on both actuators at once.": "트랙패드와 그립: 두 액추에이터에서 동시에 재생합니다.",
+  "Click → P1 (Upper Right)": "클릭 → P1 (오른쪽 위)",
+  "Click → P2 (Lower Right)": "클릭 → P2 (오른쪽 아래)",
+  "Click → P3 (Upper Left)": "클릭 → P3 (왼쪽 위)",
+  "Click → P4 (Lower Left)": "클릭 → P4 (왼쪽 아래)",
+  "Touch → P1 (Upper Right)": "터치 → P1 (오른쪽 위)",
+  "Touch → P2 (Lower Right)": "터치 → P2 (오른쪽 아래)",
+  "Touch → P3 (Upper Left)": "터치 → P3 (왼쪽 위)",
+  "Touch → P4 (Lower Left)": "터치 → P4 (왼쪽 아래)",
+  "Click → Left Paddle": "클릭 → 왼쪽 패들",
+  "Click → Right Paddle": "클릭 → 오른쪽 패들",
+  "Click → Left Fn": "클릭 → 왼쪽 Fn",
+  "Click → Right Fn": "클릭 → 오른쪽 Fn",
+  "Touch → Left Paddle": "터치 → 왼쪽 패들",
+  "Touch → Right Paddle": "터치 → 오른쪽 패들",
+  "Touch → Left Fn": "터치 → 왼쪽 Fn",
+  "Touch → Right Fn": "터치 → 오른쪽 Fn",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "Elite Series 2 모드로 실행할 때 Elite Series 2 네이티브 후면 패들(P1–P4)을 제어합니다.",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "네이티브 후면 패들이 켜져 있으면 아래에 지정된 SC2 후면 버튼이 버튼 매핑 대신 네이티브 Elite 2 패들 신호를 전송합니다.",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "특정 후면 버튼을 \"— 버튼 매핑 사용 —\"으로 두면 다른 후면 버튼은 네이티브 패들로 쓰면서 해당 버튼만 기존 버튼 매핑을 유지할 수 있습니다.",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "트랙패드 분할: 왼쪽 트랙패드 상단 = P3, 하단 = P4 / 오른쪽 트랙패드 상단 = P1, 하단 = P2.",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "DualSense Edge 모드로 실행할 때 DualSense Edge 네이티브 추가 버튼(좌/우 패들 및 좌/우 Fn)을 제어합니다.",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "활성화하면 아래에 지정된 SC2 후면 버튼이 버튼 매핑 대신 네이티브 DualSense Edge 입력을 전송합니다.",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "트랙패드 분할: 왼쪽 트랙패드 상단 = 왼쪽 패들, 하단 = 왼쪽 Fn / 오른쪽 트랙패드 상단 = 오른쪽 패들, 하단 = 오른쪽 Fn.",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "터치 매핑 사용 시 같은 엄지가 커서를 끌지 않도록 해당 반쪽의 DualSense 터치패드 접촉 입력을 차단합니다.",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "참고: 단일 HID, 콘솔, Wake 모드는 WebUSB와 호스트 깨우기를 비활성화하므로 이 패널의 연결이 끊어지고 해당 모드에서는 장치에 접근할 수 없습니다. 돌아오려면 컨트롤러에서 {0} + A 단축키를 눌러 Steam 모드로 복귀하세요.",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "경고: 모드 단축키가 꺼져 있고 \"마지막 모드 기억\"이 켜져 있습니다. 이 상태에서 WebUSB가 없는 모드로 전환하면 패널로 돌아올 수 없게 되므로, \"마지막 모드 기억\"이 자동으로 꺼집니다(수신기를 다시 꽂으면 Steam 모드로 돌아옵니다)."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -6347,13 +6452,9 @@ const i18nJa = {
   "Standard (PC)": "標準 (PC)",
   "Console (xSM3)": "コンソール (xSM3)",
   "Single HID": "単一 HID",
-  "Clean (single interface)": "単一インターフェース (Clean)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (単一)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (単一)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (単一)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (単一 HID)",
   "HORIPAD": "HORIPAD",
@@ -6375,7 +6476,60 @@ const i18nJa = {
   "Click top/bottom split": "クリック上下分割",
   "Touch top/bottom split": "タッチ上下分割",
   "Click top/bottom split (Paddle / Fn)": "クリック上下分割 (パドル / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "タッチ上下分割 (パドル / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "タッチ上下分割 (パドル / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense（単一HID）",
+  "Console (PS5)": "ゲーム機（PS5）",
+  "DualSense — Console (PS5)": "DualSense — ゲーム機（PS5）",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — ゲーム機（xSM3）",
+  "Xbox Series X (single HID)": "Xbox Series X（単一HID）",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2（単一HID）",
+  "Elite Series 2 (single HID)": "Elite Series 2（単一HID）",
+  "Select a variant to switch": "切り替えるバリエーションを選択してください",
+  "Touchpad toggle": "タッチパッド切替",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "MS-GIPUSB（Windows.Gaming.Input）経由のXbox Series Xコントローラー。シェアボタンと4モーターのインパルストリガーハプティクスに対応します。",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "マルチファンクションMS OS 2.0により、スリープ解除HIDとこのWebUSBパネルを維持します。",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "Xbox Series Xプロファイルタブでシェアボタンとインパルストリガーのアクチュエーターを設定できます。",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "MS-GIPUSB経由のXbox Elite Series 2。4つのネイティブ背面パドル（P1〜P4）と4モーターのインパルストリガーハプティクスに対応します。",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "Xbox Series X > Elite Series 2タブでネイティブパドルとトラックパッドのパドル割り当てを設定できます。",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge（054C:0DF2）モード。ジャイロ、タッチパッド、オーディオハプティクス、4つのネイティブ追加ボタン（左右パドル＋Fn）に対応します。",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "DS5 > DualSense Edgeタブでネイティブパドル、Fnボタン、トラックパッド割り当てを設定できます。",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "複合USBデバイスを拒否するゲーム向けの単一HID DualSense Edgeモードです。",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "厳格なWindows xboxgip.sys / GameInput互換性のための単一HID Xbox Series X（MS-GIPUSB）モードです。",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "スリープ解除HIDとWebUSBを無効にするため、このモードではこのパネルに接続できません。",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "4つのネイティブ背面パドルと4モーターのインパルストリガーハプティクスを備えた単一HID Xbox Elite Series 2（MS-GIPUSB）モードです。",
+  "Reset the Xbox Series X controller type to its defaults?": "Xbox Series Xコントローラータイプをデフォルトにリセットしますか？",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "3つのマッピングプロファイル、シェアボタン、インパルストリガーハプティクス、Elite Series 2設定がすべて工場出荷時の値に戻り、プロファイル1が有効になります。",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "Xbox Series X / Elite Series 2のインパルストリガーモーターをSteam Controller 2のアクチュエーターで再現します。",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "トラックパッド（デフォルト）：グリップ振動とは独立して、左右インパルストリガーをトラックパッド上で明瞭に再生します。",
+  "Grips: blends trigger motors into left/right grip rumble.": "グリップ：トリガーモーターを左右グリップ振動にミックスして再生します。",
+  "Trackpads and grips: plays on both actuators at once.": "トラックパッドとグリップ：両方のアクチュエーターで同時に再生します。",
+  "Click → P1 (Upper Right)": "クリック → P1（右上）",
+  "Click → P2 (Lower Right)": "クリック → P2（右下）",
+  "Click → P3 (Upper Left)": "クリック → P3（左上）",
+  "Click → P4 (Lower Left)": "クリック → P4（左下）",
+  "Touch → P1 (Upper Right)": "タッチ → P1（右上）",
+  "Touch → P2 (Lower Right)": "タッチ → P2（右下）",
+  "Touch → P3 (Upper Left)": "タッチ → P3（左上）",
+  "Touch → P4 (Lower Left)": "タッチ → P4（左下）",
+  "Click → Left Paddle": "クリック → 左パドル",
+  "Click → Right Paddle": "クリック → 右パドル",
+  "Click → Left Fn": "クリック → 左Fn",
+  "Click → Right Fn": "クリック → 右Fn",
+  "Touch → Left Paddle": "タッチ → 左パドル",
+  "Touch → Right Paddle": "タッチ → 右パドル",
+  "Touch → Left Fn": "タッチ → 左Fn",
+  "Touch → Right Fn": "タッチ → 右Fn",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "Elite Series 2モードで動作しているときのネイティブ背面パドル（P1〜P4）を設定します。",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "ネイティブ背面パドルがオンのとき、下で割り当てたSC2の背面ボタンはボタンマップの代わりにネイティブElite 2パドルを送信します。",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "特定の背面ボタンを「— ボタンマップを使用 —」にすると、他の背面ボタンをネイティブパドルとして使いつつ、そのボタンだけボタンマップを維持できます。",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "トラックパッド分割：左トラックパッド上＝P3、下＝P4／右トラックパッド上＝P1、下＝P2。",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "DualSense Edgeモードで動作しているときのネイティブ追加ボタン（左右パドル・左右Fn）を設定します。",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "有効にすると、下で割り当てたSC2の背面ボタンはボタンマップの代わりにネイティブDualSense Edge入力を送信します。",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "トラックパッド分割：左トラックパッド上＝左パドル、下＝左Fn／右トラックパッド上＝右パドル、下＝右Fn。",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "タッチ割り当て使用時は、同じ親指でカーソルが動かないよう該当側のDualSenseタッチパッド接触入力を抑制します。",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "注意：単一HID・ゲーム機・WakeモードではWebUSBとスリープ解除が無効になるため、このパネルは切断されデバイスに接続できなくなります。戻るにはコントローラーで {0} + A を押してSteamモードに戻してください。",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "警告：モードショートカットがオフで「最後のモードを記憶」がオンになっています。WebUSBのないモードに切り替えるとパネルに戻れなくなるため、「最後のモードを記憶」は自動的にオフになります（レシーバーを挿し直すとSteamモードに戻ります）。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -8129,13 +8283,9 @@ const i18nZhHans = {
   "Standard (PC)": "标准 (PC)",
   "Console (xSM3)": "主机 (xSM3)",
   "Single HID": "单一 HID",
-  "Clean (single interface)": "单接口 (Clean)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (单接口)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (单接口)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (单接口)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (单一 HID)",
   "HORIPAD": "HORIPAD",
@@ -8157,7 +8307,60 @@ const i18nZhHans = {
   "Click top/bottom split": "按压上下分区",
   "Touch top/bottom split": "触摸上下分区",
   "Click top/bottom split (Paddle / Fn)": "按压上下分区 (背键 / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "触摸上下分区 (背键 / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "触摸上下分区 (背键 / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense（单 HID）",
+  "Console (PS5)": "主机（PS5）",
+  "DualSense — Console (PS5)": "DualSense — 主机（PS5）",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — 主机（xSM3）",
+  "Xbox Series X (single HID)": "Xbox Series X（单 HID）",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2（单 HID）",
+  "Elite Series 2 (single HID)": "Elite Series 2（单 HID）",
+  "Select a variant to switch": "选择要切换的变体",
+  "Touchpad toggle": "触摸板开关",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "通过 MS-GIPUSB（Windows.Gaming.Input）模拟 Xbox Series X 控制器，支持分享按钮和 4 马达脉冲扳机触觉反馈。",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "通过多功能 MS OS 2.0 保留唤醒 HID 和此 WebUSB 面板。",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "在 Xbox Series X 配置文件选项卡中配置分享按钮和脉冲扳机致动器。",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "通过 MS-GIPUSB 模拟 Xbox Elite Series 2，支持 4 个原生背键拨片（P1–P4）和 4 马达脉冲扳机触觉反馈。",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "在 Xbox Series X > Elite Series 2 选项卡中配置原生拨片和触控板拨片映射。",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge（054C:0DF2）模式，支持陀螺仪、触摸板、音频触觉反馈以及 4 个原生额外按钮（左/右背键 + Fn）。",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "在 DS5 > DualSense Edge 选项卡中配置原生背键、Fn 按钮和触控板映射。",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "适用于拒绝复合 USB 设备的游戏的单 HID DualSense Edge 模式。",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "适用于严格 Windows xboxgip.sys / GameInput 兼容性的单 HID Xbox Series X（MS-GIPUSB）模式。",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "禁用唤醒 HID 和 WebUSB，因此在此模式下无法连接此面板。",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "支持 4 个原生背键拨片和 4 马达脉冲扳机触觉反馈的单 HID Xbox Elite Series 2（MS-GIPUSB）模式。",
+  "Reset the Xbox Series X controller type to its defaults?": "要将 Xbox Series X 控制器类型重置为默认值吗？",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "全部 3 个映射配置文件、分享按钮、脉冲扳机触觉反馈和 Elite Series 2 设置都将恢复出厂默认值，并启用配置文件 1。",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "在 Steam Controller 2 的致动器上重现 Xbox Series X / Elite Series 2 的脉冲扳机马达。",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "触控板（默认）：与握把震动分离，在左右触控板上独立清晰地播放脉冲扳机反馈。",
+  "Grips: blends trigger motors into left/right grip rumble.": "握把：将扳机马达混入左右握把震动中播放。",
+  "Trackpads and grips: plays on both actuators at once.": "触控板和握把：在两种致动器上同时播放。",
+  "Click → P1 (Upper Right)": "点击 → P1（右上）",
+  "Click → P2 (Lower Right)": "点击 → P2（右下）",
+  "Click → P3 (Upper Left)": "点击 → P3（左上）",
+  "Click → P4 (Lower Left)": "点击 → P4（左下）",
+  "Touch → P1 (Upper Right)": "触摸 → P1（右上）",
+  "Touch → P2 (Lower Right)": "触摸 → P2（右下）",
+  "Touch → P3 (Upper Left)": "触摸 → P3（左上）",
+  "Touch → P4 (Lower Left)": "触摸 → P4（左下）",
+  "Click → Left Paddle": "点击 → 左背键",
+  "Click → Right Paddle": "点击 → 右背键",
+  "Click → Left Fn": "点击 → 左 Fn",
+  "Click → Right Fn": "点击 → 右 Fn",
+  "Touch → Left Paddle": "触摸 → 左背键",
+  "Touch → Right Paddle": "触摸 → 右背键",
+  "Touch → Left Fn": "触摸 → 左 Fn",
+  "Touch → Right Fn": "触摸 → 右 Fn",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "在 Elite Series 2 模式下控制 Elite Series 2 原生背键拨片（P1–P4）。",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "开启原生背键拨片后，下方指定的 SC2 背键将发送原生 Elite 2 拨片信号，而不是按钮映射条目。",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "将任意背键设为“— 使用按钮映射 —”，即可在其他背键作为原生拨片的同时保留该键的按钮映射。",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "触控板分割：左触控板上 = P3、下 = P4；右触控板上 = P1、下 = P2。",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "在 DualSense Edge 模式下控制 DualSense Edge 原生额外按钮（左/右背键和左/右 Fn）。",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "启用后，下方指定的 SC2 背键将发送原生 DualSense Edge 输入，而不是按钮映射条目。",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "触控板分割：左触控板上 = 左背键、下 = 左 Fn；右触控板上 = 右背键、下 = 右 Fn。",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "使用触摸映射时会屏蔽该半侧的 DualSense 触摸板接触输入，避免同一拇指拖动光标。",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "注意：单 HID、主机和唤醒模式会禁用 WebUSB 和主机唤醒，因此此面板将断开连接且在该模式下无法访问设备。要返回，请在控制器上按住 {0} + A 切回 Steam 模式。",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "警告：模式快捷键已关闭且“记住上次模式”已开启。切换到无 WebUSB 的模式将导致无法返回此面板，因此将自动关闭“记住上次模式”（重新插拔接收器即可返回 Steam 模式）。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -9911,13 +10114,9 @@ const i18nEs = {
   "Standard (PC)": "Estándar (PC)",
   "Console (xSM3)": "Consola (xSM3)",
   "Single HID": "HID único",
-  "Clean (single interface)": "Interfaz única (Clean)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (única)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (única)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (única)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (HID único)",
   "HORIPAD": "HORIPAD",
@@ -9939,7 +10138,60 @@ const i18nEs = {
   "Click top/bottom split": "División superior/inferior al clic",
   "Touch top/bottom split": "División superior/inferior al toque",
   "Click top/bottom split (Paddle / Fn)": "División superior/inferior al clic (Palanca / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "División superior/inferior al toque (Palanca / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "División superior/inferior al toque (Palanca / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense (HID único)",
+  "Console (PS5)": "Consola (PS5)",
+  "DualSense — Console (PS5)": "DualSense — Consola (PS5)",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — Consola (xSM3)",
+  "Xbox Series X (single HID)": "Xbox Series X (HID único)",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2 (HID único)",
+  "Elite Series 2 (single HID)": "Elite Series 2 (HID único)",
+  "Select a variant to switch": "Selecciona una variante para cambiar",
+  "Touchpad toggle": "Alternar panel táctil",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "Mando Xbox Series X mediante MS-GIPUSB (Windows.Gaming.Input) con botón Compartir y háptica de gatillos de impulso de 4 motores.",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "Mantiene HID de activación y este panel WebUSB mediante MS OS 2.0 multifunción.",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "Configura el botón Compartir y los actuadores de gatillos de impulso en la pestaña de perfil Xbox Series X.",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 mediante MS-GIPUSB con 4 palancas traseras nativas (P1–P4) y háptica de gatillos de impulso de 4 motores.",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "Configura las palancas nativas y los accesos de panel táctil en la pestaña Xbox Series X > Elite Series 2.",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge (054C:0DF2) con giroscopio, panel táctil, háptica de audio y 4 botones extra nativos (palancas izq./der. + Fn).",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "Configura las palancas nativas, botones Fn y accesos del panel táctil en la pestaña DS5 > DualSense Edge.",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "Modo DualSense Edge de HID único para juegos que rechazan dispositivos USB compuestos.",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "Xbox Series X de HID único (MS-GIPUSB) para compatibilidad estricta con Windows xboxgip.sys / GameInput.",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "Desactiva HID de activación y WebUSB, por lo que este panel no puede conectarse en este modo.",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 de HID único (MS-GIPUSB) con 4 palancas traseras nativas y háptica de gatillos de impulso de 4 motores.",
+  "Reset the Xbox Series X controller type to its defaults?": "¿Restablecer el tipo de mando Xbox Series X a sus valores predeterminados?",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "Los tres perfiles de mapeo, el botón Compartir, la háptica de gatillos de impulso y los ajustes de Elite Series 2 volverán a los valores de fábrica, y se activará el perfil 1.",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "Reproduce los motores de gatillos de impulso de Xbox Series X / Elite Series 2 en los actuadores del Steam Controller 2.",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "Paneles táctiles (predeterminado): reproduce los gatillos de impulso izquierdo/derecho como tonos independientes nítidos en los paneles táctiles, separados de la vibración de agarre.",
+  "Grips: blends trigger motors into left/right grip rumble.": "Agarres: mezcla los motores de gatillo con la vibración de los agarres izquierdo/derecho.",
+  "Trackpads and grips: plays on both actuators at once.": "Paneles táctiles y agarres: reproduce en ambos actuadores a la vez.",
+  "Click → P1 (Upper Right)": "Clic → P1 (superior derecha)",
+  "Click → P2 (Lower Right)": "Clic → P2 (inferior derecha)",
+  "Click → P3 (Upper Left)": "Clic → P3 (superior izquierda)",
+  "Click → P4 (Lower Left)": "Clic → P4 (inferior izquierda)",
+  "Touch → P1 (Upper Right)": "Toque → P1 (superior derecha)",
+  "Touch → P2 (Lower Right)": "Toque → P2 (inferior derecha)",
+  "Touch → P3 (Upper Left)": "Toque → P3 (superior izquierda)",
+  "Touch → P4 (Lower Left)": "Toque → P4 (inferior izquierda)",
+  "Click → Left Paddle": "Clic → Palanca izquierda",
+  "Click → Right Paddle": "Clic → Palanca derecha",
+  "Click → Left Fn": "Clic → Fn izquierdo",
+  "Click → Right Fn": "Clic → Fn derecho",
+  "Touch → Left Paddle": "Toque → Palanca izquierda",
+  "Touch → Right Paddle": "Toque → Palanca derecha",
+  "Touch → Left Fn": "Toque → Fn izquierdo",
+  "Touch → Right Fn": "Toque → Fn derecho",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "Controla las palancas traseras nativas de Elite Series 2 (P1–P4) al usar el modo Elite Series 2.",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "Cuando las palancas traseras nativas están activadas, los botones traseros del SC2 asignados abajo envían palancas nativas de Elite 2 en lugar de su mapa de botones.",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "Establece cualquier botón trasero en \"— usar mapa de botones —\" para conservar su mapa de botones mientras los demás actúan como palancas nativas.",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "División de panel táctil: panel izquierdo arriba = P3, abajo = P4; panel derecho arriba = P1, abajo = P2.",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "Controla los botones extra nativos de DualSense Edge (palancas izq./der. y Fn izq./der.) al usar el modo DualSense Edge.",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "Cuando está activado, los botones traseros del SC2 asignados abajo envían entradas nativas de DualSense Edge en lugar de su mapa de botones.",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "División de panel táctil: panel izquierdo arriba = Palanca izquierda, abajo = Fn izquierdo; panel derecho arriba = Palanca derecha, abajo = Fn derecho.",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Las asignaciones táctiles suprimen el contacto del panel táctil de DualSense en esa mitad para que el mismo pulgar no arrastre un cursor.",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Nota: Los modos HID único, consola y Wake desactivan WebUSB y la activación del host, por lo que este panel se desconectará y no podrá comunicarse con el dispositivo en este modo. Para volver, mantén {0} + A en el mando para regresar al modo Steam.",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Advertencia: Los atajos de modo están desactivados y \"Recordar último modo\" está activado. Cambiar a un modo sin WebUSB impediría volver a este panel, así que \"Recordar último modo\" se desactivará automáticamente (desconecta y vuelve a conectar el receptor para volver al modo Steam)."
 };
 
 // ---- panel/i18n-de.js ----
@@ -11693,13 +11945,9 @@ const i18nDe = {
   "Standard (PC)": "Standard (PC)",
   "Console (xSM3)": "Konsole (xSM3)",
   "Single HID": "Einzelnes HID",
-  "Clean (single interface)": "Einzelne Schnittstelle (Clean)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (Clean)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (Clean)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (Clean)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (Einzelnes HID)",
   "HORIPAD": "HORIPAD",
@@ -11721,7 +11969,60 @@ const i18nDe = {
   "Click top/bottom split": "Klick oben/unten geteilt",
   "Touch top/bottom split": "Berührung oben/unten geteilt",
   "Click top/bottom split (Paddle / Fn)": "Klick oben/unten geteilt (Paddle / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "Berührung oben/unten geteilt (Paddle / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "Berührung oben/unten geteilt (Paddle / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense (Single-HID)",
+  "Console (PS5)": "Konsole (PS5)",
+  "DualSense — Console (PS5)": "DualSense — Konsole (PS5)",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — Konsole (xSM3)",
+  "Xbox Series X (single HID)": "Xbox Series X (Single-HID)",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2 (Single-HID)",
+  "Elite Series 2 (single HID)": "Elite Series 2 (Single-HID)",
+  "Select a variant to switch": "Variante zum Wechseln auswählen",
+  "Touchpad toggle": "Touchpad umschalten",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "Xbox Series X-Controller über MS-GIPUSB (Windows.Gaming.Input) mit Teilen-Taste und 4-Motoren-Impulstrigger-Haptik.",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "Behält Wake-HID und dieses WebUSB-Panel über Multifunktions-MS-OS-2.0 bei.",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "Konfiguriere die Teilen-Taste und Impulstrigger-Aktoren im Profil-Tab Xbox Series X.",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 über MS-GIPUSB mit 4 nativen Rückpaddles (P1–P4) und 4-Motoren-Impulstrigger-Haptik.",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "Konfiguriere native Paddles und Trackpad-Paddle-Zuordnungen im Tab Xbox Series X > Elite Series 2.",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge (054C:0DF2) mit Gyro, Touchpad, Audio-Haptik und 4 nativen Zusatztasten (Linkes/Rechtes Paddle + Fn).",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "Konfiguriere native Paddles, Fn-Tasten und Trackpad-Zuordnungen im Tab DS5 > DualSense Edge.",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "Single-HID-DualSense-Edge-Modus für Spiele, die zusammengesetzte USB-Geräte ablehnen.",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "Single-HID Xbox Series X (MS-GIPUSB) für strenge Windows-xboxgip.sys-/GameInput-Kompatibilität.",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "Deaktiviert Wake-HID und WebUSB, sodass sich dieses Panel in diesem Modus nicht verbinden kann.",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "Single-HID Xbox Elite Series 2 (MS-GIPUSB) mit 4 nativen Rückpaddles und 4-Motoren-Impulstrigger-Haptik.",
+  "Reset the Xbox Series X controller type to its defaults?": "Den Controllertyp Xbox Series X auf die Standardwerte zurücksetzen?",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "Alle drei Belegungsprofile, die Teilen-Taste, Impulstrigger-Haptik und Elite Series 2-Einstellungen werden auf Werkseinstellungen zurückgesetzt und Profil 1 aktiviert.",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "Bildet die Impulstrigger-Motoren von Xbox Series X / Elite Series 2 auf den Aktoren des Steam Controller 2 nach.",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "Trackpads (Standard): spielt linke/rechte Impulstrigger als klare, unabhängige Töne auf den Trackpads ab, getrennt vom Griff-Rumble.",
+  "Grips: blends trigger motors into left/right grip rumble.": "Griffe: mischt die Triggermotoren in das linke/rechte Griff-Rumble.",
+  "Trackpads and grips: plays on both actuators at once.": "Trackpads und Griffe: spielt gleichzeitig auf beiden Aktoren ab.",
+  "Click → P1 (Upper Right)": "Klick → P1 (oben rechts)",
+  "Click → P2 (Lower Right)": "Klick → P2 (unten rechts)",
+  "Click → P3 (Upper Left)": "Klick → P3 (oben links)",
+  "Click → P4 (Lower Left)": "Klick → P4 (unten links)",
+  "Touch → P1 (Upper Right)": "Berührung → P1 (oben rechts)",
+  "Touch → P2 (Lower Right)": "Berührung → P2 (unten rechts)",
+  "Touch → P3 (Upper Left)": "Berührung → P3 (oben links)",
+  "Touch → P4 (Lower Left)": "Berührung → P4 (unten links)",
+  "Click → Left Paddle": "Klick → Linkes Paddle",
+  "Click → Right Paddle": "Klick → Rechtes Paddle",
+  "Click → Left Fn": "Klick → Linkes Fn",
+  "Click → Right Fn": "Klick → Rechtes Fn",
+  "Touch → Left Paddle": "Berührung → Linkes Paddle",
+  "Touch → Right Paddle": "Berührung → Rechtes Paddle",
+  "Touch → Left Fn": "Berührung → Linkes Fn",
+  "Touch → Right Fn": "Berührung → Rechtes Fn",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "Steuert die nativen Rückpaddles (P1–P4) im Elite Series 2-Modus.",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "Wenn Native Rückpaddles aktiv ist, senden die unten zugewiesenen SC2-Rückentasten native Elite-2-Paddles statt ihrer Tastenbelegung.",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "Stelle eine beliebige Rückentaste auf „— Tastenbelegung nutzen —“, um ihre Tastenbelegung beizubehalten, während andere als native Paddles arbeiten.",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "Trackpad-Teilung: Linkes Trackpad oben = P3, unten = P4; Rechtes Trackpad oben = P1, unten = P2.",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "Steuert die nativen Zusatztasten (Linkes/Rechtes Paddle und Linkes/Rechtes Fn) im DualSense Edge-Modus.",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "Wenn aktiviert, senden die unten zugewiesenen SC2-Rückentasten native DualSense-Edge-Eingaben statt ihrer Tastenbelegung.",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Trackpad-Teilung: Linkes Trackpad oben = Linkes Paddle, unten = Linkes Fn; Rechtes Trackpad oben = Rechtes Paddle, unten = Rechtes Fn.",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Berührungszuordnungen unterdrücken die DualSense-Touchpad-Berührung auf dieser Hälfte, damit derselbe Daumen keinen Cursor zieht.",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Hinweis: Single-HID-, Konsolen- und Wake-Modi deaktivieren WebUSB und Host-Wake, sodass dieses Panel getrennt wird und das Gerät in diesem Modus nicht erreichen kann. Halte auf dem Controller {0} + A, um zum Steam-Modus zurückzukehren.",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Warnung: Modus-Kurzbefehle sind aus und „Letzten Modus merken“ ist an. Ein Wechsel in einen Modus ohne WebUSB würde den Rückweg zu diesem Panel versperren; daher wird „Letzten Modus merken“ automatisch ausgeschaltet (Empfänger neu einstecken, um zum Steam-Modus zurückzukehren)."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -13475,13 +13776,9 @@ const i18nFr = {
   "Standard (PC)": "Standard (PC)",
   "Console (xSM3)": "Console (xSM3)",
   "Single HID": "HID unique",
-  "Clean (single interface)": "Interface unique (Clean)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (unique)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (unique)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (unique)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (HID unique)",
   "HORIPAD": "HORIPAD",
@@ -13503,7 +13800,60 @@ const i18nFr = {
   "Click top/bottom split": "Clic haut/bas divisé",
   "Touch top/bottom split": "Toucher haut/bas divisé",
   "Click top/bottom split (Paddle / Fn)": "Clic haut/bas divisé (Palette / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "Toucher haut/bas divisé (Palette / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "Toucher haut/bas divisé (Palette / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense (HID unique)",
+  "Console (PS5)": "Console (PS5)",
+  "DualSense — Console (PS5)": "DualSense — Console (PS5)",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — Console (xSM3)",
+  "Xbox Series X (single HID)": "Xbox Series X (HID unique)",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2 (HID unique)",
+  "Elite Series 2 (single HID)": "Elite Series 2 (HID unique)",
+  "Select a variant to switch": "Sélectionnez une variante pour basculer",
+  "Touchpad toggle": "Basculer le pavé tactile",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "Manette Xbox Series X via MS-GIPUSB (Windows.Gaming.Input) avec bouton Partager et retour haptique des gâchettes à impulsions 4 moteurs.",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "Conserve le réveil HID et ce panneau WebUSB via MS OS 2.0 multifonction.",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "Configurez le bouton Partager et les actionneurs de gâchettes à impulsions dans l'onglet de profil Xbox Series X.",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 via MS-GIPUSB avec 4 palettes arrière natives (P1–P4) et retour haptique des gâchettes à impulsions 4 moteurs.",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "Configurez les palettes natives et les raccourcis de pavé tactile dans l'onglet Xbox Series X > Elite Series 2.",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge (054C:0DF2) avec gyroscope, pavé tactile, haptique audio et 4 boutons supplémentaires natifs (palettes gauche/droite + Fn).",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "Configurez les palettes natives, boutons Fn et raccourcis de pavé tactile dans l'onglet DS5 > DualSense Edge.",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "Mode DualSense Edge HID unique pour les jeux qui refusent les périphériques USB composites.",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "Xbox Series X HID unique (MS-GIPUSB) pour une compatibilité stricte avec Windows xboxgip.sys / GameInput.",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "Désactive le réveil HID et WebUSB ; ce panneau ne peut donc pas se connecter dans ce mode.",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 HID unique (MS-GIPUSB) avec 4 palettes arrière natives et retour haptique des gâchettes à impulsions 4 moteurs.",
+  "Reset the Xbox Series X controller type to its defaults?": "Réinitialiser le type de manette Xbox Series X aux valeurs par défaut ?",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "Les trois profils de mappage, le bouton Partager, l'haptique des gâchettes à impulsions et les réglages Elite Series 2 reviennent aux valeurs d'usine, et le profil 1 est activé.",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "Reproduit les moteurs de gâchettes à impulsions Xbox Series X / Elite Series 2 sur les actionneurs du Steam Controller 2.",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "Pavés tactiles (par défaut) : joue les gâchettes à impulsions gauche/droite comme des tonalités nettes et indépendantes sur les pavés tactiles, séparées des vibrations des poignées.",
+  "Grips: blends trigger motors into left/right grip rumble.": "Poignées : mélange les moteurs de gâchettes aux vibrations des poignées gauche/droite.",
+  "Trackpads and grips: plays on both actuators at once.": "Pavés tactiles et poignées : joue simultanément sur les deux actionneurs.",
+  "Click → P1 (Upper Right)": "Clic → P1 (haut droite)",
+  "Click → P2 (Lower Right)": "Clic → P2 (bas droite)",
+  "Click → P3 (Upper Left)": "Clic → P3 (haut gauche)",
+  "Click → P4 (Lower Left)": "Clic → P4 (bas gauche)",
+  "Touch → P1 (Upper Right)": "Toucher → P1 (haut droite)",
+  "Touch → P2 (Lower Right)": "Toucher → P2 (bas droite)",
+  "Touch → P3 (Upper Left)": "Toucher → P3 (haut gauche)",
+  "Touch → P4 (Lower Left)": "Toucher → P4 (bas gauche)",
+  "Click → Left Paddle": "Clic → Palette gauche",
+  "Click → Right Paddle": "Clic → Palette droite",
+  "Click → Left Fn": "Clic → Fn gauche",
+  "Click → Right Fn": "Clic → Fn droit",
+  "Touch → Left Paddle": "Toucher → Palette gauche",
+  "Touch → Right Paddle": "Toucher → Palette droite",
+  "Touch → Left Fn": "Toucher → Fn gauche",
+  "Touch → Right Fn": "Toucher → Fn droit",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "Contrôle les palettes arrière natives de l'Elite Series 2 (P1–P4) en mode Elite Series 2.",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "Lorsque les palettes arrière natives sont activées, les boutons arrière du SC2 assignés ci-dessous envoient des palettes natives Elite 2 au lieu de leur mappage de boutons.",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "Réglez un bouton arrière sur « — utiliser le mappage — » pour conserver son mappage de boutons tandis que les autres agissent comme des palettes natives.",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "Division du pavé tactile : pavé gauche haut = P3, bas = P4 ; pavé droit haut = P1, bas = P2.",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "Contrôle les boutons supplémentaires natifs de la DualSense Edge (palettes gauche/droite et Fn gauche/droit) en mode DualSense Edge.",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "Lorsqu'il est activé, les boutons arrière du SC2 assignés ci-dessous envoient des entrées natives DualSense Edge au lieu de leur mappage de boutons.",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Division du pavé tactile : pavé gauche haut = Palette gauche, bas = Fn gauche ; pavé droit haut = Palette droite, bas = Fn droit.",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Les mappages tactiles suppriment le contact du pavé tactile DualSense sur cette moitié afin que le même pouce ne déplace pas un curseur.",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Remarque : Les modes HID unique, console et Wake désactivent WebUSB et le réveil de l'hôte ; ce panneau se déconnectera donc et ne pourra plus joindre l'appareil dans ce mode. Pour revenir, maintenez {0} + A sur la manette pour revenir en mode Steam.",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Avertissement : Les raccourcis de mode sont désactivés et « Mémoriser le dernier mode » est activé. Passer à un mode sans WebUSB empêcherait de revenir à ce panneau ; « Mémoriser le dernier mode » sera donc désactivé automatiquement (rebranchez le récepteur pour revenir en mode Steam)."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -15257,13 +15607,9 @@ const i18nPtBR = {
   "Standard (PC)": "Padrão (PC)",
   "Console (xSM3)": "Console (xSM3)",
   "Single HID": "HID único",
-  "Clean (single interface)": "Interface única (Clean)",
   "Xbox Series X": "Xbox Series X",
-  "Xbox Series X (clean)": "Xbox Series X (única)",
   "Xbox Elite Series 2": "Xbox Elite Series 2",
-  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (única)",
   "Elite Series 2": "Elite Series 2",
-  "Elite Series 2 (clean)": "Elite Series 2 (única)",
   "DualSense Edge": "DualSense Edge",
   "DualSense Edge (single HID)": "DualSense Edge (HID único)",
   "HORIPAD": "HORIPAD",
@@ -15285,7 +15631,60 @@ const i18nPtBR = {
   "Click top/bottom split": "Clique dividido topo/base",
   "Touch top/bottom split": "Toque dividido topo/base",
   "Click top/bottom split (Paddle / Fn)": "Clique dividido topo/base (Paddle / Fn)",
-  "Touch top/bottom split (Paddle / Fn)": "Toque dividido topo/base (Paddle / Fn)"
+  "Touch top/bottom split (Paddle / Fn)": "Toque dividido topo/base (Paddle / Fn)",
+  "DualSense": "DualSense",
+  "DualSense (single HID)": "DualSense (HID único)",
+  "Console (PS5)": "Console (PS5)",
+  "DualSense — Console (PS5)": "DualSense — Console (PS5)",
+  "Xbox 360 — Console (xSM3)": "Xbox 360 — Console (xSM3)",
+  "Xbox Series X (single HID)": "Xbox Series X (HID único)",
+  "Xbox Elite Series 2 (single HID)": "Xbox Elite Series 2 (HID único)",
+  "Elite Series 2 (single HID)": "Elite Series 2 (HID único)",
+  "Select a variant to switch": "Selecione uma variante para alternar",
+  "Touchpad toggle": "Alternar touchpad",
+  "Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.": "Controle Xbox Series X via MS-GIPUSB (Windows.Gaming.Input) com botão Compartilhar e háptica de gatilhos de impulso de 4 motores.",
+  "Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.": "Mantém o HID de ativação e este painel WebUSB via MS OS 2.0 multifunção.",
+  "Configure Share and impulse trigger actuators on the Xbox Series X profile tab.": "Configure o botão Compartilhar e os atuadores de gatilhos de impulso na aba de perfil Xbox Series X.",
+  "Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 via MS-GIPUSB com 4 paddles traseiros nativos (P1–P4) e háptica de gatilhos de impulso de 4 motores.",
+  "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab.": "Configure os paddles nativos e os atalhos de trackpad na aba Xbox Series X > Elite Series 2.",
+  "DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).": "DualSense Edge (054C:0DF2) com giroscópio, touchpad, háptica de áudio e 4 botões extras nativos (paddles esq./dir. + Fn).",
+  "Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab.": "Configure os paddles nativos, botões Fn e atalhos de trackpad na aba DS5 > DualSense Edge.",
+  "Single-HID DualSense Edge mode for games that reject composite USB devices.": "Modo DualSense Edge HID único para jogos que rejeitam dispositivos USB compostos.",
+  "Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.": "Xbox Series X HID único (MS-GIPUSB) para compatibilidade estrita com Windows xboxgip.sys / GameInput.",
+  "Drops Wake HID and WebUSB, so this panel cannot connect in this mode.": "Desativa o HID de ativação e o WebUSB, portanto este painel não pode se conectar neste modo.",
+  "Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.": "Xbox Elite Series 2 HID único (MS-GIPUSB) com 4 paddles traseiros nativos e háptica de gatilhos de impulso de 4 motores.",
+  "Reset the Xbox Series X controller type to its defaults?": "Redefinir o tipo de controle Xbox Series X para os padrões?",
+  "All three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use.": "Todos os três perfis de mapeamento, botão Compartilhar, háptica dos gatilhos de impulso e configurações do Elite Series 2 voltarão aos padrões de fábrica, e o perfil 1 será ativado.",
+  "Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.": "Reproduz os motores dos gatilhos de impulso do Xbox Series X / Elite Series 2 nos atuadores do Steam Controller 2.",
+  "Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.": "Trackpads (padrão): reproduz os gatilhos de impulso esquerdo/direito como tons nítidos e independentes nos trackpads, separados da vibração das alças.",
+  "Grips: blends trigger motors into left/right grip rumble.": "Alças: mistura os motores dos gatilhos na vibração das alças esquerda/direita.",
+  "Trackpads and grips: plays on both actuators at once.": "Trackpads e alças: reproduz em ambos os atuadores ao mesmo tempo.",
+  "Click → P1 (Upper Right)": "Clique → P1 (superior direito)",
+  "Click → P2 (Lower Right)": "Clique → P2 (inferior direito)",
+  "Click → P3 (Upper Left)": "Clique → P3 (superior esquerdo)",
+  "Click → P4 (Lower Left)": "Clique → P4 (inferior esquerdo)",
+  "Touch → P1 (Upper Right)": "Toque → P1 (superior direito)",
+  "Touch → P2 (Lower Right)": "Toque → P2 (inferior direito)",
+  "Touch → P3 (Upper Left)": "Toque → P3 (superior esquerdo)",
+  "Touch → P4 (Lower Left)": "Toque → P4 (inferior esquerdo)",
+  "Click → Left Paddle": "Clique → Paddle esquerdo",
+  "Click → Right Paddle": "Clique → Paddle direito",
+  "Click → Left Fn": "Clique → Fn esquerdo",
+  "Click → Right Fn": "Clique → Fn direito",
+  "Touch → Left Paddle": "Toque → Paddle esquerdo",
+  "Touch → Right Paddle": "Toque → Paddle direito",
+  "Touch → Left Fn": "Toque → Fn esquerdo",
+  "Touch → Right Fn": "Toque → Fn direito",
+  "Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.": "Controla os paddles traseiros nativos do Elite Series 2 (P1–P4) no modo Elite Series 2.",
+  "When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.": "Quando os paddles traseiros nativos estão ativados, os botões traseiros do SC2 atribuídos abaixo enviam paddles nativos do Elite 2 em vez do mapa de botões.",
+  "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.": "Defina qualquer botão traseiro como \"— usar mapa de botões —\" para manter seu mapeamento enquanto os outros atuam como paddles nativos.",
+  "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2.": "Divisão do trackpad: trackpad esquerdo cima = P3, baixo = P4; trackpad direito cima = P1, baixo = P2.",
+  "Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.": "Controla os botões extras nativos do DualSense Edge (paddles esq./dir. e Fn esq./dir.) no modo DualSense Edge.",
+  "When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.": "Quando ativado, os botões traseiros do SC2 atribuídos abaixo enviam entradas nativas do DualSense Edge em vez do mapa de botões.",
+  "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Divisão do trackpad: trackpad esquerdo cima = Paddle esquerdo, baixo = Fn esquerdo; trackpad direito cima = Paddle direito, baixo = Fn direito.",
+  "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Mapeamentos por toque suprimem o contato do touchpad do DualSense nessa metade para que o mesmo polegar não arraste um cursor.",
+  "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Nota: Os modos HID único, console e Wake desativam o WebUSB e a ativação do host, então este painel será desconectado e não poderá acessar o dispositivo nesse modo. Para voltar, segure {0} + A no controle para retornar ao modo Steam.",
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Aviso: Os atalhos de modo estão desativados e \"Lembrar último modo\" está ativado. Mudar para um modo sem WebUSB impediria o retorno a este painel, portanto \"Lembrar último modo\" será desativado automaticamente (reconecte o receptor para voltar ao modo Steam)."
 };
 
 // ---- panel/i18n.js ----
@@ -15496,7 +15895,8 @@ const S = {
   // firmware older than v31, which hides every v31 feature (see protocol.js capsV31)
   cap:0, cap2:0, cap3:0,
   // Mode page: mainline currently expanded in the variant picker (null = follow active mode)
-  selectedMainline:null,
+  // and mode button currently under hover/focus (null = show active mode description).
+  selectedMainline:null, hoveredMode:null,
   // Stability test: armed = active across reconnects; stabStart = ms of the current run; stabLastRun = last
   // completed run {secs} (ended by a reset). Kept in-page so it survives the device reset (not a page refresh).
   stabArmed:false, stabStart:0, stabLastRun:null,
@@ -17146,7 +17546,7 @@ const KIND_CATS = {
   3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "edge"],
   4: ["map", "pads", "gyro"],
   5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
-  6: ["map", "pads", "trig", "sticks", "gyro", "feel", "elite2"],
+  6: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "elite2"],
 };
 // the built cards, by their (English) title: [category, scope]
 const TITLE_CAT = {
@@ -17565,35 +17965,41 @@ async function profilesDrain(){
 // ---- the UI: three cards per type, built by buildProfileCards (types.js) ----
 const recs = []; // by type: {strip, use, copy, reset, nintendo, title, sources[], gesture{...}, cards[]}
 
-// "Copy this profile": the button opens a row of the other profiles; picking one overwrites it with a copy
-// of the profile on screen (op 0x32 [type, from, to]). count() = how many profiles the type has.
+// "Copy this profile": opens a visually distinct nested block below the action row listing the other profiles;
+// picking one overwrites it with a copy of the profile on screen (op 0x32 [type, from, to]).
 function copyButton(acts, et, count, confirmText, after){
   const b = document.createElement("button"); b.textContent = "Copy this profile";
   b.title = "Overwrite another profile of this controller type with a copy of this one";
-  const pick = document.createElement("span"); pick.className = "row hide"; pick.style.margin = "0";
+  const pick = document.createElement("div"); pick.className = "prof-copy-panel hide";
+  const close = () => { pick.classList.add("hide"); b.classList.remove("selected"); };
   b.onclick = () => {
     const open = pick.classList.contains("hide");
     pick.textContent = "";
     if(open){
-      const from = sel0(et), lab = document.createElement("span"); lab.className = "note"; lab.style.margin = "0";
-      lab.textContent = "Copy profile " + (from + 1) + " to:"; pick.appendChild(lab);
+      const from = sel0(et);
+      const lab = document.createElement("div"); lab.className = "colhead";
+      lab.textContent = "Copy profile " + (from + 1) + " to:";
+      const btns = document.createElement("div"); btns.className = "prof-copy-btns";
       for(let to = 0; to < count(); to++){
         if(to === from) continue;
         const t = document.createElement("button"); t.textContent = "Profile " + (to + 1);
         t.onclick = async () => {
           if(!confirm(i18nDialog(confirmText(from, to)))) return;
-          pick.classList.add("hide");
+          close();
           if(await profileOp([0x32, et, from, to]) && after) await after();
         };
-        pick.appendChild(t);
+        btns.appendChild(t);
       }
-      const c = document.createElement("button"); c.textContent = "Cancel"; c.onclick = () => pick.classList.add("hide");
-      pick.appendChild(c);
+      const c = document.createElement("button"); c.textContent = "Cancel"; c.onclick = close;
+      btns.appendChild(c);
+      pick.append(lab, btns);
     }
     pick.classList.toggle("hide", !open);
+    b.classList.toggle("selected", open);
   };
-  acts.appendChild(b); acts.appendChild(pick);
-  return {b, pick};
+  acts.appendChild(b);
+  acts.after(pick);
+  return {b, pick, close};
 }
 
 // Quick Access + Select (the Select button held with Quick Access): what the game sees instead of either. One
@@ -17668,12 +18074,13 @@ function buildProfileCards(sec, et, def){
   const cC = card("span hide"); rec.cards.push(cC);
   head(cC, "Profile switch shortcut");
   const g = rec.gesture = {};
+  const togGrid = document.createElement("div"); togGrid.className = "toggle-grid"; cC.appendChild(togGrid);
   const onoff = document.createElement("button"); onoff.textContent = "on";
   const rOn = document.createElement("div"); rOn.className = "row"; const lOn = document.createElement("label"); lOn.textContent = "Profile switch";
-  rOn.append(lOn, onoff); cC.appendChild(rOn);
+  rOn.append(lOn, onoff); togGrid.appendChild(rOn);
   // its own modifier and pulse (op 0x4B), on firmware whose 0xB0 frame carries them; like the Mode shortcuts card,
   // the modifier button shows its glyph and toggles between the four back buttons and Quick Access
-  const tog = (label, el) => { const r = document.createElement("div"); r.className = "row hide"; const l = document.createElement("label"); l.textContent = label; r.append(l, el); cC.appendChild(r); return r; };
+  const tog = (label, el) => { const r = document.createElement("div"); r.className = "row hide"; const l = document.createElement("label"); l.textContent = label; r.append(l, el); togGrid.appendChild(r); return r; };
   g.mod = document.createElement("button"); g.mod.title = "All four back buttons, or Quick Access (QAM)";
   g.modIc = document.createElement("span"); g.modIc.className = "ic-gmod"; g.mod.appendChild(g.modIc);
   g.modRow = tog("Shortcut modifier", g.mod);
@@ -17790,7 +18197,7 @@ function renderLizardProfiles(){
     b.querySelector(".active-dot").style.display = i === st.active ? "" : "none";
   });
   lz.use.disabled = sel === st.active;
-  if(lz.copy.pick.dataset.sel !== String(sel)){ lz.copy.pick.classList.add("hide"); lz.copy.pick.dataset.sel = sel; }
+  if(lz.copy.pick.dataset.sel !== String(sel)){ lz.copy.close(); lz.copy.pick.dataset.sel = sel; }
   lz.title.textContent = "Editing profile " + (sel + 1) + (sel === st.active ? ", the one Lizard mode uses." : ". Lizard mode uses profile " + (st.active + 1) + ".") +
     " Switch between them on the controller with the profile switch shortcut (set on any controller type's Buttons tab).";
 }
@@ -17816,7 +18223,7 @@ function renderProfiles(et){
   rec.use.disabled = sel === st.active;
   rec.use.classList.toggle("active", false);
   // the copy targets were listed for the profile then on screen
-  if(rec.copy.pick.dataset.sel !== String(sel)){ rec.copy.pick.classList.add("hide"); rec.copy.pick.dataset.sel = sel; }
+  if(rec.copy.pick.dataset.sel !== String(sel)){ rec.copy.close(); rec.copy.pick.dataset.sel = sel; }
   const map = st.maps[sel];
   // one op does both: it reverts when the four face buttons are already exchanged
   const swapped = isSwapped(map);
@@ -17967,17 +18374,25 @@ function buildExtCard(sec, kind, title, cfgKey){
     const r = psRec(kind, psSel()); if(!r) return;
     psSet(kind, psSel(), PSF.EXT_NATIVE, r[PSF.EXT_NATIVE] ? 0 : 1);
   };
+  const backGrid = document.createElement("div"); backGrid.className = "mapsrc"; c.appendChild(backGrid);
   const backSels = BACK_KEYS.map((bk, i) => {
     const s = document.createElement("select");
     for(const [v, lbl] of cfg.back){ const o = document.createElement("option"); o.value = v; o.textContent = lbl; s.appendChild(o); }
-    const r = mkRow("", s); r.querySelector("label").append(iconEl(bk), " " + bk);
+    const g = document.createElement("div"); g.className = "mapsrc-group";
+    const r = document.createElement("div"); r.className = "row"; r.style.margin = "0";
+    const l = document.createElement("label"); l.append(iconEl(bk), " " + bk);
+    r.append(l, s); g.appendChild(r); backGrid.appendChild(g);
     s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_BACK_L4 + i, +s.value));
     return s;
   });
+  const padGrid = document.createElement("div"); padGrid.className = "mapsrc"; padGrid.style.marginTop = "10px"; c.appendChild(padGrid);
   const padSels = ["Left trackpad", "Right trackpad"].map((lbl, p) => {
     const s = document.createElement("select");
     for(const [v, text] of cfg.pad){ const o = document.createElement("option"); o.value = v; o.textContent = text; s.appendChild(o); }
-    const r = mkRow("", s); r.querySelector("label").append(iconEl(p ? "padR" : "padL"), " " + lbl);
+    const g = document.createElement("div"); g.className = "mapsrc-group";
+    const r = document.createElement("div"); r.className = "row"; r.style.margin = "0";
+    const l = document.createElement("label"); l.append(iconEl(p ? "padR" : "padL"), " " + lbl);
+    r.append(l, s); g.appendChild(r); padGrid.appendChild(g);
     s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_PAD_L + p, +s.value));
     return s;
   });
@@ -18579,7 +18994,11 @@ function initTypes(){
       gPad.appendChild(note);
       buildJc2Settings(sec,gPad);
       host.appendChild(sec); }
-    mkTab("Lizard (desktop)",LIZARD_TAB).id="mapTabLizard";
+    const lzTab=mkTab("Lizard (desktop)",LIZARD_TAB); lzTab.id="mapTabLizard";
+    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Joy-Con 2 | Lizard (desktop)
+    for(const tab of [typeEls[0].tab, xbsxEl.tab, typeEls[2].tab, typeEls[3].tab, typeEls[1].tab, jc2El.tab, lzTab]){
+      tabs.appendChild(tab);
+    }
     setTab(0);
   })();
   // The single-HID modes and PS3 drop WebUSB, so once in them a chord is the only way to switch; back4+A still
@@ -19714,7 +20133,7 @@ const PRESS_TARGETS = [["Square", "Triangle", "Circle", "Cross", "L1", "R1", "D-
 const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16, RULES = 16, SRC_NONE = 0xFF;
 const ACT_BYTES = 6, RULE_BYTES = 8, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
 const TAIL = MACROS * MACRO_BYTES + 2 * 3;
-const BV = {3:{tables:ET_COUNT, payload:ET_COUNT * RS_COUNT * ACT_BYTES + TAIL}, 4:{tables:ET_COUNT + 1, payload:(ET_COUNT + 1) * RULES * RULE_BYTES + TAIL}};
+const BV = {3:{tables:ET_COUNT, payload:ET_COUNT * RS_COUNT * ACT_BYTES + TAIL}, 4:{tables:ET_COUNT + 1, payload:(ET_COUNT + 1) * RULES * RULE_BYTES + TAIL}, 5:{tables:ET_COUNT + 2, payload:(ET_COUNT + 2) * RULES * RULE_BYTES + TAIL}};
 const blobLen = v => 4 + BV[v].payload + 2;
 const CHUNK = 96, MACRO_BASE = 128;
 
@@ -19952,8 +20371,8 @@ async function bindsSelectRaw() {
 }
 const bindsCtxKey = () => psCapable() ? psCtx().kind + "/" + psCtx().prof : "";
 let bindsKey = "";
-// the binds table of the shown kind: a controller type, or Joy-Con 2 mode's (table 4)
-const bindsTableOf = kind => kind < ET_COUNT ? kind : kind === PS_JC2 ? ET_COUNT : -1;
+// the binds table of the shown kind: a controller type, Joy-Con 2 (table 4), or Xbox Series X (table 5 on v5)
+const bindsTableOf = kind => kind < ET_COUNT ? kind : kind === PS_JC2 ? ET_COUNT : kind === PS_XBSX ? (binds && binds.ver >= 5 ? ET_COUNT + 1 : 0) : -1;
 async function bindsReadRaw() {
   if (!(await bindsSelectRaw())) return null;
   // chunk 0 carries the version, and with it the length
@@ -20282,7 +20701,7 @@ function initAdvanced() {
 // another profile on screen, or its record changed: the feedback cards redraw from the last blobs
 onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
-const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","DualShock 4","PS5 DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (clean)","Xbox Elite Series 2 (clean)"];
+const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes that drop WebUSB so the panel disconnects while active.
@@ -20292,12 +20711,12 @@ const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 23, 24, 25]);
 const MODE_MAINLINES = [
   { id: "steam", family: "Steam", name: "Steam", modes: [0] },
   { id: "lizard", family: "Steam", name: "Lizard", modes: [3] },
-  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Clean (single interface)", 21: "Elite Series 2", 25: "Elite Series 2 (clean)" } },
+  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Single HID", 21: "Elite Series 2", 25: "Elite Series 2 (single HID)" } },
   { id: "xbox360", family: "Xbox", name: "Xbox 360", modes: [1, 15], variantLabels: { 1: "Standard (PC)", 15: "Console (xSM3)" } },
   { id: "xboxog", family: "Xbox", name: "Original Xbox", modes: [10] },
   { id: "swpro", family: "Nintendo Switch", name: "Switch Pro", modes: [4, 2], variantLabels: { 4: "Standard", 2: "HORIPAD" } },
   { id: "jc2", family: "Nintendo Switch", name: "Joy-Con 2", modes: [14] },
-  { id: "ds5", family: "PlayStation", name: "PS5 DualSense", modes: [5, 7, 13, 22, 23], variantLabels: { 5: "Standard", 7: "Single HID", 13: "PS5 Auth (console)", 22: "DualSense Edge", 23: "DualSense Edge (single HID)" } },
+  { id: "ds5", family: "PlayStation", name: "DualSense", modes: [5, 7, 13, 22, 23], variantLabels: { 5: "Standard", 7: "Single HID", 13: "Console (PS5)", 22: "DualSense Edge", 23: "DualSense Edge (single HID)" } },
   { id: "ds4", family: "PlayStation", name: "DualShock 4", modes: [6, 8], variantLabels: { 6: "Standard", 8: "Single HID" } },
   { id: "ps3", family: "PlayStation", name: "DualShock 3", modes: [9] },
   { id: "dinput", family: "PC", name: "DirectInput", modes: [11] },
@@ -20338,11 +20757,11 @@ const MODE_DESC = [
   N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
   "", "", "",
   N("Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.", ["Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.", "Configure Share and impulse trigger actuators on the Xbox Series X profile tab."]),
-  N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4), Share button, and 4-motor impulse trigger haptics.", ["Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
+  N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.", ["Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
   N("DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).", ["Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab."]),
   N("Single-HID DualSense Edge mode for games that reject composite USB devices.", ["Supports one controller at a time.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
-  N("Clean single-interface Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
-  N("Clean single-interface Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
+  N("Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
+  N("Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
 ];
 function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }
@@ -20368,8 +20787,14 @@ function applySw(s){
     if(!held($("#swDigTrigPct"))) $("#swDigTrigPct").value=s[2];
   }
   const flags=s[46],enabled=!!(flags&32);
-  // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off
-  for(const [id,bit] of SC_BITS){const el=$("#"+id);if(id!=="scQam")el.textContent=(flags&bit)?"on":"off";el.classList.toggle("active",!!(flags&bit));}
+  // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off;
+  // inv flags (scTouchpad, bit 64) are on when the bit is clear for cfg.bin backward compatibility.
+  for(const [id,bit,inv] of SC_BITS){
+    const el=$("#"+id); if(!el) continue;
+    const on=inv ? !(flags&bit) : !!(flags&bit);
+    if(id!=="scQam") el.textContent=on?"on":"off";
+    el.classList.toggle("active",on);
+  }
   for(const rec of typeEls)rec.qam.closest(".row").classList.toggle("hide",enabled && !!(flags&1));
   for(const el of document.querySelectorAll(".ic-mod")) fillIcon(el,(flags&1)?"qam":"back4");
 }
@@ -20444,7 +20869,7 @@ function applyBlob(p, again){
   if(modePickerSyncCb) modePickerSyncCb(mode);
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
   advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
-  if(!document.querySelector(".modebtn:hover, .modebtn:focus-visible")) showModeDesc(mode);
+  if(S.hoveredMode===null) showModeDesc(mode);
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);
   if(MODE_GLYPHS[mode]) fillIcon($("#hdrModeIc"), MODE_GLYPHS[mode]);
@@ -20895,7 +21320,7 @@ function applyBlob(p, again){
   repaintGlyphSelects();
   syncNav(); // cards above may have appeared or hidden (lizard, triggers, RF, logging build)
 }
-const SC_BITS=[['scQam',1],['scFeedback',8],['scEnabled',32]];
+const SC_BITS=[['scQam',1,false],['scFeedback',8,false],['scEnabled',32,false],['scTouchpad',64,true]];
 
 // RF channels (Advanced): the recovery readout and the hitch-aware moves share one card, shown while either is
 function syncRfCard(){
@@ -21097,7 +21522,7 @@ async function importBackup(file){
   if((hc.swDpadHaptics!==undefined && !isInt(hc.swDpadHaptics,0,1)) ||
      (hc.hdPadScale!==undefined && (!isInt(hc.hdPadScale,0,500) || hc.hdPadScale%2)) ||
      (hc.swQamSelect!==undefined && !isInt(hc.swQamSelect,0,20)) ||
-     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,63)) ||
+     (hc.shortcutFlags!==undefined && !isInt(hc.shortcutFlags,0,127)) ||
      (hc.swDigTrig!==undefined && !(Array.isArray(hc.swDigTrig) && hc.swDigTrig.length===2 && isInt(hc.swDigTrig[0],0,1) && isInt(hc.swDigTrig[1],5,95)))){
     log("import: invalid Switch Pro / HD rumble / shortcut settings");return;
   }
@@ -22105,7 +22530,7 @@ for(const id of ["mDiv","mFric"]){
 // per-type back/QAM/A-B-swap/haptics handlers are wired in buildTypeCfgs()
 $("#rumbleTest").onclick=async()=>{ if(S.dev){ await send([0x16]); log("test rumble sent"); } };
 $("#rumbleHdTest").onclick=async()=>{ if(S.dev){ await send([0x36]); log("HD pan test sent"); } };
-for(const [id,bit] of SC_BITS)$('#'+id).onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);};
+for(const [id,bit] of SC_BITS){ const el=$('#'+id); if(el) el.onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);}; }
 $("#hdPadScale").addEventListener("change",()=>psWriteField(231,+$("#hdPadScale").value/2,setField));
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
@@ -22181,20 +22606,33 @@ const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
 for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
 
-function requestModeSwitch(m){
+async function requestModeSwitch(m){
   const clean=NO_WEBUSB.has(m);
-  const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
+  const persistOn=!!(S.lastP && S.lastP.length>22 && S.lastP[22]);
+  const shortcutsOff=!!(S.lastSw && S.lastSw.length>46 && !(S.lastSw[46]&32));
+  const lockoutRisk=clean && persistOn && shortcutsOff;
+  const modName=S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles";
+  let msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot.";
+  if(clean){
+    msg+="\n\nNote: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+modName+" + A to return to Steam mode.";
+  }
+  if(lockoutRisk){
+    msg+='\n\nWarning: Mode shortcuts are off and "Remember last mode" is on. Switching to a mode without WebUSB would leave no way back to this panel, so "Remember last mode" will be turned off automatically (replug the puck to return to Steam mode).';
+  }
   // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
   // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
   // second, so a link still up after a few seconds means it did not.
   if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
   if(!confirm(i18nDialog(msg))) return;
+  if(lockoutRisk){
+    await setField(16, 0);
+    log("Remember last mode disabled automatically before switching to a no-WebUSB mode");
+  }
   const dev=S.dev;
-  send([0x03, m]).then(ok=>{
-    if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
-    log("mode switch requested — device will reboot");
-    setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
-  });
+  const ok=await send([0x03, m]);
+  if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
+  log("mode switch requested — device will reboot");
+  setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
 }
 
 function makeWuIcon(web){
@@ -22216,9 +22654,28 @@ function initModePicker(){
   const groupsHost=$("#modeGroups"), varHost=$("#modeVariants");
   if(!groupsHost || !varHost) return;
   groupsHost.textContent="";
+  const familyGroups=new Map();
   const familyBoxes=new Map();
   const mlButtons=new Map();
-  const restoreDesc=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
+  let lastVarKey="";
+  const defaultDescMode=()=>{
+    const active=S.lastP ? S.lastP[1] : 0;
+    if(S.selectedMainline){
+      const ml=MODE_MAINLINES.find(x=>x.id===S.selectedMainline);
+      if(ml){
+        const avail=ml.modes.filter(modeAvailable);
+        if(avail.length) return avail.includes(active) ? active : avail[0];
+      }
+    }
+    return active;
+  };
+  const previewMode=m=>{ S.hoveredMode=m; showModeDesc(m); };
+  // Restore description only when the pointer leaves the whole mode picker area,
+  // avoiding flicker while crossing the gap between mainline and variant buttons.
+  groupsHost.addEventListener("mouseleave", ()=>{ S.hoveredMode=null; showModeDesc(defaultDescMode()); });
+  groupsHost.addEventListener("focusout", e=>{
+    if(!groupsHost.contains(e.relatedTarget)){ S.hoveredMode=null; showModeDesc(defaultDescMode()); }
+  });
 
   for(const ml of MODE_MAINLINES){
     let box=familyBoxes.get(ml.family);
@@ -22228,6 +22685,7 @@ function initModePicker(){
       box=document.createElement("div"); box.className="modes";
       grp.append(h, box);
       groupsHost.appendChild(grp);
+      familyGroups.set(ml.family, grp);
       familyBoxes.set(ml.family, box);
     }
     const b=document.createElement("button");
@@ -22240,16 +22698,15 @@ function initModePicker(){
         S.selectedMainline=null;
         requestModeSwitch(avail[0] ?? ml.modes[0]);
       } else {
-        S.selectedMainline=ml.id;
+        S.selectedMainline=(S.selectedMainline===ml.id) ? null : ml.id;
         syncModePicker(S.lastP ? S.lastP[1] : 0);
-        showModeDesc(avail.includes(S.lastP ? S.lastP[1] : -1) ? S.lastP[1] : avail[0]);
+        showModeDesc(defaultDescMode());
       }
     };
     b.onmouseenter=b.onfocus=()=>{
       const cur=S.lastP ? S.lastP[1] : -1;
-      showModeDesc(ml.modes.includes(cur) ? cur : ml.modes[0]);
+      previewMode(ml.modes.includes(cur) ? cur : ml.modes[0]);
     };
-    b.onmouseleave=b.onblur=restoreDesc;
     box.appendChild(b);
     mlButtons.set(ml.id, b);
   }
@@ -22267,8 +22724,12 @@ function initModePicker(){
       const avail=ml.modes.filter(modeAvailable);
       b.classList.toggle("hide", avail.length===0);
       const isActive=ml.modes.includes(activeMode);
+      const isOpen=ml.id===openId && avail.length>1;
       b.classList.toggle("active", isActive);
-      b.classList.toggle("selected", ml.id===openId && avail.length>1);
+      b.classList.toggle("selected", isOpen);
+      const btnKey=avail.length<=1 ? "1:"+avail[0] : "m:"+avail.length+":"+(isActive?activeMode:-1)+":"+(isOpen?1:0);
+      if(b.dataset.renderKey===btnKey) continue;
+      b.dataset.renderKey=btnKey;
       if(avail.length<=1){
         const m=avail[0] ?? ml.modes[0];
         b.dataset.mode=m;
@@ -22279,16 +22740,25 @@ function initModePicker(){
         const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=ml.name;
         const badge=document.createElement("span"); badge.className="mvar";
         if(isActive && ml.variantLabels && ml.variantLabels[activeMode]) badge.textContent=ml.variantLabels[activeMode];
-        else { badge.textContent=String(avail.length); badge.dataset.i18nSkip=""; }
+        else { badge.textContent=(isOpen ? "▾ " : "▸ ") + avail.length; badge.dataset.i18nSkip=""; }
         b.append(lbl, badge);
       }
     }
 
     const openMl=openId ? MODE_MAINLINES.find(x=>x.id===openId) : null;
     const openAvail=openMl ? openMl.modes.filter(modeAvailable) : [];
+    const varKey=(openMl ? openMl.id : "") + ":" + activeMode + ":" + openAvail.join(",");
+    // Skip rebuilding #modeVariants on routine 500 ms status polls when nothing changed,
+    // so hovering a variant button never loses hover or flickers.
+    if(varKey===lastVarKey) return;
+    lastVarKey=varKey;
+
     varHost.classList.toggle("hide", openAvail.length<=1);
     varHost.textContent="";
     if(openAvail.length>1){
+      // Mount the variant picker directly inside the chosen mainline's family group.
+      const hostGrp=familyGroups.get(openMl.family);
+      if(hostGrp && varHost.parentElement!==hostGrp) hostGrp.appendChild(varHost);
       const head=document.createElement("div"); head.className="mode-variants-head";
       const title=document.createElement("span"); title.className="colhead"; title.textContent=openMl.name;
       const hint=document.createElement("span"); hint.className="note"; hint.style.margin="0"; hint.textContent="Select a variant to switch";
@@ -22301,8 +22771,7 @@ function initModePicker(){
         const vlabel=(openMl.variantLabels && openMl.variantLabels[m]) || MODE_NAMES[m];
         decorateModeBtn(vb, m, vlabel);
         vb.onclick=()=>requestModeSwitch(m);
-        vb.onmouseenter=vb.onfocus=()=>showModeDesc(m);
-        vb.onmouseleave=vb.onblur=restoreDesc;
+        vb.onmouseenter=vb.onfocus=()=>previewMode(m);
         row.appendChild(vb);
       }
       varHost.append(head, row);
