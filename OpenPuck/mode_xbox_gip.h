@@ -21,4 +21,3 @@ extern XboxGipController g_xboxGipCtl;
 
 bool xboxGipVendorControlXfer(uint8_t rhport, uint8_t stage,
 			      const tusb_control_request_t *request);
-const uint16_t *xboxGipMsOs10String(void);

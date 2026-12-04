@@ -996,104 +996,6 @@ static void hdPcmRun(uint8_t slot, const uint16_t bands[4],
 	}
 }
 
-struct TrigToneState {
-	uint8_t amp[2];
-	unsigned long received;
-	HdTone tone[2];
-};
-static TrigToneState g_trigTone[NSLOT] = {};
-
-void hapticXboxGipRumble(uint8_t slot, uint8_t leftMain, uint8_t rightMain,
-			 uint8_t leftTrig, uint8_t rightTrig)
-{
-	if (slot >= NSLOT)
-		return;
-	if (leftMain > 100u)
-		leftMain = 100u;
-	if (rightMain > 100u)
-		rightMain = 100u;
-	if (leftTrig > 100u)
-		leftTrig = 100u;
-	if (rightTrig > 100u)
-		rightTrig = 100u;
-
-	uint32_t lm = (uint32_t)leftMain * 65535u / 100u;
-	uint32_t rm = (uint32_t)rightMain * 65535u / 100u;
-	uint8_t mode = g_trigHaptics;
-	if (mode == TRIG_HAPTICS_GRIPS || mode == TRIG_HAPTICS_BOTH) {
-		lm += (uint32_t)leftTrig * 65535u / 100u;
-		rm += (uint32_t)rightTrig * 65535u / 100u;
-		if (lm > 65535u)
-			lm = 65535u;
-		if (rm > 65535u)
-			rm = 65535u;
-	}
-
-	uint32_t pm = __get_PRIMASK();
-	__disable_irq();
-	g_trigTone[slot].amp[0] = leftTrig;
-	g_trigTone[slot].amp[1] = rightTrig;
-	g_trigTone[slot].received = millis();
-	__set_PRIMASK(pm);
-
-	hapticRumbleGrip((uint16_t)lm, (uint16_t)rm, slot);
-}
-
-// Emulates Xbox impulse triggers as 0x83 tones on the left/right trackpads
-// (125..185 Hz stays below the 250..300 Hz quiet ceiling).
-static void hapticTrigTask()
-{
-	unsigned long now = millis();
-	uint8_t mode = g_trigHaptics;
-	bool padMode =
-		modeIsXboxGip(g_usbMode) &&
-		(mode == TRIG_HAPTICS_PADS || mode == TRIG_HAPTICS_BOTH) &&
-		g_rumble && g_hapticRelay && !USBDevice.suspended();
-
-	for (uint8_t slot = 0; slot < NSLOT; slot++) {
-		TrigToneState &st = g_trigTone[slot];
-		uint32_t pm = __get_PRIMASK();
-		__disable_irq();
-		uint8_t a0 = st.amp[0], a1 = st.amp[1];
-		unsigned long rxMs = st.received;
-		__set_PRIMASK(pm);
-
-		if (hapticShortcutFeedbackActive(slot)) {
-			st.tone[0].on = st.tone[1].on = false;
-			continue;
-		}
-		bool ok = padMode && !haptic82Blocked(slot) &&
-			  (now - rxMs <= 2500u);
-		uint8_t amps[2] = { a0, a1 };
-		for (uint8_t side = 0; side < 2; side++) {
-			uint8_t a = ok ? amps[side] : 0;
-			bool want = false;
-			int8_t gain = -60;
-			uint16_t hz = 125u;
-			if (a) {
-				uint32_t amp16 = (uint32_t)a * 65535u / 100u;
-				uint32_t scaled = amp16 * g_rumbleScale / 200u;
-				if (scaled > 65535u)
-					scaled = 65535u;
-				if (scaled) {
-					hz = (uint16_t)(125u + (uint32_t)a *
-								       60u /
-								       100u);
-					int g = hdToneGain((uint16_t)scaled) +
-						6;
-					if (g > -3)
-						g = -3;
-					gain = (int8_t)g;
-					want = true;
-				}
-			}
-			hdToneKeep(slot, st.tone[side],
-				   side == 0 ? HSIDE_LPAD : HSIDE_RPAD, want,
-				   gain, hz, now);
-		}
-	}
-}
-
 struct ShortcutFeedback {
 	unsigned long started;
 	uint8_t count, pulse;
@@ -1115,7 +1017,6 @@ void hapticShortcutFeedback(uint8_t slot, uint8_t pulses, bool force)
 	hapticCancelPendingOn(slot);
 	hdPadOff(slot, HSIDE_PADS);
 	g_hdRumble[slot].tone[1].on = g_hdRumble[slot].tone[3].on = false;
-	g_trigTone[slot].tone[0].on = g_trigTone[slot].tone[1].on = false;
 	g_shortcutFeedback[slot] = { millis(), pulses, 0xFF, false };
 }
 
@@ -1713,6 +1614,104 @@ void hapticReinit(uint8_t slot)
 			     slot);
 	}
 }
+struct TrigToneState {
+	uint8_t amp[2];
+	unsigned long received;
+	HdTone tone[2];
+};
+static TrigToneState g_trigTone[NSLOT] = {};
+
+void hapticXboxGipRumble(uint8_t slot, uint8_t leftMain, uint8_t rightMain,
+			 uint8_t leftTrig, uint8_t rightTrig)
+{
+	if (slot >= NSLOT)
+		return;
+	if (leftMain > 100u)
+		leftMain = 100u;
+	if (rightMain > 100u)
+		rightMain = 100u;
+	if (leftTrig > 100u)
+		leftTrig = 100u;
+	if (rightTrig > 100u)
+		rightTrig = 100u;
+
+	uint32_t lm = (uint32_t)leftMain * 65535u / 100u;
+	uint32_t rm = (uint32_t)rightMain * 65535u / 100u;
+	uint8_t mode = g_trigHaptics;
+	if (mode == TRIG_HAPTICS_GRIPS || mode == TRIG_HAPTICS_BOTH) {
+		lm += (uint32_t)leftTrig * 65535u / 100u;
+		rm += (uint32_t)rightTrig * 65535u / 100u;
+		if (lm > 65535u)
+			lm = 65535u;
+		if (rm > 65535u)
+			rm = 65535u;
+	}
+
+	uint32_t pm = __get_PRIMASK();
+	__disable_irq();
+	g_trigTone[slot].amp[0] = leftTrig;
+	g_trigTone[slot].amp[1] = rightTrig;
+	g_trigTone[slot].received = millis();
+	__set_PRIMASK(pm);
+
+	hapticRumbleGrip((uint16_t)lm, (uint16_t)rm, slot);
+}
+
+// Emulates Xbox impulse triggers as 0x83 tones on the left/right trackpads
+// (125..185 Hz stays below the 250..300 Hz quiet ceiling).
+static void hapticTrigTask()
+{
+	unsigned long now = millis();
+	uint8_t mode = g_trigHaptics;
+	bool padMode =
+		modeIsXboxGip(g_usbMode) &&
+		(mode == TRIG_HAPTICS_PADS || mode == TRIG_HAPTICS_BOTH) &&
+		g_rumble && g_hapticRelay && !USBDevice.suspended();
+
+	for (uint8_t slot = 0; slot < NSLOT; slot++) {
+		TrigToneState &st = g_trigTone[slot];
+		uint32_t pm = __get_PRIMASK();
+		__disable_irq();
+		uint8_t a0 = st.amp[0], a1 = st.amp[1];
+		unsigned long rxMs = st.received;
+		__set_PRIMASK(pm);
+
+		if (hapticShortcutFeedbackActive(slot)) {
+			st.tone[0].on = st.tone[1].on = false;
+			continue;
+		}
+		bool ok = padMode && !haptic82Blocked(slot) &&
+			  (now - rxMs <= 2500u);
+		uint8_t amps[2] = { a0, a1 };
+		for (uint8_t side = 0; side < 2; side++) {
+			uint8_t a = ok ? amps[side] : 0;
+			bool want = false;
+			int8_t gain = -60;
+			uint16_t hz = 125u;
+			if (a) {
+				uint32_t amp16 = (uint32_t)a * 65535u / 100u;
+				uint32_t scaled = amp16 * g_rumbleScale / 200u;
+				if (scaled > 65535u)
+					scaled = 65535u;
+				if (scaled) {
+					hz = (uint16_t)(125u + (uint32_t)a *
+								       60u /
+								       100u);
+					int g = hdToneGain((uint16_t)scaled) +
+						6;
+					if (g > -3)
+						g = -3;
+					gain = (int8_t)g;
+					want = true;
+				}
+			}
+			hdToneKeep(slot, st.tone[side],
+				   side == 0 ? HSIDE_LPAD : HSIDE_RPAD, want,
+				   gain, hz, now);
+		}
+	}
+}
+
 void hapticInit()
 {
 	g_hapticStop = 0;
