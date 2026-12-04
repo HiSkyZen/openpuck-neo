@@ -93,7 +93,7 @@ function onGone(){
   window._flightAuto=false; // re-arm the one-shot flight-trail auto-load for the next reconnect
   window._wedgeEp=false; window._wedgePeak=0; // re-arm the live wedge logger for the next wedge episode
   window._lastBlobTs=0; window._hbLostEp=false; // re-arm the heartbeat watchdog (don't fire on a stale pre-reset timestamp)
-  S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; pendingInRead=null; // re-default the config tab to the mode on next connect
+  S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; S.selectedMainline=null; S.cap=0; S.cap2=0; S.cap3=0; pendingInRead=null; // re-default the config tab to the mode on next connect
   // the next device may be a different puck: its profiles are read afresh
   S.profiles=S.profiles.map(()=>null); S.profileSel=[]; S.profileLoadDue.clear(); S.gesture=null; S.jc2Set=null; S.jc2SetDue=false;
   const preSel=$("#ledPreset"); if(preSel) preSel.value="default";

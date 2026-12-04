@@ -18,9 +18,11 @@ export const S = {
   isDongle:false,
   lastP:null, // most recent status-blob payload (config source for Export)
   lastSw:null, // most recent 0xAE Switch Pro / HD rumble / shortcut frame (blob v23+)
-  // v31 capability bytes from the status blob (WB_CAP / WB_CAP2, payload p[250]/p[251]); 0 on firmware
-  // older than v31, which hides every v31 feature (see protocol.js capsV31)
-  cap:0, cap2:0,
+  // v31 capability bytes from the status blob (WB_CAP / WB_CAP2 / WB_CAP3, payload p[250]/p[251]/p[258]); 0 on
+  // firmware older than v31, which hides every v31 feature (see protocol.js capsV31)
+  cap:0, cap2:0, cap3:0,
+  // Mode page: mainline currently expanded in the variant picker (null = follow active mode)
+  selectedMainline:null,
   // Stability test: armed = active across reconnects; stabStart = ms of the current run; stabLastRun = last
   // completed run {secs} (ended by a reset). Kept in-page so it survives the device reset (not a page refresh).
   stabArmed:false, stabStart:0, stabLastRun:null,

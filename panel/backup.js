@@ -9,7 +9,7 @@ import { modalDone, modalOpen, modalStage } from './firmware.js';
 import { rfBackupSnapshot, rfRestoreEnabled } from './rf.js';
 import { jc2SetBackup, jc2SetCapable, jc2SetFieldOk, jc2SetLoad } from './jc2set.js';
 import { psReadAll, psRestore } from './profset.js';
-import { JC2_TYPE, LZ_TYPE, QAM_SELECT_FIELD0, QAM_SELECT_INDEX0, jc2ProfilesCapable, profilesCapable, profilesLoad } from './profiles.js';
+import { JC2_TYPE, LZ_TYPE, QAM_SELECT_FIELD0, QAM_SELECT_INDEX0, XBSX_TYPE, jc2ProfilesCapable, profilesCapable, profilesLoad, xbsxProfilesCapable } from './profiles.js';
 
 // ---- Backup / clone ----
 // A backup file is { magic, version, bonds[4], config{} }. bonds come from the 0x09 export (0xA7 frame); the
@@ -62,9 +62,11 @@ export function buildBackup(p, bp){
   if(p[0]>=30 && S.profiles.slice(0,TYPE_DEFS.length).every(Boolean) && S.gesture){
     cfg.profiles=S.profiles.slice(0,TYPE_DEFS.length).map(t=>({active:t.active, maps:t.maps.map(m=>m.slice()), pads:t.pads.map(x=>x.slice())}));
     cfg.profileGesture={...S.gesture};
-    // Joy-Con 2 mode's own profiles, on firmware that has them
+    // Joy-Con 2 and Xbox Series X own profiles, on firmware that has them
     const j=S.profiles[JC2_TYPE];
     if(jc2ProfilesCapable() && j) cfg.jc2Profiles={active:j.active, maps:j.maps.map(m=>m.slice()), pads:j.pads.map(x=>x.slice())};
+    const x=S.profiles[XBSX_TYPE];
+    if(xbsxProfilesCapable() && x) cfg.xbsxProfiles={active:x.active, maps:x.maps.map(m=>m.slice()), pads:x.pads.map(x=>x.slice())};
   }
   // Joy-Con 2 mode's own haptics, gyro and other settings, as [Switch field, value] pairs (read by exportBackup)
   const j2=jc2SetBackup();
@@ -104,6 +106,7 @@ export async function exportBackup(){
       S.profsetBackup=await psReadAll();
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(xbsxProfilesCapable() && !await profilesLoad(XBSX_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2SetCapable() && !await jc2SetLoad()){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
       if(lizardCapable()){
         const maps=[];
@@ -149,6 +152,7 @@ export async function importBackup(file){
        Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
   if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
      (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
+     (hc.xbsxProfiles!==undefined && !profOk(hc.xbsxProfiles)) ||
      (hc.profileSettings!==undefined && !(Array.isArray(hc.profileSettings) && hc.profileSettings.length<=8 &&
        hc.profileSettings.every(k=>Array.isArray(k) && k.length<=3 && k.every(r=>Array.isArray(r) && r.length<=64 && r.every(byte))))) ||
      (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
@@ -190,6 +194,7 @@ export async function importBackup(file){
   // [type, profiles] to restore: the controller types, then Joy-Con 2's where both sides have them
   const profList=profN?c.profiles.map((t,et)=>[et,t]):[];
   if(profN && c.jc2Profiles && jc2ProfilesCapable()) profList.push([JC2_TYPE,c.jc2Profiles]);
+  if(profN && c.xbsxProfiles && xbsxProfilesCapable()) profList.push([XBSX_TYPE,c.xbsxProfiles]);
   const hapN=(S.lastP && S.lastP[0]>=30 && Array.isArray(c.types))?c.types.slice(0,typeN).reduce((n,t)=>n+HAP_KEYS.filter(([key])=>t && t[key]!==undefined).length,0):0;
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have

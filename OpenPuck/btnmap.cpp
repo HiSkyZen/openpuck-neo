@@ -10,10 +10,11 @@ using namespace Adafruit_LittleFS_Namespace;
 #define BM_FILE "/btnmap.bin"
 #define BM_TMP "/btnmap.tmp"
 #define BM_MAGIC 0x42
-#define BM_VERSION 5
+#define BM_VERSION 6
 // [magic][version][types][profiles][sources], then per type [active] and its profiles [target x sources][pad x2],
 // then (version 2) the gesture [enabled][prev][next], then (version 3) the active Lizard profile, then (version 4)
-// the Joy-Con 2 [active] and profiles in the per-type layout, then (version 5) the gesture's [modifier][pulse].
+// the Joy-Con 2 [active] and profiles in the per-type layout, then (version 5) the gesture's [modifier][pulse],
+// then (version 6) the Xbox Series X [active] and profiles in the per-type layout.
 // Older versions read with the defaults for what they lack.
 #define BM_HDR 5
 #define BM_PROFILE_BYTES (RS_COUNT + 2)
@@ -21,7 +22,8 @@ using namespace Adafruit_LittleFS_Namespace;
 #define BM_LEN_V2 (BM_LEN_V1 + 3)
 #define BM_LEN_V3 (BM_LEN_V2 + 1)
 #define BM_LEN_V4 (BM_LEN_V3 + 1 + BM_PROFILES * BM_PROFILE_BYTES)
-#define BM_LEN (BM_LEN_V4 + 2)
+#define BM_LEN_V5 (BM_LEN_V4 + 2)
+#define BM_LEN (BM_LEN_V5 + 1 + BM_PROFILES * BM_PROFILE_BYTES)
 static_assert(BM_LEN <= SJ_CAP_BTNMAP, "btnmap.bin outgrew its journal slot");
 static_assert(BM_PROFILES == LZ_PROFILES,
 	      "Lizard keeps as many profiles as the emulated types");
@@ -35,6 +37,8 @@ uint8_t g_profileActive[ET_COUNT];
 uint8_t g_lizardActive;
 MapProfile g_jc2Profile[BM_PROFILES];
 uint8_t g_jc2Active;
+MapProfile g_xbsxProfile[BM_PROFILES];
+uint8_t g_xbsxActive;
 
 ProfileGesture g_gesture = { 1, RS_LB, RS_RB };
 uint32_t g_gestureMask;
@@ -58,26 +62,42 @@ MapProfile &btnmapActive(uint8_t et)
 	return g_profile[et][g_profileActive[et]];
 }
 
-// one profile of an emulated type or of Joy-Con 2; callers check the range first (bmValid)
+// one profile of an emulated type, Joy-Con 2 or Xbox Series X; callers check the range first (bmValid)
 static MapProfile &bmProfile(uint8_t et, uint8_t profile)
 {
-	return et == BM_JC2 ? g_jc2Profile[profile] : g_profile[et][profile];
+	if (et == BM_JC2)
+		return g_jc2Profile[profile];
+	if (et == BM_XBSX)
+		return g_xbsxProfile[profile];
+	return g_profile[et][profile];
 }
 
 static uint8_t &bmActiveOf(uint8_t et)
 {
-	return et == BM_JC2 ? g_jc2Active : g_profileActive[et];
+	if (et == BM_JC2)
+		return g_jc2Active;
+	if (et == BM_XBSX)
+		return g_xbsxActive;
+	return g_profileActive[et];
 }
 
-// Joy-Con 2 has the Switch's trackpad settings, the Joy-Con 2 mice among them
+// Joy-Con 2 has the Switch's trackpad settings; Xbox Series X has Xbox's
 static uint8_t bmPadType(uint8_t et)
 {
-	return et == BM_JC2 ? ET_SWITCH : et;
+	if (et == BM_JC2)
+		return ET_SWITCH;
+	if (et == BM_XBSX)
+		return ET_XBOX;
+	return et;
 }
 
 uint8_t btnmapRunningKind()
 {
-	return g_usbMode == MODE_SW_JC2 ? BM_JC2 : g_etype;
+	if (g_usbMode == MODE_SW_JC2)
+		return BM_JC2;
+	if (modeIsXboxGip(g_usbMode))
+		return BM_XBSX;
+	return g_etype;
 }
 
 static const uint8_t BM_JC2_PADDLE[4] = { REMAP_CODE_JC2_L_SL,
@@ -93,6 +113,24 @@ void btnmapJc2Default(MapProfile *p)
 		p->map.target[RS_L4 + i] = BM_JC2_PADDLE[i];
 	p->map.target[RS_QAM] = REMAP_CODE_JC2_CHAT;
 	p->padStick[0] = p->padStick[1] = PS_OFF;
+}
+
+void btnmapXbsxDefault(MapProfile *p)
+{
+	const TypeCfg &d = g_typeDefault[ET_XBOX];
+	remapLegacyMap(&p->map, d.back, REMAP_CODE_CAPTURE, d.abSwap, false);
+	p->padStick[0] = p->padStick[1] = PS_OFF;
+}
+
+static void bmXbsxFromXbox()
+{
+	for (uint8_t i = 0; i < BM_PROFILES; i++) {
+		MapProfile &p = g_xbsxProfile[i];
+		p = g_profile[ET_XBOX][i];
+		if (p.map.target[RS_QAM] == 0)
+			p.map.target[RS_QAM] = REMAP_CODE_CAPTURE;
+	}
+	g_xbsxActive = g_profileActive[ET_XBOX];
 }
 
 // Before the Joy-Con 2 profiles, mode 14 ran the Switch profile and played a paddle left on its factory code
@@ -145,6 +183,8 @@ static uint8_t bmGestureKind()
 {
 	if (g_usbMode == MODE_SW_JC2)
 		return BM_JC2;
+	if (modeIsXboxGip(g_usbMode))
+		return BM_XBSX;
 	if (g_etype < ET_COUNT)
 		return g_etype;
 	return g_usbMode == MODE_LIZARD ? BM_LIZARD : ET_NONE;
@@ -178,6 +218,7 @@ static void bmFromLegacy()
 		g_profileActive[et] = 0;
 	}
 	bmJc2FromSwitch();
+	bmXbsxFromXbox();
 }
 
 static void bmSerialize(uint8_t *d)
@@ -210,6 +251,13 @@ static void bmSerialize(uint8_t *d)
 	}
 	*d++ = g_gestureMod;
 	*d++ = g_gesturePulse;
+	*d++ = g_xbsxActive;
+	for (uint8_t i = 0; i < BM_PROFILES; i++) {
+		memcpy(d, g_xbsxProfile[i].map.target, RS_COUNT);
+		d += RS_COUNT;
+		*d++ = g_xbsxProfile[i].padStick[0];
+		*d++ = g_xbsxProfile[i].padStick[1];
+	}
 }
 
 static bool bmGestureModOk(uint8_t mod, uint8_t pulse)
@@ -224,8 +272,10 @@ static bool bmParse(const uint8_t *d, size_t n)
 	const bool v1 = n == BM_LEN_V1 && d[1] == 1,
 		   v2 = n == BM_LEN_V2 && d[1] == 2,
 		   v3 = n == BM_LEN_V3 && d[1] == 3,
-		   v4 = n == BM_LEN_V4 && d[1] == 4;
-	if (!(v1 || v2 || v3 || v4 || (n == BM_LEN && d[1] == BM_VERSION)) ||
+		   v4 = n == BM_LEN_V4 && d[1] == 4,
+		   v5 = n == BM_LEN_V5 && d[1] == 5;
+	if (!(v1 || v2 || v3 || v4 || v5 ||
+	      (n == BM_LEN && d[1] == BM_VERSION)) ||
 	    d[0] != BM_MAGIC || d[2] != ET_COUNT || d[3] != BM_PROFILES ||
 	    d[4] != RS_COUNT)
 		return false;
@@ -252,6 +302,20 @@ static bool bmParse(const uint8_t *d, size_t n)
 				j + 1 + i * BM_PROFILE_BYTES + RS_COUNT;
 			if (!padStickAllowed(ET_SWITCH, pad[0]) ||
 			    !padStickAllowed(ET_SWITCH, pad[1]))
+				return false;
+		}
+	}
+	// the Xbox Series X block (version 6), checked before anything is taken
+	const uint8_t *xb = d + BM_LEN_V5;
+	const bool hasXbsx = n == BM_LEN;
+	if (hasXbsx) {
+		if (xb[0] >= BM_PROFILES)
+			return false;
+		for (uint8_t i = 0; i < BM_PROFILES; i++) {
+			const uint8_t *pad =
+				xb + 1 + i * BM_PROFILE_BYTES + RS_COUNT;
+			if (!padStickAllowed(ET_XBOX, pad[0]) ||
+			    !padStickAllowed(ET_XBOX, pad[1]))
 				return false;
 		}
 	}
@@ -285,12 +349,23 @@ static bool bmParse(const uint8_t *d, size_t n)
 	}
 	// version 5: the gesture's modifier and pulse; before it, the Mode shortcuts' modifier and always a pulse
 	const uint8_t *m = d + BM_LEN_V4;
-	if (n == BM_LEN && bmGestureModOk(m[0], m[1])) {
+	if ((v5 || hasXbsx) && bmGestureModOk(m[0], m[1])) {
 		g_gestureMod = m[0];
 		g_gesturePulse = m[1];
 	} else {
 		g_gestureMod = GESTURE_MOD_FOLLOW;
 		g_gesturePulse = 1;
+	}
+	if (hasXbsx) {
+		g_xbsxActive = *xb++;
+		for (uint8_t i = 0; i < BM_PROFILES; i++) {
+			memcpy(g_xbsxProfile[i].map.target, xb, RS_COUNT);
+			xb += RS_COUNT;
+			g_xbsxProfile[i].padStick[0] = *xb++;
+			g_xbsxProfile[i].padStick[1] = *xb++;
+		}
+	} else {
+		bmXbsxFromXbox();
 	}
 	return true;
 }
@@ -312,8 +387,8 @@ void btnmapLoad()
 		// one byte over BM_LEN, so a longer file (a newer build's) reads as the wrong length
 		static uint8_t data[BM_LEN + 1];
 		const int n = storageReadFile(BM_FILE, data, sizeof data);
-		ok = (n == BM_LEN || n == BM_LEN_V4 || n == BM_LEN_V3 ||
-		      n == BM_LEN_V2 || n == BM_LEN_V1) &&
+		ok = (n == BM_LEN || n == BM_LEN_V5 || n == BM_LEN_V4 ||
+		      n == BM_LEN_V3 || n == BM_LEN_V2 || n == BM_LEN_V1) &&
 		     bmParse(data, (size_t)n);
 	}
 	if (!ok) {
@@ -340,6 +415,14 @@ bool btnmapJc2Active(MapProfile *p)
 	if (!g_bmReady)
 		return false;
 	*p = g_jc2Profile[g_jc2Active];
+	return true;
+}
+
+bool btnmapXbsxActive(MapProfile *p)
+{
+	if (!g_bmReady)
+		return false;
+	*p = g_xbsxProfile[g_xbsxActive];
 	return true;
 }
 
@@ -380,7 +463,7 @@ void btnmapSetPadStick(uint8_t et, uint8_t pad, uint8_t v)
 
 static bool bmValid(uint8_t et, uint8_t profile)
 {
-	return g_bmReady && (et < ET_COUNT || et == BM_JC2) &&
+	return g_bmReady && (et < ET_COUNT || et == BM_JC2 || et == BM_XBSX) &&
 	       profile < BM_PROFILES;
 }
 
@@ -424,6 +507,11 @@ bool btnmapResetProfile(uint8_t et, uint8_t profile)
 		return false;
 	if (et == BM_JC2) {
 		btnmapJc2Default(&g_jc2Profile[profile]);
+		bmChanged(et, profile);
+		return true;
+	}
+	if (et == BM_XBSX) {
+		btnmapXbsxDefault(&g_xbsxProfile[profile]);
 		bmChanged(et, profile);
 		return true;
 	}
@@ -592,7 +680,7 @@ bool btnmapSetProfilePadStick(uint8_t et, uint8_t profile, uint8_t pad,
 
 size_t btnmapDump(uint8_t et, uint8_t *out)
 {
-	if (!g_bmReady || (et > BM_LIZARD && et != BM_JC2))
+	if (!g_bmReady || (et > BM_LIZARD && et != BM_JC2 && et != BM_XBSX))
 		return 0;
 	if (et == BM_LIZARD) {
 		const uint8_t f[] = { 1,

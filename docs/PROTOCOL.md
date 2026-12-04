@@ -950,10 +950,9 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | `p[257]` | reserved | mode LED field (field 163) — written 0 |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | DualSense speaker output + 1 (field `189`): 1 off, 2 trackpads, 3 grips, 4 trackpads + grips | 0 = firmware without the setting |
+| `p[260]` | `WB_CAP3` | bit0 = mode 20 (`MODE_XBOX_SX`), bit1 = mode 21 (`MODE_XBOX_ELITE2`), bit2 = mode 22 (`MODE_PS5_EDGE`), bit3 = mode 23 (`MODE_PS5_EDGE_GAME`), bit4 = mode 24 (`MODE_XBOX_SX_CLEAN`), bit5 = mode 25 (`MODE_XBOX_ELITE2_CLEAN`), bit6 = Xbox Series X profile kind (`BM_XBSX` = 6, `PS_XBSX` = 6) and Elite 2 / DualSense Edge extension fields (`PSF_EXT_*`); modes 17..19 are reserved for Switch 2 BLE/USB / Joy-Con 2 USB |
 
-The v31 payload is 260 bytes (frame `p[2..261]`); the tail block above owns
-`p[252..259]` and `p[260..261]` go out as undocumented zeros (the static blob
-buffer prefills zero) -- reserved for the next tail growth.
+The v31 payload is 260 bytes (frame `p[2..261]`); `p[261]` stays 0 (reserved).
 
 The caps are live-computed (`webusbCapBits()` / `webusbCap2Bits()` in `webusb_config.cpp`): the wave that
 lands a mode flips its bit there, one line.
@@ -1165,10 +1164,14 @@ Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older
 | 37 | Switch Pro gyro mapping, 1 = legacy (`38`) | Switch |
 | 38 | HD trackpad strength, % / 2 (`231`) | Switch, Joy-Con 2 |
 | 39, 40 | trackpad mouse speed divider (4..255), glide (0..99) (`1`, `2`) | Xbox, Lizard |
+| 41 | native extension buttons on/off (`PSF_EXT_NATIVE`: Elite 2 paddles / DualSense Edge paddles + Fn, default 1) | DS5, Xbox Series X (`PS_XBSX` = 6) |
+| 42..45 | native extension assignment for `L4`, `R4`, `L5`, `R5` (`0` = use Button map, `1..4` = native button 1..4) | DS5, Xbox Series X |
+| 46, 47 | left / right trackpad extension mapping (`EXT_PAD_*`: `0` off, `1..4` click, `5..8` touch, `9` click split, `10` touch split) | DS5, Xbox Series X |
 
 `0xBE` frame: `[0xBE][len][ver=1][kind][profiles=3][fields][active profile][3 × fields record bytes]`, with
-`fields` 21 on the first per-profile builds and 41 since the feedback block (fields 21..40); read the count from
-the frame. A field that does nothing for the kind is refused and reads as its default.
+`fields` 21 on the first per-profile builds, 41 with the feedback block (fields 21..40), and 48 with the
+Elite 2 / DualSense Edge extension block (fields 41..47); read the count from the frame. A field that does
+nothing for the kind is refused and reads as its default.
 
 Profile reset (`0x2F`) and copy (`0x32`) also reset / copy the record and the kind's binds rules.
 

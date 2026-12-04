@@ -2,7 +2,7 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { held, log, N, setNote } from './util.js';
 import { readFrame, send, setField } from './protocol.js';
-import { BTN_GLYPH, TYPE_DEFS, jc2El, typeEls } from './types.js';
+import { BTN_GLYPH, TYPE_DEFS, jc2El, typeEls, xbsxEl } from './types.js';
 import { fillIcon, iconEl } from './icons.js';
 import { glyphSelect, repaintGlyphSelects } from './glyphselect.js';
 import { lzIsDirty, lzV2Load } from './lizard.js';
@@ -25,7 +25,11 @@ export const LZ_TYPE = 4;
 export const JC2_TYPE = 5;
 const CAP2_JC2_MAP = 0x04;
 export const jc2ProfilesCapable = () => profilesCapable() && !!(S.cap2 & CAP2_JC2_MAP);
-const padEls = et => et === JC2_TYPE ? jc2El : typeEls[et];
+// Xbox Series X / Elite Series 2 profiles (firmware BM_XBSX = 6), gated on WB_CAP3 bit 6.
+export const XBSX_TYPE = 6;
+const CAP3_XBSX_MAP = 0x40;
+export const xbsxProfilesCapable = () => profilesCapable() && !!(S.cap3 & CAP3_XBSX_MAP);
+const padEls = et => et === JC2_TYPE ? jc2El : et === XBSX_TYPE ? xbsxEl : typeEls[et];
 
 // The firmware's RemapSource order. own = the target code a source acts as by default (the type's label for it
 // names the button); the paddles, QAM and trackpad clicks have names of their own. The trackpad clicks (20, 21)
@@ -117,7 +121,7 @@ export function syncReservedQam(){
 const gestureOf = (p, g) => ({enabled: p[g], prev: p[g + 1], next: p[g + 2],
   ...(p.length >= g + 5 ? {mod: p[g + 3], pulse: p[g + 4]} : {})});
 function applyFrame(p){
-  if(p.length < 5 || p[0] !== 1 || p[1] > JC2_TYPE) return false;
+  if(p.length < 5 || p[0] !== 1 || p[1] > XBSX_TYPE) return false;
   if(p[1] === LZ_TYPE){
     if(!p[3]) return false;
     S.profiles[LZ_TYPE] = {active: p[2], count: p[3]};
@@ -168,8 +172,9 @@ export function profilesNoteBlob(p){
     const have = S.profiles[et];
     if(!have || have.active !== ((p[209] >> (2 * et)) & 3)) S.profileLoadDue.add(et);
   }
-  // the blob has no room for the Joy-Con 2 profile in use: read it once, and again whenever its tab opens
+  // the blob has no room for the Joy-Con 2 or Xbox Series X profile in use: read once, and again when their tab opens
   if(jc2ProfilesCapable() && !S.profiles[JC2_TYPE]) S.profileLoadDue.add(JC2_TYPE);
+  if(xbsxProfilesCapable() && !S.profiles[XBSX_TYPE]) S.profileLoadDue.add(XBSX_TYPE);
 }
 // The Lizard profile in use rides the 0xAE frame (byte 47 of its payload), which is read on every poll too.
 export function profilesNoteSw(s){
@@ -420,7 +425,7 @@ function renderLizardProfiles(){
 export function syncProfileVisibility(){
   const on = profilesCapable();
   if(lz) lz.box.classList.toggle("hide", !on);
-  recs.forEach((rec, et) => rec && rec.cards.forEach(c => c.classList.toggle("hide", !(et === JC2_TYPE ? jc2ProfilesCapable() : on))));
+  recs.forEach((rec, et) => rec && rec.cards.forEach(c => c.classList.toggle("hide", !(et === JC2_TYPE ? jc2ProfilesCapable() : et === XBSX_TYPE ? xbsxProfilesCapable() : on))));
   // its own class, not .hide: the QAM row is also hidden while QAM is the shortcut modifier
   for(const el of document.querySelectorAll(".prof-legacy")) el.classList.toggle("prof-off", on);
 }

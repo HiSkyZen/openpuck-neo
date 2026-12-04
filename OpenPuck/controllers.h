@@ -123,3 +123,6 @@ extern Ps5AuthController g_ps5AuthCtl;
 // Mode 15 (Xbox 360 console) singleton, defined in mode_xbox360.cpp (full type in mode_xbox360.h).
 class Xbox360Controller;
 extern Xbox360Controller g_xbox360Ctl;
+// Modes 20/21/24/25 (Xbox Series X / Elite Series 2 GIP), defined in mode_xbox_gip.cpp.
+class XboxGipController;
+extern XboxGipController g_xboxGipCtl;

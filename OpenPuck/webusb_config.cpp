@@ -14,6 +14,7 @@
 #include "hitch_policy.h" // hitchQualitySnapshot / hitchStatsReset (op 0x43/0x44, v31)
 #include "link_stats.h" // LS_FRAME_LEN, linkStatsMoveMarker (blob p[258])
 #include "xinput_auth.h" // xinputAuthControl: the 360 handshake's vendor requests (mode 15)
+#include "mode_xbox_gip.h" // xboxGipVendorControlXfer: GIP MS OS 1.0/2.0 descriptors
 #include "haptics.h"
 #include "puck_hid.h"
 #include "triton.h" // g_in raw IMU (diagnostic readout)
@@ -52,6 +53,9 @@ __wrap_tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage,
 	// path is the fallback; the core sends every vendor request here first).
 	if (g_usbMode == MODE_XBOX360 &&
 	    xinputAuthControl(rhport, stage, request))
+		return true;
+	if (modeIsXboxGip(g_usbMode) &&
+	    xboxGipVendorControlXfer(rhport, stage, request))
 		return true;
 	// What the host asks of us tells PC from console (host_detect.h): Windows fetches the MS OS 2.0
 	// descriptor (vendor request 2 on wIndex 7), a browser the WebUSB landing page / connects the panel
@@ -162,6 +166,14 @@ static uint8_t webusbCap2Bits(void)
 	if (g_usbMode == MODE_SW_JC2)
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;
+}
+
+// WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /
+// Elite 2 GIP + DualSense Edge + clean GIP variants); bit 6 = BM_XBSX / PS_XBSX
+// / PSF_EXT_* profile tabs.
+static uint8_t webusbCap3Bits(void)
+{
+	return 0x7Fu;
 }
 // Firmware-update ack ([0xAB][5][status][nextOff u32 LE]). Like the blob it is written from the usbd task
 // (webusbSofDrain), but unlike the blob it is NEVER dropped -- the panel's transfer flow-control is strict
@@ -528,6 +540,9 @@ static void webusbSendBlob()
 	p[258] = linkStatsMoveMarker();
 	// DualSense speaker output + 1 (field 189); 0 on firmware without it
 	p[259] = (uint8_t)(1u + g_audioSpeakerOut);
+	// WB_CAP3: modes 20..25 + BM_XBSX/ext profiles
+	p[260] = webusbCap3Bits();
+	p[261] = 0;
 	for (uint8_t et = 0; et < ET_COUNT; et++) {
 		p[212 + et] = (uint8_t)(g_typeRumbleScale[et] / 2);
 		for (uint8_t k = 0; k < HAP_COUNT; k++)
@@ -1719,7 +1734,7 @@ void webusbPoll()
 				bool ok = false;
 				switch (op) {
 				case 0x2C:
-					ok = et <= BM_LIZARD || et == BM_JC2;
+					ok = et <= BM_XBSX;
 					break;
 				case 0x2D:
 					ok = btnmapSetEntry(et, buf[2], buf[3],
@@ -1776,14 +1791,14 @@ void webusbPoll()
 				// a profile's settings follow it in every kind (Lizard's gyro mouse too), not only the running one
 				if (ok)
 					applyActiveType();
-				if (et <= BM_LIZARD || et == BM_JC2)
+				if (et <= BM_XBSX)
 					g_mapDumpType = et;
 			}
 			// 0x4B <type> <modifier> <pulse>: the profile switch's modifier (0 = the four back buttons, 1 =
 			// QAM) and confirmation pulse (0 / 1), puck-wide like 0x33; answered with the type's 0xB0 frame
 			else if (op == 0x4B) {
 				btnmapSetGestureMod(buf[2], buf[3]);
-				if (buf[1] <= BM_LIZARD || buf[1] == BM_JC2)
+				if (buf[1] <= BM_XBSX)
 					g_mapDumpType = buf[1];
 			}
 

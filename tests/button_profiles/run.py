@@ -52,6 +52,8 @@ static void forget() // a reboot: nothing of the profiles survives but the file
 	memset(g_profileActive, 0xAA, sizeof g_profileActive);
 	memset(g_jc2Profile, 0, sizeof g_jc2Profile);
 	g_jc2Active = 0xAA;
+	memset(g_xbsxProfile, 0, sizeof g_xbsxProfile);
+	g_xbsxActive = 0xAA;
 }
 static bool same(const MapProfile &a, const MapProfile &b)
 {
@@ -265,7 +267,7 @@ int main()
 	assert(btnmapDump(ET_DS4, frame) == BM_DUMP_LEN && frame[0] == 1 && frame[1] == ET_DS4 && frame[2] == 1);
 	assert(frame[3] == BM_PROFILES && frame[4] == RS_COUNT);
 	assert(!memcmp(frame + 5 + (RS_COUNT + 2), g_profile[ET_DS4][1].map.target, RS_COUNT) && frame[5 + 2 * (RS_COUNT + 2) - 2 + 0] == 0);
-	assert(btnmapDump(BM_JC2 + 1, frame) == 0); // ET_COUNT is the Lizard profiles
+	assert(btnmapDump(BM_XBSX + 1, frame) == 0); // ET_COUNT is the Lizard profiles
 	// all of it survives a reboot
 	btnmapFlush();
 	static MapProfile snapshot[ET_COUNT][BM_PROFILES];
@@ -368,7 +370,7 @@ int main()
 		assert(btnmapSetGesture(1, RS_LB, RS_RB));
 		btnmapFlush();
 		std::vector<uint8_t> v3 = file();
-		assert(v3.size() == BM_LEN_FOR_TEST && v3[1] == 5);
+		assert(v3.size() == BM_LEN_FOR_TEST && v3[1] == 6);
 		v3[BM_V3_FOR_TEST - 3] = RS_A; // a gesture button no shortcut may lose
 		files["/btnmap.bin"] = v3;
 		forget();
@@ -403,7 +405,7 @@ int main()
 		assert(shortcutHostButtons(TB_QAM | TB_RB) == TB_QAM && shortcutHostButtons(CHORD_BACK4 | TB_RB) == (CHORD_BACK4 | TB_RB));
 		// saved: survives a reboot
 		btnmapFlush();
-		assert(file().size() == BM_LEN_FOR_TEST && file()[BM_LEN_FOR_TEST - 2] == GESTURE_MOD_QAM && file()[BM_LEN_FOR_TEST - 1] == 0);
+		assert(file().size() == BM_LEN_FOR_TEST && file()[BM_V5_FOR_TEST - 2] == GESTURE_MOD_QAM && file()[BM_V5_FOR_TEST - 1] == 0);
 		forget();
 		g_gestureMod = GESTURE_MOD_FOLLOW; g_gesturePulse = 1;
 		btnmapLoad();
@@ -416,11 +418,11 @@ int main()
 		forget();
 		btnmapLoad();
 		assert(g_gestureMod == GESTURE_MOD_FOLLOW && g_gesturePulse == 1 && g_profileActive[ET_DS5] == (was + 1) % BM_PROFILES);
-		// a bad pair in a version 5 file is dropped alone
+		// a bad pair in a version 5/6 file is dropped alone
 		assert(btnmapSetGestureMod(GESTURE_MOD_BACK4, 0));
 		btnmapFlush();
 		std::vector<uint8_t> v5 = file();
-		v5[BM_LEN_FOR_TEST - 2] = 7;
+		v5[BM_V5_FOR_TEST - 2] = 7;
 		files["/btnmap.bin"] = v5;
 		forget();
 		btnmapLoad();
@@ -475,7 +477,7 @@ int main()
 		assert(btnmapDump(BM_LIZARD, lf) == 10 && lf[1] == BM_LIZARD && lf[2] == 1 && lf[3] == BM_PROFILES && lf[4] == 0);
 		assert(lf[5] == g_gesture.enabled && lf[6] == g_gesture.prev && lf[7] == g_gesture.next);
 		assert(lf[8] == gestureModEffective() && lf[9] == g_gesturePulse);
-		assert(btnmapDump(BM_JC2 + 1, lf) == 0);
+		assert(btnmapDump(BM_XBSX + 1, lf) == 0);
 		// in Lizard mode the live map is the active profile, and selecting loads the new one
 		g_usbMode = MODE_LIZARD;
 		assert(btnmapLizardSelect(0) && g_lizardMap.count == 1 && g_lizardMap.bindings[0].outData[1] == 0x28);
@@ -607,7 +609,7 @@ int main()
 		// a Switch profile takes no Joy-Con 2 only button
 		assert(!btnmapSetEntry(ET_SWITCH, 0, RS_B, REMAP_CODE_JC2_R_SR));
 		btnmapFlush();
-		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 5);
+		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 6);
 		forget();
 		btnmapLoad();
 		assert(g_jc2Active == 2 && g_jc2Profile[1].map.target[RS_B] == REMAP_CODE_JC2_R_SR);
@@ -617,9 +619,13 @@ int main()
 		assert(g_jc2Profile[1].map.target[RS_B] == 2 || g_jc2Profile[1].map.target[RS_B] == 1);
 		assert(g_jc2Profile[1].map.target[RS_R4] == REMAP_CODE_JC2_R_SR);
 		assert(g_jc2Profile[1].map.target[RS_QAM] == REMAP_CODE_JC2_CHAT);
-		// the dump answers for Joy-Con 2
+		// the dump answers for Joy-Con 2 and Xbox Series X (BM_XBSX)
 		uint8_t f[BM_DUMP_LEN];
 		assert(btnmapDump(BM_JC2, f) == BM_DUMP_LEN && f[1] == BM_JC2 && f[2] == 2);
+		assert(g_xbsxProfile[0].map.target[RS_QAM] == REMAP_CODE_CAPTURE);
+		assert(btnmapSetEntry(BM_XBSX, 0, RS_A, 2));
+		assert(g_profile[ET_XBOX][0].map.target[RS_A] != 2);
+		assert(btnmapDump(BM_XBSX, f) == BM_DUMP_LEN && f[1] == BM_XBSX);
 	}
 
 	// without a mounted filesystem the profiles still come up, and nothing is written
@@ -632,7 +638,7 @@ int main()
 	btnmapLegacySet(ET_DS4, 0, 1);
 	assert(g_profile[ET_DS4][0].map.target[RS_L4] == 1);
 }
-'''.replace('BM_LEN_FOR_TEST', '(BM_V4_FOR_TEST + 2)').replace('BM_V4_FOR_TEST', '(BM_V3_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V3_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
+'''.replace('BM_LEN_FOR_TEST', '(BM_V5_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V5_FOR_TEST', '(BM_V4_FOR_TEST + 2)').replace('BM_V4_FOR_TEST', '(BM_V3_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V3_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
 head = '''#include <stdint.h>
 #include <stddef.h>
 #include <string.h>

@@ -74,12 +74,14 @@ using namespace Adafruit_LittleFS_Namespace;
 // puck composite (4 HID + WebUSB) exceeds the default 256 B config buffer
 static uint8_t g_usbCfgDesc[512];
 
-// Per-mode USB serial suffix (modes 1..MODE_MAX: X=xbox N=hori L=lizard P=swpro
-// S=ps5 G=hidgyro Q=ps5game D=ds4game 3=ps3 O=original-xbox J=dinput I=sinput
-// A=ps5auth 2=switch2-jc2 6=xbox360 W=wake). 'C' is reserved for the CDC mode,
-// see puck_hid.cpp
-static const char MODE_SUFFIX[] = { 'X', 'N', 'L', 'P', 'S', 'G', 'Q', 'D',
-				    '3', 'O', 'J', 'I', 'A', '2', '6', 'W' };
+// Per-mode USB serial suffix (modes 1..MODE_MAX). 17..19 are reserved for
+// Switch 2 modes; 20..25 are Xbox Series X / Elite 2 / DualSense Edge variants.
+// 'C' is reserved for the CDC mode, see puck_hid.cpp.
+static const char MODE_SUFFIX[] = { 'X', 'N', 'L', 'P', 'S', 'G', 'Q', 'D', '3',
+				    'O', 'J', 'I', 'A', '2', '6', 'W', 'U', 'Y',
+				    'Z', 'V', 'E', 'F', 'H', 'K', 'M' };
+static_assert(sizeof(MODE_SUFFIX) == MODE_MAX,
+	      "MODE_SUFFIX must cover modes 1..MODE_MAX");
 // Fixed-interface flags captured at boot so usbReenumerate (dynamic mount, no reboot) replays them.
 static bool s_dynWantWebusb = false, s_dynWantWakeMouse = false;
 
@@ -245,6 +247,9 @@ void setup()
 	// Xbox 360 console mode presents a genuine pad to the console: no wake mouse, no WebUSB panel (same gating
 	// as the clean-PS modes -- the console would reject the extra interfaces).
 	const bool xboxClean = g_usbMode == MODE_XBOX360;
+	// Clean Xbox Series X / Elite 2 GIP modes drop Wake HID and WebUSB for
+	// strict single-interface xboxgip.sys / GameInput enumeration.
+	const bool gipClean = modeIsCleanXboxGip(g_usbMode);
 	// MODE_WAKE: one boot-protocol keyboard and nothing else (the S5 embedded controller watching the port runs a
 	// minimal USB stack written against real keyboards). Keeps remote wakeup in bmAttributes like a real keyboard.
 	const bool wakeKbd = modeIsWake(g_usbMode);
@@ -329,12 +334,13 @@ void setup()
 		// no endpoint room for wake mouse on a normal puck boot -- wake is registered above instead). Skipped for PS
 		// modes so the device stays a genuine PlayStation controller without an unexpected mouse interface.
 		if (!puckMode && !keepCdc && !psClean && !modeIsPS(g_usbMode) &&
-		    !xboxClean && !wakeKbd)
+		    !xboxClean && !gipClean && !wakeKbd)
 			wakeHidBegin();
 
 		// WebUSB config panel -- every mode EXCEPT the PlayStation modes. Puck: registered above (IF 0) before wake +
 		// slots; other clean modes after controller. PS modes omit it to present a genuine single-HID PS controller.
-		if (!puckMode && !psClean && !xboxClean && !wakeKbd)
+		if (!puckMode && !psClean && !xboxClean && !gipClean &&
+		    !wakeKbd)
 			usb_web.begin();
 		// bmAttributes: required(0x80) | remote_wakeup(0x20). Remote Wakeup lets us signal wake-from-sleep.
 		// The PS3/Sixaxis (the only clean-PS mode on this static path) advertises 0x80 only -- match it so a
@@ -382,7 +388,18 @@ void setup()
 					   "PS5(auth)",
 					   "SWITCH2(joycon2+mouse)",
 					   "XBOX360(console)",
-					   "WAKE(kbd)" };
+					   "WAKE(kbd)",
+					   "RESERVED(17)",
+					   "RESERVED(18)",
+					   "RESERVED(19)",
+					   "XBOX-SX(gip)",
+					   "XBOX-ELITE2(gip)",
+					   "PS5-EDGE(dualsense-edge)",
+					   "PS5-EDGE(clean)",
+					   "XBOX-SX(gip,clean)",
+					   "XBOX-ELITE2(gip,clean)" };
+	static_assert(sizeof(MODE_NAME) / sizeof(MODE_NAME[0]) == MODE_MAX + 1,
+		      "MODE_NAME must cover modes 0..MODE_MAX");
 	Serial.printf("# copycat up: unit=%s board=%s, mode=%s\n", g_unit,
 		      g_board,
 		      MODE_NAME[g_usbMode <= MODE_MAX ? g_usbMode : 0]);

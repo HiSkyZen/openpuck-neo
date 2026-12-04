@@ -7,5 +7,6 @@ extern "C" {
 
 const usbd_class_driver_t *xinputClassDriver(void);
 const usbd_class_driver_t *xbox360ClassDriver(void);
+const usbd_class_driver_t *xboxGipClassDriver(void);
 const usbd_class_driver_t *xboxOgClassDriver(void);
 const usbd_class_driver_t *uac1_get_driver(void);

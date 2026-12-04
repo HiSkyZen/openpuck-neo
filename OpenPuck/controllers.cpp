@@ -13,6 +13,7 @@
 #include "mode_xbox_og.h"
 #include "mode_joycon2_ble.h"
 #include "mode_xbox360.h"
+#include "mode_xbox_gip.h"
 #include "mode_wake.h"
 
 IController *g_active = nullptr;
@@ -60,6 +61,14 @@ IController *controllerFor(uint8_t mode)
 		return &g_xbox360Ctl;
 	case MODE_WAKE:
 		return &g_wakeCtl;
+	case MODE_XBOX_SX:
+	case MODE_XBOX_ELITE2:
+	case MODE_XBOX_SX_CLEAN:
+	case MODE_XBOX_ELITE2_CLEAN:
+		return &g_xboxGipCtl;
+	case MODE_PS5_EDGE:
+	case MODE_PS5_EDGE_GAME:
+		return &g_ps5Ctl;
 	default:
 		return &g_steamPuck;
 	}

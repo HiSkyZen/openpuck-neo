@@ -37,11 +37,18 @@ extern uint8_t g_lizardActive;
 #define BM_JC2 (ET_COUNT + 1)
 extern MapProfile g_jc2Profile[BM_PROFILES];
 extern uint8_t g_jc2Active;
-// The map kind the running mode reads: BM_JC2 in mode 14, else the emulated type (ET_NONE in the puck modes).
+// Xbox Series X / Elite Series 2 (modes 20, 21, 24, 25) keep their own BM_PROFILES button maps so Share (code 18,
+// default on QAM) and trackpad choices stay separate from Xbox 360 / Original Xbox.
+#define BM_XBSX (ET_COUNT + 2)
+extern MapProfile g_xbsxProfile[BM_PROFILES];
+extern uint8_t g_xbsxActive;
+// The map kind the running mode reads: BM_JC2 in mode 14, BM_XBSX in Xbox GIP modes, else the emulated type.
 uint8_t btnmapRunningKind();
 // The factory Joy-Con 2 profile: the Switch type's factory map, with L4 / R4 / L5 / R5 as the left SL, right SR,
 // left SR, right SL, and Quick Access as GameChat.
 void btnmapJc2Default(MapProfile *p);
+// The factory Xbox Series X profile: the Xbox factory map with Quick Access mapped to Share (REMAP_CODE_CAPTURE).
+void btnmapXbsxDefault(MapProfile *p);
 // In Lizard mode selecting also loads the profile into the live g_lizardMap. Reset and copy write the profile's
 // file, through the live map when the profile is the one Lizard mode is running, else through scratch.
 bool btnmapLizardSelect(uint8_t profile, uint32_t holdMs = 0);
@@ -55,6 +62,8 @@ void btnmapLoad();
 bool btnmapActiveMap(uint8_t et, ButtonMap *m);
 // The active Joy-Con 2 profile (map and trackpads); false until btnmapLoad() has run.
 bool btnmapJc2Active(MapProfile *p);
+// The active Xbox Series X / Elite 2 profile (map and trackpads); false until btnmapLoad() has run.
+bool btnmapXbsxActive(MapProfile *p);
 MapProfile &btnmapActive(uint8_t et);
 
 // Edits through the older per-type settings, applied to the active profile: k 0-3 paddle (L4, R4, L5, R5),
