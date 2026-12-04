@@ -62,12 +62,12 @@ export const advCapable = () => !!(cap2() & CAP2_ADV);
 
 // Run fn with the bulk pipe to ourselves: wait for the poll and any other owner to finish, then hold fieldBusy.
 async function withPipe(fn) {
-  if (!S.dev) { log("not connected"); return null; }
+  if (!S.dev) { log("not connected", {level:"warn"}); return null; }
   for (let i = 0; i < 800 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy || S.flightBusy || S.capturing); i++) await adv_sleep(5);
   if (S.fieldBusy) { log("the puck is busy, try again"); return null; }
   S.fieldBusy = true;
   try { return await fn(); }
-  catch (e) { log("advanced: " + e.message); return null; }
+  catch (e) { log("advanced: " + e.message, {level:"error"}); return null; }
   finally { S.fieldBusy = false; }
 }
 // One frame that starts with `marker`; other frames are skipped whole. Payload (header stripped) or null.
@@ -110,7 +110,7 @@ async function setAdv(f, v) {
   if (psCapable() && fieldPsf(f)) { await psWriteField(f, v); return; }
   const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
   if (r) { advVals = r; renderAdv(); }
-  else log("advanced setting: no readback from the puck");
+  else log("advanced setting: no readback from the puck", {level:"warn"});
 }
 export async function advLoad() {
   if (!advCapable()) return;

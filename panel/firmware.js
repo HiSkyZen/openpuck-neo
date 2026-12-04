@@ -392,7 +392,7 @@ const VARIANT_WARN={
 };
 function flashRelease(rel,variant){
   const asset=relAsset(rel,variant);
-  if(!asset){ log("release "+rel.tag_name+" has no "+variant+" .uf2 asset"); return; }
+  if(!asset){ log("release "+rel.tag_name+" has no "+variant+" .uf2 asset", {level:"error"}); return; }
   const kb=Math.round((asset.size||0)/1024);
   runUpdate("Updating to "+rel.tag_name+(VARIANT_LABEL[variant]||""),
     "Update the puck to "+rel.tag_name+(VARIANT_WARN[variant]||"?")

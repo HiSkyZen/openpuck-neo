@@ -105,7 +105,7 @@ export const psCtxRec = () => { const c = psCtx(); return psRec(c.kind, c.prof);
 
 const listeners = [];
 export const onProfset = fn => listeners.push(fn);
-const notify = () => { for(const fn of listeners) try{ fn(); }catch(e){ log("profile settings: " + e.message); } };
+const notify = () => { for(const fn of listeners) try{ fn(); }catch(e){ log("profile settings: " + e.message, {level:"error"}); } };
 
 const psSleep = ms => new Promise(r => setTimeout(r, ms));
 function take(p){

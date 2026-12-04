@@ -19,7 +19,7 @@ function row(e){
   const t = document.createElement("span"); t.className = "log-t"; t.textContent = stamp(e.t);
   const lv = document.createElement("span"); lv.className = "log-lv"; lv.textContent = levelName[e.level];
   const c = document.createElement("span"); c.className = "log-cat"; c.textContent = catName[e.cat];
-  const m = document.createElement("span"); m.className = "log-msg"; m.textContent = e.msg; m.dataset.i18nSkip = "";
+  const m = document.createElement("span"); m.className = "log-msg"; m.textContent = e.msg + (e.count > 1 ? "  (×" + e.count + ")" : ""); m.dataset.i18nSkip = "";
   r.append(t, lv, c, m);
   return r;
 }
@@ -53,13 +53,13 @@ export function initLogView(){
   $("#logSearch").addEventListener("input", e => { lf.q = e.target.value.trim().toLowerCase(); render(); });
   $("#logClear").onclick = () => { LOG.entries.length = 0; render(); };
   $("#logSave").onclick = () => {
-    const txt = LOG.entries.filter(match).map(e => stamp(e.t) + "  " + e.level.toUpperCase().padEnd(5) + "  " + e.cat.padEnd(8) + "  " + e.msg).join("\n");
+    const txt = LOG.entries.filter(match).map(e => stamp(e.t) + "  " + e.level.toUpperCase().padEnd(5) + "  " + e.cat.padEnd(8) + "  " + e.msg + (e.count > 1 ? "  (x" + e.count + ")" : "")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt + "\n"], {type: "text/plain"}));
     a.download = "openpuck-log.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  LOG.onAdd = e => {
+  LOG.onAdd = (e, repeat) => {
     if(shown){ if(match(e)) render(); }
-    else if(e.level !== "info"){ unseen++; badge(); }
+    else if(e.level !== "info" && !repeat){ unseen++; badge(); }
   };
   document.addEventListener("pagechange", ev => { shown = ev.detail === "pgLog"; if(shown){ unseen = 0; badge(); render(); } });
   render();

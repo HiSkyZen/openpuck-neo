@@ -31,7 +31,7 @@ async function openDevice(d){
       for(const e of a.endpoints){ if(e.type==="bulk"){ if(e.direction==="in")bin=e.endpointNumber; else bout=e.endpointNumber; } }
       if(bin&&bout){ found={ifNum:itf.interfaceNumber, epIn:bin, epOut:bout}; break; }
     }
-    if(!found){ log("no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device"); S.dev=null; return false; }
+    if(!found){ log("no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device", {level:"error"}); S.dev=null; return false; }
     ifNum=found.ifNum; S.epIn=found.epIn; S.epOut=found.epOut;
     await S.dev.claimInterface(ifNum);
     await S.dev.controlTransferOut({requestType:"class", recipient:"interface", request:0x22, value:0x01, index:ifNum});

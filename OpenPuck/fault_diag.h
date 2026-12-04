@@ -64,6 +64,11 @@ uint8_t faultDiagCurStage();
 // reports, since it is built in the usbtx stage and the current stage there is always usbtx.
 uint8_t faultDiagSlowStage();
 uint32_t faultDiagStallMs();
+// A long flash save made progress (one file written): feed the watchdog and tell the 6 s black-box hang detector,
+// without ending the loop iteration -- the stall the panel shows still counts from the last loop beat. A save
+// with no controller linked (settings journal write-back + cfg + binds + profset) can write several files in one
+// iteration, each up to ~2 s, which together could outlast the ~8 s watchdog.
+void faultDiagFlashProgress();
 const char *faultDiagStageStr(uint8_t s);
 
 // Watchdog pre-reset PC capture ("software SWD"): arm in setup() right after NRF_WDT->TASKS_START. After a

@@ -305,7 +305,7 @@ function toggleRfChannel(idx, cb){
   const bits=rfEnabled.slice(); bits[idx]=cb.checked;
   if(!bits.some(Boolean)){
     cb.checked=true;
-    log("RF channels: keep at least one channel enabled");
+    log("RF channels: keep at least one channel enabled", {level:"warn"});
     return;
   }
   rfChannelSetCustom=true;

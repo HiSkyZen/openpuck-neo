@@ -185,6 +185,7 @@ void faultDiagArmIntentionalReset()
 // straight to the panel during the ~8s before the watchdog fires.
 static volatile uint8_t g_curStage = 0xFF;
 static volatile uint32_t g_loopBeatMs = 0;
+static volatile uint32_t g_flashBeatMs = 0;
 
 // Where this loop() iteration's time went: the stage that ran longest since the last beat. The status blob is
 // built in the usbtx stage (usbTxPump drains it), so reporting the current stage there named usbtx for every
@@ -218,6 +219,12 @@ void faultDiagBeat()
 	g_stageStartMs = now;
 	g_iterSlowMs = 0;
 	g_iterSlowStage = 0xFF;
+}
+
+void faultDiagFlashProgress()
+{
+	NRF_WDT->RR[0] = WDT_RR_RR_Reload;
+	g_flashBeatMs = millis();
 }
 
 uint8_t faultDiagSlowStage()
@@ -352,12 +359,13 @@ extern "C" void bbTimerBody(void)
 {
 	NRF_TIMER4->EVENTS_COMPARE[0] = 0;
 	(void)NRF_TIMER4->EVENTS_COMPARE[0]; // readback: event write is posted
-	static uint32_t lastBeat;
+	static uint32_t lastBeat, lastFlash;
 	static uint16_t stuck;
 	static bool dumped;
-	uint32_t b = g_loopBeatMs;
-	if (b != lastBeat) {
+	uint32_t b = g_loopBeatMs, fl = g_flashBeatMs;
+	if (b != lastBeat || fl != lastFlash) {
 		lastBeat = b;
+		lastFlash = fl;
 		stuck = 0;
 		return;
 	}
