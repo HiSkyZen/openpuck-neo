@@ -36,7 +36,11 @@ static uint8_t psActive(uint8_t kind)
 {
 	if (kind < ET_COUNT)
 		return g_profileActive[kind];
-	return kind == PS_LIZARD ? g_lizardActive : g_jc2Active;
+	if (kind == PS_LIZARD)
+		return g_lizardActive;
+	if (kind == PS_XBSX)
+		return g_xbsxActive;
+	return g_jc2Active;
 }
 
 static uint8_t psSharedKind()
@@ -45,6 +49,8 @@ static uint8_t psSharedKind()
 		return PS_LIZARD;
 	if (g_usbMode == MODE_SW_JC2)
 		return PS_JC2;
+	if (modeIsXboxGip(g_usbMode))
+		return PS_XBSX;
 	return g_etype < ET_COUNT ? g_etype : ET_XBOX;
 }
 
@@ -240,19 +246,26 @@ void profsetInit()
 	if (got > 0 && profsetLoad(g_profset, s_io, (size_t)got, &fields) &&
 	    fields < PSF_COUNT) {
 		// a file from before the feedback block: every profile takes the feedback in force now, as each kind
-		// had one copy of it for all its profiles
-		for (uint8_t k = 0; k < PS_KINDS; k++)
-			for (uint8_t p = 0; p < PS_PROFILES; p++) {
-				ProfSetRec &r = g_profset[k][p], now = r;
-				psStoreShared(k, now);
-				psStoreKind(k, now);
-				for (uint8_t i = fields < PSF_FEEDBACK ?
-							 PSF_FEEDBACK :
-							 fields;
-				     i < PSF_COUNT; i++)
-					r.v[i] = now.v[i];
-				profsetSanitize(k, &r);
+		// had one copy of it for all its profiles; fields >= PSF_EXT_NATIVE keep their fresh defaults.
+		const uint8_t fbEnd = PSF_EXT_NATIVE;
+		if (fields < fbEnd) {
+			for (uint8_t k = 0; k < PS_KINDS; k++) {
+				if (k == PS_XBSX)
+					continue;
+				for (uint8_t p = 0; p < PS_PROFILES; p++) {
+					ProfSetRec &r = g_profset[k][p],
+						   now = r;
+					psStoreShared(k, now);
+					psStoreKind(k, now);
+					for (uint8_t i = fields < PSF_FEEDBACK ?
+								 PSF_FEEDBACK :
+								 fields;
+					     i < fbEnd; i++)
+						r.v[i] = now.v[i];
+					profsetSanitize(k, &r);
+				}
 			}
+		}
 		psSave();
 	} else if (got <= 0 || !fields) {
 		// first boot with per-profile settings: every profile of a kind takes the settings in force now. The
@@ -270,6 +283,38 @@ void profsetInit()
 	memset(s_kindLoaded, 0xFF, sizeof s_kindLoaded);
 	s_sharedKind = s_sharedProf = 0xFF;
 	s_ready = true;
+}
+
+void profsetApplyLive()
+{
+	if (!s_ready)
+		return;
+	if (modeIsXboxGip(g_usbMode) && g_xbsxActive < PS_PROFILES) {
+		const ProfSetRec &r = g_profset[PS_XBSX][g_xbsxActive];
+		g_padHaptics = r.v[PSF_PAD_HAP];
+		g_ledBright = r.v[PSF_LED];
+		g_rumble = r.v[PSF_RUMBLE];
+		g_rumbleScale = (uint16_t)r.v[PSF_RUMBLE2] * 2u;
+		g_padClick = r.v[PSF_HAP + HAP_CLICK];
+		g_padTick = r.v[PSF_HAP + HAP_TICK];
+		g_padTickGain = r.v[PSF_HAP + HAP_TICKGAIN];
+		g_trigHaptics = r.v[PSF_HAP + HAP_TRIG];
+		g_dpadClick = r.v[PSF_HAP + HAP_DPAD];
+		g_gyroGate = r.v[PSF_GATE];
+		g_extNative = r.v[PSF_EXT_NATIVE];
+		for (uint8_t i = 0; i < 4; i++)
+			g_extBack[i] = r.v[PSF_EXT_BACK_L4 + i];
+		g_extPad[0] = r.v[PSF_EXT_PAD_L];
+		g_extPad[1] = r.v[PSF_EXT_PAD_R];
+	} else if (g_etype == ET_DS5 && g_profileActive[ET_DS5] < PS_PROFILES) {
+		const ProfSetRec &r =
+			g_profset[ET_DS5][g_profileActive[ET_DS5]];
+		g_extNative = r.v[PSF_EXT_NATIVE];
+		for (uint8_t i = 0; i < 4; i++)
+			g_extBack[i] = r.v[PSF_EXT_BACK_L4 + i];
+		g_extPad[0] = r.v[PSF_EXT_PAD_L];
+		g_extPad[1] = r.v[PSF_EXT_PAD_R];
+	}
 }
 
 void profsetSync()

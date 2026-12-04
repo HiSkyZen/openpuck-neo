@@ -46,7 +46,9 @@ void profsetDefaults(uint8_t kind, ProfSetRec *r)
 	r->v[PSF_LZ_SENS] = 10;
 	r->v[PSF_LZ_MIX] = 100;
 	r->v[PSF_LZ_DZ] = 15;
-	const uint8_t et = kind < ET_COUNT ? kind : ET_SWITCH;
+	const uint8_t et = kind < ET_COUNT ? kind :
+			   kind == PS_XBSX ? ET_XBOX :
+					     ET_SWITCH;
 	r->v[PSF_PAD_HAP] = kind == PS_LIZARD ? PAD_HAPTICS_ON :
 						kPadHapDefault[et];
 	r->v[PSF_RUMBLE] = 1;
@@ -58,17 +60,35 @@ void profsetDefaults(uint8_t kind, ProfSetRec *r)
 	r->v[PSF_HD_PAD2] = 50;
 	r->v[PSF_M_DIV] = 64;
 	r->v[PSF_M_FRIC] = 94;
+	r->v[PSF_EXT_NATIVE] = 1;
+	if (kind == PS_XBSX) {
+		// Elite 2 default: L4=P3(UL), R4=P1(UR), L5=P4(LL), R5=P2(LR)
+		r->v[PSF_EXT_BACK_L4] = 3;
+		r->v[PSF_EXT_BACK_R4] = 1;
+		r->v[PSF_EXT_BACK_L5] = 4;
+		r->v[PSF_EXT_BACK_R5] = 2;
+	} else if (kind == ET_DS5) {
+		// DualSense Edge default: L4=Left Paddle, R4=Right Paddle, L5=Left Fn, R5=Right Fn
+		r->v[PSF_EXT_BACK_L4] = 1;
+		r->v[PSF_EXT_BACK_R4] = 2;
+		r->v[PSF_EXT_BACK_L5] = 3;
+		r->v[PSF_EXT_BACK_R5] = 4;
+	}
 }
 
 // which kinds have a feedback field
 static bool psFeedbackApplies(uint8_t kind, uint8_t id)
 {
+	if (id >= PSF_EXT_NATIVE)
+		return kind == ET_DS5 || kind == PS_XBSX;
 	if (id >= PSF_HAP && id < PSF_HAP + HAP_COUNT) {
 		const uint8_t h = (uint8_t)(id - PSF_HAP);
 		if (kind == PS_LIZARD)
 			return h == HAP_CLICK || h == HAP_TICK ||
 			       h == HAP_TICKGAIN;
-		const uint8_t et = kind == PS_JC2 ? ET_SWITCH : kind;
+		const uint8_t et = kind == PS_JC2  ? ET_SWITCH :
+				   kind == PS_XBSX ? ET_XBOX :
+						     kind;
 		return (kTypeHaptic[h].types & (1u << et)) != 0;
 	}
 	switch (id) {
@@ -174,6 +194,16 @@ bool profsetFieldValid(uint8_t kind, uint8_t id, uint8_t v, const ProfSetRec &r)
 		return v >= 4;
 	case PSF_M_FRIC:
 		return v <= 99;
+	case PSF_EXT_NATIVE:
+		return v <= 1;
+	case PSF_EXT_BACK_L4:
+	case PSF_EXT_BACK_R4:
+	case PSF_EXT_BACK_L5:
+	case PSF_EXT_BACK_R5:
+		return v <= 4;
+	case PSF_EXT_PAD_L:
+	case PSF_EXT_PAD_R:
+		return v <= EXT_PAD_MAX;
 	default:
 		if (id >= PSF_HAP && id < PSF_HAP + HAP_COUNT)
 			return typeHapticInRange((uint8_t)(id - PSF_HAP), v);

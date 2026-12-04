@@ -201,6 +201,11 @@
     border:1.5px solid currentColor;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;opacity:.85}
   .modebtn.active .mnum{background:#0b1020;border-color:#0b1020;color:var(--acc);opacity:1}
   .modebtn.active .wu{color:#0b1020}
+  .modebtn.selected:not(.active){border-color:var(--acc2);background:#142238}
+  .modebtn .mvar{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:#0e1017;color:var(--mut);border:1px solid #2b3347}
+  .modebtn.active .mvar{background:#0b1020;border-color:#0b1020;color:var(--acc)}
+  .mode-variants{margin:12px 0 0;padding:12px 14px;background:#0e1017;border:1px solid #2b3347;border-radius:10px}
+  .mode-variants-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px;flex-wrap:wrap}
   .wu{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
   .wu svg{width:14px;height:14px}
   .wu.yes{color:var(--acc)} .wu.no{color:var(--warn)}
@@ -510,32 +515,9 @@
     <section class="page hide" id="pgMode">
     <div class="card">
       <h2>USB mode</h2>
-      <!-- grouped by family; the circled number is the mode's number (shortcuts, docs). modes.js decorates each
-           button with it and with the WebUSB mark; modes 13..16 stay hidden unless the firmware advertises them -->
-      <div class="mode-groups">
-        <div class="mode-group"><div class="colhead">Steam</div><div class="modes">
-          <button data-mode="0" class="modebtn">Steam</button>
-          <button data-mode="3" class="modebtn">Lizard</button></div></div>
-        <div class="mode-group"><div class="colhead">Xbox</div><div class="modes">
-          <button data-mode="1" class="modebtn">Xbox 360</button>
-          <button data-mode="15" class="modebtn hide">Xbox 360 (console)</button>
-          <button data-mode="10" class="modebtn">Original Xbox</button></div></div>
-        <div class="mode-group"><div class="colhead">Nintendo Switch</div><div class="modes">
-          <button data-mode="4" class="modebtn">Switch Pro</button>
-          <button data-mode="2" class="modebtn">Switch HORIPAD</button>
-          <button data-mode="14" class="modebtn hide">Joy-Con 2</button></div></div>
-        <div class="mode-group"><div class="colhead">PlayStation</div><div class="modes">
-          <button data-mode="5" class="modebtn">PS5 DualSense</button>
-          <button data-mode="7" class="modebtn">PS5 DualSense (single HID)</button>
-          <button data-mode="13" class="modebtn hide">PS5 Auth (console)</button>
-          <button data-mode="6" class="modebtn">DualShock 4</button>
-          <button data-mode="8" class="modebtn">DualShock 4 (single HID)</button>
-          <button data-mode="9" class="modebtn">DualShock 3</button></div></div>
-        <div class="mode-group"><div class="colhead">PC</div><div class="modes">
-          <button data-mode="11" class="modebtn">DirectInput</button>
-          <button data-mode="12" class="modebtn">SInput</button>
-          <button data-mode="16" class="modebtn hide">Wake Keyboard</button></div></div>
-      </div>
+      <!-- grouped by family -> mainline -> variant (populated by initModePicker in panel/app.js) -->
+      <div class="mode-groups" id="modeGroups"></div>
+      <div class="mode-variants hide" id="modeVariants"></div>
       <div class="mode-legend" aria-hidden="false">
         <span><span class="wu yes"></span>WebUSB: the panel stays connected</span>
         <span><span class="wu no"></span>No WebUSB: the panel disconnects in this mode</span>
@@ -635,7 +617,7 @@
     <!-- The settings each profile carries besides its map (one set of cards for every type, profset.js), filtered by
          the category tabs like the type's own cards. -->
     <div class="mapgrid" id="profShared">
-    <div class="card hide" id="trigCard" data-cat="trig" data-kinds="0,1,2,3,5">
+    <div class="card hide" id="trigCard" data-cat="trig" data-kinds="0,1,2,3,5,6">
       <h2>Triggers</h2>
       <div class="row"><label for="trigInner">Deadzone</label><input id="trigInner"></div>
       <div class="row"><label for="trigOuter">Full press at</label><input id="trigOuter"></div>
@@ -648,13 +630,14 @@
     </div>
     <div class="card hide" id="advGyroCard" data-cat="gyro">
       <h2 id="advGyroTitle">Gyro activation & dampening</h2>
-      <div data-kinds="0,1,2,3,5">
+      <div data-kinds="0,1,2,3,5,6">
       <h3 class="sub">Gyro active</h3>
       <div class="row"><label>Xbox</label><select id="advGate0"></select></div>
       <div class="row"><label>Switch</label><select id="advGate1"></select></div>
       <div class="row"><label>DualShock 4</label><select id="advGate2"></select></div>
       <div class="row"><label>PS5 (DualSense)</label><select id="advGate3"></select></div>
       <div class="row hide"><label>Joy-Con 2</label><select id="advGateJc2"></select></div>
+      <div class="row hide"><label>Xbox Series X</label><select id="advGateXbsx"></select></div>
       <div class="note"><span class="note-lead">Pauses gyro output unless you are touching the selected grip(s).</span><ul class="note-list"><li>Accelerometer data still passes through so games keep gravity tracking.</li></ul></div>
       </div>
       <h3 class="sub">Gyro dampening</h3>
@@ -674,7 +657,7 @@
       <div class="row"><label>Fine-aim threshold</label><input type="range" id="advLzPrec" min="0" max="100"><span class="val" id="advLzPrecV"></span></div>
       <div class="note"><span class="note-lead">Tunes the gyro mouse used by Lizard mode gyro-mouse bindings.</span><ul class="note-list"><li>Dots per 360°: base pointer travel (×100 px) for one full turn before Sensitivity.</li><li>Vertical scale: adjusts vertical speed relative to horizontal.</li><li>Speed deadzone: ignores very slow hand movement.</li><li>Fine-aim threshold: slows movement below this speed for precision (0 = off).</li></ul></div>
     </div>
-    <div class="card hide" id="advStickCard" data-cat="sticks" data-kinds="0,1,2,3,5">
+    <div class="card hide" id="advStickCard" data-cat="sticks" data-kinds="0,1,2,3,5,6">
       <h2>Stick deadzone</h2>
       <div class="row"><label>Left inner deadzone</label><input type="range" id="advStickDz0" min="0" max="50"><span class="val" id="advStickDz0V"></span></div>
       <div class="row"><label>Left outer deadzone</label><input type="range" id="advStickDzO0" min="0" max="30"><span class="val" id="advStickDzO0V"></span></div>
@@ -1532,7 +1515,6 @@ const i18nEn = {
   "On D-pad on click, the click presses the D-pad instead.": "On D-pad on click, the click presses the D-pad instead.",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck build (the same one that produced the export), reconnect, then import again.",
   "Optional second LED pin (255 = None)": "Optional second LED pin (255 = None)",
   "Options": "Options",
@@ -1545,7 +1527,6 @@ const i18nEn = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "DualShock 3 mode",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4 (single HID)",
   "PS5 (DualSense)": "PS5 (DualSense)",
@@ -2797,7 +2778,40 @@ const i18nEn = {
   "Saved with each Xbox and Lizard profile.": "Saved with each Xbox and Lizard profile.",
   "Glide / friction: how far the cursor coasts after a flick.": "Glide / friction: how far the cursor coasts after a flick.",
   "Gyro active": "Gyro active",
-  "Saved with each profile.": "Saved with each profile."
+  "Saved with each profile.": "Saved with each profile.",
+  "Standard": "Standard",
+  "Standard (PC)": "Standard (PC)",
+  "Console (xSM3)": "Console (xSM3)",
+  "Single HID": "Single HID",
+  "Clean (single interface)": "Clean (single interface)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (clean)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (clean)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (clean)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (single HID)",
+  "HORIPAD": "HORIPAD",
+  "Share": "Share",
+  "Impulse triggers": "Impulse triggers",
+  "Native back paddles": "Native back paddles",
+  "Native Edge buttons (Paddles + Fn)": "Native Edge buttons (Paddles + Fn)",
+  "— use Button map —": "— use Button map —",
+  "P1 (Upper Right)": "P1 (Upper Right)",
+  "P2 (Lower Right)": "P2 (Lower Right)",
+  "P3 (Upper Left)": "P3 (Upper Left)",
+  "P4 (Lower Left)": "P4 (Lower Left)",
+  "Left Paddle": "Left Paddle",
+  "Right Paddle": "Right Paddle",
+  "Left Fn": "Left Fn",
+  "Right Fn": "Right Fn",
+  "Off (normal trackpad)": "Off (normal trackpad)",
+  "Off (normal touchpad)": "Off (normal touchpad)",
+  "Click top/bottom split": "Click top/bottom split",
+  "Touch top/bottom split": "Touch top/bottom split",
+  "Click top/bottom split (Paddle / Fn)": "Click top/bottom split (Paddle / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "Touch top/bottom split (Paddle / Fn)"
 };
 
 // ---- panel/i18n-ko.js ----
@@ -3283,7 +3297,6 @@ const i18nKo = {
   "On D-pad on click, the click presses the D-pad instead.": "'클릭 시 D-패드' 모드에서는 클릭이 D-패드 입력으로 작동합니다.",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "첫 부팅 시 모든 설정과 컨트롤러 페어링이 삭제되므로 이후 컨트롤러를 다시 페어링해야 합니다.",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck 빌드(내보내기를 생성한 것과 동일한 빌드)로 플래시하고 다시 연결한 뒤 다시 가져오세요.",
   "Optional second LED pin (255 = None)": "선택 보조 LED 핀 (255 = 없음)",
   "Options": "Options",
@@ -3296,7 +3309,6 @@ const i18nKo = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "DualShock 3 모드",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4 (단일 HID)",
   "PS5 (DualSense)": "PS5 (DualSense)",
@@ -4548,7 +4560,40 @@ const i18nKo = {
   "Saved with each Xbox and Lizard profile.": "각 Xbox 및 Lizard 프로필과 함께 저장됩니다.",
   "Glide / friction: how far the cursor coasts after a flick.": "글라이드 / 마찰: 빠르게 민 후 커서가 미끄러져 이동하는 거리입니다.",
   "Gyro active": "자이로 활성",
-  "Saved with each profile.": "각 프로필과 함께 저장됩니다."
+  "Saved with each profile.": "각 프로필과 함께 저장됩니다.",
+  "Standard": "기본",
+  "Standard (PC)": "기본 (PC)",
+  "Console (xSM3)": "콘솔 (xSM3)",
+  "Single HID": "단일 HID",
+  "Clean (single interface)": "단일 인터페이스 (Clean)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (단일 인터페이스)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (단일 인터페이스)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (단일 인터페이스)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (단일 HID)",
+  "HORIPAD": "HORIPAD",
+  "Share": "공유 (Share)",
+  "Impulse triggers": "임펄스 트리거",
+  "Native back paddles": "네이티브 후면 패들",
+  "Native Edge buttons (Paddles + Fn)": "네이티브 Edge 버튼 (패들 + Fn)",
+  "— use Button map —": "— 버튼 매핑 사용 —",
+  "P1 (Upper Right)": "P1 (오른쪽 위)",
+  "P2 (Lower Right)": "P2 (오른쪽 아래)",
+  "P3 (Upper Left)": "P3 (왼쪽 위)",
+  "P4 (Lower Left)": "P4 (왼쪽 아래)",
+  "Left Paddle": "왼쪽 패들",
+  "Right Paddle": "오른쪽 패들",
+  "Left Fn": "왼쪽 Fn",
+  "Right Fn": "오른쪽 Fn",
+  "Off (normal trackpad)": "끄기 (일반 트랙패드)",
+  "Off (normal touchpad)": "끄기 (일반 터치패드)",
+  "Click top/bottom split": "클릭 상/하 분할",
+  "Touch top/bottom split": "터치 상/하 분할",
+  "Click top/bottom split (Paddle / Fn)": "클릭 상/하 분할 (패들 / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "터치 상/하 분할 (패들 / Fn)"
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5034,7 +5079,6 @@ const i18nJa = {
   "On D-pad on click, the click presses the D-pad instead.": "「クリックで十字キー」では、クリック操作が十字キー入力になります。",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "初回起動時にすべての設定とコントローラーのペアリング情報が消去されるため、あとから再ペアリングする必要があります。",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "最新のOpenPuckビルド（エクスポート時と同じビルド）を書き込み、再接続してから再度インポートしてください。",
   "Optional second LED pin (255 = None)": "任意の2つ目のLEDピン（255 = なし）",
   "Options": "オプション",
@@ -5047,7 +5091,6 @@ const i18nJa = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "DualShock 3モード",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4（単一HID）",
   "PS5 (DualSense)": "PS5（DualSense）",
@@ -6299,7 +6342,40 @@ const i18nJa = {
   "Saved with each Xbox and Lizard profile.": "各XboxおよびLizardプロファイルと一緒に保存されます。",
   "Glide / friction: how far the cursor coasts after a flick.": "グライド／摩擦：弾いた後にカーソルが惰性で動く距離です。",
   "Gyro active": "ジャイロ有効",
-  "Saved with each profile.": "プロファイルごとに保存されます。"
+  "Saved with each profile.": "プロファイルごとに保存されます。",
+  "Standard": "標準",
+  "Standard (PC)": "標準 (PC)",
+  "Console (xSM3)": "コンソール (xSM3)",
+  "Single HID": "単一 HID",
+  "Clean (single interface)": "単一インターフェース (Clean)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (単一)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (単一)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (単一)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (単一 HID)",
+  "HORIPAD": "HORIPAD",
+  "Share": "シェア (Share)",
+  "Impulse triggers": "インパルストリガー",
+  "Native back paddles": "ネイティブ背面パドル",
+  "Native Edge buttons (Paddles + Fn)": "ネイティブ Edge ボタン (パドル + Fn)",
+  "— use Button map —": "— ボタンマップを使用 —",
+  "P1 (Upper Right)": "P1 (右上)",
+  "P2 (Lower Right)": "P2 (右下)",
+  "P3 (Upper Left)": "P3 (左上)",
+  "P4 (Lower Left)": "P4 (左下)",
+  "Left Paddle": "左パドル",
+  "Right Paddle": "右パドル",
+  "Left Fn": "左 Fn",
+  "Right Fn": "右 Fn",
+  "Off (normal trackpad)": "オフ (通常トラックパッド)",
+  "Off (normal touchpad)": "オフ (通常タッチパッド)",
+  "Click top/bottom split": "クリック上下分割",
+  "Touch top/bottom split": "タッチ上下分割",
+  "Click top/bottom split (Paddle / Fn)": "クリック上下分割 (パドル / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "タッチ上下分割 (パドル / Fn)"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -6785,7 +6861,6 @@ const i18nZhHans = {
   "On D-pad on click, the click presses the D-pad instead.": "设为“点击触发方向键”时，点击将改为触发方向键。",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "首次启动时会清除所有设置与控制器配对信息——之后您必须重新配对控制器。",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck 固件版本（与导出备份时所用的版本一致），重新连接后再导入。",
   "Optional second LED pin (255 = None)": "可选的第二个 LED 引脚（255 = 无）",
   "Options": "Options",
@@ -6798,7 +6873,6 @@ const i18nZhHans = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "DualShock 3 模式",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4（单 HID）",
   "PS5 (DualSense)": "PS5（DualSense）",
@@ -8050,7 +8124,40 @@ const i18nZhHans = {
   "Saved with each Xbox and Lizard profile.": "随每个 Xbox 和 Lizard 配置文件一起保存。",
   "Glide / friction: how far the cursor coasts after a flick.": "滑行 / 摩擦：轻扫后光标继续滑行的距离。",
   "Gyro active": "陀螺仪已激活",
-  "Saved with each profile.": "随每个配置文件一起保存。"
+  "Saved with each profile.": "随每个配置文件一起保存。",
+  "Standard": "标准",
+  "Standard (PC)": "标准 (PC)",
+  "Console (xSM3)": "主机 (xSM3)",
+  "Single HID": "单一 HID",
+  "Clean (single interface)": "单接口 (Clean)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (单接口)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (单接口)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (单接口)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (单一 HID)",
+  "HORIPAD": "HORIPAD",
+  "Share": "分享 (Share)",
+  "Impulse triggers": "脉冲扳机",
+  "Native back paddles": "原生背键拨片",
+  "Native Edge buttons (Paddles + Fn)": "原生 Edge 按键 (背键 + Fn)",
+  "— use Button map —": "— 使用按键映射 —",
+  "P1 (Upper Right)": "P1 (右上)",
+  "P2 (Lower Right)": "P2 (右下)",
+  "P3 (Upper Left)": "P3 (左上)",
+  "P4 (Lower Left)": "P4 (左下)",
+  "Left Paddle": "左背键",
+  "Right Paddle": "右背键",
+  "Left Fn": "左 Fn",
+  "Right Fn": "右 Fn",
+  "Off (normal trackpad)": "关闭 (普通触控板)",
+  "Off (normal touchpad)": "关闭 (普通触摸板)",
+  "Click top/bottom split": "按压上下分区",
+  "Touch top/bottom split": "触摸上下分区",
+  "Click top/bottom split (Paddle / Fn)": "按压上下分区 (背键 / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "触摸上下分区 (背键 / Fn)"
 };
 
 // ---- panel/i18n-es.js ----
@@ -8536,7 +8643,6 @@ const i18nEs = {
   "On D-pad on click, the click presses the D-pad instead.": "En D-pad al hacer clic, el clic pulsa el D-pad en su lugar.",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "En su primer arranque borra TODOS los ajustes y el emparejamiento del mando — tendrás que volver a emparejar el mando después.",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "compilación de OpenPuck (la misma que generó la exportación), vuelve a conectar e importa de nuevo.",
   "Optional second LED pin (255 = None)": "Segundo pin LED opcional (255 = Ninguno)",
   "Options": "Opciones",
@@ -8549,7 +8655,6 @@ const i18nEs = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "Modo DualShock 3",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4 (HID único)",
   "PS5 (DualSense)": "PS5 (DualSense)",
@@ -9801,7 +9906,40 @@ const i18nEs = {
   "Saved with each Xbox and Lizard profile.": "Se guarda con cada perfil de Xbox y Lizard.",
   "Glide / friction: how far the cursor coasts after a flick.": "Deslizamiento / fricción: cuánto sigue avanzando el cursor tras un deslizamiento rápido.",
   "Gyro active": "Giroscopio activo",
-  "Saved with each profile.": "Se guarda con cada perfil."
+  "Saved with each profile.": "Se guarda con cada perfil.",
+  "Standard": "Estándar",
+  "Standard (PC)": "Estándar (PC)",
+  "Console (xSM3)": "Consola (xSM3)",
+  "Single HID": "HID único",
+  "Clean (single interface)": "Interfaz única (Clean)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (única)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (única)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (única)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (HID único)",
+  "HORIPAD": "HORIPAD",
+  "Share": "Compartir",
+  "Impulse triggers": "Gatillos de impulso",
+  "Native back paddles": "Palancas traseras nativas",
+  "Native Edge buttons (Paddles + Fn)": "Botones nativos Edge (Palancas + Fn)",
+  "— use Button map —": "— usar mapa de botones —",
+  "P1 (Upper Right)": "P1 (Superior derecha)",
+  "P2 (Lower Right)": "P2 (Inferior derecha)",
+  "P3 (Upper Left)": "P3 (Superior izquierda)",
+  "P4 (Lower Left)": "P4 (Inferior izquierda)",
+  "Left Paddle": "Palanca izquierda",
+  "Right Paddle": "Palanca derecha",
+  "Left Fn": "Fn izquierdo",
+  "Right Fn": "Fn derecho",
+  "Off (normal trackpad)": "Desactivado (trackpad normal)",
+  "Off (normal touchpad)": "Desactivado (panel táctil normal)",
+  "Click top/bottom split": "División superior/inferior al clic",
+  "Touch top/bottom split": "División superior/inferior al toque",
+  "Click top/bottom split (Paddle / Fn)": "División superior/inferior al clic (Palanca / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "División superior/inferior al toque (Palanca / Fn)"
 };
 
 // ---- panel/i18n-de.js ----
@@ -10287,7 +10425,6 @@ const i18nDe = {
   "On D-pad on click, the click presses the D-pad instead.": "Bei „D-Pad bei Klick“ betätigt der Klick stattdessen das D-Pad.",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "Beim ersten Start werden alle Einstellungen und die Controller-Kopplung gelöscht – Sie müssen den Controller anschließend neu koppeln.",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "OpenPuck-Build (demselben, der den Export erstellt hat), verbinden Sie ihn erneut und starten Sie den Import noch einmal.",
   "Optional second LED pin (255 = None)": "Optionaler zweiter LED-Pin (255 = keiner)",
   "Options": "Options",
@@ -10300,7 +10437,6 @@ const i18nDe = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "DualShock-3-Modus",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4 (Single-HID)",
   "PS5 (DualSense)": "PS5 (DualSense)",
@@ -11552,7 +11688,40 @@ const i18nDe = {
   "Saved with each Xbox and Lizard profile.": "Wird mit jedem Xbox- und Lizard-Profil gespeichert.",
   "Glide / friction: how far the cursor coasts after a flick.": "Gleiten / Reibung: Wie weit der Cursor nach einem Wischen ausläuft.",
   "Gyro active": "Gyro aktiv",
-  "Saved with each profile.": "Wird mit jedem Profil gespeichert."
+  "Saved with each profile.": "Wird mit jedem Profil gespeichert.",
+  "Standard": "Standard",
+  "Standard (PC)": "Standard (PC)",
+  "Console (xSM3)": "Konsole (xSM3)",
+  "Single HID": "Einzelnes HID",
+  "Clean (single interface)": "Einzelne Schnittstelle (Clean)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (Clean)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (Clean)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (Clean)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (Einzelnes HID)",
+  "HORIPAD": "HORIPAD",
+  "Share": "Teilen",
+  "Impulse triggers": "Impuls-Trigger",
+  "Native back paddles": "Native Rücktasten-Paddles",
+  "Native Edge buttons (Paddles + Fn)": "Native Edge-Tasten (Paddles + Fn)",
+  "— use Button map —": "— Tastenbelegung verwenden —",
+  "P1 (Upper Right)": "P1 (Oben rechts)",
+  "P2 (Lower Right)": "P2 (Unten rechts)",
+  "P3 (Upper Left)": "P3 (Oben links)",
+  "P4 (Lower Left)": "P4 (Unten links)",
+  "Left Paddle": "Linkes Paddle",
+  "Right Paddle": "Rechtes Paddle",
+  "Left Fn": "Linke Fn",
+  "Right Fn": "Rechte Fn",
+  "Off (normal trackpad)": "Aus (normales Trackpad)",
+  "Off (normal touchpad)": "Aus (normales Touchpad)",
+  "Click top/bottom split": "Klick oben/unten geteilt",
+  "Touch top/bottom split": "Berührung oben/unten geteilt",
+  "Click top/bottom split (Paddle / Fn)": "Klick oben/unten geteilt (Paddle / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "Berührung oben/unten geteilt (Paddle / Fn)"
 };
 
 // ---- panel/i18n-fr.js ----
@@ -12038,7 +12207,6 @@ const i18nFr = {
   "On D-pad on click, the click presses the D-pad instead.": "En mode D-pad au clic, le clic actionne le D-pad à la place.",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "Lors de son premier démarrage, il efface TOUS les paramètres et l'appairage de la manette — vous devrez la réappairer ensuite.",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "build OpenPuck (le même que celui ayant produit l'export), reconnectez-le, puis importez de nouveau.",
   "Optional second LED pin (255 = None)": "Seconde broche LED optionnelle (255 = Aucune)",
   "Options": "Options",
@@ -12051,7 +12219,6 @@ const i18nFr = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "Mode DualShock 3",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4 (HID unique)",
   "PS5 (DualSense)": "PS5 (DualSense)",
@@ -13303,7 +13470,40 @@ const i18nFr = {
   "Saved with each Xbox and Lizard profile.": "Enregistré avec chaque profil Xbox et Lizard.",
   "Glide / friction: how far the cursor coasts after a flick.": "Glisse / friction : distance sur laquelle le curseur continue de glisser après un mouvement rapide.",
   "Gyro active": "Gyroscope actif",
-  "Saved with each profile.": "Enregistré avec chaque profil."
+  "Saved with each profile.": "Enregistré avec chaque profil.",
+  "Standard": "Standard",
+  "Standard (PC)": "Standard (PC)",
+  "Console (xSM3)": "Console (xSM3)",
+  "Single HID": "HID unique",
+  "Clean (single interface)": "Interface unique (Clean)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (unique)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (unique)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (unique)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (HID unique)",
+  "HORIPAD": "HORIPAD",
+  "Share": "Partager",
+  "Impulse triggers": "Gâchettes à impulsion",
+  "Native back paddles": "Palettes arrière natives",
+  "Native Edge buttons (Paddles + Fn)": "Boutons natifs Edge (Palettes + Fn)",
+  "— use Button map —": "— utiliser le mappage —",
+  "P1 (Upper Right)": "P1 (Haut droit)",
+  "P2 (Lower Right)": "P2 (Bas droit)",
+  "P3 (Upper Left)": "P3 (Haut gauche)",
+  "P4 (Lower Left)": "P4 (Bas gauche)",
+  "Left Paddle": "Palette gauche",
+  "Right Paddle": "Palette droite",
+  "Left Fn": "Fn gauche",
+  "Right Fn": "Fn droite",
+  "Off (normal trackpad)": "Désactivé (pavé tactile normal)",
+  "Off (normal touchpad)": "Désactivé (pavé tactile normal)",
+  "Click top/bottom split": "Clic haut/bas divisé",
+  "Touch top/bottom split": "Toucher haut/bas divisé",
+  "Click top/bottom split (Paddle / Fn)": "Clic haut/bas divisé (Palette / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "Toucher haut/bas divisé (Palette / Fn)"
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -13789,7 +13989,6 @@ const i18nPtBR = {
   "On D-pad on click, the click presses the D-pad instead.": "Em D-pad ao clicar, o clique aciona o D-pad.",
   "On its first boot it wipes ALL settings and the controller pairing — you must re-pair the controller afterwards.": "Na primeira inicialização ele apaga TODAS as configurações e o pareamento do controle — você precisará parear o controle novamente depois.",
   "OpenPuck": "OpenPuck",
-
   "OpenPuck build (the same one that produced the export), reconnect, then import again.": "compilação do OpenPuck (a mesma que gerou a exportação), reconecte e importe novamente.",
   "Optional second LED pin (255 = None)": "Segundo pino de LED opcional (255 = Nenhum)",
   "Options": "Options",
@@ -13802,7 +14001,6 @@ const i18nPtBR = {
   "PS": "PS",
   "DualShock 3": "DualShock 3",
   "DualShock 3 mode": "Modo DualShock 3",
-
   "DualShock 4": "DualShock 4",
   "DualShock 4 (single HID)": "DualShock 4 (HID único)",
   "PS5 (DualSense)": "PS5 (DualSense)",
@@ -15054,7 +15252,40 @@ const i18nPtBR = {
   "Saved with each Xbox and Lizard profile.": "Salvo com cada perfil Xbox e Lizard.",
   "Glide / friction: how far the cursor coasts after a flick.": "Deslize / atrito: até onde o cursor continua deslizando após um movimento rápido.",
   "Gyro active": "Giroscópio ativo",
-  "Saved with each profile.": "Salvo com cada perfil."
+  "Saved with each profile.": "Salvo com cada perfil.",
+  "Standard": "Padrão",
+  "Standard (PC)": "Padrão (PC)",
+  "Console (xSM3)": "Console (xSM3)",
+  "Single HID": "HID único",
+  "Clean (single interface)": "Interface única (Clean)",
+  "Xbox Series X": "Xbox Series X",
+  "Xbox Series X (clean)": "Xbox Series X (única)",
+  "Xbox Elite Series 2": "Xbox Elite Series 2",
+  "Xbox Elite Series 2 (clean)": "Xbox Elite Series 2 (única)",
+  "Elite Series 2": "Elite Series 2",
+  "Elite Series 2 (clean)": "Elite Series 2 (única)",
+  "DualSense Edge": "DualSense Edge",
+  "DualSense Edge (single HID)": "DualSense Edge (HID único)",
+  "HORIPAD": "HORIPAD",
+  "Share": "Compartilhar",
+  "Impulse triggers": "Gatilhos de impulso",
+  "Native back paddles": "Paddles traseiros nativos",
+  "Native Edge buttons (Paddles + Fn)": "Botões nativos Edge (Paddles + Fn)",
+  "— use Button map —": "— usar mapa de botões —",
+  "P1 (Upper Right)": "P1 (Superior direito)",
+  "P2 (Lower Right)": "P2 (Inferior direito)",
+  "P3 (Upper Left)": "P3 (Superior esquerdo)",
+  "P4 (Lower Left)": "P4 (Inferior esquerdo)",
+  "Left Paddle": "Paddle esquerdo",
+  "Right Paddle": "Paddle direito",
+  "Left Fn": "Fn esquerdo",
+  "Right Fn": "Fn direito",
+  "Off (normal trackpad)": "Desligado (trackpad normal)",
+  "Off (normal touchpad)": "Desligado (touchpad normal)",
+  "Click top/bottom split": "Clique dividido topo/base",
+  "Touch top/bottom split": "Toque dividido topo/base",
+  "Click top/bottom split (Paddle / Fn)": "Clique dividido topo/base (Paddle / Fn)",
+  "Touch top/bottom split (Paddle / Fn)": "Toque dividido topo/base (Paddle / Fn)"
 };
 
 // ---- panel/i18n.js ----
@@ -15261,9 +15492,11 @@ const S = {
   isDongle:false,
   lastP:null, // most recent status-blob payload (config source for Export)
   lastSw:null, // most recent 0xAE Switch Pro / HD rumble / shortcut frame (blob v23+)
-  // v31 capability bytes from the status blob (WB_CAP / WB_CAP2, payload p[250]/p[251]); 0 on firmware
-  // older than v31, which hides every v31 feature (see protocol.js capsV31)
-  cap:0, cap2:0,
+  // v31 capability bytes from the status blob (WB_CAP / WB_CAP2 / WB_CAP3, payload p[250]/p[251]/p[258]); 0 on
+  // firmware older than v31, which hides every v31 feature (see protocol.js capsV31)
+  cap:0, cap2:0, cap3:0,
+  // Mode page: mainline currently expanded in the variant picker (null = follow active mode)
+  selectedMainline:null,
   // Stability test: armed = active across reconnects; stabStart = ms of the current run; stabLastRun = last
   // completed run {secs} (ended by a reset). Kept in-page so it survives the device reset (not a page refresh).
   stabArmed:false, stabStart:0, stabLastRun:null,
@@ -15371,12 +15604,15 @@ const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP_HOLD:5
   DT_CLICK:10, DT_PCT:11, LZ_FLAGS:12, LZ_DOTS:13, LZ_SENS:14, LZ_MIX:15, LZ_DZ:16, LZ_PREC:17, PRESS_ON:18, PRESS_SRC:19, PRESS_TGT:20,
   // the feedback block (firmware whose records have 41 fields): what the Feedback and Trackpads cards set
   PAD_HAP:21, LED:22, RUMBLE:23, RUMBLE2:24, HAP:25, AUD_HAP:33, AUD_GAIN:34, SPK2:35, SPK_OUT:36, SW_GYRO:37, HD_PAD2:38,
-  M_DIV:39, M_FRIC:40};
+  M_DIV:39, M_FRIC:40,
+  // Elite Series 2 / DualSense Edge extension block (firmware with 48 fields, WB_CAP3 bit 6)
+  EXT_NATIVE:41, EXT_BACK_L4:42, EXT_BACK_R4:43, EXT_BACK_L5:44, EXT_BACK_R5:45, EXT_PAD_L:46, EXT_PAD_R:47};
 // HAP_* (config.h): the order of the per-type haptic settings inside PSF.HAP
 const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
 // the records carry the feedback block: read from any kind's frame (the field count is the firmware's)
 const psFeedback = () => psCapable() && !!S.profset && S.profset.some(k => k && k.recs[0] && k.recs[0].length > PSF.M_FRIC);
-const PS_KINDS = 6, PS_LIZARD = 4, PS_JC2 = 5;
+const psExtCapable = () => psCapable() && !!(S.cap3 & 0x40);
+const PS_KINDS = 7, PS_LIZARD = 4, PS_JC2 = 5, PS_XBSX = 6;
 // the pressure mode a kind's pressure fields drive: PS3 mode is the DS4 type, Original Xbox the Xbox type
 const pressModeOf = kind => kind === 2 ? 0 : kind === 0 ? 1 : -1;
 
@@ -15508,8 +15744,9 @@ async function psWriteField(f, v, legacy){
 // every kind's records, for a backup (the caller holds the pipe); null when the firmware has none
 async function psReadAll(){
   if(!psCapable()) return null;
-  for(let k = 0; k < PS_KINDS; k++) if(!await psOp([0x48, k], true)) return null;
-  return S.profset.map(k => k.recs.map(r => r.slice()));
+  const nKinds = psExtCapable() ? PS_KINDS : PS_XBSX;
+  for(let k = 0; k < nKinds; k++) if(!await psOp([0x48, k], true)) return null;
+  return S.profset.slice(0, nKinds).map(k => k.recs.map(r => r.slice()));
 }
 // a backup's records back onto the puck (the caller holds the pipe): only the bytes that differ, each checked by
 // the record the puck answers with. Returns [written, refused]; a field the kind does not use is refused.
@@ -16899,22 +17136,26 @@ function lzV2Reload(){
 // of the page carries data-cat (its category) and, when only some kinds have it, data-kinds. Every setting here is
 // the shown profile's (profset.js), so no card says otherwise.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
-  ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"]];
-// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2): the categories it has
+  ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"],
+  ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"]];
+// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2, 6 Xbox Series X): the categories it has
 const KIND_CATS = {
   0: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   1: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
   2: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
-  3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "edge"],
   4: ["map", "pads", "gyro"],
   5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  6: ["map", "pads", "trig", "sticks", "gyro", "feel", "elite2"],
 };
 // the built cards, by their (English) title: [category, scope]
 const TITLE_CAT = {
   "Mapping profile": ["bar"], "Profile switch shortcut": ["map"], "Button map": ["map"],
   "Back buttons": ["map"], "Buttons": ["map"], "Trackpads": ["pads"], "Trackpad feedback": ["pads", "type"],
-  "Rumble": ["feel", "type"], "Haptics": ["feel", "type"], "Adaptive triggers": ["feel", "type"], "Lights": ["feel", "type"],
+  "Rumble": ["feel", "type"], "Haptics": ["feel", "type"], "Adaptive triggers": ["feel", "type"],
+  "Impulse triggers": ["feel", "type"], "Lights": ["feel", "type"],
   "Switch Pro gyro": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
+  "DualSense Edge": ["edge", "type"], "Elite Series 2": ["elite2", "type"],
 };
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);
@@ -16935,7 +17176,9 @@ let bar = null, lzBar = null;
 const visibleSec = () => [...document.querySelectorAll("#typeCfgs > .mapgrid")].find(s => s.style.display !== "none");
 function profNavApply(){
   if(!bar) return;
-  const kind = S.mapKind | 0, lizard = kind === 4, cats = KIND_CATS[kind] || KIND_CATS[0];
+  const kind = S.mapKind | 0, lizard = kind === 4;
+  const rawCats = KIND_CATS[kind] || KIND_CATS[0];
+  const cats = psExtCapable() ? rawCats : rawCats.filter(id => id !== "edge" && id !== "elite2");
   const cat = cats.includes(cur) ? cur : cats[0];
   // the tabs
   bar.textContent = "";
@@ -17156,7 +17399,11 @@ const LZ_TYPE = 4;
 const JC2_TYPE = 5;
 const CAP2_JC2_MAP = 0x04;
 const jc2ProfilesCapable = () => profilesCapable() && !!(S.cap2 & CAP2_JC2_MAP);
-const padEls = et => et === JC2_TYPE ? jc2El : typeEls[et];
+// Xbox Series X / Elite Series 2 profiles (firmware BM_XBSX = 6), gated on WB_CAP3 bit 6.
+const XBSX_TYPE = 6;
+const CAP3_XBSX_MAP = 0x40;
+const xbsxProfilesCapable = () => profilesCapable() && !!(S.cap3 & CAP3_XBSX_MAP);
+const padEls = et => et === JC2_TYPE ? jc2El : et === XBSX_TYPE ? xbsxEl : typeEls[et];
 
 // The firmware's RemapSource order. own = the target code a source acts as by default (the type's label for it
 // names the button); the paddles, QAM and trackpad clicks have names of their own. The trackpad clicks (20, 21)
@@ -17248,7 +17495,7 @@ function syncReservedQam(){
 const gestureOf = (p, g) => ({enabled: p[g], prev: p[g + 1], next: p[g + 2],
   ...(p.length >= g + 5 ? {mod: p[g + 3], pulse: p[g + 4]} : {})});
 function applyFrame(p){
-  if(p.length < 5 || p[0] !== 1 || p[1] > JC2_TYPE) return false;
+  if(p.length < 5 || p[0] !== 1 || p[1] > XBSX_TYPE) return false;
   if(p[1] === LZ_TYPE){
     if(!p[3]) return false;
     S.profiles[LZ_TYPE] = {active: p[2], count: p[3]};
@@ -17299,8 +17546,9 @@ function profilesNoteBlob(p){
     const have = S.profiles[et];
     if(!have || have.active !== ((p[209] >> (2 * et)) & 3)) S.profileLoadDue.add(et);
   }
-  // the blob has no room for the Joy-Con 2 profile in use: read it once, and again whenever its tab opens
+  // the blob has no room for the Joy-Con 2 or Xbox Series X profile in use: read once, and again when their tab opens
   if(jc2ProfilesCapable() && !S.profiles[JC2_TYPE]) S.profileLoadDue.add(JC2_TYPE);
+  if(xbsxProfilesCapable() && !S.profiles[XBSX_TYPE]) S.profileLoadDue.add(XBSX_TYPE);
 }
 // The Lizard profile in use rides the 0xAE frame (byte 47 of its payload), which is read on every poll too.
 function profilesNoteSw(s){
@@ -17551,7 +17799,7 @@ function renderLizardProfiles(){
 function syncProfileVisibility(){
   const on = profilesCapable();
   if(lz) lz.box.classList.toggle("hide", !on);
-  recs.forEach((rec, et) => rec && rec.cards.forEach(c => c.classList.toggle("hide", !(et === JC2_TYPE ? jc2ProfilesCapable() : on))));
+  recs.forEach((rec, et) => rec && rec.cards.forEach(c => c.classList.toggle("hide", !(et === JC2_TYPE ? jc2ProfilesCapable() : et === XBSX_TYPE ? xbsxProfilesCapable() : on))));
   // its own class, not .hide: the QAM row is also hidden while QAM is the shortcut modifier
   for(const el of document.querySelectorAll(".prof-legacy")) el.classList.toggle("prof-off", on);
 }
@@ -17652,7 +17900,7 @@ const BTN_GLYPH = {
   "D-pad Up":"up", "D-pad Down":"down", "D-pad Left":"left", "D-pad Right":"right",
   L:"swL", R:"swR", "L-Stick":"L3", "R-Stick":"R3", Minus:"minus", Plus:"plus", Home:"home", ZL:"ZL", ZR:"ZR", "Capture / Screenshot":"capture",
   Cross:"cross", Circle:"circle", Square:"square", Triangle:"triangle", L1:"L1", R1:"R1", Create:"view", Options:"menu", PS:"ps", L2:"L2", R2:"R2",
-  "Touchpad Click":"padClick", Mute:"mute",
+  "Touchpad Click":"padClick", Mute:"mute", Share:"capture",
 };
 // padTargets: the trackpad click targets (codes 21 left, 22 right) a mode does something with. Xbox 360 mode clicks
 // its mouse with them (22 the left button, 21 the right); the PlayStation modes press that half of the touchpad;
@@ -17676,6 +17924,94 @@ const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
 // what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
 const JC2_TOUCH = [[0,"Off"],[6,"Mouse"],[1,"Left stick","stickL"],[2,"Right stick","stickR"]];
 const jc2El = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
+// Xbox Series X / Elite Series 2 own profiles (profiles.js XBSX_TYPE = 6): standard Xbox labels + Share (code 18).
+const XBSX_DEF = {key:"XBSX", name:"Xbox Series X",
+  labels:{...TYPE_DEFS[0].labels, 18:"Share"}, padTargets:{}};
+const xbsxEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
+// Extension button option lists for Elite Series 2 and DualSense Edge tabs
+const EXT_OPTS = {
+  elite2: {
+    back: [[0,"— use Button map —"],[1,"P1 (Upper Right)"],[2,"P2 (Lower Right)"],[3,"P3 (Upper Left)"],[4,"P4 (Lower Left)"]],
+    pad: [[0,"Off (normal trackpad)"],[1,"Click → P1 (Upper Right)"],[2,"Click → P2 (Lower Right)"],[3,"Click → P3 (Upper Left)"],[4,"Click → P4 (Lower Left)"],
+      [5,"Touch → P1 (Upper Right)"],[6,"Touch → P2 (Lower Right)"],[7,"Touch → P3 (Upper Left)"],[8,"Touch → P4 (Lower Left)"],
+      [9,"Click top/bottom split"],[10,"Touch top/bottom split"]],
+    nativeLabel: "Native back paddles",
+    note: N("Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.",
+      ["When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.",
+        "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.",
+        "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2."]),
+  },
+  edge: {
+    back: [[0,"— use Button map —"],[1,"Left Paddle"],[2,"Right Paddle"],[3,"Left Fn"],[4,"Right Fn"]],
+    pad: [[0,"Off (normal touchpad)"],[1,"Click → Left Paddle"],[2,"Click → Right Paddle"],[3,"Click → Left Fn"],[4,"Click → Right Fn"],
+      [5,"Touch → Left Paddle"],[6,"Touch → Right Paddle"],[7,"Touch → Left Fn"],[8,"Touch → Right Fn"],
+      [9,"Click top/bottom split (Paddle / Fn)"],[10,"Touch top/bottom split (Paddle / Fn)"]],
+    nativeLabel: "Native Edge buttons (Paddles + Fn)",
+    note: N("Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.",
+      ["When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.",
+        "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.",
+        "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor."]),
+  },
+};
+const extCards = {};
+function buildExtCard(sec, kind, title, cfgKey){
+  const cfg = EXT_OPTS[cfgKey];
+  const c = document.createElement("div"); c.className = "card span";
+  const h = document.createElement("h2"); h.textContent = title; c.appendChild(h);
+  tagCard(c, title);
+  const mkRow = (label, el) => { const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label"); l.textContent = label; r.append(l, el); c.appendChild(r); return r; };
+  const nativeBtn = document.createElement("button"); nativeBtn.textContent = "on";
+  mkRow(cfg.nativeLabel, nativeBtn);
+  const psSel = () => (S.profileSel[kind] | 0);
+  nativeBtn.onclick = () => {
+    const r = psRec(kind, psSel()); if(!r) return;
+    psSet(kind, psSel(), PSF.EXT_NATIVE, r[PSF.EXT_NATIVE] ? 0 : 1);
+  };
+  const backSels = BACK_KEYS.map((bk, i) => {
+    const s = document.createElement("select");
+    for(const [v, lbl] of cfg.back){ const o = document.createElement("option"); o.value = v; o.textContent = lbl; s.appendChild(o); }
+    const r = mkRow("", s); r.querySelector("label").append(iconEl(bk), " " + bk);
+    s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_BACK_L4 + i, +s.value));
+    return s;
+  });
+  const padSels = ["Left trackpad", "Right trackpad"].map((lbl, p) => {
+    const s = document.createElement("select");
+    for(const [v, text] of cfg.pad){ const o = document.createElement("option"); o.value = v; o.textContent = text; s.appendChild(o); }
+    const r = mkRow("", s); r.querySelector("label").append(iconEl(p ? "padR" : "padL"), " " + lbl);
+    s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_PAD_L + p, +s.value));
+    return s;
+  });
+  const note = document.createElement("p"); note.className = "note";
+  setNote(note, cfg.note); c.appendChild(note);
+  sec.appendChild(c);
+  extCards[kind] = {card: c, nativeBtn, backSels, padSels};
+}
+function renderExtAndXbsx(){
+  for(const kStr of Object.keys(extCards)){
+    const kind = +kStr, ec = extCards[kind], r = psRec(kind, S.profileSel[kind] | 0);
+    if(!r || r.length <= PSF.EXT_PAD_R) continue;
+    const on = !!r[PSF.EXT_NATIVE];
+    ec.nativeBtn.textContent = on ? "on" : "off";
+    ec.nativeBtn.classList.toggle("active", on);
+    ec.backSels.forEach((s, i) => { s.disabled = !on; if(!held(s)) s.value = r[PSF.EXT_BACK_L4 + i]; });
+    ec.padSels.forEach((s, p) => { if(!held(s)) s.value = r[PSF.EXT_PAD_L + p]; });
+  }
+  const r = psRec(PS_XBSX, S.profileSel[XBSX_TYPE] | 0);
+  if(r && xbsxEl.rumble){
+    const pad = r[PSF.PAD_HAP], rum = r[PSF.RUMBLE], led = r[PSF.LED];
+    if(!held(xbsxEl.pad)) xbsxEl.pad.value = pad;
+    if(!held(xbsxEl.dpad)) xbsxEl.dpad.value = r[PSF.HAP + HAP.DPAD];
+    const click = r[PSF.HAP + HAP.CLICK], tick = r[PSF.HAP + HAP.TICK], tickG = r[PSF.HAP + HAP.TICKGAIN];
+    if(!held(xbsxEl.padClick)){ xbsxEl.padClick.value = click; xbsxEl.padClickV.textContent = xbsxEl.padClickFmt(click); }
+    if(!held(xbsxEl.padTick)){ xbsxEl.padTick.value = tick; xbsxEl.padTickV.textContent = PAD_TICK_LABELS[tick] || tick; }
+    if(!held(xbsxEl.padTickG)){ xbsxEl.padTickG.value = tickG; xbsxEl.padTickGV.textContent = xbsxEl.padClickFmt(tickG, "tickGain"); }
+    xbsxEl.padClick.disabled = (pad === 0); xbsxEl.padTick.disabled = (pad !== 1); xbsxEl.padTickG.disabled = (pad !== 1 || tick === 0);
+    xbsxEl.rumble.textContent = rum ? "on" : "off"; xbsxEl.rumble.classList.toggle("active", !!rum);
+    if(!held(xbsxEl.rumbleScl)) xbsxEl.rumbleScl.value = r[PSF.RUMBLE2] * 2;
+    if(!held(xbsxEl.trig)) xbsxEl.trig.value = r[PSF.HAP + HAP.TRIG];
+    if(!held(xbsxEl.led)){ xbsxEl.led.value = led; xbsxEl.ledV.textContent = led === 0 ? "Auto" : led + "%"; }
+  }
+}
 // Grip strength (percent) and haptic style a type starts with: the firmware's g_typeRumbleScaleDefault and kHapticStyleDefault
 const typeDefaults=def=>({rumble:200,style:3,click:26,tick:0,tickGain:11,knee:85,lift:1,trig:1,dpad:1,...def.haptics});
 // movement-tick spacing: 0 leaves the ticks to the controller (fixed strength), 1..4 have the puck play them, a wider to a
@@ -17684,7 +18020,7 @@ const PAD_TICK_LABELS=["Controller's own","Sparse","Normal","Dense","Densest"];
 // click step 0..31 to dB (mirror of firmware padClickGainDb): -20..-1, then +1..+12; 0 dB is the legacy haptic stop
 const clickDb=step=>step<20?step-20:step-19;
 // Which emulated type a USB mode belongs to (mirror of firmware etypeForMode); -1 = puck mode (no type).
-function etypeForMode(m){ switch(m){case 1:case 10:case 15:return 0; case 2:case 4:case 14:return 1; case 6:case 8:case 9:return 2; case 5:case 7:case 13:return 3; default:return -1;} }
+function etypeForMode(m){ switch(m){case 1:case 10:case 15:case 20:case 21:case 24:case 25:return 0; case 2:case 4:case 14:return 1; case 6:case 8:case 9:return 2; case 5:case 7:case 13:case 22:case 23:return 3; default:return -1;} }
 // the firmware's back[] order; each label is the paddle glyph (full name on hover) plus its short name
 const BACK_KEYS = ["L4","R4","L5","R5"];
 const typeEls = []; // one entry per TYPE_DEFS: {sec, tab, activeDot, back[], qam, abSwap, pad, led, ledV, rumble, padStick[]}
@@ -17697,7 +18033,7 @@ const PAD_STICK_FIELD0 = 80;
 // only where 0 does something, as "Off" already is nothing. The D-pad modes read the pad in Switch Pro mode only.
 const PAD_DISABLED = 5;
 function padTouchOptions(def, pad){
-  const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : def.key==="SWITCH" ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
+  const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : (def.key==="SWITCH" || def.key==="XBSX") ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
   const o = [[0,off]];
   if(off !== "Off") o.push([PAD_DISABLED,"Disabled"]);
   o.push([1,"Left stick","stickL"],[2,"Right stick","stickR"]);
@@ -17735,11 +18071,13 @@ const LIZARD_TAB = 4;
 let curTab=0;
 function setTab(et){
   if(et===JC2_TYPE && !jc2ProfilesCapable()) et=1;
+  if(et===XBSX_TYPE && !xbsxProfilesCapable()) et=0;
   curTab=et;
   // the Profiles page's kind (profset.js, profnav.js): told once the panes below have switched
   S.mapKind=et; queueMicrotask(()=>document.dispatchEvent(new CustomEvent("profctx")));
   typeEls.forEach((rec,i)=>{ rec.sec.style.display = (i===et) ? "" : "none"; rec.tab.classList.toggle("active", i===et); });
   if(jc2El.sec){ jc2El.sec.style.display = et===JC2_TYPE ? "" : "none"; jc2El.tab.classList.toggle("active", et===JC2_TYPE); }
+  if(xbsxEl.sec){ xbsxEl.sec.style.display = et===XBSX_TYPE ? "" : "none"; xbsxEl.tab.classList.toggle("active", et===XBSX_TYPE); }
   $("#mapTabLizard").classList.toggle("active", et===LIZARD_TAB);
   $("#mapTypesPane").classList.toggle("hide", et===LIZARD_TAB);
   $("#mapLizardPane").classList.toggle("hide", et!==LIZARD_TAB);
@@ -17755,10 +18093,16 @@ function setTab(et){
     if(jc2SetCapable()) S.jc2SetDue = true;
     return;
   }
+  if(et===XBSX_TYPE){
+    $("#mapTypeName").textContent="· "+XBSX_DEF.name;
+    $("#mapUsedBy").textContent="Used by "+[20,24,21,25].map(m=>MODE_NAMES[m]).join(", ")+".";
+    S.profileLoadDue.add(XBSX_TYPE);
+    return;
+  }
   $("#mapTypeName").textContent="· "+TYPE_DEFS[et].name;
-  // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
-  const jc2Own=jc2ProfilesCapable();
-  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
+  // Joy-Con 2 and Xbox Series X modes have their own button maps, so exclude them from Switch / Xbox tabs
+  const jc2Own=jc2ProfilesCapable(), xbsxOwn=xbsxProfilesCapable();
+  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>n && etypeForMode(m)===et && !(m===14 && jc2Own) && !((m===20||m===21||m===24||m===25) && xbsxOwn)).join(", ")+".";
 }
 function currentType(){ return curTab; }
 
@@ -17794,6 +18138,7 @@ let mapResetBusy=false;
 async function resetTypeDefaults(et){
   if(!S.dev||mapResetBusy) return;
   if(et===JC2_TYPE) return resetJc2Defaults();
+  if(et===XBSX_TYPE) return resetXbsxDefaults();
   const name=TYPE_DEFS[et].name, key=TYPE_DEFS[et].key;
   const prof=profilesCapable();
   const shared=key==="XBOX" ? "\n\nThe Trackpad mouse settings are shared with Lizard mode and stay as they are."
@@ -17823,6 +18168,16 @@ async function resetJc2Defaults(){
     await profileOp([0x30,JC2_TYPE,0]);
     S.profileSel[JC2_TYPE]=0;
     log("Joy-Con 2 button mapping reset to defaults (3 profiles)");
+  }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
+}
+async function resetXbsxDefaults(){
+  if(!confirm(i18nDialog("Reset the Xbox Series X controller type to its defaults?\n\nAll three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use."))) return;
+  mapResetBusy=true; $("#mapReset").disabled=true;
+  try{
+    for(let i=0;i<3;i++) await profileOp([0x2F,XBSX_TYPE,i]);
+    await profileOp([0x30,XBSX_TYPE,0]);
+    S.profileSel[XBSX_TYPE]=0;
+    log("Xbox Series X controller type reset to defaults (3 profiles)");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 // Strength is sent as percent/2 (field 22), so every value here must be even.
@@ -18111,8 +18466,93 @@ function initTypes(){
         // the D-pad click feedback and the HD trackpad strength belong with the trackpad feedback
         for(const id of ["swClickControls","hdPadBlock"]) gPadH.appendChild(document.getElementById(id));
       }
+      if(def.key==="DS5") buildExtCard(sec, 3, "DualSense Edge", "edge");
       host.appendChild(sec); typeEls.push(rec);
     });
+    // Xbox Series X / Elite Series 2: own profiles (Share button), impulse trigger haptics, and Elite Series 2 tab
+    { const tab=mkTab(XBSX_DEF.name,XBSX_TYPE); tab.id="mapTabXbsx"; tab.classList.add("hide");
+      const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
+      Object.assign(xbsxEl,{sec,tab,activeDot:tab.querySelector(".active-dot")});
+      xbsxEl.prof=buildProfileCards(sec,XBSX_TYPE,XBSX_DEF);
+      const cards=xbsxEl.prof.cards;
+      const xSel=()=>S.profileSel[XBSX_TYPE]|0;
+      const mkCard=title=>{ const c=document.createElement("div"); c.className="card"; const h=document.createElement("h2"); h.textContent=title; c.appendChild(h); sec.appendChild(c); return tagCard(c,title); };
+      const mkRow=(g,label,...els)=>{ const r=document.createElement("div"); r.className="row"; const l=document.createElement("label"); l.textContent=label; r.append(l,...els); g.appendChild(r); return r; };
+      // Trackpads card
+      const gPad=mkCard("Trackpads"); gPad.classList.add("span");
+      const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
+      cards[2].after(gPad); cards.push(gPad);
+      for(let pad=0; pad<2; pad++){
+        const col=document.createElement("div"); col.className="mapsrc-group pad-col"; cols.appendChild(col);
+        const h=document.createElement("h3"); h.append(iconEl(pad?"padR":"padL")," "+(pad?"Right":"Left")+" trackpad"); col.appendChild(h);
+        const sel=document.createElement("select");
+        for(const [v,lbl,glyph] of padTouchOptions(XBSX_DEF,pad)){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; if(v!==PAD_DISABLED) o.dataset.glyph=glyph||(v===4?(pad?"padClickR":"padClickL"):(pad?"padR":"padL")); sel.appendChild(o); }
+        mkRow(col,"Touch",glyphSelect(sel));
+        sel.addEventListener("change",()=>{ padClickLock(XBSX_TYPE); setPadStick(XBSX_TYPE,pad,+sel.value,null); });
+        xbsxEl.padStick.push(sel);
+        buildPadClick(XBSX_TYPE,pad,col);
+      }
+      // Trackpad feedback + Impulse triggers + Lights (left stack)
+      const stackL=document.createElement("div"); stackL.className="stack"; gPad.after(stackL);
+      const gPadH=mkCard("Trackpad feedback"); stackL.append(gPadH);
+      const padSel=document.createElement("select");
+      for(const [v,lbl] of [[1,"On"],[2,"Clicks only"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; padSel.appendChild(o); }
+      mkRow(gPadH,"Trackpad haptics",padSel);
+      padSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.PAD_HAP,+padSel.value));
+      const dpadSel=document.createElement("select");
+      for(const [v,lbl] of [[1,"On (default)"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; dpadSel.appendChild(o); }
+      mkRow(gPadH,"D-pad feedback",dpadSel);
+      dpadSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.DPAD,+dpadSel.value));
+      const fmtClick=(pos,key="click")=>{ const db=clickDb(pos); return (db>0?"+":"")+db+" dB"+(pos===typeDefaults(XBSX_DEF)[key]?" (default)":""); };
+      const click=document.createElement("input"); click.type="range"; click.min=0; click.max=31; click.step=1;
+      const clickV=document.createElement("span"); clickV.className="val";
+      click.addEventListener("input",()=>{ clickV.textContent=fmtClick(+click.value); });
+      click.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.CLICK,+click.value));
+      const tick=document.createElement("input"); tick.type="range"; tick.min=0; tick.max=4; tick.step=1;
+      const tickV=document.createElement("span"); tickV.className="val";
+      tick.addEventListener("input",()=>{ tickV.textContent=PAD_TICK_LABELS[+tick.value]; });
+      tick.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.TICK,+tick.value));
+      const tickG=document.createElement("input"); tickG.type="range"; tickG.min=0; tickG.max=31; tickG.step=1;
+      const tickGV=document.createElement("span"); tickGV.className="val";
+      tickG.addEventListener("input",()=>{ tickGV.textContent=fmtClick(+tickG.value,"tickGain"); });
+      tickG.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.TICKGAIN,+tickG.value));
+      mkRow(gPadH,"Click strength",click,clickV);
+      mkRow(gPadH,"Tick spacing",tick,tickV);
+      mkRow(gPadH,"Tick strength",tickG,tickGV);
+      // Impulse triggers card (default: Trackpads)
+      const gTrig=mkCard("Impulse triggers"); stackL.append(gTrig);
+      const trigSel=document.createElement("select");
+      for(const [v,lbl] of [[0,"Off"],[1,"Trackpads (default)"],[2,"Grips"],[3,"Trackpads and grips"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; trigSel.appendChild(o); }
+      mkRow(gTrig,"Trigger haptics",trigSel);
+      trigSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.TRIG,+trigSel.value));
+      const trigNote=document.createElement("p"); trigNote.className="note";
+      setNote(trigNote, N("Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.",
+        ["Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.",
+          "Grips: blends trigger motors into left/right grip rumble.",
+          "Trackpads and grips: plays on both actuators at once."]));
+      gTrig.appendChild(trigNote);
+      // Lights card
+      const gLed=mkCard("Lights"); stackL.append(gLed);
+      const ledSl=document.createElement("input"); ledSl.type="range"; ledSl.min=0; ledSl.max=100; ledSl.step=5;
+      const ledV=document.createElement("span"); ledV.className="val";
+      mkRow(gLed,"LED brightness",ledSl,ledV);
+      ledSl.addEventListener("input",()=>{ ledV.textContent=+ledSl.value===0?"Auto":ledSl.value+"%"; });
+      ledSl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.LED,+ledSl.value));
+      // Rumble card
+      const gRum=mkCard("Rumble");
+      const rumBtn=document.createElement("button"); rumBtn.textContent="on";
+      mkRow(gRum,"Rumble",rumBtn);
+      rumBtn.onclick=()=>{ const r=psRec(PS_XBSX,xSel()); if(r) psSet(PS_XBSX,xSel(),PSF.RUMBLE,r[PSF.RUMBLE]?0:1); };
+      const rumScl=document.createElement("input");
+      const rumBox=makeStepper(rumScl,{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
+      mkRow(gRum,"Grip rumble strength",rumBox);
+      rumScl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.RUMBLE2,(+rumScl.value)/2));
+      Object.assign(xbsxEl,{pad:padSel,dpad:dpadSel,padClick:click,padClickV:clickV,padClickFmt:fmtClick,padTick:tick,padTickV:tickV,padTickG:tickG,padTickGV:tickGV,trig:trigSel,led:ledSl,ledV:ledV,rumble:rumBtn,rumbleScl:rumScl});
+      // Elite Series 2 tab card
+      buildExtCard(sec, PS_XBSX, "Elite Series 2", "elite2");
+      host.appendChild(sec); }
+    onProfset(renderExtAndXbsx);
+    document.addEventListener("profctx", renderExtAndXbsx);
     // Joy-Con 2: the profile cards, a Trackpads card and its own haptics, lights and gyro (jc2set.js)
     { const tab=mkTab(JC2_DEF.name,JC2_TYPE); tab.id="mapTabJc2"; tab.classList.add("hide");
       const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
@@ -18143,10 +18583,21 @@ function initTypes(){
     setTab(0);
   })();
   // The single-HID modes and PS3 drop WebUSB, so once in them a chord is the only way to switch; back4+A still
-  // gets you back to Steam.
+  // gets you back to Steam. Group multi-variant mainlines under optgroups while preserving flat mode IDs so any
+  // specific variant can be bound directly to a shortcut.
   for(const sel of document.querySelectorAll("select.chord, select.chordD")){
-    MODE_ORDER.forEach(i=>{
-      const o=document.createElement("option"); o.value=i; o.textContent=MODE_NAMES[i]; sel.appendChild(o); });
+    for(const ml of MODE_MAINLINES){
+      if(ml.modes.length === 1){
+        const m = ml.modes[0];
+        const o = document.createElement("option"); o.value = m; o.textContent = MODE_NAMES[m]; sel.appendChild(o);
+      } else {
+        const grp = document.createElement("optgroup"); grp.label = ml.name;
+        for(const m of ml.modes){
+          const o = document.createElement("option"); o.value = m; o.textContent = MODE_NAMES[m]; grp.appendChild(o);
+        }
+        sel.appendChild(grp);
+      }
+    }
   }
   { const sel=document.getElementById("swGyroMap");
     for(const [lbl,v] of [["Corrected (default)",0],["Legacy (untrimmed)",1]]){
@@ -19361,6 +19812,12 @@ function renderAdv() {
   for (let et = 0; et < ET_COUNT; et++) $("#advGate" + et).closest(".row").classList.toggle("kind-off", et !== k);
   $("#advGateJc2").closest(".row").classList.toggle("kind-off", k !== PS_JC2);
   if (per && k === PS_JC2) setVal($("#advGateJc2"), a.jc2Gate);
+  const gx = $("#advGateXbsx");
+  if (gx) {
+    gx.closest(".row").classList.toggle("kind-off", k !== PS_XBSX);
+    gx.closest(".row").classList.toggle("hide", k !== PS_XBSX);
+    if (per && k === PS_XBSX) setVal(gx, a.jc2Gate);
+  }
   for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
   for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
   setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
@@ -19751,6 +20208,7 @@ function initAdvanced() {
   for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
   // Joy-Con 2 mode's is one of its own settings (jc2set.js), shown on firmware that has them
   { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => psCapable() ? psSet(PS_JC2, psCtx().prof, PSF.GATE, +s.value) : jc2SetSend(JC2_GATE_FIELD, +s.value); }
+  { const s = $("#advGateXbsx"); if (s) { opt(s, GATE_NAMES); s.onchange = () => psSet(PS_XBSX, psCtx().prof, PSF.GATE, +s.value); } }
   const dg = $("#advDampGroups");
   for (const [bit, n] of DAMP_GROUPS) {
     const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;
@@ -19824,11 +20282,41 @@ function initAdvanced() {
 // another profile on screen, or its record changed: the feedback cards redraw from the last blobs
 onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
-const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","DualShock 4","PS5 DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard"];
+const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","DualShock 4","PS5 DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (clean)","Xbox Elite Series 2 (clean)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
-const MODE_ORDER = [0, 3, 1, 10, 4, 2, 9, 6, 8, 5, 7, 11, 12, 13, 14, 15, 16];
+const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
+// Modes that drop WebUSB so the panel disconnects while active.
+const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 23, 24, 25]);
+// Mainline -> variant hierarchy for the Mode page and shortcut dropdowns.
+// Flat firmware mode IDs stay unchanged in cfg.bin and mode shortcuts so any variant can still be targeted directly.
+const MODE_MAINLINES = [
+  { id: "steam", family: "Steam", name: "Steam", modes: [0] },
+  { id: "lizard", family: "Steam", name: "Lizard", modes: [3] },
+  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Clean (single interface)", 21: "Elite Series 2", 25: "Elite Series 2 (clean)" } },
+  { id: "xbox360", family: "Xbox", name: "Xbox 360", modes: [1, 15], variantLabels: { 1: "Standard (PC)", 15: "Console (xSM3)" } },
+  { id: "xboxog", family: "Xbox", name: "Original Xbox", modes: [10] },
+  { id: "swpro", family: "Nintendo Switch", name: "Switch Pro", modes: [4, 2], variantLabels: { 4: "Standard", 2: "HORIPAD" } },
+  { id: "jc2", family: "Nintendo Switch", name: "Joy-Con 2", modes: [14] },
+  { id: "ds5", family: "PlayStation", name: "PS5 DualSense", modes: [5, 7, 13, 22, 23], variantLabels: { 5: "Standard", 7: "Single HID", 13: "PS5 Auth (console)", 22: "DualSense Edge", 23: "DualSense Edge (single HID)" } },
+  { id: "ds4", family: "PlayStation", name: "DualShock 4", modes: [6, 8], variantLabels: { 6: "Standard", 8: "Single HID" } },
+  { id: "ps3", family: "PlayStation", name: "DualShock 3", modes: [9] },
+  { id: "dinput", family: "PC", name: "DirectInput", modes: [11] },
+  { id: "sinput", family: "PC", name: "SInput", modes: [12] },
+  { id: "wake", family: "PC", name: "Wake Keyboard", modes: [16] },
+];
+function modeAvailable(m){
+  if(m <= 12) return true;
+  if(m >= 13 && m <= 16) return !!(S.cap & (1 << (m - 9)));
+  if(m >= 20 && m <= 25) return !!(S.cap3 & (1 << (m - 20)));
+  return false;
+}
+function mainlineForMode(m){
+  return MODE_MAINLINES.find(ml => ml.modes.includes(m)) || null;
+}
+let modePickerSyncCb = null;
+function onModePickerSync(fn){ modePickerSyncCb = fn; }
 // the glyph for each mode's console (panel/icons.js), indexed like MODE_NAMES
-const MODE_GLYPHS = ["sysSteam","sysXbox","sysSwitch","sysLizard","sysSwitch","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysXbox","sysGamepad","sysGamepad","sysPlayStation","sysSwitch","sysXbox","sysLizard"];
+const MODE_GLYPHS = ["sysSteam","sysXbox","sysSwitch","sysLizard","sysSwitch","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysXbox","sysGamepad","sysGamepad","sysPlayStation","sysSwitch","sysXbox","sysLizard","","","","sysXbox","sysXbox","sysPlayStation","sysPlayStation","sysXbox","sysXbox"];
 // one line per mode for the Mode page (shown for the running mode, or the mode button under the pointer/focus)
 const MODE_DESC = [
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.",
@@ -19848,6 +20336,13 @@ const MODE_DESC = [
   N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Joy-Con 2."]),
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
+  "", "", "",
+  N("Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.", ["Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.", "Configure Share and impulse trigger actuators on the Xbox Series X profile tab."]),
+  N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4), Share button, and 4-motor impulse trigger haptics.", ["Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
+  N("DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).", ["Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab."]),
+  N("Single-HID DualSense Edge mode for games that reject composite USB devices.", ["Supports one controller at a time.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
+  N("Clean single-interface Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
+  N("Clean single-interface Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
 ];
 function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }
@@ -19936,16 +20431,17 @@ function applyBlob(p, again){
   const pollIntended=(p.length>14?p[14]*100:0);
   const logEnabled=(p.length>35?p[35]:0);
   for(const el of document.querySelectorAll(".logonly")) el.style.display = logEnabled ? "" : "none";
-  for(const b of document.querySelectorAll(".modebtn")) b.classList.toggle("active", +b.dataset.mode===mode);
-  // v31 capability tail (firmware p[252]/p[253] = payload p[250]/p[251], present only when p[0]>=31):
-  // each consolidated mode 13..16 (WB_CAP bits 4..7) and the JC2 interface (WB_CAP2 bit0) show only when
-  // its bit is set, so a v30 puck shows exactly what it showed before.
+  // v31 capability tail (firmware p[252]/p[253]/p[260] = payload p[250]/p[251]/p[258], present only when p[0]>=31):
+  // consolidated modes 13..16 (WB_CAP bits 4..7), 20..25 (WB_CAP3 bits 0..5), and JC2 interface (WB_CAP2 bit0)
+  // show only when their bit is set, so a v30 puck shows exactly what it showed before.
   const v31cap = p[0]>=31 && p.length>251;
   S.cap = v31cap ? p[250] : 0;
-  { const was = S.cap2; S.cap2 = v31cap ? p[251] : 0;
+  { const was2 = S.cap2, was3 = S.cap3;
+    S.cap2 = v31cap ? p[251] : 0;
+    S.cap3 = (v31cap && p.length>258) ? p[258] : 0;
     // other firmware: the per-profile records read so far are not its own
-    if(was !== S.cap2){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
-  for(const b of document.querySelectorAll(".modebtn")){ const m=+b.dataset.mode; if(m>=13) b.classList.toggle("hide", !(S.cap & (1<<(m-9)))); }
+    if(was2 !== S.cap2 || was3 !== S.cap3){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
+  if(modePickerSyncCb) modePickerSyncCb(mode);
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
   advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
   if(!document.querySelector(".modebtn:hover, .modebtn:focus-visible")) showModeDesc(mode);
@@ -20217,15 +20713,21 @@ function applyBlob(p, again){
   syncProfileVisibility();
   profilesNoteBlob(p);
   jc2SetNoteBlob(); jc2SetApply();
-  // Joy-Con 2 mode's own profiles have their own tab; there the dot is on it rather than on the Switch tab
-  const jc2Own=jc2ProfilesCapable();
+  // Joy-Con 2 and Xbox Series X own profiles have their own tabs; there the dot is on them rather than Switch/Xbox
+  const jc2Own=jc2ProfilesCapable(), xbsxOwn=xbsxProfilesCapable();
+  const isXbsxMode=mode===20||mode===21||mode===24||mode===25;
   if(jc2El.tab){
     jc2El.tab.classList.toggle("hide",!jc2Own);
     jc2El.activeDot.style.display = jc2Own && mode===14 ? "" : "none";
     if(!jc2Own && currentType()===JC2_TYPE) setTab(1);
   }
+  if(xbsxEl.tab){
+    xbsxEl.tab.classList.toggle("hide",!xbsxOwn);
+    xbsxEl.activeDot.style.display = xbsxOwn && isXbsxMode ? "" : "none";
+    if(!xbsxOwn && currentType()===XBSX_TYPE) setTab(0);
+  }
   if(p.length>=73+TYPE_DEFS.length*9){
-    const activeEt=jc2Own && mode===14 ? -1 : etypeForMode(mode);
+    const activeEt=(jc2Own && mode===14) || (xbsxOwn && isXbsxMode) ? -1 : etypeForMode(mode);
     typeEls.forEach((rec,et)=>{
       const q=73+et*9;
       const back=[p[q],p[q+1],p[q+2],p[q+3]], qam=p[q+4], ab=p[q+5], pad=p[q+6], led=p[q+7], rum=p[q+8];
@@ -20318,7 +20820,7 @@ function applyBlob(p, again){
       rec.activeDot.style.display = (et===activeEt) ? "" : "none";
     });
     // open the tab for the current mode's type on first load (then leave the user's choice alone)
-    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : mode===14 && jc2Own ? JC2_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
+    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : mode===14 && jc2Own ? JC2_TYPE : isXbsxMode && xbsxOwn ? XBSX_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
   }
   syncMotionCap(p); // op 0x2A (status v28+)
   // v28+: the motion view writes this line from the selected controller; the blob's copy is whichever slot was
@@ -20380,10 +20882,16 @@ function applyBlob(p, again){
         }
       }
     } }
-  for(const sel of document.querySelectorAll("select.chord")){ if(document.activeElement!==sel) sel.value=chord[+sel.dataset.i]; }
+  for(const sel of document.querySelectorAll("select.chord")){
+    for(const o of sel.options) o.hidden = !modeAvailable(+o.value) && +o.value !== chord[+sel.dataset.i];
+    if(document.activeElement!==sel) sel.value=chord[+sel.dataset.i];
+  }
   $("#dpadChords").classList.toggle("hide", !dpadCap);
   $("#dpadOld").classList.toggle("hide", dpadCap);
-  if(dpadCap) for(const sel of document.querySelectorAll("select.chordD")){ if(document.activeElement!==sel) sel.value=chordD[+sel.dataset.i]; }
+  if(dpadCap) for(const sel of document.querySelectorAll("select.chordD")){
+    for(const o of sel.options) o.hidden = !modeAvailable(+o.value) && +o.value !== chordD[+sel.dataset.i];
+    if(document.activeElement!==sel) sel.value=chordD[+sel.dataset.i];
+  }
   repaintGlyphSelects();
   syncNav(); // cards above may have appeared or hidden (lizard, triggers, RF, logging build)
 }
@@ -20509,9 +21017,11 @@ function buildBackup(p, bp){
   if(p[0]>=30 && S.profiles.slice(0,TYPE_DEFS.length).every(Boolean) && S.gesture){
     cfg.profiles=S.profiles.slice(0,TYPE_DEFS.length).map(t=>({active:t.active, maps:t.maps.map(m=>m.slice()), pads:t.pads.map(x=>x.slice())}));
     cfg.profileGesture={...S.gesture};
-    // Joy-Con 2 mode's own profiles, on firmware that has them
+    // Joy-Con 2 and Xbox Series X own profiles, on firmware that has them
     const j=S.profiles[JC2_TYPE];
     if(jc2ProfilesCapable() && j) cfg.jc2Profiles={active:j.active, maps:j.maps.map(m=>m.slice()), pads:j.pads.map(x=>x.slice())};
+    const x=S.profiles[XBSX_TYPE];
+    if(xbsxProfilesCapable() && x) cfg.xbsxProfiles={active:x.active, maps:x.maps.map(m=>m.slice()), pads:x.pads.map(x=>x.slice())};
   }
   // Joy-Con 2 mode's own haptics, gyro and other settings, as [Switch field, value] pairs (read by exportBackup)
   const j2=jc2SetBackup();
@@ -20551,6 +21061,7 @@ async function exportBackup(){
       S.profsetBackup=await psReadAll();
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(xbsxProfilesCapable() && !await profilesLoad(XBSX_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2SetCapable() && !await jc2SetLoad()){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
       if(lizardCapable()){
         const maps=[];
@@ -20596,6 +21107,7 @@ async function importBackup(file){
        Array.isArray(t.pads) && t.pads.length===3 && t.pads.every(x=>Array.isArray(x) && x.length===2 && x.every(byte));
   if(hc.profiles!==undefined && !(Array.isArray(hc.profiles) && hc.profiles.length<=TYPE_DEFS.length && hc.profiles.every(profOk)) ||
      (hc.jc2Profiles!==undefined && !profOk(hc.jc2Profiles)) ||
+     (hc.xbsxProfiles!==undefined && !profOk(hc.xbsxProfiles)) ||
      (hc.profileSettings!==undefined && !(Array.isArray(hc.profileSettings) && hc.profileSettings.length<=8 &&
        hc.profileSettings.every(k=>Array.isArray(k) && k.length<=3 && k.every(r=>Array.isArray(r) && r.length<=64 && r.every(byte))))) ||
      (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
@@ -20637,6 +21149,7 @@ async function importBackup(file){
   // [type, profiles] to restore: the controller types, then Joy-Con 2's where both sides have them
   const profList=profN?c.profiles.map((t,et)=>[et,t]):[];
   if(profN && c.jc2Profiles && jc2ProfilesCapable()) profList.push([JC2_TYPE,c.jc2Profiles]);
+  if(profN && c.xbsxProfiles && xbsxProfilesCapable()) profList.push([XBSX_TYPE,c.xbsxProfiles]);
   const hapN=(S.lastP && S.lastP[0]>=30 && Array.isArray(c.types))?c.types.slice(0,typeN).reduce((n,t)=>n+HAP_KEYS.filter(([key])=>t && t[key]!==undefined).length,0):0;
   const qamN=(S.lastP && S.lastP.length>QAM_SELECT_INDEX0 && Array.isArray(c.types))?c.types.slice(0,typeN).filter((t,et)=>t && t.qamSelect!==undefined && S.lastP.length>QAM_SELECT_INDEX0+et).length:0;
   // a puck without the Lizard trackpad haptics skips them, like the other settings it doesn't have
@@ -21016,7 +21529,7 @@ function onGone(){
   window._flightAuto=false; // re-arm the one-shot flight-trail auto-load for the next reconnect
   window._wedgeEp=false; window._wedgePeak=0; // re-arm the live wedge logger for the next wedge episode
   window._lastBlobTs=0; window._hbLostEp=false; // re-arm the heartbeat watchdog (don't fire on a stale pre-reset timestamp)
-  S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; pendingInRead=null; // re-default the config tab to the mode on next connect
+  S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; S.selectedMainline=null; S.cap=0; S.cap2=0; S.cap3=0; pendingInRead=null; // re-default the config tab to the mode on next connect
   // the next device may be a different puck: its profiles are read afresh
   S.profiles=S.profiles.map(()=>null); S.profileSel=[]; S.profileLoadDue.clear(); S.gesture=null; S.jc2Set=null; S.jc2SetDue=false;
   const preSel=$("#ledPreset"); if(preSel) preSel.value="default";
@@ -21521,7 +22034,7 @@ $("#lzSave").onclick=lzV2Save;
 $("#lzReload").onclick=lzV2Reload;
 $("#lzReset").onclick=lzV2Reset;
 $("#mapReset").onclick=()=>resetTypeDefaults(currentType());
-$("#lzGoMode").onclick=()=>$('.modebtn[data-mode="3"]').click(); // confirms, then the puck reboots into Lizard
+$("#lzGoMode").onclick=()=>requestModeSwitch(3); // confirms, then the puck reboots into Lizard
 $("#stabBtn").onclick=async()=>{
   if(!S.dev){ log("connect first", {level:"warn"}); return; }
   S.stabArmed=!S.stabArmed;
@@ -21662,17 +22175,143 @@ for(const sel of document.querySelectorAll("select.chord")){
 for(const sel of document.querySelectorAll("select.chordD")){
   sel.addEventListener("change", ()=>setField(CHORD_DPAD_FIELD[+sel.dataset.i], +sel.value));
 }
-// Modes 13..16 (the v31 consolidated IDs) have no static buttons in the page: inject them here, hidden.
-// applyBlob (status.js) shows each one only when the connected firmware's WB_CAP byte advertises it, so a
-// v30 puck keeps the exact mode picker it had. The JC2 pill next to the header mode marks WB_CAP2 bit0.
-{
-  const box=document.querySelector("#pgMode .modes");
-  if(box) for(let m=13;m<=16;m++){
-    if(document.querySelector('#pgMode .modebtn[data-mode="'+m+'"]')) continue;
+// Two-step Mode picker: select a mainline first, then pick a variant when the mainline has multiple.
+// Flat mode IDs stay unchanged on the wire (op 0x03) and in mode shortcuts so any variant can still be bound directly.
+const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
+const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
+for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
+
+function requestModeSwitch(m){
+  const clean=NO_WEBUSB.has(m);
+  const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
+  // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
+  // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
+  // second, so a link still up after a few seconds means it did not.
+  if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
+  if(!confirm(i18nDialog(msg))) return;
+  const dev=S.dev;
+  send([0x03, m]).then(ok=>{
+    if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
+    log("mode switch requested — device will reboot");
+    setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
+  });
+}
+
+function makeWuIcon(web){
+  const wu=document.createElement("span");
+  wu.className="wu "+(web?"yes":"no");
+  wu.innerHTML=web?WU_YES:WU_NO;
+  wu.title=web?"WebUSB: the panel stays connected":"No WebUSB: the panel disconnects in this mode";
+  return wu;
+}
+
+function decorateModeBtn(b, m, label){
+  b.textContent="";
+  const num=document.createElement("span"); num.className="mnum"; num.textContent=m; num.dataset.i18nSkip="";
+  const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=label;
+  b.append(num, lbl, makeWuIcon(!NO_WEBUSB.has(m)));
+}
+
+function initModePicker(){
+  const groupsHost=$("#modeGroups"), varHost=$("#modeVariants");
+  if(!groupsHost || !varHost) return;
+  groupsHost.textContent="";
+  const familyBoxes=new Map();
+  const mlButtons=new Map();
+  const restoreDesc=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
+
+  for(const ml of MODE_MAINLINES){
+    let box=familyBoxes.get(ml.family);
+    if(!box){
+      const grp=document.createElement("div"); grp.className="mode-group";
+      const h=document.createElement("div"); h.className="colhead"; h.textContent=ml.family;
+      box=document.createElement("div"); box.className="modes";
+      grp.append(h, box);
+      groupsHost.appendChild(grp);
+      familyBoxes.set(ml.family, box);
+    }
     const b=document.createElement("button");
-    b.className="modebtn hide"; b.dataset.mode=m; b.textContent=MODE_NAMES[m];
+    b.className="modebtn";
+    b.dataset.mainline=ml.id;
+    b.dataset.mode=ml.modes[0];
+    b.onclick=()=>{
+      const avail=ml.modes.filter(modeAvailable);
+      if(avail.length<=1){
+        S.selectedMainline=null;
+        requestModeSwitch(avail[0] ?? ml.modes[0]);
+      } else {
+        S.selectedMainline=ml.id;
+        syncModePicker(S.lastP ? S.lastP[1] : 0);
+        showModeDesc(avail.includes(S.lastP ? S.lastP[1] : -1) ? S.lastP[1] : avail[0]);
+      }
+    };
+    b.onmouseenter=b.onfocus=()=>{
+      const cur=S.lastP ? S.lastP[1] : -1;
+      showModeDesc(ml.modes.includes(cur) ? cur : ml.modes[0]);
+    };
+    b.onmouseleave=b.onblur=restoreDesc;
     box.appendChild(b);
+    mlButtons.set(ml.id, b);
   }
+
+  function syncModePicker(activeMode){
+    const activeMl=mainlineForMode(activeMode);
+    if(S.selectedMainline){
+      const sel=MODE_MAINLINES.find(x=>x.id===S.selectedMainline);
+      if(!sel || sel.modes.filter(modeAvailable).length<=1) S.selectedMainline=null;
+    }
+    const openId=S.selectedMainline || (activeMl && activeMl.modes.filter(modeAvailable).length>1 ? activeMl.id : null);
+
+    for(const ml of MODE_MAINLINES){
+      const b=mlButtons.get(ml.id);
+      const avail=ml.modes.filter(modeAvailable);
+      b.classList.toggle("hide", avail.length===0);
+      const isActive=ml.modes.includes(activeMode);
+      b.classList.toggle("active", isActive);
+      b.classList.toggle("selected", ml.id===openId && avail.length>1);
+      if(avail.length<=1){
+        const m=avail[0] ?? ml.modes[0];
+        b.dataset.mode=m;
+        decorateModeBtn(b, m, ml.name);
+      } else {
+        b.dataset.mode=isActive ? activeMode : avail[0];
+        b.textContent="";
+        const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=ml.name;
+        const badge=document.createElement("span"); badge.className="mvar";
+        if(isActive && ml.variantLabels && ml.variantLabels[activeMode]) badge.textContent=ml.variantLabels[activeMode];
+        else { badge.textContent=String(avail.length); badge.dataset.i18nSkip=""; }
+        b.append(lbl, badge);
+      }
+    }
+
+    const openMl=openId ? MODE_MAINLINES.find(x=>x.id===openId) : null;
+    const openAvail=openMl ? openMl.modes.filter(modeAvailable) : [];
+    varHost.classList.toggle("hide", openAvail.length<=1);
+    varHost.textContent="";
+    if(openAvail.length>1){
+      const head=document.createElement("div"); head.className="mode-variants-head";
+      const title=document.createElement("span"); title.className="colhead"; title.textContent=openMl.name;
+      const hint=document.createElement("span"); hint.className="note"; hint.style.margin="0"; hint.textContent="Select a variant to switch";
+      head.append(title, hint);
+      const row=document.createElement("div"); row.className="modes";
+      for(const m of openAvail){
+        const vb=document.createElement("button");
+        vb.className="modebtn"+(m===activeMode ? " active" : "");
+        vb.dataset.mode=m;
+        const vlabel=(openMl.variantLabels && openMl.variantLabels[m]) || MODE_NAMES[m];
+        decorateModeBtn(vb, m, vlabel);
+        vb.onclick=()=>requestModeSwitch(m);
+        vb.onmouseenter=vb.onfocus=()=>showModeDesc(m);
+        vb.onmouseleave=vb.onblur=restoreDesc;
+        row.appendChild(vb);
+      }
+      varHost.append(head, row);
+    }
+  }
+
+  onModePickerSync(syncModePicker);
+  syncModePicker(0);
+
   const hdr=$("#hdrMode");
   if(hdr && !$("#jc2Cap")){
     const s=document.createElement("span");
@@ -21681,40 +22320,7 @@ for(const sel of document.querySelectorAll("select.chordD")){
     hdr.after(s);
   }
 }
-// Each mode button: its number in a circle, its name, and whether WebUSB (this panel) works in it. Icons: Lucide
-// "plug" / "unplug", ISC license (https://lucide.dev/license).
-const NO_WEBUSB=new Set([7,8,9,13,15,16]);
-const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
-const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
-for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
-for(const b of document.querySelectorAll(".modebtn")){
-  const m=+b.dataset.mode, name=b.textContent.trim(), web=!NO_WEBUSB.has(m);
-  b.textContent="";
-  const num=document.createElement("span"); num.className="mnum"; num.textContent=m; num.dataset.i18nSkip="";
-  const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=name;
-  const wu=document.createElement("span"); wu.className="wu "+(web?"yes":"no"); wu.innerHTML=web?WU_YES:WU_NO;
-  wu.title=web?"WebUSB: the panel stays connected":"No WebUSB: the panel disconnects in this mode";
-  b.append(num,lbl,wu);
-}
-for(const b of document.querySelectorAll(".modebtn")){
-  b.onclick=()=>{ const m=+b.dataset.mode;
-    const clean=NO_WEBUSB.has(m);
-    const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
-    // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
-    // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
-    // second, so a link still up after a few seconds means it did not.
-    if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
-    if(!confirm(i18nDialog(msg))) return;
-    const dev=S.dev;
-    send([0x03, m]).then(ok=>{
-      if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
-      log("mode switch requested — device will reboot");
-      setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
-    }); };
-  const back=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
-  b.onmouseenter=b.onfocus=()=>showModeDesc(+b.dataset.mode);
-  b.onmouseleave=b.onblur=back;
-}
+initModePicker();
 updateUf2UI();
 updateFwGate(); // start gated: stays inert until the first status blob proves the firmware speaks v15+
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });

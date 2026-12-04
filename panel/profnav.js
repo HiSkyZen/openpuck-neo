@@ -1,28 +1,32 @@
 import { S } from './state.js';
 import { $ } from './util.js';
-import { onProfset, psCapable } from './profset.js';
+import { onProfset, psCapable, psExtCapable } from './profset.js';
 
 // ---- Profiles page, third level: category tabs ----
 // Type tabs (#mapTabs) pick the kind, the profile bar the profile, and these the part of it on screen. Every card
 // of the page carries data-cat (its category) and, when only some kinds have it, data-kinds. Every setting here is
 // the shown profile's (profset.js), so no card says otherwise.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
-  ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"]];
-// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2): the categories it has
+  ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"],
+  ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"]];
+// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2, 6 Xbox Series X): the categories it has
 const KIND_CATS = {
   0: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   1: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
   2: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
-  3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "edge"],
   4: ["map", "pads", "gyro"],
   5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  6: ["map", "pads", "trig", "sticks", "gyro", "feel", "elite2"],
 };
 // the built cards, by their (English) title: [category, scope]
 const TITLE_CAT = {
   "Mapping profile": ["bar"], "Profile switch shortcut": ["map"], "Button map": ["map"],
   "Back buttons": ["map"], "Buttons": ["map"], "Trackpads": ["pads"], "Trackpad feedback": ["pads", "type"],
-  "Rumble": ["feel", "type"], "Haptics": ["feel", "type"], "Adaptive triggers": ["feel", "type"], "Lights": ["feel", "type"],
+  "Rumble": ["feel", "type"], "Haptics": ["feel", "type"], "Adaptive triggers": ["feel", "type"],
+  "Impulse triggers": ["feel", "type"], "Lights": ["feel", "type"],
   "Switch Pro gyro": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
+  "DualSense Edge": ["edge", "type"], "Elite Series 2": ["elite2", "type"],
 };
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);
@@ -43,7 +47,9 @@ let bar = null, lzBar = null;
 const visibleSec = () => [...document.querySelectorAll("#typeCfgs > .mapgrid")].find(s => s.style.display !== "none");
 export function profNavApply(){
   if(!bar) return;
-  const kind = S.mapKind | 0, lizard = kind === 4, cats = KIND_CATS[kind] || KIND_CATS[0];
+  const kind = S.mapKind | 0, lizard = kind === 4;
+  const rawCats = KIND_CATS[kind] || KIND_CATS[0];
+  const cats = psExtCapable() ? rawCats : rawCats.filter(id => id !== "edge" && id !== "elite2");
   const cat = cats.includes(cur) ? cur : cats[0];
   // the tabs
   bar.textContent = "";

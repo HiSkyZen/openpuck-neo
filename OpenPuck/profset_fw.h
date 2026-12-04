@@ -19,6 +19,8 @@ extern ProfSetRec g_profset[PS_KINDS][PS_PROFILES];
 void profsetInit();
 // Load the active records into the live settings where a profile or the running kind changed.
 void profsetSync();
+// Apply active mode-specific profset overrides (Xbox Series X / Elite 2 feedback & native ext, DualSense Edge ext).
+void profsetApplyLive();
 // Store the live settings into the records they came from.
 void profsetCapture();
 
