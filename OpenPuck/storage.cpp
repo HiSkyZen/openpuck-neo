@@ -90,6 +90,7 @@ bool storageWriteFileBase(const char *path, const char *temporary,
 	s_writing = true;
 	const bool ok = storageWriteFileInner(path, temporary, data, length);
 	s_writing = false;
+	faultDiagFlashProgress();
 	return ok;
 }
 

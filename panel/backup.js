@@ -89,7 +89,7 @@ function downloadBackup(obj){
   a.download="openpuck-backup-"+ts+".json"; a.click();
 }
 export async function exportBackup(){
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   S.backupBusy=true; await waitIdle();
   try{
     // grab a fresh config snapshot, then the bond dump
@@ -119,17 +119,17 @@ export async function exportBackup(){
   } finally { S.backupBusy=false; }
 }
 export async function importBackup(file){
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   let obj; try{ obj=JSON.parse(await file.text()); }
-  catch(e){ log("import: not valid JSON"); return; }
-  if(obj.magic!=="openpuck-backup" || !obj.bonds || !obj.config){ log("import: unrecognized backup file"); return; }
+  catch(e){ log("import: not valid JSON", {level:"error"}); return; }
+  if(obj.magic!=="openpuck-backup" || !obj.bonds || !obj.config){ log("import: unrecognized backup file", {level:"error"}); return; }
   const hc=obj.config;
   // swProfiles (removed feature) in older backups is ignored
   // rumbleStyle / rumblePresets / strengthSteps / rumbleSlot / strengthSlots (removed settings) in older
   // backups are ignored
   const swKeys=["swDpadHaptics","hdPadScale","swQamSelect","shortcutFlags"];
   if((swKeys.some(k=>hc[k]!==undefined) || (Array.isArray(hc.types) && hc.types.some(t=>Array.isArray(t.padStick) && t.padStick.some(v=>v===3||v===4)))) && !S.lastSw){
-    log("import: Switch Pro trackpad D-pad / HD rumble / shortcut settings require firmware with blob v23+");return;
+    log("import: Switch Pro trackpad D-pad / HD rumble / shortcut settings require firmware with blob v23+", {level:"error"});return;
   }
   const isInt=(v,lo,hi)=>Number.isInteger(v) && v>=lo && v<=hi;
   if(hc.rumbleScale!==undefined && (!isInt(hc.rumbleScale,10,500) || !S.lastP || S.lastP[0]<21)){ log("import: invalid or unsupported rumble strength");return; }
@@ -322,7 +322,7 @@ export async function importBackup(file){
     if(c.rf){
       stage="Restoring RF channel set"; tick();
       if(await rfRestoreEnabled(c.rf.enabled)) log("RF enabled channels restored");
-      else log("RF enabled channels not restored (puck lacks RF channel sets, or the journal builder is running)");
+      else log("RF enabled channels not restored (puck lacks RF channel sets, or the journal builder is running)", {level:"warn"});
     }
     // write each bond slot with its own small command [0x0D][slot][used][24-byte rec]
     stage="Restoring controller pairings"; tick();
@@ -416,13 +416,13 @@ async function openPuckSlots(){
 const sameBondKey=(a,b)=>a.slice(0,8).every((x,i)=>x===b[i]);
 const PICK_HINT=" — with both pucks plugged in the picker lists two identical \"Steam Controller Puck\" entries; read again and pick the other one.";
 export async function cloneRead(){
-  if(!navigator.hid){ log("clone: this browser has no WebHID — use Chrome or Edge"); return; }
+  if(!navigator.hid){ log("clone: this browser has no WebHID — use Chrome or Edge", {level:"error"}); return; }
   let recs;
   try{ recs=await readOfficialBonds(); }
   catch(e){ if(e.name!=="NotFoundError") log("clone: couldn't read the official puck — "+e.message); return; }
   if(!recs) return;
   if(!recs.length){
-    log("clone: no controller pairings found on the selected puck"+(S.dev && !S.isDongle ? PICK_HINT : ""));
+    log("clone: no controller pairings found on the selected puck"+(S.dev && !S.isDongle ? PICK_HINT : ""), {level:"warn"});
     return;
   }
   // Both pucks share VID/PID and name, so the picker can't tell them apart: catch picking the connected OpenPuck.
@@ -431,7 +431,7 @@ export async function cloneRead(){
     let slots=null;
     try{ slots=await openPuckSlots(); } finally { S.backupBusy=false; }
     if(slots && recs.every(r=>slots.some(x=>x && sameBondKey(x,r)))){
-      log("clone: those are this OpenPuck's own pairings (or they're already cloned)"+PICK_HINT);
+      log("clone: those are this OpenPuck's own pairings (or they're already cloned)"+PICK_HINT, {level:"warn"});
       return;
     }
   }
@@ -455,7 +455,7 @@ export async function cloneWrite(){
     }
     const free=[0,1,2,3].filter(s=>!slots[s]);
     if(todo.length>free.length){
-      log("clone: needs "+todo.length+" free slot(s) but this OpenPuck has "+free.length+" — remove a pairing first");
+      log("clone: needs "+todo.length+" free slot(s) but this OpenPuck has "+free.length+" — remove a pairing first", {level:"error"});
       return;
     }
     if(!confirm(i18nDialog("Copy "+todo.length+" controller pairing(s) onto the CONNECTED OpenPuck (serial "+(S.dev.serialNumber||"?")

@@ -243,7 +243,7 @@ export function applyBlob(p, again){
     $("#stHeal").innerHTML = heal + (rf?' · <span class="pill dn">ring fault '+rf+'</span>':"");
     // ring fault = we caught+recovered a relay-ring corruption that would otherwise be an invisible IRQ-off
     // watchdog hang. Log each new one (persists across the device reset + panel reconnect).
-    if(rf>(window._ringFault||0)) log("⚠ RING FAULT #"+rf+" recovered — caught a relay-ring desync/corruption (would have hung loop with IRQs off)");
+    if(rf>(window._ringFault||0)) log("RING FAULT #"+rf+" recovered — caught a relay-ring desync/corruption (would have hung loop with IRQs off)", {level:"warn", kind:"device"});
     window._ringFault=rf; }
   // v12: relay-frame rate + clock fingerprint (browser index = firmware index − 2)
   { const relay=(p.length>121?(p[120]|(p[121]<<8)):null);
@@ -262,22 +262,27 @@ export function applyBlob(p, again){
     const STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
     const cur=p[127], stallMs=p[128]*40, name=(STAGE[cur]||("stage "+cur));
     if(stallMs>=200){
-      $("#stLoopState").innerHTML='<span class="pill dn">STALLED @ '+name+' '+stallMs+'ms</span>';
-      if(!window._stallEpisode) trailAdd(name==="save" ? ("flash save "+stallMs+"ms (loop paused by design)")
+      const save=name==="save";
+      $("#stLoopState").innerHTML=save ? '<span class="pill">saving to flash '+stallMs+'ms</span>'
+        : '<span class="pill dn">STALLED @ '+name+' '+stallMs+'ms</span>';
+      if(!window._stallEpisode) trailAdd(save ? ("flash save "+stallMs+"ms (loop paused by design)")
         : ("STALLED @ "+name+" ("+stallMs+"ms, soft wedge — usbd still alive)"));
-      // Latch+log the stall so it survives the imminent watchdog reset + panel reconnect (host-side log
-      // persists). Log once per episode + keep escalating if it climbs toward the ~8s watchdog.
-      if(!window._stallEpisode || stallMs>window._stallPeak+800){
-        window._stallEpisode=true; window._stallPeak=stallMs;
-        // A settings / pairing save stops the CPU for ~0.7 s per file by design (flash page writes) and the
-        // watchdog is ~8 s: only a stall climbing toward it is a hang. Firmware before the "save" stage
-        // reported every slow iteration as usbtx (the blob is built there), saves included.
-        log(name==="save" ? ("flash save paused the loop "+stallMs+"ms (settings / pairing write, not a hang)")
-          : ("⚠ LOOP STALL @ "+name+" ("+stallMs+"ms)"+(stallMs>=2000 ? " — watchdog reset imminent" : "")));
-      }
+      if(!window._stallEpisode){ window._stallEpisode=true; window._stallPeak=0; window._stallSave=save; }
+      if(!save) window._stallSave=false;
+      // A settings / pairing save stops the CPU for ~0.7 s per file by design (flash page writes); with no
+      // controller linked the settings journal is also written back to LittleFS, several files in one go. The
+      // firmware feeds the watchdog between files, so a save is expected: one info line when it ends. Any other
+      // stall is a warning, latched + escalated as it climbs toward the ~8 s watchdog (the log survives the
+      // reset + reconnect); it becomes an error only if the puck actually resets (logged on reconnect).
+      if(!window._stallSave && stallMs>window._stallPeak+800)
+        log("loop stall @ "+name+" ("+stallMs+" ms)"+(stallMs>=2000 ? " — the watchdog resets the puck at ~8 s if it stays stuck" : ""), {level:"warn", kind:"device"});
+      if(window._stallSave || stallMs>window._stallPeak+800) window._stallPeak=Math.max(window._stallPeak, stallMs);
     } else {
-      if(window._stallEpisode) trailAdd("running again — stall recovered without a reset (peaked "+window._stallPeak+"ms)");
-      window._stallEpisode=false; window._stallPeak=0;
+      if(window._stallEpisode){
+        trailAdd("running again — stall recovered without a reset (peaked "+window._stallPeak+"ms)");
+        if(window._stallSave) log("flash save paused the loop "+window._stallPeak+" ms (settings / pairing write — expected)", {level:"info", kind:"device"});
+      }
+      window._stallEpisode=false; window._stallPeak=0; window._stallSave=false;
       $("#stLoopState").innerHTML='<span class="pill up">running</span>';
     }
   }
@@ -355,13 +360,15 @@ export function applyBlob(p, again){
         + (S.stabLastRun ? (hpc ? "  ·  " : "")+"stability test: stayed up "+fmtDur(S.stabLastRun.secs)+" before this reset" : "");
       el.parentElement.classList.toggle("hide", !el.textContent);
     }
-    if (hpc && hpc!==window._hangPC){ window._hangPC=hpc; log("⚑ HANG PC="+hx(hpc)+" LR="+hx(hlr)+" — send me this; I'll map it to the stuck function"); }
+    if (hpc && hpc!==window._hangPC){ window._hangPC=hpc; log("⚑ HANG PC="+hx(hpc)+" LR="+hx(hlr)+" — send me this; I'll map it to the stuck function", {level:"error", kind:"device"}); }
     // append the queued reset to the running hang log, now that we have this boot's reason/PC/stack
     if (S.pendingHang){
       const usbdW2=(p.length>140?(p[139]|(p[140]<<8)):0);
       S.hangLog.unshift({ time:new Date(S.pendingHang.t).toLocaleTimeString(), uptime:S.pendingHang.uptimeSecs,
         reason:name, stage:(hangStage!==0xFF)?(STAGE_NAMES[hangStage]||("stage"+hangStage)):"",
         pc:hpc?hx(hpc):"", lr:hlr?hx(hlr):"", usbd:usbdW2 });
+      if(RR_FAULT.has(code)) log("the puck reset after a "+label
+        +" — open Diagnostics for the flight trail", {level:"error", kind:"device"});
       trailAdd("reconnected — last reset: "+name
         +(hangStage!==0xFF?(" @ "+(STAGE_NAMES[hangStage]||("stage "+hangStage))):"")
         +(hpc?(" PC="+hx(hpc)):"")
@@ -376,6 +383,7 @@ export function applyBlob(p, again){
       if(localStorage.getItem("opk_trail_rrfp")!==fp){
         try{ localStorage.setItem("opk_trail_rrfp", fp); }catch(e){}
         trailAdd("connected — last boot was a "+label+(hpc?(" PC="+hx(hpc)):"")+" (page wasn't open to catch it live)");
+        log("the puck's last boot followed a "+label+" (the panel wasn't open to see it) — open Diagnostics for the flight trail", {level:"error", kind:"device"});
       }
     }
     // Auto-load the flight-recorder trail once per connection when the last boot was a real crash (watchdog/

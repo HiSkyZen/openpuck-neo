@@ -15309,19 +15309,31 @@ function setFwupEnabled(on){
   try{ if(on) localStorage.setItem(FWUP_KEY,"1"); else localStorage.removeItem(FWUP_KEY); }catch(e){}
   if(!on){ const u=new URL(location.href); if(u.searchParams.has("beta")){ u.searchParams.delete("beta"); history.replaceState(null,"",u); } }
 }
-// The level and kind of a line come from its words (or are given): call sites stay one-argument log(msg).
-const LOG_ERR=/\b(err(or)?|fail(ed|s|ure)?|refused|couldn't|could not|didn't|did not|cannot|can't|no answer|timed? ?out|bad|invalid|rejected|abort(ed)?|corrupt|crash|hang|wedge)\b|⚠/i;
+// A line's level and kind come from its words unless the call gives them: log(msg), log(msg, kind) or
+// log(msg, {level, kind}). Levels: error = something failed or the puck hung, warn = an oddity it recovered
+// from or an action that needs another try, info = everything expected, including flash saves that pause the
+// loop by design. Lines whose wording would mislead the guess pass their level.
+const LOG_ERR=/\b(err(or)?|fail(ed|s|ure)?|refused|couldn't|could not|didn't|did not|cannot|can't|no answer|timed? ?out|bad|invalid|rejected|abort(ed)?|corrupt|crash)\b/i;
 const LOG_WARN=/\b(warn(ing)?|retry(ing)?|again|stale|too old|predates|not supported|unsupported|skipp(ed|ing)|ignored|lost|dropped|unsaved|missing|stall(ed)?)\b/i;
 const LOG_KIND=[["backup",/\b(backup|export|import|clone|restore|bond)/i],["firmware",/\b(flash|firmware|update|uf2|release|dfu|bootloader|image|fwup)/i],
   ["profile",/\b(profile|bind|macro|mapping|map|lizard|paddle|remap|gesture)/i],["rf",/\b(rf|channel|journal|survey|hitch|radio|ambient|handoff)\b/i],
   ["mode",/\bmode\b/i],["conn",/\b(connect|disconnect|reconnect|webusb|serial|usb|device|picker|interface|claim)/i],
   ["device",/\b(led|reset|erase|wipe|reboot|imu|rumble|haptic|controller|battery)/i]];
-function log(m, kind){
-  const msg=String(m), level=LOG_ERR.test(msg)?"error":LOG_WARN.test(msg)?"warn":"info";
-  const cat=kind||(LOG_KIND.find(([,re])=>re.test(msg))||["other"])[0];
-  const e={t:new Date(), level, cat, msg};
+// the same line again within this long is counted on the last entry instead of added (a repeating poll error)
+const LOG_REPEAT_MS=10000;
+function log(m, opt){
+  const o=typeof opt==="string" ? {kind:opt} : (opt||{});
+  const msg=String(m), level=o.level||(LOG_ERR.test(msg)?"error":LOG_WARN.test(msg)?"warn":"info");
+  const cat=o.kind||(LOG_KIND.find(([,re])=>re.test(msg))||["other"])[0];
+  const last=LOG.entries[LOG.entries.length-1], now=new Date();
+  if(last && last.msg===msg && last.level===level && now-last.t<LOG_REPEAT_MS){
+    last.count=(last.count||1)+1; last.t=now;
+    if(LOG.onAdd) LOG.onAdd(last, true);
+    return;
+  }
+  const e={t:now, level, cat, msg};
   LOG.entries.push(e); if(LOG.entries.length>1000) LOG.entries.splice(0, LOG.entries.length-1000);
-  if(LOG.onAdd) LOG.onAdd(e);
+  if(LOG.onAdd) LOG.onAdd(e, false);
 }
 function fmtSlider(id,v){ return id==="hapBlockS" ? v+" s" : ""+v; }
 function setSlider(id,v){ const el=$("#"+id); if(document.activeElement!==el){ el.value=v; } $("#"+id+"V").textContent=fmtSlider(id,el.value); }
@@ -15451,7 +15463,7 @@ const psCtxRec = () => { const c = psCtx(); return psRec(c.kind, c.prof); };
 
 const listeners = [];
 const onProfset = fn => listeners.push(fn);
-const notify = () => { for(const fn of listeners) try{ fn(); }catch(e){ log("profile settings: " + e.message); } };
+const notify = () => { for(const fn of listeners) try{ fn(); }catch(e){ log("profile settings: " + e.message, {level:"error"}); } };
 
 const psSleep = ms => new Promise(r => setTimeout(r, ms));
 function take(p){
@@ -15942,7 +15954,7 @@ const VARIANT_WARN={
 };
 function flashRelease(rel,variant){
   const asset=relAsset(rel,variant);
-  if(!asset){ log("release "+rel.tag_name+" has no "+variant+" .uf2 asset"); return; }
+  if(!asset){ log("release "+rel.tag_name+" has no "+variant+" .uf2 asset", {level:"error"}); return; }
   const kb=Math.round((asset.size||0)/1024);
   runUpdate("Updating to "+rel.tag_name+(VARIANT_LABEL[variant]||""),
     "Update the puck to "+rel.tag_name+(VARIANT_WARN[variant]||"?")
@@ -17267,7 +17279,7 @@ async function profileOp(bytes){
     await send(bytes);
     let p = await readFrame(0xB0, 5, 384);
     // a frame that never came leaves the page showing the old mapping: ask for the type's profiles again
-    if(!p && bytes[0] !== 0x2C){ log("profile op 0x" + bytes[0].toString(16) + ": no answer, reading the profiles again"); await send([0x2C, bytes[0] === 0x34 ? 4 : bytes[1]]); p = await readFrame(0xB0, 5, 384); }
+    if(!p && bytes[0] !== 0x2C){ log("profile op 0x" + bytes[0].toString(16) + ": no answer, reading the profiles again", {level:"warn"}); await send([0x2C, bytes[0] === 0x34 ? 4 : bytes[1]]); p = await readFrame(0xB0, 5, 384); }
     if(!p){ log("profile op 0x" + bytes[0].toString(16) + ": the puck did not answer"); return false; }
     return applyFrame(p);
   }catch(e){ log("profile op err: " + e.message); return false; }
@@ -18450,7 +18462,7 @@ function toggleRfChannel(idx, cb){
   const bits=rfEnabled.slice(); bits[idx]=cb.checked;
   if(!bits.some(Boolean)){
     cb.checked=true;
-    log("RF channels: keep at least one channel enabled");
+    log("RF channels: keep at least one channel enabled", {level:"warn"});
     return;
   }
   rfChannelSetCustom=true;
@@ -18898,13 +18910,17 @@ function renderTrail(){
 // The firmware's SOF callback streams this while loop() is stuck. On boards that wipe retained RAM across the
 // watchdog reset (so the flight recorder / hang stage come back blank), this is the only way to see WHERE it
 // hung -- captured live, over the panel, in the ~8s before the watchdog fires. Log once per wedge episode.
+// A wedge only becomes an error once the puck actually resets: status.js logs that on reconnect.
 const WEDGE_STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
 function onWedge(stage, stallMs){
   const name=WEDGE_STAGE[stage]||("stage "+stage);
-  if(!window._wedgeEp) trailAdd("WEDGED @ "+name+" ("+stallMs+"ms — live 0xA9 report; watchdog reset imminent)");
+  // a flash save (settings, pairing, the journal write-back after the controller disconnects) stops the loop by
+  // design and feeds the watchdog between files: not a wedge. status.js logs the pause once, as info.
+  if(name==="save") return;
+  if(!window._wedgeEp) trailAdd("WEDGED @ "+name+" ("+stallMs+"ms — live 0xA9 report; a watchdog reset follows at ~8 s)");
   if(!window._wedgeEp || stallMs > (window._wedgePeak||0)+500){
     window._wedgeEp=true; window._wedgePeak=stallMs;
-    log("🛑 LOOP WEDGED @ "+name+" (stuck "+stallMs+"ms) — this is where it hangs; watchdog reset imminent");
+    log("🛑 loop stuck @ "+name+" for "+stallMs+" ms — the watchdog resets the puck at ~8 s if it stays stuck", {level:"warn", kind:"device"});
     const el=$("#flightWedge"); if(el) el.innerHTML=' &nbsp;<span class="pill dn">last wedge: '+name+' ('+stallMs+'ms)</span>';
   }
 }
@@ -18978,7 +18994,7 @@ function renderFlight(STAGE_NAMES){
 
 function initDiag(){
   setInterval(updateStabUI, 500);
-  $("#trailClear").onclick=()=>{ loopTrail=[]; try{ localStorage.removeItem(TRAIL_KEY); }catch(e){} renderTrail(); log("loop-state trail cleared"); };
+  $("#trailClear").onclick=()=>{ loopTrail=[]; try{ localStorage.removeItem(TRAIL_KEY); }catch(e){} renderTrail(); log("loop-state trail cleared", {level:"info", kind:"device"}); };
   renderTrail();
   // ---- Host-side heartbeat watchdog (hard-wedge detection) ----
   // The STALLED pill and the 0xA9 reporter both rely on the puck still SENDING while loop() is wedged -- which
@@ -18994,7 +19010,7 @@ function initDiag(){
       const secs=Math.round(age/1000);
       $("#stLoopState").innerHTML='<span class="pill dn">NO HEARTBEAT '+secs+'s — hard wedge</span>';
       if(!window._hbLostEp){ window._hbLostEp=true;
-        log("🛑 heartbeat lost — no status blob for "+secs+"s: hard wedge (USB stack dead too, so the live wedge reporter can't run) — check the flight trail after the reset");
+        log("🛑 heartbeat lost — no status blob for "+secs+"s: hard wedge (USB stack dead too, so the live wedge reporter can't run) — check the flight trail after the reset", {level:"error", kind:"device"});
         trailAdd("HEARTBEAT LOST — no status for "+secs+"s (hard wedge: USB silent, whole MCU likely stopped)");
         const el=$("#flightWedge"); if(el) el.innerHTML=' &nbsp;<span class="pill dn">last wedge: hard (no heartbeat)</span>';
       }
@@ -19271,12 +19287,12 @@ const advCapable = () => !!(cap2() & CAP2_ADV);
 
 // Run fn with the bulk pipe to ourselves: wait for the poll and any other owner to finish, then hold fieldBusy.
 async function withPipe(fn) {
-  if (!S.dev) { log("not connected"); return null; }
+  if (!S.dev) { log("not connected", {level:"warn"}); return null; }
   for (let i = 0; i < 800 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy || S.flightBusy || S.capturing); i++) await adv_sleep(5);
   if (S.fieldBusy) { log("the puck is busy, try again"); return null; }
   S.fieldBusy = true;
   try { return await fn(); }
-  catch (e) { log("advanced: " + e.message); return null; }
+  catch (e) { log("advanced: " + e.message, {level:"error"}); return null; }
   finally { S.fieldBusy = false; }
 }
 // One frame that starts with `marker`; other frames are skipped whole. Payload (header stripped) or null.
@@ -19319,7 +19335,7 @@ async function setAdv(f, v) {
   if (psCapable() && fieldPsf(f)) { await psWriteField(f, v); return; }
   const r = await withPipe(async () => { await fieldRaw(f, v); return readAdvRaw(); });
   if (r) { advVals = r; renderAdv(); }
-  else log("advanced setting: no readback from the puck");
+  else log("advanced setting: no readback from the puck", {level:"warn"});
 }
 async function advLoad() {
   if (!advCapable()) return;
@@ -20035,7 +20051,7 @@ function applyBlob(p, again){
     $("#stHeal").innerHTML = heal + (rf?' · <span class="pill dn">ring fault '+rf+'</span>':"");
     // ring fault = we caught+recovered a relay-ring corruption that would otherwise be an invisible IRQ-off
     // watchdog hang. Log each new one (persists across the device reset + panel reconnect).
-    if(rf>(window._ringFault||0)) log("⚠ RING FAULT #"+rf+" recovered — caught a relay-ring desync/corruption (would have hung loop with IRQs off)");
+    if(rf>(window._ringFault||0)) log("RING FAULT #"+rf+" recovered — caught a relay-ring desync/corruption (would have hung loop with IRQs off)", {level:"warn", kind:"device"});
     window._ringFault=rf; }
   // v12: relay-frame rate + clock fingerprint (browser index = firmware index − 2)
   { const relay=(p.length>121?(p[120]|(p[121]<<8)):null);
@@ -20054,22 +20070,27 @@ function applyBlob(p, again){
     const STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
     const cur=p[127], stallMs=p[128]*40, name=(STAGE[cur]||("stage "+cur));
     if(stallMs>=200){
-      $("#stLoopState").innerHTML='<span class="pill dn">STALLED @ '+name+' '+stallMs+'ms</span>';
-      if(!window._stallEpisode) trailAdd(name==="save" ? ("flash save "+stallMs+"ms (loop paused by design)")
+      const save=name==="save";
+      $("#stLoopState").innerHTML=save ? '<span class="pill">saving to flash '+stallMs+'ms</span>'
+        : '<span class="pill dn">STALLED @ '+name+' '+stallMs+'ms</span>';
+      if(!window._stallEpisode) trailAdd(save ? ("flash save "+stallMs+"ms (loop paused by design)")
         : ("STALLED @ "+name+" ("+stallMs+"ms, soft wedge — usbd still alive)"));
-      // Latch+log the stall so it survives the imminent watchdog reset + panel reconnect (host-side log
-      // persists). Log once per episode + keep escalating if it climbs toward the ~8s watchdog.
-      if(!window._stallEpisode || stallMs>window._stallPeak+800){
-        window._stallEpisode=true; window._stallPeak=stallMs;
-        // A settings / pairing save stops the CPU for ~0.7 s per file by design (flash page writes) and the
-        // watchdog is ~8 s: only a stall climbing toward it is a hang. Firmware before the "save" stage
-        // reported every slow iteration as usbtx (the blob is built there), saves included.
-        log(name==="save" ? ("flash save paused the loop "+stallMs+"ms (settings / pairing write, not a hang)")
-          : ("⚠ LOOP STALL @ "+name+" ("+stallMs+"ms)"+(stallMs>=2000 ? " — watchdog reset imminent" : "")));
-      }
+      if(!window._stallEpisode){ window._stallEpisode=true; window._stallPeak=0; window._stallSave=save; }
+      if(!save) window._stallSave=false;
+      // A settings / pairing save stops the CPU for ~0.7 s per file by design (flash page writes); with no
+      // controller linked the settings journal is also written back to LittleFS, several files in one go. The
+      // firmware feeds the watchdog between files, so a save is expected: one info line when it ends. Any other
+      // stall is a warning, latched + escalated as it climbs toward the ~8 s watchdog (the log survives the
+      // reset + reconnect); it becomes an error only if the puck actually resets (logged on reconnect).
+      if(!window._stallSave && stallMs>window._stallPeak+800)
+        log("loop stall @ "+name+" ("+stallMs+" ms)"+(stallMs>=2000 ? " — the watchdog resets the puck at ~8 s if it stays stuck" : ""), {level:"warn", kind:"device"});
+      if(window._stallSave || stallMs>window._stallPeak+800) window._stallPeak=Math.max(window._stallPeak, stallMs);
     } else {
-      if(window._stallEpisode) trailAdd("running again — stall recovered without a reset (peaked "+window._stallPeak+"ms)");
-      window._stallEpisode=false; window._stallPeak=0;
+      if(window._stallEpisode){
+        trailAdd("running again — stall recovered without a reset (peaked "+window._stallPeak+"ms)");
+        if(window._stallSave) log("flash save paused the loop "+window._stallPeak+" ms (settings / pairing write — expected)", {level:"info", kind:"device"});
+      }
+      window._stallEpisode=false; window._stallPeak=0; window._stallSave=false;
       $("#stLoopState").innerHTML='<span class="pill up">running</span>';
     }
   }
@@ -20147,13 +20168,15 @@ function applyBlob(p, again){
         + (S.stabLastRun ? (hpc ? "  ·  " : "")+"stability test: stayed up "+fmtDur(S.stabLastRun.secs)+" before this reset" : "");
       el.parentElement.classList.toggle("hide", !el.textContent);
     }
-    if (hpc && hpc!==window._hangPC){ window._hangPC=hpc; log("⚑ HANG PC="+hx(hpc)+" LR="+hx(hlr)+" — send me this; I'll map it to the stuck function"); }
+    if (hpc && hpc!==window._hangPC){ window._hangPC=hpc; log("⚑ HANG PC="+hx(hpc)+" LR="+hx(hlr)+" — send me this; I'll map it to the stuck function", {level:"error", kind:"device"}); }
     // append the queued reset to the running hang log, now that we have this boot's reason/PC/stack
     if (S.pendingHang){
       const usbdW2=(p.length>140?(p[139]|(p[140]<<8)):0);
       S.hangLog.unshift({ time:new Date(S.pendingHang.t).toLocaleTimeString(), uptime:S.pendingHang.uptimeSecs,
         reason:name, stage:(hangStage!==0xFF)?(STAGE_NAMES[hangStage]||("stage"+hangStage)):"",
         pc:hpc?hx(hpc):"", lr:hlr?hx(hlr):"", usbd:usbdW2 });
+      if(RR_FAULT.has(code)) log("the puck reset after a "+label
+        +" — open Diagnostics for the flight trail", {level:"error", kind:"device"});
       trailAdd("reconnected — last reset: "+name
         +(hangStage!==0xFF?(" @ "+(STAGE_NAMES[hangStage]||("stage "+hangStage))):"")
         +(hpc?(" PC="+hx(hpc)):"")
@@ -20168,6 +20191,7 @@ function applyBlob(p, again){
       if(localStorage.getItem("opk_trail_rrfp")!==fp){
         try{ localStorage.setItem("opk_trail_rrfp", fp); }catch(e){}
         trailAdd("connected — last boot was a "+label+(hpc?(" PC="+hx(hpc)):"")+" (page wasn't open to catch it live)");
+        log("the puck's last boot followed a "+label+" (the panel wasn't open to see it) — open Diagnostics for the flight trail", {level:"error", kind:"device"});
       }
     }
     // Auto-load the flight-recorder trail once per connection when the last boot was a real crash (watchdog/
@@ -20512,7 +20536,7 @@ function downloadBackup(obj){
   a.download="openpuck-backup-"+ts+".json"; a.click();
 }
 async function exportBackup(){
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   S.backupBusy=true; await waitIdle();
   try{
     // grab a fresh config snapshot, then the bond dump
@@ -20542,17 +20566,17 @@ async function exportBackup(){
   } finally { S.backupBusy=false; }
 }
 async function importBackup(file){
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   let obj; try{ obj=JSON.parse(await file.text()); }
-  catch(e){ log("import: not valid JSON"); return; }
-  if(obj.magic!=="openpuck-backup" || !obj.bonds || !obj.config){ log("import: unrecognized backup file"); return; }
+  catch(e){ log("import: not valid JSON", {level:"error"}); return; }
+  if(obj.magic!=="openpuck-backup" || !obj.bonds || !obj.config){ log("import: unrecognized backup file", {level:"error"}); return; }
   const hc=obj.config;
   // swProfiles (removed feature) in older backups is ignored
   // rumbleStyle / rumblePresets / strengthSteps / rumbleSlot / strengthSlots (removed settings) in older
   // backups are ignored
   const swKeys=["swDpadHaptics","hdPadScale","swQamSelect","shortcutFlags"];
   if((swKeys.some(k=>hc[k]!==undefined) || (Array.isArray(hc.types) && hc.types.some(t=>Array.isArray(t.padStick) && t.padStick.some(v=>v===3||v===4)))) && !S.lastSw){
-    log("import: Switch Pro trackpad D-pad / HD rumble / shortcut settings require firmware with blob v23+");return;
+    log("import: Switch Pro trackpad D-pad / HD rumble / shortcut settings require firmware with blob v23+", {level:"error"});return;
   }
   const isInt=(v,lo,hi)=>Number.isInteger(v) && v>=lo && v<=hi;
   if(hc.rumbleScale!==undefined && (!isInt(hc.rumbleScale,10,500) || !S.lastP || S.lastP[0]<21)){ log("import: invalid or unsupported rumble strength");return; }
@@ -20745,7 +20769,7 @@ async function importBackup(file){
     if(c.rf){
       stage="Restoring RF channel set"; tick();
       if(await rfRestoreEnabled(c.rf.enabled)) log("RF enabled channels restored");
-      else log("RF enabled channels not restored (puck lacks RF channel sets, or the journal builder is running)");
+      else log("RF enabled channels not restored (puck lacks RF channel sets, or the journal builder is running)", {level:"warn"});
     }
     // write each bond slot with its own small command [0x0D][slot][used][24-byte rec]
     stage="Restoring controller pairings"; tick();
@@ -20839,13 +20863,13 @@ async function openPuckSlots(){
 const sameBondKey=(a,b)=>a.slice(0,8).every((x,i)=>x===b[i]);
 const PICK_HINT=" — with both pucks plugged in the picker lists two identical \"Steam Controller Puck\" entries; read again and pick the other one.";
 async function cloneRead(){
-  if(!navigator.hid){ log("clone: this browser has no WebHID — use Chrome or Edge"); return; }
+  if(!navigator.hid){ log("clone: this browser has no WebHID — use Chrome or Edge", {level:"error"}); return; }
   let recs;
   try{ recs=await readOfficialBonds(); }
   catch(e){ if(e.name!=="NotFoundError") log("clone: couldn't read the official puck — "+e.message); return; }
   if(!recs) return;
   if(!recs.length){
-    log("clone: no controller pairings found on the selected puck"+(S.dev && !S.isDongle ? PICK_HINT : ""));
+    log("clone: no controller pairings found on the selected puck"+(S.dev && !S.isDongle ? PICK_HINT : ""), {level:"warn"});
     return;
   }
   // Both pucks share VID/PID and name, so the picker can't tell them apart: catch picking the connected OpenPuck.
@@ -20854,7 +20878,7 @@ async function cloneRead(){
     let slots=null;
     try{ slots=await openPuckSlots(); } finally { S.backupBusy=false; }
     if(slots && recs.every(r=>slots.some(x=>x && sameBondKey(x,r)))){
-      log("clone: those are this OpenPuck's own pairings (or they're already cloned)"+PICK_HINT);
+      log("clone: those are this OpenPuck's own pairings (or they're already cloned)"+PICK_HINT, {level:"warn"});
       return;
     }
   }
@@ -20878,7 +20902,7 @@ async function cloneWrite(){
     }
     const free=[0,1,2,3].filter(s=>!slots[s]);
     if(todo.length>free.length){
-      log("clone: needs "+todo.length+" free slot(s) but this OpenPuck has "+free.length+" — remove a pairing first");
+      log("clone: needs "+todo.length+" free slot(s) but this OpenPuck has "+free.length+" — remove a pairing first", {level:"error"});
       return;
     }
     if(!confirm(i18nDialog("Copy "+todo.length+" controller pairing(s) onto the CONNECTED OpenPuck (serial "+(S.dev.serialNumber||"?")
@@ -20930,7 +20954,7 @@ async function openDevice(d){
       for(const e of a.endpoints){ if(e.type==="bulk"){ if(e.direction==="in")bin=e.endpointNumber; else bout=e.endpointNumber; } }
       if(bin&&bout){ found={ifNum:itf.interfaceNumber, epIn:bin, epOut:bout}; break; }
     }
-    if(!found){ log("no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device"); S.dev=null; return false; }
+    if(!found){ log("no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device", {level:"error"}); S.dev=null; return false; }
     ifNum=found.ifNum; S.epIn=found.epIn; S.epOut=found.epOut;
     await S.dev.claimInterface(ifNum);
     await S.dev.controlTransferOut({requestType:"class", recipient:"interface", request:0x22, value:0x01, index:ifNum});
@@ -21355,7 +21379,7 @@ function row(e){
   const t = document.createElement("span"); t.className = "log-t"; t.textContent = stamp(e.t);
   const lv = document.createElement("span"); lv.className = "log-lv"; lv.textContent = levelName[e.level];
   const c = document.createElement("span"); c.className = "log-cat"; c.textContent = catName[e.cat];
-  const m = document.createElement("span"); m.className = "log-msg"; m.textContent = e.msg; m.dataset.i18nSkip = "";
+  const m = document.createElement("span"); m.className = "log-msg"; m.textContent = e.msg + (e.count > 1 ? "  (×" + e.count + ")" : ""); m.dataset.i18nSkip = "";
   r.append(t, lv, c, m);
   return r;
 }
@@ -21389,13 +21413,13 @@ function initLogView(){
   $("#logSearch").addEventListener("input", e => { lf.q = e.target.value.trim().toLowerCase(); render(); });
   $("#logClear").onclick = () => { LOG.entries.length = 0; render(); };
   $("#logSave").onclick = () => {
-    const txt = LOG.entries.filter(match).map(e => stamp(e.t) + "  " + e.level.toUpperCase().padEnd(5) + "  " + e.cat.padEnd(8) + "  " + e.msg).join("\n");
+    const txt = LOG.entries.filter(match).map(e => stamp(e.t) + "  " + e.level.toUpperCase().padEnd(5) + "  " + e.cat.padEnd(8) + "  " + e.msg + (e.count > 1 ? "  (x" + e.count + ")" : "")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt + "\n"], {type: "text/plain"}));
     a.download = "openpuck-log.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  LOG.onAdd = e => {
+  LOG.onAdd = (e, repeat) => {
     if(shown){ if(match(e)) render(); }
-    else if(e.level !== "info"){ unseen++; badge(); }
+    else if(e.level !== "info" && !repeat){ unseen++; badge(); }
   };
   document.addEventListener("pagechange", ev => { shown = ev.detail === "pgLog"; if(shown){ unseen = 0; badge(); render(); } });
   render();
@@ -21499,7 +21523,7 @@ $("#lzReset").onclick=lzV2Reset;
 $("#mapReset").onclick=()=>resetTypeDefaults(currentType());
 $("#lzGoMode").onclick=()=>$('.modebtn[data-mode="3"]').click(); // confirms, then the puck reboots into Lizard
 $("#stabBtn").onclick=async()=>{
-  if(!S.dev){ log("connect first"); return; }
+  if(!S.dev){ log("connect first", {level:"warn"}); return; }
   S.stabArmed=!S.stabArmed;
   if(S.stabArmed){ await send([0x0F,1]); S.stabStart=Date.now(); S.stabLastRun=null; log("stability test STARTED — buzzing every 10s, timing uptime until reset"); trailAdd("stability test started (buzz every 10s)"); }
   else { await send([0x0F,0]); S.stabStart=0; log("stability test stopped"); trailAdd("stability test stopped"); }
@@ -21518,26 +21542,26 @@ $("#hapClear").onclick=async()=>{ if(S.dev){ await send([0x07]); log("haptic re-
 $("#ctlrOff").onclick=async()=>{ if(S.dev){ await send([0x08]); log("controller power-off attempt sent — watch link status");
   trailAdd("power-off sent to controller (panel button) — stress action, correlate with what follows"); } };
 $("#debugCdc").onclick=async()=>{
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   if(!confirm(i18nDialog("Reboot with the CDC serial console enabled?\n\nThe puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot.\n\nConnect a serial monitor to capture logs, then replug (or reboot) to return to normal WebUSB mode. The debug console auto-reverts after one boot."))) return;
   await send([0x02,20,1]); log("debug-CDC reboot sent — device disconnecting; reconnect a serial monitor at 115200 baud");
 };
 $("#dfuSerial").onclick=async()=>{
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   if(!confirm(i18nDialog("Reboot into serial DFU?\n\nThe puck will disconnect immediately. Flash with adafruit-nrfutil, then replug."))) return;
   await send([0x0B]); log("serial DFU reboot sent — device disconnecting");
 };
 $("#dfuUf2").onclick=async()=>{
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   if(!confirm(i18nDialog("Reboot into UF2 bootloader?\n\nThe puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash."))) return;
   await send([0x0C]); log("UF2 bootloader reboot sent — device disconnecting");
 };
 $("#factoryErase").onclick=async()=>{
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   if(!confirm(i18nDialog("Factory erase?\n\nThis reformats the settings storage on the copycat:\n  • the paired-controller bond (you'll have to re-pair)\n  • every saved setting (mode, chords, back paddles, mapping profiles, sensitivity)\n\nThe firmware and the RF channel journal are kept. The copycat reboots to factory defaults. This CANNOT be undone.\n\nIf pairings or settings still won't save afterwards, use Wipe board instead."))) return;
   if(!confirm(i18nDialog("Are you absolutely sure?\n\nThere is no recovery. The controller bond and all settings will be gone."))) return;
   const typed=prompt(i18nDialog('Final confirmation — type  ERASE  (all caps) to wipe everything:'));
-  if(typed!=="ERASE"){ log("factory erase cancelled (confirmation text did not match)"); return; }
+  if(typed!=="ERASE"){ log("factory erase cancelled (confirmation text did not match)", {level:"info"}); return; }
   await send([0x0A,0x45,0x52,0x53]);
   log("FACTORY ERASE sent — copycat is reformatting and rebooting to defaults. Re-pair the controller, then reconnect.");
 };
@@ -21545,11 +21569,11 @@ $("#factoryErase").onclick=async()=>{
 // nothing a factory erase leaves behind survives. The board is left app-less and mounts as the UF2 bootloader drive
 // on every boot until OpenPuck is flashed again. Sends 0x25 + "WIPE".
 $("#wipeBoard").onclick=async()=>{
-  if(!S.dev){ log("not connected"); return; }
+  if(!S.dev){ log("not connected", {level:"warn"}); return; }
   if(!confirm(i18nDialog("WIPE THE ENTIRE BOARD?\n\nThis is NOT a factory reset. It erases:\n  • the OpenPuck FIRMWARE itself\n  • every setting (mode, chords, back paddles, mapping profiles, sensitivity)\n  • the paired-controller bond\n  • the RF channel journal\n\nThe board reboots with NO firmware and mounts as the UF2 bootloader drive. It will do so on EVERY boot until you flash OpenPuck (a .uf2) back onto it. This panel will disconnect and NOT reconnect until then.\n\nThis CANNOT be undone from software."))) return;
   if(!confirm(i18nDialog("Are you absolutely sure?\n\nThe board will be blank. The ONLY way back is to drag a .uf2 firmware file onto the UF2 drive it mounts as."))) return;
   const typed=prompt(i18nDialog('Final confirmation — type  WIPE  (all caps) to erase the whole board:'));
-  if(typed!=="WIPE"){ log("board wipe cancelled (confirmation text did not match)"); return; }
+  if(typed!=="WIPE"){ log("board wipe cancelled (confirmation text did not match)", {level:"info"}); return; }
   await send([0x25,0x57,0x49,0x50,0x45]);
   log("FULL BOARD WIPE sent — the board is erasing firmware + all data (~15–20 s), then reboots as a blank UF2 drive. Flash OpenPuck (.uf2) to restore it.");
 };
@@ -21685,7 +21709,7 @@ for(const b of document.querySelectorAll(".modebtn")){
     send([0x03, m]).then(ok=>{
       if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
       log("mode switch requested — device will reboot");
-      setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot"); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
+      setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
     }); };
   const back=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
   b.onmouseenter=b.onfocus=()=>showModeDesc(+b.dataset.mode);

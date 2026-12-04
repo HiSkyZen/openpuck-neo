@@ -148,7 +148,7 @@ export async function profileOp(bytes){
     await send(bytes);
     let p = await readFrame(0xB0, 5, 384);
     // a frame that never came leaves the page showing the old mapping: ask for the type's profiles again
-    if(!p && bytes[0] !== 0x2C){ log("profile op 0x" + bytes[0].toString(16) + ": no answer, reading the profiles again"); await send([0x2C, bytes[0] === 0x34 ? 4 : bytes[1]]); p = await readFrame(0xB0, 5, 384); }
+    if(!p && bytes[0] !== 0x2C){ log("profile op 0x" + bytes[0].toString(16) + ": no answer, reading the profiles again", {level:"warn"}); await send([0x2C, bytes[0] === 0x34 ? 4 : bytes[1]]); p = await readFrame(0xB0, 5, 384); }
     if(!p){ log("profile op 0x" + bytes[0].toString(16) + ": the puck did not answer"); return false; }
     return applyFrame(p);
   }catch(e){ log("profile op err: " + e.message); return false; }

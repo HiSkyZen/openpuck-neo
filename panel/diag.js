@@ -47,13 +47,17 @@ function renderTrail(){
 // The firmware's SOF callback streams this while loop() is stuck. On boards that wipe retained RAM across the
 // watchdog reset (so the flight recorder / hang stage come back blank), this is the only way to see WHERE it
 // hung -- captured live, over the panel, in the ~8s before the watchdog fires. Log once per wedge episode.
+// A wedge only becomes an error once the puck actually resets: status.js logs that on reconnect.
 const WEDGE_STAGE=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
 export function onWedge(stage, stallMs){
   const name=WEDGE_STAGE[stage]||("stage "+stage);
-  if(!window._wedgeEp) trailAdd("WEDGED @ "+name+" ("+stallMs+"ms — live 0xA9 report; watchdog reset imminent)");
+  // a flash save (settings, pairing, the journal write-back after the controller disconnects) stops the loop by
+  // design and feeds the watchdog between files: not a wedge. status.js logs the pause once, as info.
+  if(name==="save") return;
+  if(!window._wedgeEp) trailAdd("WEDGED @ "+name+" ("+stallMs+"ms — live 0xA9 report; a watchdog reset follows at ~8 s)");
   if(!window._wedgeEp || stallMs > (window._wedgePeak||0)+500){
     window._wedgeEp=true; window._wedgePeak=stallMs;
-    log("🛑 LOOP WEDGED @ "+name+" (stuck "+stallMs+"ms) — this is where it hangs; watchdog reset imminent");
+    log("🛑 loop stuck @ "+name+" for "+stallMs+" ms — the watchdog resets the puck at ~8 s if it stays stuck", {level:"warn", kind:"device"});
     const el=$("#flightWedge"); if(el) el.innerHTML=' &nbsp;<span class="pill dn">last wedge: '+name+' ('+stallMs+'ms)</span>';
   }
 }
@@ -127,7 +131,7 @@ function renderFlight(STAGE_NAMES){
 
 export function initDiag(){
   setInterval(updateStabUI, 500);
-  $("#trailClear").onclick=()=>{ loopTrail=[]; try{ localStorage.removeItem(TRAIL_KEY); }catch(e){} renderTrail(); log("loop-state trail cleared"); };
+  $("#trailClear").onclick=()=>{ loopTrail=[]; try{ localStorage.removeItem(TRAIL_KEY); }catch(e){} renderTrail(); log("loop-state trail cleared", {level:"info", kind:"device"}); };
   renderTrail();
   // ---- Host-side heartbeat watchdog (hard-wedge detection) ----
   // The STALLED pill and the 0xA9 reporter both rely on the puck still SENDING while loop() is wedged -- which
@@ -143,7 +147,7 @@ export function initDiag(){
       const secs=Math.round(age/1000);
       $("#stLoopState").innerHTML='<span class="pill dn">NO HEARTBEAT '+secs+'s — hard wedge</span>';
       if(!window._hbLostEp){ window._hbLostEp=true;
-        log("🛑 heartbeat lost — no status blob for "+secs+"s: hard wedge (USB stack dead too, so the live wedge reporter can't run) — check the flight trail after the reset");
+        log("🛑 heartbeat lost — no status blob for "+secs+"s: hard wedge (USB stack dead too, so the live wedge reporter can't run) — check the flight trail after the reset", {level:"error", kind:"device"});
         trailAdd("HEARTBEAT LOST — no status for "+secs+"s (hard wedge: USB silent, whole MCU likely stopped)");
         const el=$("#flightWedge"); if(el) el.innerHTML=' &nbsp;<span class="pill dn">last wedge: hard (no heartbeat)</span>';
       }

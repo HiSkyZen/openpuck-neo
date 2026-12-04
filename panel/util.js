@@ -23,19 +23,31 @@ export function setFwupEnabled(on){
   try{ if(on) localStorage.setItem(FWUP_KEY,"1"); else localStorage.removeItem(FWUP_KEY); }catch(e){}
   if(!on){ const u=new URL(location.href); if(u.searchParams.has("beta")){ u.searchParams.delete("beta"); history.replaceState(null,"",u); } }
 }
-// The level and kind of a line come from its words (or are given): call sites stay one-argument log(msg).
-const LOG_ERR=/\b(err(or)?|fail(ed|s|ure)?|refused|couldn't|could not|didn't|did not|cannot|can't|no answer|timed? ?out|bad|invalid|rejected|abort(ed)?|corrupt|crash|hang|wedge)\b|⚠/i;
+// A line's level and kind come from its words unless the call gives them: log(msg), log(msg, kind) or
+// log(msg, {level, kind}). Levels: error = something failed or the puck hung, warn = an oddity it recovered
+// from or an action that needs another try, info = everything expected, including flash saves that pause the
+// loop by design. Lines whose wording would mislead the guess pass their level.
+const LOG_ERR=/\b(err(or)?|fail(ed|s|ure)?|refused|couldn't|could not|didn't|did not|cannot|can't|no answer|timed? ?out|bad|invalid|rejected|abort(ed)?|corrupt|crash)\b/i;
 const LOG_WARN=/\b(warn(ing)?|retry(ing)?|again|stale|too old|predates|not supported|unsupported|skipp(ed|ing)|ignored|lost|dropped|unsaved|missing|stall(ed)?)\b/i;
 const LOG_KIND=[["backup",/\b(backup|export|import|clone|restore|bond)/i],["firmware",/\b(flash|firmware|update|uf2|release|dfu|bootloader|image|fwup)/i],
   ["profile",/\b(profile|bind|macro|mapping|map|lizard|paddle|remap|gesture)/i],["rf",/\b(rf|channel|journal|survey|hitch|radio|ambient|handoff)\b/i],
   ["mode",/\bmode\b/i],["conn",/\b(connect|disconnect|reconnect|webusb|serial|usb|device|picker|interface|claim)/i],
   ["device",/\b(led|reset|erase|wipe|reboot|imu|rumble|haptic|controller|battery)/i]];
-export function log(m, kind){
-  const msg=String(m), level=LOG_ERR.test(msg)?"error":LOG_WARN.test(msg)?"warn":"info";
-  const cat=kind||(LOG_KIND.find(([,re])=>re.test(msg))||["other"])[0];
-  const e={t:new Date(), level, cat, msg};
+// the same line again within this long is counted on the last entry instead of added (a repeating poll error)
+const LOG_REPEAT_MS=10000;
+export function log(m, opt){
+  const o=typeof opt==="string" ? {kind:opt} : (opt||{});
+  const msg=String(m), level=o.level||(LOG_ERR.test(msg)?"error":LOG_WARN.test(msg)?"warn":"info");
+  const cat=o.kind||(LOG_KIND.find(([,re])=>re.test(msg))||["other"])[0];
+  const last=LOG.entries[LOG.entries.length-1], now=new Date();
+  if(last && last.msg===msg && last.level===level && now-last.t<LOG_REPEAT_MS){
+    last.count=(last.count||1)+1; last.t=now;
+    if(LOG.onAdd) LOG.onAdd(last, true);
+    return;
+  }
+  const e={t:now, level, cat, msg};
   LOG.entries.push(e); if(LOG.entries.length>1000) LOG.entries.splice(0, LOG.entries.length-1000);
-  if(LOG.onAdd) LOG.onAdd(e);
+  if(LOG.onAdd) LOG.onAdd(e, false);
 }
 export function fmtSlider(id,v){ return id==="hapBlockS" ? v+" s" : ""+v; }
 export function setSlider(id,v){ const el=$("#"+id); if(document.activeElement!==el){ el.value=v; } $("#"+id+"V").textContent=fmtSlider(id,el.value); }
