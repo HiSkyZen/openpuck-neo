@@ -55,17 +55,33 @@ static const char *const BINDS_TMP_PATH[BINDS_PROFILES] = { BINDS_TMP,
 
 static uint8_t bindsActiveOf(uint8_t table)
 {
-	return table < ET_COUNT ? g_profileActive[table] : g_jc2Active;
+	if (table < ET_COUNT)
+		return g_profileActive[table];
+	if (table == BINDS_JC2)
+		return g_jc2Active;
+	if (table == BINDS_XBSX)
+		return g_xbsxActive;
+	return 0;
 }
 
 static uint8_t bindsRunningTable()
 {
-	return g_usbMode == MODE_SW_JC2 ? BINDS_JC2 : g_etype;
+	if (g_usbMode == MODE_SW_JC2)
+		return BINDS_JC2;
+	if (modeIsXboxGip(g_usbMode))
+		return BINDS_XBSX;
+	return g_etype;
 }
 
 static uint8_t bindsTableOfKind(uint8_t kind)
 {
-	return kind < ET_COUNT ? kind : kind == BM_JC2 ? BINDS_JC2 : 0xFF;
+	if (kind < ET_COUNT)
+		return kind;
+	if (kind == BM_JC2)
+		return BINDS_JC2;
+	if (kind == BM_XBSX)
+		return BINDS_XBSX;
+	return 0xFF;
 }
 
 static void bindsRebuild(bool force)
@@ -217,8 +233,7 @@ uint32_t bindsFilter(uint8_t slot, uint32_t raw)
 		return raw;
 	g_rawButtons[slot] = raw;
 	BindsKbm kbm;
-	// Joy-Con 2 mode is the Switch type to the rest of the firmware, but has binds of its own
-	const uint8_t table = g_usbMode == MODE_SW_JC2 ? BINDS_JC2 : g_etype;
+	const uint8_t table = bindsRunningTable();
 	const uint32_t out = bindsApply(slot, raw, table, millis(), &kbm);
 	kbmFwSubmit(slot, kbm);
 	g_bindsDiag.calls++;
@@ -236,6 +251,10 @@ uint32_t bindsFilter(uint8_t slot, uint32_t raw)
 // ---- op 0x3F ----
 uint8_t bindsFwProfileByte()
 {
+	if (modeIsXboxGip(g_usbMode))
+		return g_xbsxActive;
+	if (g_usbMode == MODE_SW_JC2)
+		return g_jc2Active;
 	if (g_etype < ET_COUNT)
 		return g_profileActive[g_etype];
 	if (g_usbMode == MODE_LIZARD)
@@ -246,7 +265,15 @@ uint8_t bindsFwProfileByte()
 bool bindsFwActivateProfile(uint8_t profile)
 {
 	bool ok = false;
-	if (g_etype < ET_COUNT) {
+	if (modeIsXboxGip(g_usbMode)) {
+		ok = btnmapSelect(BM_XBSX, profile);
+		if (ok)
+			applyActiveType();
+	} else if (g_usbMode == MODE_SW_JC2) {
+		ok = btnmapSelect(BM_JC2, profile);
+		if (ok)
+			applyActiveType();
+	} else if (g_etype < ET_COUNT) {
 		ok = btnmapSelect(g_etype, profile);
 		if (ok)
 			applyActiveType();

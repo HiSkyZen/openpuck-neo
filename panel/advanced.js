@@ -38,7 +38,7 @@ const PRESS_TARGETS = [["Square", "Triangle", "Circle", "Cross", "L1", "R1", "D-
 const ET_COUNT = 4, RS_COUNT = 24, MACROS = 8, STEPS = 16, RULES = 16, SRC_NONE = 0xFF;
 const ACT_BYTES = 6, RULE_BYTES = 8, STEP_BYTES = 6, MACRO_BYTES = 2 + STEPS * STEP_BYTES;
 const TAIL = MACROS * MACRO_BYTES + 2 * 3;
-const BV = {3:{tables:ET_COUNT, payload:ET_COUNT * RS_COUNT * ACT_BYTES + TAIL}, 4:{tables:ET_COUNT + 1, payload:(ET_COUNT + 1) * RULES * RULE_BYTES + TAIL}};
+const BV = {3:{tables:ET_COUNT, payload:ET_COUNT * RS_COUNT * ACT_BYTES + TAIL}, 4:{tables:ET_COUNT + 1, payload:(ET_COUNT + 1) * RULES * RULE_BYTES + TAIL}, 5:{tables:ET_COUNT + 2, payload:(ET_COUNT + 2) * RULES * RULE_BYTES + TAIL}};
 const blobLen = v => 4 + BV[v].payload + 2;
 const CHUNK = 96, MACRO_BASE = 128;
 
@@ -276,8 +276,8 @@ async function bindsSelectRaw() {
 }
 const bindsCtxKey = () => psCapable() ? psCtx().kind + "/" + psCtx().prof : "";
 let bindsKey = "";
-// the binds table of the shown kind: a controller type, or Joy-Con 2 mode's (table 4)
-const bindsTableOf = kind => kind < ET_COUNT ? kind : kind === PS_JC2 ? ET_COUNT : -1;
+// the binds table of the shown kind: a controller type, Joy-Con 2 (table 4), or Xbox Series X (table 5 on v5)
+const bindsTableOf = kind => kind < ET_COUNT ? kind : kind === PS_JC2 ? ET_COUNT : kind === PS_XBSX ? (binds && binds.ver >= 5 ? ET_COUNT + 1 : 0) : -1;
 async function bindsReadRaw() {
   if (!(await bindsSelectRaw())) return null;
   // chunk 0 carries the version, and with it the length

@@ -35,9 +35,9 @@
 #define SJ_BANK_PAGES 2u
 // the largest content each journaled file may have (a bigger one is written to LittleFS instead)
 #define SJ_CAP_CFG 320u
-#define SJ_CAP_PROFSET 1600u
+#define SJ_CAP_PROFSET 1440u
 #define SJ_CAP_BTNMAP 512u
-#define SJ_CAP_BINDS 1440u
+#define SJ_CAP_BINDS 1568u
 
 // Scan the journal. Call once after storageBegin(), before any settings file is read.
 void sjBegin();

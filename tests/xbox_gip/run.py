@@ -53,7 +53,7 @@ int main()
 	const uint8_t addr[6] = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 };
 	GipProto g;
 	gipProtoInit(&g, addr, 0x045Eu, 0x0B00u, true);
-	assert(g.descLen > 120 && g.descLen < sizeof(g.desc));
+	assert(g.descLen == 207 && g.descLen < sizeof(g.desc));
 
 	uint8_t pkt[GIP_MAX_PACKET];
 	uint8_t n = gipProtoNextCtrlTx(&g, pkt, 100);
@@ -62,37 +62,43 @@ int main()
 	assert(gipGetLe16(pkt + 12) == 0x045Eu);
 	assert(gipGetLe16(pkt + 14) == 0x0B00u);
 	assert(gipGetLe16(pkt + 16) == 5u && gipGetLe16(pkt + 18) == 17u);
+	// HW, RF, Security, and GIP protocol versions must all be 1
+	assert(gipGetLe16(pkt + 24) == 1u && gipGetLe16(pkt + 26) == 1u);
+	assert(gipGetLe16(pkt + 28) == 1u && gipGetLe16(pkt + 30) == 1u);
 	// Should not re-announce before 500 ms
 	assert(gipProtoNextCtrlTx(&g, pkt, 400) == 0);
 	assert(gipProtoNextCtrlTx(&g, pkt, 650) == 32);
 
-	// Host requests Identify (0x04)
-	const uint8_t reqId[4] = { GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM, 1, 0 };
+	// Host requests Identify (0x04) with seq=7 -> response must echo seq=7
+	const uint8_t reqId[4] = { GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM, 7, 0 };
 	gipProtoOnRx(&g, reqId, sizeof(reqId), 700);
 	assert(g.announced && g.idTxActive && g.idTxReady);
 
-	// Reassemble chunked descriptor using host 0x01 ACKs
+	// Reassemble chunked descriptor using host 0x01 ACKs; verify 6-byte even headers
 	uint8_t reasm[256] = {};
 	uint16_t totalExpected = 0, received = 0;
 	int chunks = 0;
 	while (g.idTxActive) {
 		n = gipProtoNextCtrlTx(&g, pkt, 710 + chunks);
-		assert(n >= 5);
-		assert(pkt[0] == GIP_CMD_IDENTIFY);
+		assert(n >= 6);
+		assert(pkt[0] == GIP_CMD_IDENTIFY && pkt[2] == 7);
 		assert(pkt[1] & GIP_FLAG_CHUNK);
 		uint16_t clen = 0, vlq = 0;
 		uint8_t l1 = gipDecodeVlq(pkt + 3, (uint8_t)(n - 3), &clen);
 		assert(l1 > 0);
 		uint8_t l2 = gipDecodeVlq(pkt + 3 + l1, (uint8_t)(n - 3 - l1), &vlq);
 		assert(l2 > 0);
+		uint8_t hdrLen = (uint8_t)(3u + l1 + l2);
+		assert(hdrLen == 6u); // even-aligned 6-byte chunk header
+		assert(hdrLen + clen == n);
 		if (pkt[1] & GIP_FLAG_CHUNK_START) {
 			totalExpected = vlq;
 			assert(totalExpected == g.descLen);
-			memcpy(reasm, pkt + 3 + l1 + l2, clen);
+			memcpy(reasm, pkt + hdrLen, clen);
 			received = clen;
 		} else if (clen > 0) {
 			assert(vlq == received);
-			memcpy(reasm + vlq, pkt + 3 + l1 + l2, clen);
+			memcpy(reasm + vlq, pkt + hdrLen, clen);
 			received = (uint16_t)(received + clen);
 		} else {
 			// Final 0-byte terminator chunk
@@ -112,20 +118,90 @@ int main()
 	assert(g.identified);
 	assert(received == g.descLen);
 	assert(memcmp(reasm, g.desc, g.descLen) == 0);
-	assert(gipGetLe16(reasm + 0) == 16u);
-	assert(gipGetLe16(reasm + 12) == g.descLen);
 
-	// Host sends Power Mode ON (with NEEDS_ACK)
+	// Verify metadata descriptor using xone_protocol.c's exact offset table
+	auto checkDesc = [](const uint8_t *d, uint16_t len, bool elite2) {
+		assert(gipGetLe16(d + 0) == 16u);
+		assert(gipGetLe16(d + 2) == 1u);
+		assert(gipGetLe16(d + 14) == len);
+		const uint8_t *dm = d + 16;
+		uint16_t offMsgs = gipGetLe16(dm + 0);
+		uint16_t offFw = gipGetLe16(dm + 2);
+		uint16_t offAudio = gipGetLe16(dm + 4);
+		uint16_t offCapOut = gipGetLe16(dm + 6);
+		uint16_t offCapIn = gipGetLe16(dm + 8);
+		uint16_t offClasses = gipGetLe16(dm + 10);
+		uint16_t offIfaces = gipGetLe16(dm + 12);
+		assert(gipGetLe16(dm + 14) == 0u);
+		assert(offFw == 22u && dm[offFw] == 1u);
+		assert(dm[offAudio] == 0u);
+		assert(dm[offCapOut] == 7u && dm[offCapIn] == 6u);
+		assert(dm[offClasses] == 1u);
+		uint16_t clen = gipGetLe16(dm + offClasses + 1);
+		assert(clen == 26u);
+		assert(memcmp(dm + offClasses + 3, "Windows.Xbox.Input.Gamepad", 26) == 0);
+		assert(dm[offIfaces] == (elite2 ? 3u : 4u));
+		assert(dm[offMsgs] == (elite2 ? 3u : 2u));
+		// First client message descriptor: 0x20 input
+		const uint8_t *m0 = dm + offMsgs + 1;
+		assert(gipGetLe16(m0 + 0) == 23u && m0[2] == GIP_CMD_INPUT);
+		assert(gipGetLe16(m0 + 3) == (elite2 ? 46u : 32u));
+		assert(gipGetLe16(m0 + 7) == 0x0010u);
+	};
+	checkDesc(reasm, g.descLen, true);
+
+	// Host sends Power Mode ON (with NEEDS_ACK) -> ACK, Status(0x03), neutral Input(0x20)
 	const uint8_t pwrOn[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK, 5, 1, GIP_POWER_ON };
 	gipProtoOnRx(&g, pwrOn, sizeof(pwrOn), 800);
 	assert(g.poweredOn);
 	n = gipProtoNextCtrlTx(&g, pkt, 801);
 	assert(n == 13 && pkt[0] == GIP_CMD_ACK && pkt[2] == 5 && pkt[5] == GIP_CMD_POWER);
+	n = gipProtoNextCtrlTx(&g, pkt, 802);
+	assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x80u);
+	n = gipProtoNextCtrlTx(&g, pkt, 803);
+	assert(n == 50 && pkt[0] == GIP_CMD_INPUT);
+
+	// Power Mode reload (0x05) and BT->USB (0x0F 0x06) must NOT disable poweredOn!
+	const uint8_t pwrReload[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 6, 1, 0x05 };
+	gipProtoOnRx(&g, pwrReload, sizeof(pwrReload), 810);
+	assert(g.poweredOn);
+	const uint8_t pwrBtUsb[6] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 7, 2, 0x0F, 0x06 };
+	gipProtoOnRx(&g, pwrBtUsb, sizeof(pwrBtUsb), 811);
+	assert(g.poweredOn);
+
+	// Explicit SLEEP (0x01) pauses, then 0x06 Auth re-enables poweredOn
+	const uint8_t pwrSleep[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 8, 1, GIP_POWER_SLEEP };
+	gipProtoOnRx(&g, pwrSleep, sizeof(pwrSleep), 812);
+	assert(!g.poweredOn);
+	const uint8_t authOk[6] = { GIP_CMD_AUTH, GIP_FLAG_SYSTEM, 9, 2, 0x01, 0x00 };
+	gipProtoOnRx(&g, authOk, sizeof(authOk), 813);
+	assert(g.poweredOn);
+	n = gipProtoNextCtrlTx(&g, pkt, 814);
+	assert(n == 8 && pkt[0] == GIP_CMD_STATUS);
+
+	// Serial number request (0x1E) -> 20-byte ASCII serial response
+	const uint8_t reqSer[5] = { GIP_CMD_SERIAL, GIP_FLAG_SYSTEM, 10, 1, 0x04 };
+	gipProtoOnRx(&g, reqSer, sizeof(reqSer), 815);
+	n = gipProtoNextCtrlTx(&g, pkt, 816);
+	assert(n == 20 && pkt[0] == GIP_CMD_SERIAL && pkt[2] == 10 && pkt[3] == 16 && pkt[4] == 0x04);
+
+	// Elite 2 extended mode enable (0x4D sub 0x07) -> ACK + echo + eliteUnmapped=true
+	const uint8_t reqExt[6] = { GIP_CMD_VENDOR, GIP_FLAG_NEEDS_ACK, 11, 2, 0x07, 0x00 };
+	gipProtoOnRx(&g, reqExt, sizeof(reqExt), 817);
+	assert(g.eliteUnmapped);
+	n = gipProtoNextCtrlTx(&g, pkt, 818);
+	assert(n == 13 && pkt[0] == GIP_CMD_ACK && pkt[5] == GIP_CMD_VENDOR && pkt[6] == 0x00);
+	n = gipProtoNextCtrlTx(&g, pkt, 819);
+	assert(n == 6 && pkt[0] == GIP_CMD_VENDOR && pkt[2] == 11 && pkt[4] == 0x07 && pkt[5] == 0x00);
+
+	// Unmapped 0x0C report (21 B) for Elite 2 paddles
+	n = gipBuildUnmappedReport(&g, pkt, GIP_BTN_A, 0, 500, 0, 0, 0, 0, 0, 0x09);
+	assert(n == 21 && pkt[0] == GIP_CMD_UNMAPPED && pkt[3] == 17 && pkt[18] == 0x09 && pkt[19] == 0x00);
 
 	// Guide button press edge
 	g.guideState = true;
 	g.guidePending = true;
-	n = gipProtoNextCtrlTx(&g, pkt, 802);
+	n = gipProtoNextCtrlTx(&g, pkt, 820);
 	assert(n == 6 && pkt[0] == GIP_CMD_GUIDE && pkt[4] == 1 && pkt[5] == 0x5B);
 
 	// 4-motor rumble: mask isolation + duration + delay + repeat
@@ -157,18 +233,20 @@ int main()
 	assert(gipRumbleTick(&g.rumble, 1290, out));
 	assert(out[0] == 0 && out[1] == 0 && out[2] == 0 && out[3] == 0);
 
-	// Input report 0x20: Elite 2 (50 B) with Share + P1..P4
+	// Input report 0x20: Elite 2 (50 B) with P1..P4 (no Share on 0B00)
 	n = gipBuildInputReport(&g, pkt, GIP_BTN_A | GIP_BTN_MENU, GIP_BTN_LB, 1023, 512, -1000, 2000, 3000, -4000, true, 0x05);
 	assert(n == 50 && pkt[0] == GIP_CMD_INPUT && pkt[3] == 46);
 	assert(pkt[4] == (GIP_BTN_A | GIP_BTN_MENU) && pkt[5] == GIP_BTN_LB);
 	assert(gipGetLe16(pkt + 6) == 1023 && gipGetLe16(pkt + 8) == 512);
-	assert(pkt[18] == 0x01); // Share
+	assert(pkt[18] == 0x00); // Elite 2 has no Share button
 	assert(pkt[22] == 0x05); // P1 (0x01) | P3 (0x04)
 	assert(pkt[23] == 0x00); // profile 0 = unmapped
 
-	// Series X (36 B) with Share
+	// Series X (36 B) with Share + 200-byte descriptor (4 GUIDs, 2 msgs)
 	GipProto gsx;
 	gipProtoInit(&gsx, addr, 0x045Eu, 0x0B12u, false);
+	assert(gsx.descLen == 200);
+	checkDesc(gsx.desc, gsx.descLen, false);
 	n = gipBuildInputReport(&gsx, pkt, GIP_BTN_B, 0, 2000, 0, 0, 0, 0, 0, true, 0x0F);
 	assert(n == 36 && pkt[3] == 32 && gipGetLe16(pkt + 6) == 1023 && pkt[18] == 0x01 && pkt[22] == 0x00);
 

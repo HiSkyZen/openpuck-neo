@@ -2412,8 +2412,13 @@ void webusbPoll()
 						v > 250 ? 500 : (uint16_t)v * 2;
 					break;
 				case 240: // bits 1/2 were the removed profiles / D-pad haptic behaviors
-					if (v <= 63)
+					if (v <= 127) {
 						g_shortcutFlags = v & ~6u;
+						if (g_shortcutFlags &
+						    SHORTCUT_NO_TOUCHPAD)
+							g_touchpadDisabled =
+								false;
+					}
 					break;
 				// 241..252 were the removed D-pad haptic shortcut presets / steps / slots: ignored
 				case 241:
