@@ -89,22 +89,6 @@ extern "C" uint8_t const *__wrap_tud_descriptor_bos_cb(void)
 	return __real_tud_descriptor_bos_cb();
 }
 
-// MS OS 1.0 string descriptor at index 0xEE: "MSFT100" + vendor code 0x90.
-const uint16_t *xboxGipMsOs10String(void)
-{
-	static const uint16_t desc[9] = { (uint16_t)((TUSB_DESC_STRING << 8) |
-						     18u),
-					  'M',
-					  'S',
-					  'F',
-					  'T',
-					  '1',
-					  '0',
-					  '0',
-					  0x0090 };
-	return desc;
-}
-
 bool xboxGipVendorControlXfer(uint8_t rhport, uint8_t stage,
 			      const tusb_control_request_t *request)
 {

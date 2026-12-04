@@ -854,6 +854,14 @@ static void stringDescriptors()
 					      bytes[0] == 178);
 					CHECK(bytes[176] == '.' &&
 					      bytes[177] == 0);
+				} else if (modeIsXboxGip(mode) &&
+					   index == 0xEE) {
+					CHECK(stringDelegations == before);
+					CHECK(descriptor != nullptr);
+					CHECK(descriptor[0] == 0x0312);
+					CHECK(descriptor[1] == 'M' &&
+					      descriptor[7] == '0' &&
+					      descriptor[8] == 0x0090);
 				} else {
 					CHECK(stringDelegations == before + 1);
 					CHECK(delegatedIndex == index);
