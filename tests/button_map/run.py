@@ -60,6 +60,7 @@ void padClickEdge(uint8_t, uint32_t) {}
 #define HSIDE_LGRIP 3
 #define HSIDE_RGRIP 4
 uint8_t g_trigHaptics;
+uint8_t g_usbMode = MODE_PS5, g_extNative = 0, g_extBack[4] = {}, g_extPad[2] = {};
 // the Switch modes' ZL/ZR (gamepad_util.cpp digTrigButtons, sliced in): the default point, no click
 uint8_t g_stickDz[2], g_stickDzOuter[2]; // inSticks (the PS3 builder): no deadzone
 uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT, g_padClick = 0;

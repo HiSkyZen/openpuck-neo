@@ -98,32 +98,69 @@
 // no wake mouse / WebUSB / CDC, because the EC that watches the port in S5 runs a minimal USB stack.
 // See mode_wake.h.
 #define MODE_WAKE 16
-// 17 is reserved for a Switch 2 Pro port (deferred); mode numbers are never
-// renumbered or reused
-#define MODE_MAX 16
+// 17 = Switch 2 Pro BLE, 18 = Switch 2 Pro USB, 19 = Joy-Con 2 USB (reserved; never renumbered or reused)
+// Xbox Series X|S (045E:0B12) GIP / MS-GIPUSB + 4-motor impulse triggers (+ wake mouse + WebUSB)
+#define MODE_XBOX_SX 20
+// Xbox Elite Wireless Controller Series 2 (045E:0B00) GIP + 4 paddles + 4-motor rumble (+ wake mouse + WebUSB)
+#define MODE_XBOX_ELITE2 21
+// Sony DualSense Edge (054C:0DF2) + gyro + split trackpad + FnL/FnR/paddles (+ UAC1 audio + WebUSB)
+#define MODE_PS5_EDGE 22
+// DualSense Edge, CLEAN single-HID (+ UAC1 audio, no WebUSB/serial) for strict PC/console classification
+#define MODE_PS5_EDGE_GAME 23
+// Xbox Series X|S, CLEAN single-interface GIP (no wake mouse / WebUSB) for strict xboxgip.sys compatibility
+#define MODE_XBOX_SX_CLEAN 24
+// Xbox Elite Series 2, CLEAN single-interface GIP (no wake mouse / WebUSB)
+#define MODE_XBOX_ELITE2_CLEAN 25
+#define MODE_MAX 25
 
-// The two "game" personalities drop the wake-mouse + WebUSB interfaces so the device is a genuine single-HID PS
+// The "game" PlayStation modes drop the wake-mouse + WebUSB interfaces so the device is a genuine single-HID PS
 // controller (some PC games -- e.g. Fortnite/UE GameInput -- refuse PS classification when extra interfaces are
 // present). Cost: no config panel / host-wake while in these modes; chord back to Steam (back4 + A) for the panel.
 static inline bool modeIsCleanPS(uint8_t m)
 {
 	return m == MODE_PS5_GAME || m == MODE_DS4_GAME || m == MODE_PS3 ||
-	       m == MODE_PS5_AUTH;
+	       m == MODE_PS5_AUTH || m == MODE_PS5_EDGE_GAME;
+}
+
+static inline bool modeIsDualSenseEdge(uint8_t m)
+{
+	return m == MODE_PS5_EDGE || m == MODE_PS5_EDGE_GAME;
 }
 
 static inline bool modeIsPS(uint8_t m)
 {
 	return m == MODE_PS5 || m == MODE_PS5_GAME || m == MODE_HIDGYRO ||
-	       m == MODE_DS4_GAME || m == MODE_PS3;
+	       m == MODE_DS4_GAME || m == MODE_PS3 || m == MODE_PS5_EDGE ||
+	       m == MODE_PS5_EDGE_GAME;
+}
+
+static inline bool modeIsXboxGip(uint8_t m)
+{
+	return m == MODE_XBOX_SX || m == MODE_XBOX_ELITE2 ||
+	       m == MODE_XBOX_SX_CLEAN || m == MODE_XBOX_ELITE2_CLEAN;
+}
+
+static inline bool modeIsXboxElite2(uint8_t m)
+{
+	return m == MODE_XBOX_ELITE2 || m == MODE_XBOX_ELITE2_CLEAN;
+}
+
+static inline bool modeIsCleanXboxGip(uint8_t m)
+{
+	return m == MODE_XBOX_SX_CLEAN || m == MODE_XBOX_ELITE2_CLEAN;
 }
 
 static inline bool modeIsPuck(uint8_t m)
 {
 	return m == MODE_STEAM || m == MODE_LIZARD;
 }
+static inline bool modeReserved(uint8_t m)
+{
+	return m >= 17 && m <= 19;
+}
 static inline bool modeValid(uint8_t m)
 {
-	return m <= MODE_MAX;
+	return m <= MODE_MAX && !modeReserved(m);
 }
 
 // Wake mode is a one-shot utility personality, not a controller: it forwards no input and enumerates as a
@@ -158,6 +195,10 @@ static inline uint8_t etypeForMode(uint8_t m)
 	// OG Xbox Controller S shares the Xbox layout / button config minus guide button
 	case MODE_XBOX_OG:
 	case MODE_XBOX360:
+	case MODE_XBOX_SX:
+	case MODE_XBOX_ELITE2:
+	case MODE_XBOX_SX_CLEAN:
+	case MODE_XBOX_ELITE2_CLEAN:
 		return ET_XBOX;
 	case MODE_SW_HORI:
 	case MODE_SW_PRO:
@@ -170,6 +211,8 @@ static inline uint8_t etypeForMode(uint8_t m)
 	case MODE_PS5:
 	case MODE_PS5_GAME:
 	case MODE_PS5_AUTH:
+	case MODE_PS5_EDGE:
+	case MODE_PS5_EDGE_GAME:
 		return ET_DS5;
 	default:
 		// Steam / Lizard forward raw input for the host to remap. DirectInput and SInput expose every
@@ -401,7 +444,7 @@ static const TypeHapticSpec kTypeHaptic[HAP_COUNT] = {
 	/* HAP_TICK  */ { 0, PAD_TICK_MAX, 0xF },
 	/* HAP_TICKGAIN */ { PAD_CLICK_MIN, PAD_CLICK_MAX, 0xF },
 	/* HAP_LIFT  */ { 0, HAPTIC_LIFT_MAX, (1u << ET_SWITCH) | (1u << ET_DS5) },
-	/* HAP_TRIG  */ { 0, TRIG_HAPTICS_BOTH, 1u << ET_DS5 },
+	/* HAP_TRIG  */ { 0, TRIG_HAPTICS_BOTH, (1u << ET_XBOX) | (1u << ET_DS5) },
 	/* HAP_DPAD  */ { 0, 1, 0xF },
 };
 static inline bool typeHapticInRange(uint8_t setting, uint8_t value)
@@ -686,3 +729,83 @@ extern uint8_t g_stickDz[2];
 // The cap keeps the outer edge (>= 70%) well clear of the largest inner deadzone (50%).
 #define STICK_DZ_OUTER_MAX 30
 extern uint8_t g_stickDzOuter[2];
+
+// Elite Series 2 / DualSense Edge native extension buttons (4 slots: 1..4) and trackpad mapping.
+// Stored per profile in profset.bin (PSF_EXT_*); mirrored here by applyActiveType() for the hot path.
+// Elite 2 slots: 1=P1(UR), 2=P2(LR), 3=P3(UL), 4=P4(LL).
+// DualSense Edge slots: 1=Left Paddle, 2=Right Paddle, 3=Left Fn, 4=Right Fn.
+#define EXT_PAD_OFF 0
+#define EXT_PAD_CLICK_BASE 1 // 1..4: click triggers native button 1..4
+#define EXT_PAD_TOUCH_BASE 5 // 5..8: touch triggers native button 1..4
+#define EXT_PAD_SPLIT_CLICK 9 // click top/bottom split
+#define EXT_PAD_SPLIT_TOUCH 10 // touch top/bottom split
+#define EXT_PAD_MAX 10
+extern uint8_t g_extNative;
+extern uint8_t g_extBack[4];
+extern uint8_t g_extPad[2];
+
+// Evaluate native extension buttons (Elite 2 paddles / DualSense Edge paddles+Fn) from raw shortcut-masked
+// buttons and trackpad state. splitMap[4] = {leftTop, leftBot, rightTop, rightBot} 0-based bit indices.
+// Sets outExtMask (bits 0..3), outConsumeBtn (TB_* bits consumed so standard remap ignores them), and
+// outSuppressPad (bit 0 = left pad touch/mouse suppressed, bit 1 = right pad).
+static inline void extEvalButtons(uint32_t raw, int16_t lpy, int16_t rpy,
+				  uint8_t nativeOn, const uint8_t back[4],
+				  const uint8_t pad[2],
+				  const uint8_t splitMap[4],
+				  uint8_t *outExtMask, uint32_t *outConsumeBtn,
+				  uint8_t *outSuppressPad)
+{
+	// TB_L4, TB_R4, TB_L5, TB_R5 (avoid pulling triton.h into config.h)
+	static const uint32_t kBackTb[4] = { 0x20000u, 0x80u, 0x40000u,
+					     0x100u };
+	static const uint32_t kPadClickTb[2] = { 0x4000000u, 0x400000u };
+	static const uint32_t kPadTouchTb[2] = { 0x2000000u, 0x200000u };
+	const int16_t py[2] = { lpy, rpy };
+	uint8_t ext = 0, sup = 0;
+	uint32_t consume = 0;
+	if (nativeOn) {
+		for (uint8_t i = 0; i < 4; i++) {
+			if (back[i] >= 1 && back[i] <= 4) {
+				consume |= kBackTb[i];
+				if (raw & kBackTb[i])
+					ext |= (uint8_t)(1u << (back[i] - 1));
+			}
+		}
+	}
+	for (uint8_t p = 0; p < 2; p++) {
+		const uint8_t mode = pad[p];
+		if (!mode || mode > EXT_PAD_MAX)
+			continue;
+		if (mode >= EXT_PAD_CLICK_BASE && mode < EXT_PAD_TOUCH_BASE) {
+			consume |= kPadClickTb[p];
+			if (raw & kPadClickTb[p])
+				ext |= (uint8_t)(1u << (mode -
+							EXT_PAD_CLICK_BASE));
+		} else if (mode >= EXT_PAD_TOUCH_BASE &&
+			   mode < EXT_PAD_SPLIT_CLICK) {
+			sup |= (uint8_t)(1u << p);
+			if (raw & (kPadTouchTb[p] | kPadClickTb[p]))
+				ext |= (uint8_t)(1u << (mode -
+							EXT_PAD_TOUCH_BASE));
+		} else if (mode == EXT_PAD_SPLIT_CLICK) {
+			consume |= kPadClickTb[p];
+			if (raw & kPadClickTb[p])
+				ext |= (uint8_t)(1u
+						 << splitMap[p * 2 +
+							     (py[p] < 0 ? 1 :
+									  0)]);
+		} else if (mode == EXT_PAD_SPLIT_TOUCH) {
+			sup |= (uint8_t)(1u << p);
+			if (raw & (kPadTouchTb[p] | kPadClickTb[p]))
+				ext |= (uint8_t)(1u
+						 << splitMap[p * 2 +
+							     (py[p] < 0 ? 1 :
+									  0)]);
+		}
+	}
+	*outExtMask = ext;
+	if (outConsumeBtn)
+		*outConsumeBtn = consume;
+	if (outSuppressPad)
+		*outSuppressPad = sup;
+}

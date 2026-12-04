@@ -7,6 +7,22 @@ extern "C" const uint16_t *__real_tud_descriptor_string_cb(uint8_t index,
 extern "C" const uint16_t *__wrap_tud_descriptor_string_cb(uint8_t index,
 							   uint16_t langid)
 {
+	// MS OS 1.0 string descriptor at index 0xEE ("MSFT100" + vendor code
+	// 0x90) so clean and composite Xbox GIP modes bind xboxgip.sys.
+	if (modeIsXboxGip(g_usbMode) && index == 0xEE) {
+		static const uint16_t msos10[9] = {
+			(uint16_t)((TUSB_DESC_STRING << 8) | 18u),
+			'M',
+			'S',
+			'F',
+			'T',
+			'1',
+			'0',
+			'0',
+			0x0090
+		};
+		return msos10;
+	}
 	// Adafruit truncates interface strings at 32 characters. The XSM3
 	// descriptor is 88 UTF-16 code units and must survive a multi-packet GET.
 	static const char security[] =

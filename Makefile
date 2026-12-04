@@ -60,7 +60,7 @@ EXTRA_FLAGS ?=
 # flash_nrf5x_write / flash_nrf5x_flush are wrapped by flash_yield.cpp: the controller poll runs between the flash
 # page write-backs of a settings save instead of stopping for the whole ~700 ms (every save dropped the controller).
 RF_JOURNAL_BASE ?= 0x86000
-OPENPUCK_LINK_FLAGS ?= -Wl,--wrap=tud_vendor_control_xfer_cb -Wl,--wrap=tud_descriptor_device_cb -Wl,--wrap=tud_descriptor_string_cb -Wl,--wrap=usbd_control_xfer_cb -Wl,--wrap=xTaskCreate -Wl,--wrap=flash_nrf5x_write -Wl,--wrap=flash_nrf5x_flush -Wl,--section-start=.rf_journal_guard=$(RF_JOURNAL_BASE)
+OPENPUCK_LINK_FLAGS ?= -Wl,--wrap=tud_vendor_control_xfer_cb -Wl,--wrap=tud_descriptor_device_cb -Wl,--wrap=tud_descriptor_string_cb -Wl,--wrap=tud_descriptor_bos_cb -Wl,--wrap=usbd_control_xfer_cb -Wl,--wrap=xTaskCreate -Wl,--wrap=flash_nrf5x_write -Wl,--wrap=flash_nrf5x_flush -Wl,--section-start=.rf_journal_guard=$(RF_JOURNAL_BASE)
 # Size over speed. The core's default -Ofast (with its raised inline limit) made the image ~100 KB larger, and a
 # WebUSB update caps the app at 384 KB (FWUP_MAX_IMG in fw_update.cpp). -ffast-math keeps the float semantics
 # -Ofast had. The timing-sensitive files opt back into -O2 with a pragma at their top (rf_link, radio, haptics,

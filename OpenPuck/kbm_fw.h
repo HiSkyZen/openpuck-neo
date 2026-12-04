@@ -20,7 +20,7 @@
 // and the Xbox / Switch modes are console-first: all left out.
 static inline bool modeHasKbm(uint8_t m)
 {
-	return m == MODE_PS5 || m == MODE_HIDGYRO;
+	return m == MODE_PS5 || m == MODE_PS5_EDGE || m == MODE_HIDGYRO;
 }
 
 // Load host.bin and start host detection. Call after loadCfg().

@@ -1614,6 +1614,104 @@ void hapticReinit(uint8_t slot)
 			     slot);
 	}
 }
+struct TrigToneState {
+	uint8_t amp[2];
+	unsigned long received;
+	HdTone tone[2];
+};
+static TrigToneState g_trigTone[NSLOT] = {};
+
+void hapticXboxGipRumble(uint8_t slot, uint8_t leftMain, uint8_t rightMain,
+			 uint8_t leftTrig, uint8_t rightTrig)
+{
+	if (slot >= NSLOT)
+		return;
+	if (leftMain > 100u)
+		leftMain = 100u;
+	if (rightMain > 100u)
+		rightMain = 100u;
+	if (leftTrig > 100u)
+		leftTrig = 100u;
+	if (rightTrig > 100u)
+		rightTrig = 100u;
+
+	uint32_t lm = (uint32_t)leftMain * 65535u / 100u;
+	uint32_t rm = (uint32_t)rightMain * 65535u / 100u;
+	uint8_t mode = g_trigHaptics;
+	if (mode == TRIG_HAPTICS_GRIPS || mode == TRIG_HAPTICS_BOTH) {
+		lm += (uint32_t)leftTrig * 65535u / 100u;
+		rm += (uint32_t)rightTrig * 65535u / 100u;
+		if (lm > 65535u)
+			lm = 65535u;
+		if (rm > 65535u)
+			rm = 65535u;
+	}
+
+	uint32_t pm = __get_PRIMASK();
+	__disable_irq();
+	g_trigTone[slot].amp[0] = leftTrig;
+	g_trigTone[slot].amp[1] = rightTrig;
+	g_trigTone[slot].received = millis();
+	__set_PRIMASK(pm);
+
+	hapticRumbleGrip((uint16_t)lm, (uint16_t)rm, slot);
+}
+
+// Emulates Xbox impulse triggers as 0x83 tones on the left/right trackpads
+// (125..185 Hz stays below the 250..300 Hz quiet ceiling).
+static void hapticTrigTask()
+{
+	unsigned long now = millis();
+	uint8_t mode = g_trigHaptics;
+	bool padMode =
+		modeIsXboxGip(g_usbMode) &&
+		(mode == TRIG_HAPTICS_PADS || mode == TRIG_HAPTICS_BOTH) &&
+		g_rumble && g_hapticRelay && !USBDevice.suspended();
+
+	for (uint8_t slot = 0; slot < NSLOT; slot++) {
+		TrigToneState &st = g_trigTone[slot];
+		uint32_t pm = __get_PRIMASK();
+		__disable_irq();
+		uint8_t a0 = st.amp[0], a1 = st.amp[1];
+		unsigned long rxMs = st.received;
+		__set_PRIMASK(pm);
+
+		if (hapticShortcutFeedbackActive(slot)) {
+			st.tone[0].on = st.tone[1].on = false;
+			continue;
+		}
+		bool ok = padMode && !haptic82Blocked(slot) &&
+			  (now - rxMs <= 2500u);
+		uint8_t amps[2] = { a0, a1 };
+		for (uint8_t side = 0; side < 2; side++) {
+			uint8_t a = ok ? amps[side] : 0;
+			bool want = false;
+			int8_t gain = -60;
+			uint16_t hz = 125u;
+			if (a) {
+				uint32_t amp16 = (uint32_t)a * 65535u / 100u;
+				uint32_t scaled = amp16 * g_rumbleScale / 200u;
+				if (scaled > 65535u)
+					scaled = 65535u;
+				if (scaled) {
+					hz = (uint16_t)(125u + (uint32_t)a *
+								       60u /
+								       100u);
+					int g = hdToneGain((uint16_t)scaled) +
+						6;
+					if (g > -3)
+						g = -3;
+					gain = (int8_t)g;
+					want = true;
+				}
+			}
+			hdToneKeep(slot, st.tone[side],
+				   side == 0 ? HSIDE_LPAD : HSIDE_RPAD, want,
+				   gain, hz, now);
+		}
+	}
+}
+
 void hapticInit()
 {
 	g_hapticStop = 0;
@@ -1626,6 +1724,7 @@ void hapticInit()
 		g_rumble80On[s] = false;
 		g_rumble80Ms[s] = 0;
 		g_hdRumble[s] = {};
+		g_trigTone[s] = {};
 		// post-connect haptic block is permanently disabled (not armed, not configurable)
 		g_hapticBlockUntil[s] = 0;
 	}
@@ -1641,6 +1740,7 @@ void hapticOnReconnect(int slot)
 	g_shortcutFeedback[slot].count = 0;
 	g_hapticBlockUntil[slot] = 0;
 	g_hdRumble[slot] = {};
+	g_trigTone[slot] = {};
 	// Scrub haptics queued before the link came up (stale across the reconnect) -- this slot only.
 	hapticCancelPendingOn(slot);
 	g_lastSentLow[slot] = g_lastSentHigh[slot] = 0;
@@ -1746,9 +1846,11 @@ static const uint32_t IMU_KEEP_MS = 5000;
 static bool modeWantsImu(uint8_t m)
 {
 	return m == MODE_SW_PRO || m == MODE_SW_JC2 || m == MODE_PS5 ||
-	       m == MODE_PS5_GAME || m == MODE_HIDGYRO || m == MODE_DS4_GAME ||
-	       m == MODE_PS3 || m == MODE_DINPUT || m == MODE_SINPUT ||
-	       m == MODE_PS5_AUTH || (m == MODE_LIZARD && lizardMapHasGyro());
+	       m == MODE_PS5_GAME || m == MODE_PS5_EDGE ||
+	       m == MODE_PS5_EDGE_GAME || m == MODE_HIDGYRO ||
+	       m == MODE_DS4_GAME || m == MODE_PS3 || m == MODE_DINPUT ||
+	       m == MODE_SINPUT || m == MODE_PS5_AUTH ||
+	       (m == MODE_LIZARD && lizardMapHasGyro());
 }
 
 // Take over (or hand back) the controller's own movement ticks and clicks, see padTickCtrlDue
@@ -1772,6 +1874,7 @@ static void padCtrlWrite(uint8_t slot, bool take)
 void hapticTask()
 {
 	hapticHdTask();
+	hapticTrigTask();
 	hapticShortcutFeedbackTask();
 	// stop the test buzz -- signed compare so the millis() rollover cannot strand a latched actuator
 	if (g_rumbleTestStop && (long)(millis() - g_rumbleTestStop) >= 0) {

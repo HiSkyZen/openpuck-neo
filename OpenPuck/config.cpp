@@ -90,6 +90,9 @@ uint8_t g_lzGyroPrec = 0;
 uint8_t g_hitchEnable = 0;
 uint8_t g_stickDz[2] = { 0, 0 };
 uint8_t g_stickDzOuter[2] = { 0, 0 };
+uint8_t g_extNative = 1;
+uint8_t g_extBack[4] = { 0, 0, 0, 0 };
+uint8_t g_extPad[2] = { 0, 0 };
 
 // Live mirrors of the active type (puck modes use the harmless defaults below).
 uint8_t g_abSwap = 0;
@@ -387,7 +390,7 @@ void applyActiveType()
 	g_rumbleScale = g_typeRumbleScale[g_etype];
 	g_hapticLimitKnee = g_typeHaptic[HAP_KNEE][g_etype];
 	g_hapticLift = g_typeHaptic[HAP_LIFT][g_etype];
-	g_trigHaptics = g_typeHaptic[HAP_TRIG][ET_DS5];
+	g_trigHaptics = g_typeHaptic[HAP_TRIG][g_etype];
 	g_qamSelect = g_typeQamSelect[g_etype];
 	g_dpadClick = g_typeHaptic[HAP_DPAD][g_etype];
 	g_audioHapticStyle = g_typeHaptic[HAP_STYLE][ET_DS5];
@@ -398,6 +401,9 @@ void applyActiveType()
 	g_padStick[0] = g_padStickCfg[g_etype][0];
 	g_padStick[1] = g_padStickCfg[g_etype][1];
 	g_gyroGate = g_gyroGateCfg[g_etype];
+	g_extNative = 0;
+	memset(g_extBack, 0, sizeof g_extBack);
+	memset(g_extPad, 0, sizeof g_extPad);
 	if (g_usbMode == MODE_SW_JC2) {
 		g_padHaptics = g_jc2Set[J2_PAD_HAPTICS];
 		g_ledBright = g_jc2Set[J2_LED];
@@ -412,6 +418,8 @@ void applyActiveType()
 		g_qamSelect = g_jc2Set[J2_QAM_SELECT];
 		g_gyroGate = g_jc2Set[J2_GYRO_GATE];
 	}
+	// Xbox Series X / Elite 2 own settings and DS5 Edge extension settings live in profset.bin
+	profsetApplyLive();
 	// the modes whose ZL/ZR are buttons
 	if (g_usbMode == MODE_SW_JC2) {
 		g_digTrigClick = g_jc2Set[J2_DTRIG_CLICK];
@@ -423,13 +431,17 @@ void applyActiveType()
 		g_digTrigClick = 0;
 		g_digTrigPct = DTRIG_PCT_DEFAULT;
 	}
-	// the active profile, or until the profiles are loaded the map the settings above describe. Joy-Con 2 runs
-	// its own profiles: their map and trackpads replace the Switch type's.
-	MapProfile jc2;
-	if (g_usbMode == MODE_SW_JC2 && btnmapJc2Active(&jc2)) {
-		g_btnMap = jc2.map;
-		g_padStick[0] = jc2.padStick[0];
-		g_padStick[1] = jc2.padStick[1];
+	// the active profile, or until the profiles are loaded the map the settings above describe. Joy-Con 2 and
+	// Xbox Series X / Elite 2 run their own profiles: their map and trackpads replace the base type's.
+	MapProfile extra;
+	if (g_usbMode == MODE_SW_JC2 && btnmapJc2Active(&extra)) {
+		g_btnMap = extra.map;
+		g_padStick[0] = extra.padStick[0];
+		g_padStick[1] = extra.padStick[1];
+	} else if (modeIsXboxGip(g_usbMode) && btnmapXbsxActive(&extra)) {
+		g_btnMap = extra.map;
+		g_padStick[0] = extra.padStick[0];
+		g_padStick[1] = extra.padStick[1];
 	} else if (!btnmapActiveMap(g_etype, &g_btnMap))
 		remapLegacyMap(&g_btnMap, g_back, g_qamMap, g_abSwap,
 			       g_etype != ET_XBOX);

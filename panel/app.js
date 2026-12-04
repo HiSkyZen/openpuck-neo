@@ -2,7 +2,7 @@ import { initI18n, i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, DEBUG_UI, fmtSlider, log } from './util.js';
 import { autoConnect, connect, initProtocol, refresh, send, setField } from './protocol.js';
-import { CHORD_DPAD_FIELD, CHORD_FIELD, MODE_NAMES, SC_BITS, applyBlob, showModeDesc } from './status.js';
+import { CHORD_DPAD_FIELD, CHORD_FIELD, MODE_MAINLINES, MODE_NAMES, NO_WEBUSB, SC_BITS, applyBlob, mainlineForMode, modeAvailable, onModePickerSync, showModeDesc } from './status.js';
 import { changeRfChannelSet, clearJournalRf, disablePoorRfChannels, initRfHelp, manualJournalBuilderRf, manualSurveyRf } from './rf.js';
 import { cloneForget, cloneRead, cloneRender, cloneWrite, exportBackup, importBackup } from './backup.js';
 import { downloadCap, startCapture, stopCapture } from './capture.js';
@@ -58,7 +58,7 @@ $("#lzSave").onclick=lzV2Save;
 $("#lzReload").onclick=lzV2Reload;
 $("#lzReset").onclick=lzV2Reset;
 $("#mapReset").onclick=()=>resetTypeDefaults(currentType());
-$("#lzGoMode").onclick=()=>$('.modebtn[data-mode="3"]').click(); // confirms, then the puck reboots into Lizard
+$("#lzGoMode").onclick=()=>requestModeSwitch(3); // confirms, then the puck reboots into Lizard
 $("#stabBtn").onclick=async()=>{
   if(!S.dev){ log("connect first", {level:"warn"}); return; }
   S.stabArmed=!S.stabArmed;
@@ -199,17 +199,143 @@ for(const sel of document.querySelectorAll("select.chord")){
 for(const sel of document.querySelectorAll("select.chordD")){
   sel.addEventListener("change", ()=>setField(CHORD_DPAD_FIELD[+sel.dataset.i], +sel.value));
 }
-// Modes 13..16 (the v31 consolidated IDs) have no static buttons in the page: inject them here, hidden.
-// applyBlob (status.js) shows each one only when the connected firmware's WB_CAP byte advertises it, so a
-// v30 puck keeps the exact mode picker it had. The JC2 pill next to the header mode marks WB_CAP2 bit0.
-{
-  const box=document.querySelector("#pgMode .modes");
-  if(box) for(let m=13;m<=16;m++){
-    if(document.querySelector('#pgMode .modebtn[data-mode="'+m+'"]')) continue;
+// Two-step Mode picker: select a mainline first, then pick a variant when the mainline has multiple.
+// Flat mode IDs stay unchanged on the wire (op 0x03) and in mode shortcuts so any variant can still be bound directly.
+const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
+const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
+for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
+
+function requestModeSwitch(m){
+  const clean=NO_WEBUSB.has(m);
+  const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
+  // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
+  // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
+  // second, so a link still up after a few seconds means it did not.
+  if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
+  if(!confirm(i18nDialog(msg))) return;
+  const dev=S.dev;
+  send([0x03, m]).then(ok=>{
+    if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
+    log("mode switch requested — device will reboot");
+    setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
+  });
+}
+
+function makeWuIcon(web){
+  const wu=document.createElement("span");
+  wu.className="wu "+(web?"yes":"no");
+  wu.innerHTML=web?WU_YES:WU_NO;
+  wu.title=web?"WebUSB: the panel stays connected":"No WebUSB: the panel disconnects in this mode";
+  return wu;
+}
+
+function decorateModeBtn(b, m, label){
+  b.textContent="";
+  const num=document.createElement("span"); num.className="mnum"; num.textContent=m; num.dataset.i18nSkip="";
+  const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=label;
+  b.append(num, lbl, makeWuIcon(!NO_WEBUSB.has(m)));
+}
+
+function initModePicker(){
+  const groupsHost=$("#modeGroups"), varHost=$("#modeVariants");
+  if(!groupsHost || !varHost) return;
+  groupsHost.textContent="";
+  const familyBoxes=new Map();
+  const mlButtons=new Map();
+  const restoreDesc=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
+
+  for(const ml of MODE_MAINLINES){
+    let box=familyBoxes.get(ml.family);
+    if(!box){
+      const grp=document.createElement("div"); grp.className="mode-group";
+      const h=document.createElement("div"); h.className="colhead"; h.textContent=ml.family;
+      box=document.createElement("div"); box.className="modes";
+      grp.append(h, box);
+      groupsHost.appendChild(grp);
+      familyBoxes.set(ml.family, box);
+    }
     const b=document.createElement("button");
-    b.className="modebtn hide"; b.dataset.mode=m; b.textContent=MODE_NAMES[m];
+    b.className="modebtn";
+    b.dataset.mainline=ml.id;
+    b.dataset.mode=ml.modes[0];
+    b.onclick=()=>{
+      const avail=ml.modes.filter(modeAvailable);
+      if(avail.length<=1){
+        S.selectedMainline=null;
+        requestModeSwitch(avail[0] ?? ml.modes[0]);
+      } else {
+        S.selectedMainline=ml.id;
+        syncModePicker(S.lastP ? S.lastP[1] : 0);
+        showModeDesc(avail.includes(S.lastP ? S.lastP[1] : -1) ? S.lastP[1] : avail[0]);
+      }
+    };
+    b.onmouseenter=b.onfocus=()=>{
+      const cur=S.lastP ? S.lastP[1] : -1;
+      showModeDesc(ml.modes.includes(cur) ? cur : ml.modes[0]);
+    };
+    b.onmouseleave=b.onblur=restoreDesc;
     box.appendChild(b);
+    mlButtons.set(ml.id, b);
   }
+
+  function syncModePicker(activeMode){
+    const activeMl=mainlineForMode(activeMode);
+    if(S.selectedMainline){
+      const sel=MODE_MAINLINES.find(x=>x.id===S.selectedMainline);
+      if(!sel || sel.modes.filter(modeAvailable).length<=1) S.selectedMainline=null;
+    }
+    const openId=S.selectedMainline || (activeMl && activeMl.modes.filter(modeAvailable).length>1 ? activeMl.id : null);
+
+    for(const ml of MODE_MAINLINES){
+      const b=mlButtons.get(ml.id);
+      const avail=ml.modes.filter(modeAvailable);
+      b.classList.toggle("hide", avail.length===0);
+      const isActive=ml.modes.includes(activeMode);
+      b.classList.toggle("active", isActive);
+      b.classList.toggle("selected", ml.id===openId && avail.length>1);
+      if(avail.length<=1){
+        const m=avail[0] ?? ml.modes[0];
+        b.dataset.mode=m;
+        decorateModeBtn(b, m, ml.name);
+      } else {
+        b.dataset.mode=isActive ? activeMode : avail[0];
+        b.textContent="";
+        const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=ml.name;
+        const badge=document.createElement("span"); badge.className="mvar";
+        if(isActive && ml.variantLabels && ml.variantLabels[activeMode]) badge.textContent=ml.variantLabels[activeMode];
+        else { badge.textContent=String(avail.length); badge.dataset.i18nSkip=""; }
+        b.append(lbl, badge);
+      }
+    }
+
+    const openMl=openId ? MODE_MAINLINES.find(x=>x.id===openId) : null;
+    const openAvail=openMl ? openMl.modes.filter(modeAvailable) : [];
+    varHost.classList.toggle("hide", openAvail.length<=1);
+    varHost.textContent="";
+    if(openAvail.length>1){
+      const head=document.createElement("div"); head.className="mode-variants-head";
+      const title=document.createElement("span"); title.className="colhead"; title.textContent=openMl.name;
+      const hint=document.createElement("span"); hint.className="note"; hint.style.margin="0"; hint.textContent="Select a variant to switch";
+      head.append(title, hint);
+      const row=document.createElement("div"); row.className="modes";
+      for(const m of openAvail){
+        const vb=document.createElement("button");
+        vb.className="modebtn"+(m===activeMode ? " active" : "");
+        vb.dataset.mode=m;
+        const vlabel=(openMl.variantLabels && openMl.variantLabels[m]) || MODE_NAMES[m];
+        decorateModeBtn(vb, m, vlabel);
+        vb.onclick=()=>requestModeSwitch(m);
+        vb.onmouseenter=vb.onfocus=()=>showModeDesc(m);
+        vb.onmouseleave=vb.onblur=restoreDesc;
+        row.appendChild(vb);
+      }
+      varHost.append(head, row);
+    }
+  }
+
+  onModePickerSync(syncModePicker);
+  syncModePicker(0);
+
   const hdr=$("#hdrMode");
   if(hdr && !$("#jc2Cap")){
     const s=document.createElement("span");
@@ -218,40 +344,7 @@ for(const sel of document.querySelectorAll("select.chordD")){
     hdr.after(s);
   }
 }
-// Each mode button: its number in a circle, its name, and whether WebUSB (this panel) works in it. Icons: Lucide
-// "plug" / "unplug", ISC license (https://lucide.dev/license).
-const NO_WEBUSB=new Set([7,8,9,13,15,16]);
-const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
-const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
-for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
-for(const b of document.querySelectorAll(".modebtn")){
-  const m=+b.dataset.mode, name=b.textContent.trim(), web=!NO_WEBUSB.has(m);
-  b.textContent="";
-  const num=document.createElement("span"); num.className="mnum"; num.textContent=m; num.dataset.i18nSkip="";
-  const lbl=document.createElement("span"); lbl.className="mlabel"; lbl.textContent=name;
-  const wu=document.createElement("span"); wu.className="wu "+(web?"yes":"no"); wu.innerHTML=web?WU_YES:WU_NO;
-  wu.title=web?"WebUSB: the panel stays connected":"No WebUSB: the panel disconnects in this mode";
-  b.append(num,lbl,wu);
-}
-for(const b of document.querySelectorAll(".modebtn")){
-  b.onclick=()=>{ const m=+b.dataset.mode;
-    const clean=NO_WEBUSB.has(m);
-    const msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot."+(clean?"\n\nNOTE: the single-HID PlayStation modes (and PS3), the PS5-auth console mode and the Xbox 360 console mode drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+(S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles")+" + A to return to Steam mode. The back4+D-pad chords are how you get back INTO these modes without the panel — check their assignments in the chords card first.":"");
-    // Right after a flash or a mode switch the panel reconnects before the puck has settled, and a command sent
-    // then can be lost; the first status blob shows it is ready. A switch that lands reboots the puck within a
-    // second, so a link still up after a few seconds means it did not.
-    if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
-    if(!confirm(i18nDialog(msg))) return;
-    const dev=S.dev;
-    send([0x03, m]).then(ok=>{
-      if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
-      log("mode switch requested — device will reboot");
-      setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
-    }); };
-  const back=()=>{ if(S.lastP) showModeDesc(S.lastP[1]); };
-  b.onmouseenter=b.onfocus=()=>showModeDesc(+b.dataset.mode);
-  b.onmouseleave=b.onblur=back;
-}
+initModePicker();
 updateUf2UI();
 updateFwGate(); // start gated: stays inert until the first status blob proves the firmware speaks v15+
 window.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && S.dev && !S.inflight) refresh(); });
