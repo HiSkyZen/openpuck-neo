@@ -1,4 +1,5 @@
 #include "config.h"
+#include "mode_xbox_gip.h"
 #include <Adafruit_TinyUSB.h>
 
 extern "C" const uint16_t *__real_tud_descriptor_string_cb(uint8_t index,
@@ -7,6 +8,8 @@ extern "C" const uint16_t *__real_tud_descriptor_string_cb(uint8_t index,
 extern "C" const uint16_t *__wrap_tud_descriptor_string_cb(uint8_t index,
 							   uint16_t langid)
 {
+	if (modeIsXboxGip(g_usbMode) && index == 0xEE)
+		return xboxGipMsOs10String();
 	// Adafruit truncates interface strings at 32 characters. The XSM3
 	// descriptor is 88 UTF-16 code units and must survive a multi-packet GET.
 	static const char security[] =

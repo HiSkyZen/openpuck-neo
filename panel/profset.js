@@ -13,12 +13,15 @@ export const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP
   DT_CLICK:10, DT_PCT:11, LZ_FLAGS:12, LZ_DOTS:13, LZ_SENS:14, LZ_MIX:15, LZ_DZ:16, LZ_PREC:17, PRESS_ON:18, PRESS_SRC:19, PRESS_TGT:20,
   // the feedback block (firmware whose records have 41 fields): what the Feedback and Trackpads cards set
   PAD_HAP:21, LED:22, RUMBLE:23, RUMBLE2:24, HAP:25, AUD_HAP:33, AUD_GAIN:34, SPK2:35, SPK_OUT:36, SW_GYRO:37, HD_PAD2:38,
-  M_DIV:39, M_FRIC:40};
+  M_DIV:39, M_FRIC:40,
+  // Elite Series 2 / DualSense Edge extension block (firmware with 48 fields, WB_CAP3 bit 6)
+  EXT_NATIVE:41, EXT_BACK_L4:42, EXT_BACK_R4:43, EXT_BACK_L5:44, EXT_BACK_R5:45, EXT_PAD_L:46, EXT_PAD_R:47};
 // HAP_* (config.h): the order of the per-type haptic settings inside PSF.HAP
 const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
 // the records carry the feedback block: read from any kind's frame (the field count is the firmware's)
 export const psFeedback = () => psCapable() && !!S.profset && S.profset.some(k => k && k.recs[0] && k.recs[0].length > PSF.M_FRIC);
-export const PS_KINDS = 6, PS_LIZARD = 4, PS_JC2 = 5;
+export const psExtCapable = () => psCapable() && !!(S.cap3 & 0x40);
+export const PS_KINDS = 7, PS_LIZARD = 4, PS_JC2 = 5, PS_XBSX = 6;
 // the pressure mode a kind's pressure fields drive: PS3 mode is the DS4 type, Original Xbox the Xbox type
 export const pressModeOf = kind => kind === 2 ? 0 : kind === 0 ? 1 : -1;
 
@@ -150,8 +153,9 @@ export async function psWriteField(f, v, legacy){
 // every kind's records, for a backup (the caller holds the pipe); null when the firmware has none
 export async function psReadAll(){
   if(!psCapable()) return null;
-  for(let k = 0; k < PS_KINDS; k++) if(!await psOp([0x48, k], true)) return null;
-  return S.profset.map(k => k.recs.map(r => r.slice()));
+  const nKinds = psExtCapable() ? PS_KINDS : PS_XBSX;
+  for(let k = 0; k < nKinds; k++) if(!await psOp([0x48, k], true)) return null;
+  return S.profset.slice(0, nKinds).map(k => k.recs.map(r => r.slice()));
 }
 // a backup's records back onto the puck (the caller holds the pipe): only the bytes that differ, each checked by
 // the record the puck answers with. Returns [written, refused]; a field the kind does not use is refused.

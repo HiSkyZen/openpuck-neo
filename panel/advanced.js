@@ -5,7 +5,7 @@ import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
 import { applyBlob, syncRfCard } from './status.js';
 import { syncNav } from './nav.js';
 import { JC2_GATE_FIELD, jc2SetSend } from './jc2set.js';
-import { PSF, PS_JC2, fieldPsf, onProfset, pressModeOf, psCapable, psCtx, psCtxRec, psSet, psWriteField } from './profset.js';
+import { PSF, PS_JC2, PS_XBSX, fieldPsf, onProfset, pressModeOf, psCapable, psCtx, psCtxRec, psSet, psWriteField } from './profset.js';
 
 // ---- Advanced page (firmware v31 with WB_CAP2 bit1; docs/PROTOCOL.md section 10.3) ----
 // Settings that had firmware support but no panel control: grip-sense gyro gate, gyro dampening, the Lizard gyro
@@ -136,6 +136,12 @@ function renderAdv() {
   for (let et = 0; et < ET_COUNT; et++) $("#advGate" + et).closest(".row").classList.toggle("kind-off", et !== k);
   $("#advGateJc2").closest(".row").classList.toggle("kind-off", k !== PS_JC2);
   if (per && k === PS_JC2) setVal($("#advGateJc2"), a.jc2Gate);
+  const gx = $("#advGateXbsx");
+  if (gx) {
+    gx.closest(".row").classList.toggle("kind-off", k !== PS_XBSX);
+    gx.closest(".row").classList.toggle("hide", k !== PS_XBSX);
+    if (per && k === PS_XBSX) setVal(gx, a.jc2Gate);
+  }
   for (let et = 0; et < ET_COUNT; et++) setVal($("#advGate" + et), a.gate[et]);
   for (const [bit] of DAMP_GROUPS) $("#advDamp" + bit).checked = !!(a.dampBtns & bit);
   setVal($("#advDampPct"), a.dampPct); $("#advDampPctV").textContent = a.dampPct + "%";
@@ -526,6 +532,7 @@ export function initAdvanced() {
   for (let et = 0; et < ET_COUNT; et++) { const s = $("#advGate" + et); opt(s, GATE_NAMES); s.onchange = () => setAdv(170 + et, +s.value); }
   // Joy-Con 2 mode's is one of its own settings (jc2set.js), shown on firmware that has them
   { const s = $("#advGateJc2"); opt(s, GATE_NAMES); s.onchange = () => psCapable() ? psSet(PS_JC2, psCtx().prof, PSF.GATE, +s.value) : jc2SetSend(JC2_GATE_FIELD, +s.value); }
+  { const s = $("#advGateXbsx"); if (s) { opt(s, GATE_NAMES); s.onchange = () => psSet(PS_XBSX, psCtx().prof, PSF.GATE, +s.value); } }
   const dg = $("#advDampGroups");
   for (const [bit, n] of DAMP_GROUPS) {
     const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.id = "advDamp" + bit;

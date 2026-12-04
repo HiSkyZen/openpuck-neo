@@ -2,15 +2,15 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, held, log, N, setNote } from './util.js';
 import { setField } from './protocol.js';
-import { psWriteField } from './profset.js';
+import { PSF, PS_XBSX, onProfset, psRec, psSet, psWriteField } from './profset.js';
 // the cards here set the shown profile's record on firmware that keeps feedback per profile (profset.js), else the field
 const typeField = (f, v) => psWriteField(f, v, setField);
-import { MODE_NAMES, MODE_ORDER } from './status.js';
+import { MODE_MAINLINES, MODE_NAMES } from './status.js';
 import { openNav } from './nav.js';
 import { iconEl } from './icons.js';
 import { glyphSelect } from './glyphselect.js';
 import { makeStepper } from './stepper.js';
-import { JC2_TYPE, buildPadClick, buildProfileCards, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick } from './profiles.js';
+import { JC2_TYPE, XBSX_TYPE, buildPadClick, buildProfileCards, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick, xbsxProfilesCapable } from './profiles.js';
 import { buildJc2Settings, jc2SetCapable } from './jc2set.js';
 import { tagCard } from './profnav.js';
 
@@ -24,7 +24,7 @@ export const BTN_GLYPH = {
   "D-pad Up":"up", "D-pad Down":"down", "D-pad Left":"left", "D-pad Right":"right",
   L:"swL", R:"swR", "L-Stick":"L3", "R-Stick":"R3", Minus:"minus", Plus:"plus", Home:"home", ZL:"ZL", ZR:"ZR", "Capture / Screenshot":"capture",
   Cross:"cross", Circle:"circle", Square:"square", Triangle:"triangle", L1:"L1", R1:"R1", Create:"view", Options:"menu", PS:"ps", L2:"L2", R2:"R2",
-  "Touchpad Click":"padClick", Mute:"mute",
+  "Touchpad Click":"padClick", Mute:"mute", Share:"capture",
 };
 // padTargets: the trackpad click targets (codes 21 left, 22 right) a mode does something with. Xbox 360 mode clicks
 // its mouse with them (22 the left button, 21 the right); the PlayStation modes press that half of the touchpad;
@@ -48,6 +48,94 @@ const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
 // what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
 const JC2_TOUCH = [[0,"Off"],[6,"Mouse"],[1,"Left stick","stickL"],[2,"Right stick","stickR"]];
 export const jc2El = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
+// Xbox Series X / Elite Series 2 own profiles (profiles.js XBSX_TYPE = 6): standard Xbox labels + Share (code 18).
+const XBSX_DEF = {key:"XBSX", name:"Xbox Series X",
+  labels:{...TYPE_DEFS[0].labels, 18:"Share"}, padTargets:{}};
+export const xbsxEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
+// Extension button option lists for Elite Series 2 and DualSense Edge tabs
+const EXT_OPTS = {
+  elite2: {
+    back: [[0,"— use Button map —"],[1,"P1 (Upper Right)"],[2,"P2 (Lower Right)"],[3,"P3 (Upper Left)"],[4,"P4 (Lower Left)"]],
+    pad: [[0,"Off (normal trackpad)"],[1,"Click → P1 (Upper Right)"],[2,"Click → P2 (Lower Right)"],[3,"Click → P3 (Upper Left)"],[4,"Click → P4 (Lower Left)"],
+      [5,"Touch → P1 (Upper Right)"],[6,"Touch → P2 (Lower Right)"],[7,"Touch → P3 (Upper Left)"],[8,"Touch → P4 (Lower Left)"],
+      [9,"Click top/bottom split"],[10,"Touch top/bottom split"]],
+    nativeLabel: "Native back paddles",
+    note: N("Controls Elite Series 2 native back paddles (P1–P4) when running in Elite Series 2 mode.",
+      ["When Native back paddles is on, SC2 back buttons assigned below send native Elite 2 paddles instead of their Button map entries.",
+        "Set any back button to \"— use Button map —\" to keep its Button map entry while other back buttons act as native paddles.",
+        "Trackpad split: Left trackpad top = P3, bottom = P4; Right trackpad top = P1, bottom = P2."]),
+  },
+  edge: {
+    back: [[0,"— use Button map —"],[1,"Left Paddle"],[2,"Right Paddle"],[3,"Left Fn"],[4,"Right Fn"]],
+    pad: [[0,"Off (normal touchpad)"],[1,"Click → Left Paddle"],[2,"Click → Right Paddle"],[3,"Click → Left Fn"],[4,"Click → Right Fn"],
+      [5,"Touch → Left Paddle"],[6,"Touch → Right Paddle"],[7,"Touch → Left Fn"],[8,"Touch → Right Fn"],
+      [9,"Click top/bottom split (Paddle / Fn)"],[10,"Touch top/bottom split (Paddle / Fn)"]],
+    nativeLabel: "Native Edge buttons (Paddles + Fn)",
+    note: N("Controls DualSense Edge native extra buttons (Left/Right Paddles and Left/Right Fn) when running in DualSense Edge mode.",
+      ["When enabled, SC2 back buttons assigned below send native DualSense Edge inputs instead of their Button map entries.",
+        "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.",
+        "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor."]),
+  },
+};
+const extCards = {};
+function buildExtCard(sec, kind, title, cfgKey){
+  const cfg = EXT_OPTS[cfgKey];
+  const c = document.createElement("div"); c.className = "card span";
+  const h = document.createElement("h2"); h.textContent = title; c.appendChild(h);
+  tagCard(c, title);
+  const mkRow = (label, el) => { const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label"); l.textContent = label; r.append(l, el); c.appendChild(r); return r; };
+  const nativeBtn = document.createElement("button"); nativeBtn.textContent = "on";
+  mkRow(cfg.nativeLabel, nativeBtn);
+  const psSel = () => (S.profileSel[kind] | 0);
+  nativeBtn.onclick = () => {
+    const r = psRec(kind, psSel()); if(!r) return;
+    psSet(kind, psSel(), PSF.EXT_NATIVE, r[PSF.EXT_NATIVE] ? 0 : 1);
+  };
+  const backSels = BACK_KEYS.map((bk, i) => {
+    const s = document.createElement("select");
+    for(const [v, lbl] of cfg.back){ const o = document.createElement("option"); o.value = v; o.textContent = lbl; s.appendChild(o); }
+    const r = mkRow("", s); r.querySelector("label").append(iconEl(bk), " " + bk);
+    s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_BACK_L4 + i, +s.value));
+    return s;
+  });
+  const padSels = ["Left trackpad", "Right trackpad"].map((lbl, p) => {
+    const s = document.createElement("select");
+    for(const [v, text] of cfg.pad){ const o = document.createElement("option"); o.value = v; o.textContent = text; s.appendChild(o); }
+    const r = mkRow("", s); r.querySelector("label").append(iconEl(p ? "padR" : "padL"), " " + lbl);
+    s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_PAD_L + p, +s.value));
+    return s;
+  });
+  const note = document.createElement("p"); note.className = "note";
+  setNote(note, cfg.note); c.appendChild(note);
+  sec.appendChild(c);
+  extCards[kind] = {card: c, nativeBtn, backSels, padSels};
+}
+function renderExtAndXbsx(){
+  for(const kStr of Object.keys(extCards)){
+    const kind = +kStr, ec = extCards[kind], r = psRec(kind, S.profileSel[kind] | 0);
+    if(!r || r.length <= PSF.EXT_PAD_R) continue;
+    const on = !!r[PSF.EXT_NATIVE];
+    ec.nativeBtn.textContent = on ? "on" : "off";
+    ec.nativeBtn.classList.toggle("active", on);
+    ec.backSels.forEach((s, i) => { s.disabled = !on; if(!held(s)) s.value = r[PSF.EXT_BACK_L4 + i]; });
+    ec.padSels.forEach((s, p) => { if(!held(s)) s.value = r[PSF.EXT_PAD_L + p]; });
+  }
+  const r = psRec(PS_XBSX, S.profileSel[XBSX_TYPE] | 0);
+  if(r && xbsxEl.rumble){
+    const pad = r[PSF.PAD_HAP], rum = r[PSF.RUMBLE], led = r[PSF.LED];
+    if(!held(xbsxEl.pad)) xbsxEl.pad.value = pad;
+    if(!held(xbsxEl.dpad)) xbsxEl.dpad.value = r[PSF.HAP + HAP.DPAD];
+    const click = r[PSF.HAP + HAP.CLICK], tick = r[PSF.HAP + HAP.TICK], tickG = r[PSF.HAP + HAP.TICKGAIN];
+    if(!held(xbsxEl.padClick)){ xbsxEl.padClick.value = click; xbsxEl.padClickV.textContent = xbsxEl.padClickFmt(click); }
+    if(!held(xbsxEl.padTick)){ xbsxEl.padTick.value = tick; xbsxEl.padTickV.textContent = PAD_TICK_LABELS[tick] || tick; }
+    if(!held(xbsxEl.padTickG)){ xbsxEl.padTickG.value = tickG; xbsxEl.padTickGV.textContent = xbsxEl.padClickFmt(tickG, "tickGain"); }
+    xbsxEl.padClick.disabled = (pad === 0); xbsxEl.padTick.disabled = (pad !== 1); xbsxEl.padTickG.disabled = (pad !== 1 || tick === 0);
+    xbsxEl.rumble.textContent = rum ? "on" : "off"; xbsxEl.rumble.classList.toggle("active", !!rum);
+    if(!held(xbsxEl.rumbleScl)) xbsxEl.rumbleScl.value = r[PSF.RUMBLE2] * 2;
+    if(!held(xbsxEl.trig)) xbsxEl.trig.value = r[PSF.HAP + HAP.TRIG];
+    if(!held(xbsxEl.led)){ xbsxEl.led.value = led; xbsxEl.ledV.textContent = led === 0 ? "Auto" : led + "%"; }
+  }
+}
 // Grip strength (percent) and haptic style a type starts with: the firmware's g_typeRumbleScaleDefault and kHapticStyleDefault
 const typeDefaults=def=>({rumble:200,style:3,click:26,tick:0,tickGain:11,knee:85,lift:1,trig:1,dpad:1,...def.haptics});
 // movement-tick spacing: 0 leaves the ticks to the controller (fixed strength), 1..4 have the puck play them, a wider to a
@@ -56,7 +144,7 @@ export const PAD_TICK_LABELS=["Controller's own","Sparse","Normal","Dense","Dens
 // click step 0..31 to dB (mirror of firmware padClickGainDb): -20..-1, then +1..+12; 0 dB is the legacy haptic stop
 export const clickDb=step=>step<20?step-20:step-19;
 // Which emulated type a USB mode belongs to (mirror of firmware etypeForMode); -1 = puck mode (no type).
-export function etypeForMode(m){ switch(m){case 1:case 10:case 15:return 0; case 2:case 4:case 14:return 1; case 6:case 8:case 9:return 2; case 5:case 7:case 13:return 3; default:return -1;} }
+export function etypeForMode(m){ switch(m){case 1:case 10:case 15:case 20:case 21:case 24:case 25:return 0; case 2:case 4:case 14:return 1; case 6:case 8:case 9:return 2; case 5:case 7:case 13:case 22:case 23:return 3; default:return -1;} }
 // the firmware's back[] order; each label is the paddle glyph (full name on hover) plus its short name
 const BACK_KEYS = ["L4","R4","L5","R5"];
 export const typeEls = []; // one entry per TYPE_DEFS: {sec, tab, activeDot, back[], qam, abSwap, pad, led, ledV, rumble, padStick[]}
@@ -69,7 +157,7 @@ export const PAD_STICK_FIELD0 = 80;
 // only where 0 does something, as "Off" already is nothing. The D-pad modes read the pad in Switch Pro mode only.
 export const PAD_DISABLED = 5;
 function padTouchOptions(def, pad){
-  const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : def.key==="SWITCH" ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
+  const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : (def.key==="SWITCH" || def.key==="XBSX") ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
   const o = [[0,off]];
   if(off !== "Off") o.push([PAD_DISABLED,"Disabled"]);
   o.push([1,"Left stick","stickL"],[2,"Right stick","stickR"]);
@@ -107,11 +195,13 @@ export const LIZARD_TAB = 4;
 let curTab=0;
 export function setTab(et){
   if(et===JC2_TYPE && !jc2ProfilesCapable()) et=1;
+  if(et===XBSX_TYPE && !xbsxProfilesCapable()) et=0;
   curTab=et;
   // the Profiles page's kind (profset.js, profnav.js): told once the panes below have switched
   S.mapKind=et; queueMicrotask(()=>document.dispatchEvent(new CustomEvent("profctx")));
   typeEls.forEach((rec,i)=>{ rec.sec.style.display = (i===et) ? "" : "none"; rec.tab.classList.toggle("active", i===et); });
   if(jc2El.sec){ jc2El.sec.style.display = et===JC2_TYPE ? "" : "none"; jc2El.tab.classList.toggle("active", et===JC2_TYPE); }
+  if(xbsxEl.sec){ xbsxEl.sec.style.display = et===XBSX_TYPE ? "" : "none"; xbsxEl.tab.classList.toggle("active", et===XBSX_TYPE); }
   $("#mapTabLizard").classList.toggle("active", et===LIZARD_TAB);
   $("#mapTypesPane").classList.toggle("hide", et===LIZARD_TAB);
   $("#mapLizardPane").classList.toggle("hide", et!==LIZARD_TAB);
@@ -127,10 +217,16 @@ export function setTab(et){
     if(jc2SetCapable()) S.jc2SetDue = true;
     return;
   }
+  if(et===XBSX_TYPE){
+    $("#mapTypeName").textContent="· "+XBSX_DEF.name;
+    $("#mapUsedBy").textContent="Used by "+[20,24,21,25].map(m=>MODE_NAMES[m]).join(", ")+".";
+    S.profileLoadDue.add(XBSX_TYPE);
+    return;
+  }
   $("#mapTypeName").textContent="· "+TYPE_DEFS[et].name;
-  // Joy-Con 2 mode has its own button map, so the Switch type's map is not what it plays
-  const jc2Own=jc2ProfilesCapable();
-  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>etypeForMode(m)===et && !(m===14 && jc2Own)).join(", ")+".";
+  // Joy-Con 2 and Xbox Series X modes have their own button maps, so exclude them from Switch / Xbox tabs
+  const jc2Own=jc2ProfilesCapable(), xbsxOwn=xbsxProfilesCapable();
+  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>n && etypeForMode(m)===et && !(m===14 && jc2Own) && !((m===20||m===21||m===24||m===25) && xbsxOwn)).join(", ")+".";
 }
 export function currentType(){ return curTab; }
 
@@ -166,6 +262,7 @@ let mapResetBusy=false;
 export async function resetTypeDefaults(et){
   if(!S.dev||mapResetBusy) return;
   if(et===JC2_TYPE) return resetJc2Defaults();
+  if(et===XBSX_TYPE) return resetXbsxDefaults();
   const name=TYPE_DEFS[et].name, key=TYPE_DEFS[et].key;
   const prof=profilesCapable();
   const shared=key==="XBOX" ? "\n\nThe Trackpad mouse settings are shared with Lizard mode and stay as they are."
@@ -195,6 +292,16 @@ async function resetJc2Defaults(){
     await profileOp([0x30,JC2_TYPE,0]);
     S.profileSel[JC2_TYPE]=0;
     log("Joy-Con 2 button mapping reset to defaults (3 profiles)");
+  }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
+}
+async function resetXbsxDefaults(){
+  if(!confirm(i18nDialog("Reset the Xbox Series X controller type to its defaults?\n\nAll three mapping profiles, Share button, impulse trigger haptics, and Elite Series 2 settings go back to factory values, and profile 1 is put in use."))) return;
+  mapResetBusy=true; $("#mapReset").disabled=true;
+  try{
+    for(let i=0;i<3;i++) await profileOp([0x2F,XBSX_TYPE,i]);
+    await profileOp([0x30,XBSX_TYPE,0]);
+    S.profileSel[XBSX_TYPE]=0;
+    log("Xbox Series X controller type reset to defaults (3 profiles)");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 // Strength is sent as percent/2 (field 22), so every value here must be even.
@@ -483,8 +590,93 @@ export function initTypes(){
         // the D-pad click feedback and the HD trackpad strength belong with the trackpad feedback
         for(const id of ["swClickControls","hdPadBlock"]) gPadH.appendChild(document.getElementById(id));
       }
+      if(def.key==="DS5") buildExtCard(sec, 3, "DualSense Edge", "edge");
       host.appendChild(sec); typeEls.push(rec);
     });
+    // Xbox Series X / Elite Series 2: own profiles (Share button), impulse trigger haptics, and Elite Series 2 tab
+    { const tab=mkTab(XBSX_DEF.name,XBSX_TYPE); tab.id="mapTabXbsx"; tab.classList.add("hide");
+      const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
+      Object.assign(xbsxEl,{sec,tab,activeDot:tab.querySelector(".active-dot")});
+      xbsxEl.prof=buildProfileCards(sec,XBSX_TYPE,XBSX_DEF);
+      const cards=xbsxEl.prof.cards;
+      const xSel=()=>S.profileSel[XBSX_TYPE]|0;
+      const mkCard=title=>{ const c=document.createElement("div"); c.className="card"; const h=document.createElement("h2"); h.textContent=title; c.appendChild(h); sec.appendChild(c); return tagCard(c,title); };
+      const mkRow=(g,label,...els)=>{ const r=document.createElement("div"); r.className="row"; const l=document.createElement("label"); l.textContent=label; r.append(l,...els); g.appendChild(r); return r; };
+      // Trackpads card
+      const gPad=mkCard("Trackpads"); gPad.classList.add("span");
+      const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
+      cards[2].after(gPad); cards.push(gPad);
+      for(let pad=0; pad<2; pad++){
+        const col=document.createElement("div"); col.className="mapsrc-group pad-col"; cols.appendChild(col);
+        const h=document.createElement("h3"); h.append(iconEl(pad?"padR":"padL")," "+(pad?"Right":"Left")+" trackpad"); col.appendChild(h);
+        const sel=document.createElement("select");
+        for(const [v,lbl,glyph] of padTouchOptions(XBSX_DEF,pad)){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; if(v!==PAD_DISABLED) o.dataset.glyph=glyph||(v===4?(pad?"padClickR":"padClickL"):(pad?"padR":"padL")); sel.appendChild(o); }
+        mkRow(col,"Touch",glyphSelect(sel));
+        sel.addEventListener("change",()=>{ padClickLock(XBSX_TYPE); setPadStick(XBSX_TYPE,pad,+sel.value,null); });
+        xbsxEl.padStick.push(sel);
+        buildPadClick(XBSX_TYPE,pad,col);
+      }
+      // Trackpad feedback + Impulse triggers + Lights (left stack)
+      const stackL=document.createElement("div"); stackL.className="stack"; gPad.after(stackL);
+      const gPadH=mkCard("Trackpad feedback"); stackL.append(gPadH);
+      const padSel=document.createElement("select");
+      for(const [v,lbl] of [[1,"On"],[2,"Clicks only"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; padSel.appendChild(o); }
+      mkRow(gPadH,"Trackpad haptics",padSel);
+      padSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.PAD_HAP,+padSel.value));
+      const dpadSel=document.createElement("select");
+      for(const [v,lbl] of [[1,"On (default)"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; dpadSel.appendChild(o); }
+      mkRow(gPadH,"D-pad feedback",dpadSel);
+      dpadSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.DPAD,+dpadSel.value));
+      const fmtClick=(pos,key="click")=>{ const db=clickDb(pos); return (db>0?"+":"")+db+" dB"+(pos===typeDefaults(XBSX_DEF)[key]?" (default)":""); };
+      const click=document.createElement("input"); click.type="range"; click.min=0; click.max=31; click.step=1;
+      const clickV=document.createElement("span"); clickV.className="val";
+      click.addEventListener("input",()=>{ clickV.textContent=fmtClick(+click.value); });
+      click.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.CLICK,+click.value));
+      const tick=document.createElement("input"); tick.type="range"; tick.min=0; tick.max=4; tick.step=1;
+      const tickV=document.createElement("span"); tickV.className="val";
+      tick.addEventListener("input",()=>{ tickV.textContent=PAD_TICK_LABELS[+tick.value]; });
+      tick.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.TICK,+tick.value));
+      const tickG=document.createElement("input"); tickG.type="range"; tickG.min=0; tickG.max=31; tickG.step=1;
+      const tickGV=document.createElement("span"); tickGV.className="val";
+      tickG.addEventListener("input",()=>{ tickGV.textContent=fmtClick(+tickG.value,"tickGain"); });
+      tickG.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.TICKGAIN,+tickG.value));
+      mkRow(gPadH,"Click strength",click,clickV);
+      mkRow(gPadH,"Tick spacing",tick,tickV);
+      mkRow(gPadH,"Tick strength",tickG,tickGV);
+      // Impulse triggers card (default: Trackpads)
+      const gTrig=mkCard("Impulse triggers"); stackL.append(gTrig);
+      const trigSel=document.createElement("select");
+      for(const [v,lbl] of [[0,"Off"],[1,"Trackpads (default)"],[2,"Grips"],[3,"Trackpads and grips"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; trigSel.appendChild(o); }
+      mkRow(gTrig,"Trigger haptics",trigSel);
+      trigSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.TRIG,+trigSel.value));
+      const trigNote=document.createElement("p"); trigNote.className="note";
+      setNote(trigNote, N("Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.",
+        ["Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.",
+          "Grips: blends trigger motors into left/right grip rumble.",
+          "Trackpads and grips: plays on both actuators at once."]));
+      gTrig.appendChild(trigNote);
+      // Lights card
+      const gLed=mkCard("Lights"); stackL.append(gLed);
+      const ledSl=document.createElement("input"); ledSl.type="range"; ledSl.min=0; ledSl.max=100; ledSl.step=5;
+      const ledV=document.createElement("span"); ledV.className="val";
+      mkRow(gLed,"LED brightness",ledSl,ledV);
+      ledSl.addEventListener("input",()=>{ ledV.textContent=+ledSl.value===0?"Auto":ledSl.value+"%"; });
+      ledSl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.LED,+ledSl.value));
+      // Rumble card
+      const gRum=mkCard("Rumble");
+      const rumBtn=document.createElement("button"); rumBtn.textContent="on";
+      mkRow(gRum,"Rumble",rumBtn);
+      rumBtn.onclick=()=>{ const r=psRec(PS_XBSX,xSel()); if(r) psSet(PS_XBSX,xSel(),PSF.RUMBLE,r[PSF.RUMBLE]?0:1); };
+      const rumScl=document.createElement("input");
+      const rumBox=makeStepper(rumScl,{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
+      mkRow(gRum,"Grip rumble strength",rumBox);
+      rumScl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.RUMBLE2,(+rumScl.value)/2));
+      Object.assign(xbsxEl,{pad:padSel,dpad:dpadSel,padClick:click,padClickV:clickV,padClickFmt:fmtClick,padTick:tick,padTickV:tickV,padTickG:tickG,padTickGV:tickGV,trig:trigSel,led:ledSl,ledV:ledV,rumble:rumBtn,rumbleScl:rumScl});
+      // Elite Series 2 tab card
+      buildExtCard(sec, PS_XBSX, "Elite Series 2", "elite2");
+      host.appendChild(sec); }
+    onProfset(renderExtAndXbsx);
+    document.addEventListener("profctx", renderExtAndXbsx);
     // Joy-Con 2: the profile cards, a Trackpads card and its own haptics, lights and gyro (jc2set.js)
     { const tab=mkTab(JC2_DEF.name,JC2_TYPE); tab.id="mapTabJc2"; tab.classList.add("hide");
       const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
@@ -515,10 +707,21 @@ export function initTypes(){
     setTab(0);
   })();
   // The single-HID modes and PS3 drop WebUSB, so once in them a chord is the only way to switch; back4+A still
-  // gets you back to Steam.
+  // gets you back to Steam. Group multi-variant mainlines under optgroups while preserving flat mode IDs so any
+  // specific variant can be bound directly to a shortcut.
   for(const sel of document.querySelectorAll("select.chord, select.chordD")){
-    MODE_ORDER.forEach(i=>{
-      const o=document.createElement("option"); o.value=i; o.textContent=MODE_NAMES[i]; sel.appendChild(o); });
+    for(const ml of MODE_MAINLINES){
+      if(ml.modes.length === 1){
+        const m = ml.modes[0];
+        const o = document.createElement("option"); o.value = m; o.textContent = MODE_NAMES[m]; sel.appendChild(o);
+      } else {
+        const grp = document.createElement("optgroup"); grp.label = ml.name;
+        for(const m of ml.modes){
+          const o = document.createElement("option"); o.value = m; o.textContent = MODE_NAMES[m]; grp.appendChild(o);
+        }
+        sel.appendChild(grp);
+      }
+    }
   }
   { const sel=document.getElementById("swGyroMap");
     for(const [lbl,v] of [["Corrected (default)",0],["Legacy (untrimmed)",1]]){

@@ -13,10 +13,12 @@
 #include <stdint.h>
 #include "config.h" // HAP_COUNT
 
-#define PS_KINDS 6 // BM kinds: ET_XBOX..ET_DS5, BM_LIZARD (4), BM_JC2 (5)
+#define PS_KINDS \
+	7 // BM kinds: ET_XBOX..ET_DS5, BM_LIZARD (4), BM_JC2 (5), BM_XBSX (6)
 #define PS_PROFILES 3 // BM_PROFILES
 #define PS_LIZARD 4
 #define PS_JC2 5
+#define PS_XBSX 6
 // PSF_RUMBLE2's range: RUMBLE_SCALE_MIN..MAX (haptics.h) in halves, checked there by profset_fw.cpp
 #define PS_RUMBLE2_MIN 5
 #define PS_RUMBLE2_MAX 250
@@ -56,6 +58,14 @@ enum {
 	PSF_HD_PAD2, // HD trackpad strength, % / 2 (Switch, Joy-Con 2)
 	PSF_M_DIV, // trackpad mouse speed divider (Xbox, Lizard)
 	PSF_M_FRIC, // trackpad mouse glide
+	// Elite Series 2 (PS_XBSX) / DualSense Edge (ET_DS5) native extension buttons and trackpad mapping
+	PSF_EXT_NATIVE, // 0 = standard map, 1 = native back buttons (+ Fn on Edge)
+	PSF_EXT_BACK_L4, // 0 = standard map, 1..4 = native button 1..4
+	PSF_EXT_BACK_R4,
+	PSF_EXT_BACK_L5,
+	PSF_EXT_BACK_R5,
+	PSF_EXT_PAD_L, // EXT_PAD_* (0..10): trackpad -> native button
+	PSF_EXT_PAD_R,
 	PSF_COUNT
 };
 // the first field of the feedback block: a file written before it fills these from the settings in force

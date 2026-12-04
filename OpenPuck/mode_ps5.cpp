@@ -532,13 +532,27 @@ static ps5_setcb_t const PS5_SETCB[NSLOT] = { ps5Set0, ps5Set1, ps5Set2,
 // usbSlot drives the per-HID sequence counter; bond is the controller whose decoded input feeds the report.
 static void ps5Build(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 {
-	uint32_t b = psButtonsFromSteam(slot, padDpadApplyIn(g_in[slot]));
+	uint32_t raw = padDpadApplyIn(g_in[slot]);
+	uint8_t extMask = 0, suppressPad = 0;
+	uint32_t consumeBtn = 0;
+	if (modeIsDualSenseEdge(g_usbMode)) {
+		// Split order: {leftTop=Left Paddle, leftBot=Left Fn, rightTop=Right Paddle, rightBot=Right Fn}
+		static const uint8_t kEdgeSplit[4] = { 0, 2, 1, 3 };
+		uint32_t live = shortcutHostButtonsParked(slot, raw);
+		extEvalButtons(live, g_in[slot].lpy, g_in[slot].rpy,
+			       g_extNative, g_extBack, g_extPad, kEdgeSplit,
+			       &extMask, &consumeBtn, &suppressPad);
+		consumeBtn &= live;
+	}
+	uint32_t b = psButtonsFromSteam(slot, raw & ~consumeBtn);
 	padClickEdge(slot, b & (TB_LPADC | TB_RPADC));
 	// A pad mapped to a stick must NOT also report as a touchpad contact -- the host would read the same
 	// finger twice (stick deflection AND a cursor drag). A disabled pad reports none either.
-	bool lTouch = !g_touchpadDisabled && g_padStick[0] == PS_OFF &&
+	bool lTouch = !g_touchpadDisabled && !(suppressPad & 1u) &&
+		      g_padStick[0] == PS_OFF &&
 		      ((b & TB_LPADT) || (b & TB_LPADC)),
-	     rTouch = !g_touchpadDisabled && g_padStick[1] == PS_OFF &&
+	     rTouch = !g_touchpadDisabled && !(suppressPad & 2u) &&
+		      g_padStick[1] == PS_OFF &&
 		      ((b & TB_RPADT) || (b & TB_RPADC));
 	memset(out, 0, 63);
 	int16_t lx, ly, rx, ry;
@@ -561,6 +575,18 @@ static void ps5Build(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 			  0x02 :
 			  0) |
 		 ((b & TB_MUTE) ? 0x04 : 0);
+	if (modeIsDualSenseEdge(g_usbMode)) {
+		// DualSense Edge USB report 0x01 byte 10 (out[9]):
+		// 0x10=FnL, 0x20=FnR, 0x40=Left Paddle, 0x80=Right Paddle
+		if (extMask & 0x01u)
+			out[9] |= 0x40u;
+		if (extMask & 0x02u)
+			out[9] |= 0x80u;
+		if (extMask & 0x04u)
+			out[9] |= 0x10u;
+		if (extMask & 0x08u)
+			out[9] |= 0x20u;
+	}
 	static uint32_t pktSeq[NSLOT] = { 0 };
 	uint32_t s = ++pktSeq[usbSlot];
 	out[11] = (uint8_t)(s & 0xFF);
@@ -615,7 +641,8 @@ uint8_t Ps5Controller::maxSlots() const
 }
 void Ps5Controller::usbIdentity()
 {
-	USBDevice.setID(0x054C, 0x0CE6);
+	const bool edge = modeIsDualSenseEdge(g_usbMode);
+	USBDevice.setID(0x054C, edge ? 0x0DF2 : 0x0CE6);
 	// bcdUSB 2.10 makes Windows read the BOS / MS OS 2.0 descriptor, which binds the vendor interface and is
 	// the host_detect HE_MSOS2 signal; at 2.00 Windows never asks. Clean-PS modes keep 2.00: a real console
 	// expects a plain pad and must not see the request.
@@ -623,7 +650,9 @@ void Ps5Controller::usbIdentity()
 	// bcdDevice 1.00 like a real DualSense; Windows/Wine report it to games as the HID VersionNumber.
 	USBDevice.setDeviceVersion(0x0100);
 	USBDevice.setManufacturerDescriptor("Sony Interactive Entertainment");
-	USBDevice.setProductDescriptor("DualSense Wireless Controller");
+	USBDevice.setProductDescriptor(
+		edge ? "DualSense Edge Wireless Controller" :
+		       "DualSense Wireless Controller");
 }
 #include "mode_ps5_audio.h"
 
@@ -696,7 +725,7 @@ extern "C" uint8_t const *__real_tud_descriptor_device_cb(void);
 extern "C" uint8_t const *__wrap_tud_descriptor_device_cb(void)
 {
 	const uint8_t *desc = __real_tud_descriptor_device_cb();
-	if (g_usbMode != MODE_PS5_GAME)
+	if (g_usbMode != MODE_PS5_GAME && g_usbMode != MODE_PS5_EDGE_GAME)
 		return desc;
 	static tusb_desc_device_t s_noSerial __attribute__((aligned(4)));
 	memcpy(&s_noSerial, desc, sizeof s_noSerial);
