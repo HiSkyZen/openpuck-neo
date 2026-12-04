@@ -92,6 +92,7 @@ head=r'''
 #include "config.h" // the real one: MODE_*, PS_*, modeValid(), ET_*, HAP_*
 #include "binds.h" // bindsChordValid (CHORD_NONE) used by the loadCfg slice
 #include "remap.h" // REMAP_CODE_JC2_* (the Joy-Con 2 settings' range check)
+#include "settings_journal.h" // SJ_CAP_CFG (the slice asserts cfg.bin fits its journal slot)
 #include "Adafruit_LittleFS.h"
 #include "InternalFileSystem.h"
 using namespace Adafruit_LittleFS_Namespace;
