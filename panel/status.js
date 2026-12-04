@@ -16,7 +16,7 @@ import { onProfset, psCapable, psOverlay, psReset } from './profset.js';
 // another profile on screen, or its record changed: the feedback cards redraw from the last blobs
 onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
-export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","PS5 DualSense","DualShock 4","PS5 DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","PS5 Auth (console)","Joy-Con 2","Xbox 360 (console)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (clean)","Xbox Elite Series 2 (clean)"];
+export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes that drop WebUSB so the panel disconnects while active.
@@ -26,12 +26,12 @@ export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 23, 24, 25]);
 export const MODE_MAINLINES = [
   { id: "steam", family: "Steam", name: "Steam", modes: [0] },
   { id: "lizard", family: "Steam", name: "Lizard", modes: [3] },
-  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Clean (single interface)", 21: "Elite Series 2", 25: "Elite Series 2 (clean)" } },
+  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Single HID", 21: "Elite Series 2", 25: "Elite Series 2 (single HID)" } },
   { id: "xbox360", family: "Xbox", name: "Xbox 360", modes: [1, 15], variantLabels: { 1: "Standard (PC)", 15: "Console (xSM3)" } },
   { id: "xboxog", family: "Xbox", name: "Original Xbox", modes: [10] },
   { id: "swpro", family: "Nintendo Switch", name: "Switch Pro", modes: [4, 2], variantLabels: { 4: "Standard", 2: "HORIPAD" } },
   { id: "jc2", family: "Nintendo Switch", name: "Joy-Con 2", modes: [14] },
-  { id: "ds5", family: "PlayStation", name: "PS5 DualSense", modes: [5, 7, 13, 22, 23], variantLabels: { 5: "Standard", 7: "Single HID", 13: "PS5 Auth (console)", 22: "DualSense Edge", 23: "DualSense Edge (single HID)" } },
+  { id: "ds5", family: "PlayStation", name: "DualSense", modes: [5, 7, 13, 22, 23], variantLabels: { 5: "Standard", 7: "Single HID", 13: "Console (PS5)", 22: "DualSense Edge", 23: "DualSense Edge (single HID)" } },
   { id: "ds4", family: "PlayStation", name: "DualShock 4", modes: [6, 8], variantLabels: { 6: "Standard", 8: "Single HID" } },
   { id: "ps3", family: "PlayStation", name: "DualShock 3", modes: [9] },
   { id: "dinput", family: "PC", name: "DirectInput", modes: [11] },
@@ -72,11 +72,11 @@ const MODE_DESC = [
   N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
   "", "", "",
   N("Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.", ["Keeps Wake HID and this WebUSB panel via multi-function MS OS 2.0.", "Configure Share and impulse trigger actuators on the Xbox Series X profile tab."]),
-  N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4), Share button, and 4-motor impulse trigger haptics.", ["Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
+  N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.", ["Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
   N("DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).", ["Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab."]),
   N("Single-HID DualSense Edge mode for games that reject composite USB devices.", ["Supports one controller at a time.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
-  N("Clean single-interface Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
-  N("Clean single-interface Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
+  N("Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
+  N("Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
 ];
 export function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }
@@ -102,8 +102,14 @@ export function applySw(s){
     if(!held($("#swDigTrigPct"))) $("#swDigTrigPct").value=s[2];
   }
   const flags=s[46],enabled=!!(flags&32);
-  // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off
-  for(const [id,bit] of SC_BITS){const el=$("#"+id);if(id!=="scQam")el.textContent=(flags&bit)?"on":"off";el.classList.toggle("active",!!(flags&bit));}
+  // scQam shows the modifier as its glyph (.ic-mod, like the chord labels) instead of on/off;
+  // inv flags (scTouchpad, bit 64) are on when the bit is clear for cfg.bin backward compatibility.
+  for(const [id,bit,inv] of SC_BITS){
+    const el=$("#"+id); if(!el) continue;
+    const on=inv ? !(flags&bit) : !!(flags&bit);
+    if(id!=="scQam") el.textContent=on?"on":"off";
+    el.classList.toggle("active",on);
+  }
   for(const rec of typeEls)rec.qam.closest(".row").classList.toggle("hide",enabled && !!(flags&1));
   for(const el of document.querySelectorAll(".ic-mod")) fillIcon(el,(flags&1)?"qam":"back4");
 }
@@ -178,7 +184,7 @@ export function applyBlob(p, again){
   if(modePickerSyncCb) modePickerSyncCb(mode);
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
   advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
-  if(!document.querySelector(".modebtn:hover, .modebtn:focus-visible")) showModeDesc(mode);
+  if(S.hoveredMode===null) showModeDesc(mode);
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);
   if(MODE_GLYPHS[mode]) fillIcon($("#hdrModeIc"), MODE_GLYPHS[mode]);
@@ -629,7 +635,7 @@ export function applyBlob(p, again){
   repaintGlyphSelects();
   syncNav(); // cards above may have appeared or hidden (lizard, triggers, RF, logging build)
 }
-export const SC_BITS=[['scQam',1],['scFeedback',8],['scEnabled',32]];
+export const SC_BITS=[['scQam',1,false],['scFeedback',8,false],['scEnabled',32,false],['scTouchpad',64,true]];
 
 // RF channels (Advanced): the recovery readout and the hitch-aware moves share one card, shown while either is
 export function syncRfCard(){

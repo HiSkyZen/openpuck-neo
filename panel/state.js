@@ -22,7 +22,8 @@ export const S = {
   // firmware older than v31, which hides every v31 feature (see protocol.js capsV31)
   cap:0, cap2:0, cap3:0,
   // Mode page: mainline currently expanded in the variant picker (null = follow active mode)
-  selectedMainline:null,
+  // and mode button currently under hover/focus (null = show active mode description).
+  selectedMainline:null, hoveredMode:null,
   // Stability test: armed = active across reconnects; stabStart = ms of the current run; stabLastRun = last
   // completed run {secs} (ended by a reset). Kept in-page so it survives the device reset (not a page refresh).
   stabArmed:false, stabStart:0, stabLastRun:null,

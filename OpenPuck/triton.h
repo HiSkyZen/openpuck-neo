@@ -65,6 +65,9 @@
 // whether the Switch's was on
 #define SHORTCUT_CAPTURE 16u
 #define SHORTCUT_ENABLED 32u
+// bit 6 (64u) inverted: 0 = modifier + trackpad click toggles touchpad (default
+// for backward compat with older cfg.bin), 1 = disabled.
+#define SHORTCUT_NO_TOUCHPAD 64u
 extern uint8_t g_shortcutFlags;
 extern uint8_t g_qamSelect;
 
@@ -79,6 +82,12 @@ static inline bool shortcutHeld(uint32_t buttons)
 {
 	return (g_shortcutFlags & SHORTCUT_ENABLED) &&
 	       shortcutModifierHeld(buttons);
+}
+
+static inline bool shortcutTouchpadToggleEnabled(void)
+{
+	return (g_shortcutFlags & SHORTCUT_ENABLED) &&
+	       !(g_shortcutFlags & SHORTCUT_NO_TOUCHPAD);
 }
 
 // The profile switch's modifier (btnmap.cpp): GESTURE_MOD_BACK4 (all four back buttons) or GESTURE_MOD_QAM, or
@@ -112,9 +121,11 @@ static inline uint32_t shortcutHostButtons(uint32_t buttons)
 	if (modifier && (g_shortcutFlags & SHORTCUT_ENABLED)) {
 		uint32_t mask = (g_shortcutFlags & SHORTCUT_QAM) ? TB_QAM :
 								   CHORD_BACK4;
-		// Pad clicks belong to the modifier + click touchpad toggle.
-		buttons &= ~(mask | TB_A | TB_B | TB_X | TB_Y | TB_DUP |
-			     TB_DDN | TB_DLF | TB_DRT | TB_LPADC | TB_RPADC);
+		uint32_t clear = mask | TB_A | TB_B | TB_X | TB_Y | TB_DUP |
+				 TB_DDN | TB_DLF | TB_DRT;
+		if (!(g_shortcutFlags & SHORTCUT_NO_TOUCHPAD))
+			clear |= TB_LPADC | TB_RPADC;
+		buttons &= ~clear;
 	}
 	if (gesture)
 		buttons &= ~g_gestureMask;

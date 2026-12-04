@@ -91,17 +91,25 @@ function buildExtCard(sec, kind, title, cfgKey){
     const r = psRec(kind, psSel()); if(!r) return;
     psSet(kind, psSel(), PSF.EXT_NATIVE, r[PSF.EXT_NATIVE] ? 0 : 1);
   };
+  const backGrid = document.createElement("div"); backGrid.className = "mapsrc"; c.appendChild(backGrid);
   const backSels = BACK_KEYS.map((bk, i) => {
     const s = document.createElement("select");
     for(const [v, lbl] of cfg.back){ const o = document.createElement("option"); o.value = v; o.textContent = lbl; s.appendChild(o); }
-    const r = mkRow("", s); r.querySelector("label").append(iconEl(bk), " " + bk);
+    const g = document.createElement("div"); g.className = "mapsrc-group";
+    const r = document.createElement("div"); r.className = "row"; r.style.margin = "0";
+    const l = document.createElement("label"); l.append(iconEl(bk), " " + bk);
+    r.append(l, s); g.appendChild(r); backGrid.appendChild(g);
     s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_BACK_L4 + i, +s.value));
     return s;
   });
+  const padGrid = document.createElement("div"); padGrid.className = "mapsrc"; padGrid.style.marginTop = "10px"; c.appendChild(padGrid);
   const padSels = ["Left trackpad", "Right trackpad"].map((lbl, p) => {
     const s = document.createElement("select");
     for(const [v, text] of cfg.pad){ const o = document.createElement("option"); o.value = v; o.textContent = text; s.appendChild(o); }
-    const r = mkRow("", s); r.querySelector("label").append(iconEl(p ? "padR" : "padL"), " " + lbl);
+    const g = document.createElement("div"); g.className = "mapsrc-group";
+    const r = document.createElement("div"); r.className = "row"; r.style.margin = "0";
+    const l = document.createElement("label"); l.append(iconEl(p ? "padR" : "padL"), " " + lbl);
+    r.append(l, s); g.appendChild(r); padGrid.appendChild(g);
     s.addEventListener("change", () => psSet(kind, psSel(), PSF.EXT_PAD_L + p, +s.value));
     return s;
   });
@@ -703,7 +711,11 @@ export function initTypes(){
       gPad.appendChild(note);
       buildJc2Settings(sec,gPad);
       host.appendChild(sec); }
-    mkTab("Lizard (desktop)",LIZARD_TAB).id="mapTabLizard";
+    const lzTab=mkTab("Lizard (desktop)",LIZARD_TAB); lzTab.id="mapTabLizard";
+    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Joy-Con 2 | Lizard (desktop)
+    for(const tab of [typeEls[0].tab, xbsxEl.tab, typeEls[2].tab, typeEls[3].tab, typeEls[1].tab, jc2El.tab, lzTab]){
+      tabs.appendChild(tab);
+    }
     setTab(0);
   })();
   // The single-HID modes and PS3 drop WebUSB, so once in them a chord is the only way to switch; back4+A still

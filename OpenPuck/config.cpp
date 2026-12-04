@@ -885,14 +885,14 @@ void loadCfg()
 			g_typeQamSelect[et] = c.typeQamSelect[et];
 		// the shortcut was Switch-only and needed its enable switch: a file from then keeps the Switch's target
 		// only if that switch was on
-		else if (et == ET_SWITCH && c.shortcutFlags <= 63 &&
+		else if (et == ET_SWITCH && c.shortcutFlags <= 127 &&
 			 (c.shortcutFlags & SHORTCUT_CAPTURE))
 			g_typeQamSelect[et] = c.swQamSelect <= QAM_SELECT_MAX ?
 						      c.swQamSelect :
 						      18;
 	}
 	// bits 1 and 2 were the removed profiles and D-pad haptic shortcut behaviors
-	if (c.shortcutFlags <= 63)
+	if (c.shortcutFlags <= 127)
 		g_shortcutFlags = c.shortcutFlags & ~6u;
 	else
 		g_shortcutFlags = SHORTCUT_ENABLED;

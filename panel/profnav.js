@@ -17,7 +17,7 @@ const KIND_CATS = {
   3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "edge"],
   4: ["map", "pads", "gyro"],
   5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
-  6: ["map", "pads", "trig", "sticks", "gyro", "feel", "elite2"],
+  6: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "elite2"],
 };
 // the built cards, by their (English) title: [category, scope]
 const TITLE_CAT = {

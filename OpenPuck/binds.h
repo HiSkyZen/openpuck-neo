@@ -100,10 +100,11 @@ struct MacroDef {
 	MacroStep step[BINDS_STEPS];
 };
 
-// The binds tables: one per emulated type, and one for Joy-Con 2 mode (mode 14), which is the Switch type to
-// everything else but has binds of its own.
+// The binds tables: one per emulated type, one for Joy-Con 2 mode (mode 14),
+// and one for Xbox Series X / Elite 2 GIP modes (modes 20, 21, 24, 25).
 #define BINDS_JC2 ET_COUNT
-#define BINDS_TYPES (ET_COUNT + 1)
+#define BINDS_XBSX (ET_COUNT + 1)
+#define BINDS_TYPES (ET_COUNT + 2)
 #define BINDS_RULES 16
 // BindRule.src[1] of a one-button bind
 #define BINDS_SRC_NONE 0xFF
@@ -175,7 +176,8 @@ bool bindsSetMacro(BindsCfg &c, uint8_t idx, const MacroStep *steps, uint8_t n);
 // mask u32 LE}, the same tail) still loads: each bound source becomes a one-button bind of its type, and the
 // Joy-Con 2 table starts empty. Koutasora's v1/v2 blobs are REJECTED: this firmware never shipped them.
 #define BINDS_MAGIC 0xB1
-#define BINDS_VERSION 4
+#define BINDS_VERSION 5
+#define BINDS_VERSION_V4 4
 #define BINDS_VERSION_V3 3
 #define BINDS_ACTION_BYTES 6
 #define BINDS_RULE_BYTES (2 + BINDS_ACTION_BYTES)
@@ -184,9 +186,12 @@ bool bindsSetMacro(BindsCfg &c, uint8_t idx, const MacroStep *steps, uint8_t n);
 	(BINDS_MACROS * (2 + BINDS_STEPS * BINDS_STEP_BYTES) + PRESS_MODES * 3)
 #define BINDS_PAYLOAD_BYTES \
 	(BINDS_TYPES * BINDS_RULES * BINDS_RULE_BYTES + BINDS_TAIL_BYTES)
+#define BINDS_PAYLOAD_BYTES_V4 \
+	((ET_COUNT + 1) * BINDS_RULES * BINDS_RULE_BYTES + BINDS_TAIL_BYTES)
 #define BINDS_PAYLOAD_BYTES_V3 \
 	(ET_COUNT * RS_COUNT * BINDS_ACTION_BYTES + BINDS_TAIL_BYTES)
 #define BINDS_BLOB_BYTES_V3 (4 + BINDS_PAYLOAD_BYTES_V3 + 2)
+#define BINDS_BLOB_BYTES_V4 (4 + BINDS_PAYLOAD_BYTES_V4 + 2)
 #define BINDS_BLOB_BYTES (4 + BINDS_PAYLOAD_BYTES + 2)
 
 // Returns BINDS_BLOB_BYTES, or 0 when cap is too small.
