@@ -142,6 +142,7 @@ static void gipResetState(void)
 	gipProtoInit(&g_gipProto, addr, 0x045Eu, elite2 ? 0x0B00u : 0x0B12u,
 		     elite2);
 	g_gipProto.e2 = elite2 ? &s_e2 : nullptr;
+	gipSerialDigits(g_gipProto.serial, g_unit, g_usbMode);
 	__set_PRIMASK(pm);
 }
 
@@ -597,16 +598,15 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	g_gipProto.nowUs = micros();
 	uint8_t len = gipBuildInputReport(&g_gipProto, pkt, btn0, btn1, lt10,
 					  rt10, lx, ly, rx, ry, share, extMask);
-	// Byte 2 is the sequence number, which always differs
-	// the Elite clock stamps change every report and are not state
-	const uint8_t cmpLen =
-		g_gipProto.isElite2 ? (uint8_t)(4u + GIP_ELITE_STAMP_AT) : len;
+	// Byte 2 is the sequence number, which always differs; the clock
+	// stamps change every report and are not state
+	const uint8_t cmpLen = (uint8_t)(4u + gipInputStampAt(&g_gipProto));
 	const bool same = !resend && len == s_lastInputLen &&
 			  memcmp(pkt, s_lastInput, 2) == 0 &&
 			  memcmp(pkt + 3, s_lastInput + 3, cmpLen - 3u) == 0;
-	if (!same && g_gipProto.isElite2) {
+	if (!same) {
 		g_gipProto.inputChangeUs = g_gipProto.nowUs;
-		gipStampEliteInput(&g_gipProto, pkt);
+		gipStampInput(&g_gipProto, pkt);
 	}
 	if (!same) {
 		memcpy(s_lastInput, pkt, len);

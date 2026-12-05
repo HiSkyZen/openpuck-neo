@@ -91,6 +91,15 @@ enum GipBtn1 : uint8_t {
 #define GIP_ELITE_PADDLES_AT 14u
 #define GIP_ELITE_PROFILE_AT 20u
 #define GIP_ELITE_STAMP_AT 39u
+// Series X|S fw 5.5+ 0x20 payload (genuine 5.9 captures; SDL reads Share at
+// payload[18] for a 44-byte report), the same two clock stamps at its end.
+#define GIP_SERIES_INPUT_LEN 44u
+#define GIP_SERIES_SHARE_AT 18u
+#define GIP_SERIES_STAMP_AT 36u
+// 0x1E Get Capabilities bitmap of a genuine Series X|S (subs 0, 1, 2, 4, 8,
+// 9, 10). Windows asks only for 0, 1 and 4; the rest answer NOT_SUPPORTED.
+#define GIP_SERIES_EXT_CAPS0 0x17u
+#define GIP_SERIES_EXT_CAPS1 0x07u
 #define GIP_ANNOUNCE_MS 500u
 // Status cadence after Start: every second for 10 s, then every 20 s
 #define GIP_STATUS_FAST_MS 1000u
@@ -165,6 +174,34 @@ static inline void gipPutMsgDesc(uint8_t *p, uint8_t cmd, uint16_t maxLen,
 	gipPutLe16(p + 5, 1u);
 	gipPutLe16(p + 7, flags);
 }
+
+// The 0x04 metadata a genuine Series X|S (1914, fw 5.9.2709) sends Windows,
+// reassembled from a USB capture of the user's controller: 0x20 input up to
+// 44 B, 0x09 rumble 60 B, nine device -> host and eight host -> device
+// system commands, six interface GUIDs (the four below plus two Microsoft
+// has not named publicly).
+static const uint8_t GIP_SERIES_META[236] = {
+	0x10, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0xEC, 0x00, 0xAD, 0x00, 0x16, 0x00, 0x1B, 0x00, 0x1C, 0x00,
+	0x26, 0x00, 0x2F, 0x00, 0x4C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x01, 0x05, 0x00, 0x09, 0x00, 0x00, 0x09, 0x01, 0x02, 0x03,
+	0x04, 0x06, 0x07, 0x0C, 0x0D, 0x1E, 0x08, 0x01, 0x04, 0x05, 0x06, 0x0A,
+	0x0C, 0x0D, 0x1E, 0x01, 0x1A, 0x00, 0x57, 0x69, 0x6E, 0x64, 0x6F, 0x77,
+	0x73, 0x2E, 0x58, 0x62, 0x6F, 0x78, 0x2E, 0x49, 0x6E, 0x70, 0x75, 0x74,
+	0x2E, 0x47, 0x61, 0x6D, 0x65, 0x70, 0x61, 0x64, 0x06, 0x56, 0xFF, 0x76,
+	0x97, 0xFD, 0x9B, 0x81, 0x45, 0xAD, 0x45, 0xB6, 0x45, 0xBB, 0xA5, 0x26,
+	0xD6, 0x2C, 0x40, 0x2E, 0x08, 0xDF, 0x07, 0xE1, 0x45, 0xA5, 0xAB, 0xA3,
+	0x12, 0x7A, 0xF1, 0x97, 0xB5, 0xE7, 0x1F, 0xF3, 0xB8, 0x86, 0x73, 0xE9,
+	0x40, 0xA9, 0xF8, 0x2F, 0x21, 0x26, 0x3A, 0xCF, 0xB7, 0xFE, 0xD2, 0xDD,
+	0xEC, 0x87, 0xD3, 0x94, 0x42, 0xBD, 0x96, 0x1A, 0x71, 0x2E, 0x3D, 0xC7,
+	0x7D, 0x6B, 0xE5, 0xF2, 0x87, 0xBB, 0xC3, 0xB1, 0x49, 0x82, 0x65, 0xFF,
+	0xFF, 0xF3, 0x77, 0x99, 0xEE, 0x1E, 0x9B, 0xAD, 0x34, 0xAD, 0x36, 0xB5,
+	0x4F, 0x8A, 0xC7, 0x17, 0x23, 0x4C, 0x9F, 0x54, 0x6F, 0x02, 0x17, 0x00,
+	0x20, 0x2C, 0x00, 0x01, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17, 0x00, 0x09,
+	0x3C, 0x00, 0x01, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
 
 // Build a GIP 0x04 binary metadata descriptor into out[0..cap-1]. Returns total
 // byte length. Layout matches MS-GIPUSB / xone / GP2040-CE:
@@ -397,6 +434,10 @@ struct GipProto {
 
 	uint8_t desc[256];
 	uint16_t descLen;
+	// The USB serial's 14 digits (gipSerialDigits): 0x1E Get Serial
+	// returns the same ones, as a genuine controller does. All zero ->
+	// a hex form of the device ID.
+	char serial[14];
 
 	// Sequence pools (MS-GIPUSB 2.2.10.3): system messages share one; the
 	// Guide button, Extended Commands and input reports count separately.
@@ -418,6 +459,9 @@ struct GipProto {
 	unsigned long lastAnnounceMs;
 	unsigned long lastStatusMs;
 	unsigned long startMs;
+	// Series X|S: the first status after Start carries 00 in byte 1, every
+	// later one 01 (genuine capture)
+	bool statusSent;
 
 	// Chunked 0x04 Identify TX state
 	bool idTxActive;
@@ -441,6 +485,7 @@ struct GipProto {
 	bool extPending;
 	uint8_t extSub;
 	uint8_t extStatus;
+	uint8_t extSeq;
 	// 0x4D reply, built when the request arrives: whole packet
 	bool vendorPending;
 	uint8_t vendorLen;
@@ -495,7 +540,13 @@ static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
 	g->vid = vid;
 	g->pid = pid;
 	g->isElite2 = isElite2;
-	g->descLen = gipBuildMetadataDesc(g->desc, sizeof(g->desc), isElite2);
+	if (isElite2) {
+		g->descLen =
+			gipBuildMetadataDesc(g->desc, sizeof(g->desc), true);
+	} else {
+		memcpy(g->desc, GIP_SERIES_META, sizeof(GIP_SERIES_META));
+		g->descLen = (uint16_t)sizeof(GIP_SERIES_META);
+	}
 }
 
 // Back to the Arrival state (Hello every 500 ms) with every session flag
@@ -511,6 +562,7 @@ static inline void gipProtoRestart(GipProto *g)
 	g->lastAnnounceMs = 0;
 	g->lastStatusMs = 0;
 	g->startMs = 0;
+	g->statusSent = false;
 	g->idTxActive = false;
 	g->idTxReady = false;
 	g->ackPending = false;
@@ -542,14 +594,21 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	p[7] = 0;
 	gipPutLe16(p + 8, g->vid);
 	gipPutLe16(p + 10, g->pid);
-	// Firmware version 5.17.3202.0 (matches 5.x Series X / Elite 2 reports)
+	// Firmware: the genuine Series X|S sends 5.9.2709.0 (capture); the
+	// Elite 2 5.17.3202.0, the firmware its profile protocol comes from.
 	gipPutLe16(p + 12, 5u);
-	gipPutLe16(p + 14, 17u);
-	gipPutLe16(p + 16, 3202u);
+	gipPutLe16(p + 14, g->isElite2 ? 17u : 9u);
+	gipPutLe16(p + 16, g->isElite2 ? 3202u : 2709u);
 	gipPutLe16(p + 18, 0u);
 	// Hardware, RF, security and GIP protocol versions, each one byte major
-	// then one byte minor: 1.0 everywhere (RF/security/GIP MUST be 1.0).
-	gipPutLe16(p + 20, 1u);
+	// then one byte minor. RF/security/GIP MUST be 1.0; the genuine Series
+	// X|S reports hardware 8.4. The Elite 2's is not captured (1.0).
+	if (g->isElite2) {
+		gipPutLe16(p + 20, 1u);
+	} else {
+		p[20] = 0x08u;
+		p[21] = 0x04u;
+	}
 	gipPutLe16(p + 22, 1u);
 	gipPutLe16(p + 24, 1u);
 	gipPutLe16(p + 26, 1u);
@@ -566,41 +625,63 @@ static inline uint8_t gipBuildStatus(GipProto *g, uint8_t out[GIP_MAX_PACKET],
 	// Wired, no battery: Full Power / not charging / battery absent /
 	// critically low = 0x80. Powering off clears the power level; zero is
 	// the one valid status for a battery-less USB device shutting down.
-	// The Elite 2 (built-in rechargeable) reports 8B 01 00 00 on USB.
-	out[4] = poweringOff ? 0x00u : (g->isElite2 ? 0x8Bu : 0x80u);
-	out[5] = (!poweringOff && g->isElite2) ? 0x01u : 0x00u;
+	// Genuine on USB: Elite 2 (built-in rechargeable) 8B 01 00 00; Series
+	// X|S 83 00 00 00 once, then 83 01 00 00.
+	if (poweringOff) {
+		out[4] = 0x00u;
+		out[5] = 0x00u;
+	} else if (g->isElite2) {
+		out[4] = 0x8Bu;
+		out[5] = 0x01u;
+	} else {
+		out[4] = 0x83u;
+		out[5] = g->statusSent ? 0x01u : 0x00u;
+		g->statusSent = true;
+	}
 	out[6] = 0x00u;
 	out[7] = 0x00u;
 	return 8u;
 }
 
 // GIP 0x1E Extended Command response. Every response carries the
-// sub-command and a status byte; the payload follows only on OK.
+// sub-command and a status byte; the payload follows only on OK. A genuine
+// Series X|S answers with the request's sequence number and asks for an ACK
+// (1e 30 <host seq> ...).
 static inline uint8_t gipBuildExtReply(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 {
 	static const char kHex[17] = "0123456789ABCDEF";
 	out[0] = GIP_CMD_SERIAL;
-	out[1] = GIP_FLAG_SYSTEM;
-	out[2] = gipNextSeq(g->seqExt);
+	out[1] = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK);
+	out[2] = g->extSeq ? g->extSeq : gipNextSeq(g->seqExt);
 	out[4] = g->extSub;
 	out[5] = g->extStatus;
 	uint8_t plen = 2u;
 	if (g->extStatus == GIP_EXT_OK && g->extSub == GIP_EXT_GET_CAPS) {
 		// 32-byte bitmap, bit n = sub-command n
 		memset(out + 6, 0, 32);
-		out[6] = (uint8_t)((1u << GIP_EXT_GET_CAPS) |
-				   (1u << GIP_EXT_GET_TELEMETRY) |
-				   (1u << GIP_EXT_GET_SERIAL));
+		if (g->isElite2) {
+			out[6] = (uint8_t)((1u << GIP_EXT_GET_CAPS) |
+					   (1u << GIP_EXT_GET_TELEMETRY) |
+					   (1u << GIP_EXT_GET_SERIAL));
+		} else {
+			out[6] = GIP_SERIES_EXT_CAPS0;
+			out[7] = GIP_SERIES_EXT_CAPS1;
+		}
 		plen = 34u;
 	} else if (g->extStatus == GIP_EXT_OK &&
 		   g->extSub == GIP_EXT_GET_SERIAL) {
-		// 12..32 bytes; 14 ASCII characters from the device ID
-		for (uint8_t i = 0; i < 6; i++) {
-			out[6 + i * 2] = (uint8_t)kHex[g->addr[i] >> 4];
-			out[6 + i * 2 + 1] = (uint8_t)kHex[g->addr[i] & 0x0Fu];
+		// 12..32 bytes: the 14 digits of the USB serial
+		if (g->serial[0]) {
+			memcpy(out + 6, g->serial, 14);
+		} else {
+			for (uint8_t i = 0; i < 6; i++) {
+				out[6 + i * 2] = (uint8_t)kHex[g->addr[i] >> 4];
+				out[7 + i * 2] =
+					(uint8_t)kHex[g->addr[i] & 0x0Fu];
+			}
+			out[18] = '0';
+			out[19] = '0';
 		}
-		out[18] = '0';
-		out[19] = '0';
 		plen = 16u;
 	}
 	// GIP_EXT_GET_TELEMETRY answers OK with zero records (payload 2 bytes)
@@ -775,14 +856,18 @@ static inline uint8_t gipBuildIdentifyChunk(GipProto *g,
 		g->identified = true;
 		return 6u;
 	}
-	uint8_t flags = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_CHUNK |
-				  GIP_FLAG_NEEDS_ACK);
+	const uint8_t chunk = rem < GIP_CHUNK_PAYLOAD ? (uint8_t)rem :
+							GIP_CHUNK_PAYLOAD;
+	// A genuine Series X|S asks for an ACK on the first and the last
+	// fragment only (f0, a0 ..., b0); the middle ones follow back to back.
+	const bool waitAck = first || chunk == rem;
+	uint8_t flags = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_CHUNK);
+	if (waitAck)
+		flags |= GIP_FLAG_NEEDS_ACK;
 	if (first)
 		flags |= GIP_FLAG_CHUNK_START;
 	out[1] = flags;
 	out[2] = g->idTxSeq;
-	const uint8_t chunk = rem < GIP_CHUNK_PAYLOAD ? (uint8_t)rem :
-							GIP_CHUNK_PAYLOAD;
 	const uint16_t vlqVal = first ? g->descLen : g->idTxOffset;
 	// GIP chunk headers must be even-aligned (6 bytes): zero-extend length
 	// when TLO/offset fits in one byte so payload always starts at out[6].
@@ -797,8 +882,10 @@ static inline uint8_t gipBuildIdentifyChunk(GipProto *g,
 	}
 	memcpy(out + 6, g->desc + g->idTxOffset, chunk);
 	g->idTxOffset = (uint16_t)(g->idTxOffset + chunk);
-	g->idTxReady = false;
-	g->idTxWaitMs = nowMs ? nowMs : 1u;
+	if (waitAck) {
+		g->idTxReady = false;
+		g->idTxWaitMs = nowMs ? nowMs : 1u;
+	}
 	return (uint8_t)(6u + chunk);
 }
 
@@ -821,14 +908,18 @@ static inline void gipPutLe32(uint8_t *p, uint32_t v)
 		p[i] = (uint8_t)(v >> (8u * i));
 }
 
-// Elite 2 0x20 stamps: [39..42] when the state last changed, [43..46] now.
-// Inferred from captures: the gap is a few hundred us right after a change
-// and grows while the state holds.
-static inline void gipStampEliteInput(const GipProto *g,
-				      uint8_t out[GIP_MAX_PACKET])
+// Payload offset of the two 0x20 clock stamps: when the state last changed,
+// then now. Inferred from captures: the gap is a few hundred us right after
+// a change and grows while the state holds.
+static inline uint8_t gipInputStampAt(const GipProto *g)
 {
-	gipPutLe32(out + 4 + GIP_ELITE_STAMP_AT, g->inputChangeUs);
-	gipPutLe32(out + 8 + GIP_ELITE_STAMP_AT, g->nowUs);
+	return g->isElite2 ? GIP_ELITE_STAMP_AT : GIP_SERIES_STAMP_AT;
+}
+
+static inline void gipStampInput(const GipProto *g, uint8_t out[GIP_MAX_PACKET])
+{
+	gipPutLe32(out + 4 + gipInputStampAt(g), g->inputChangeUs);
+	gipPutLe32(out + 8 + gipInputStampAt(g), g->nowUs);
 }
 
 static inline uint8_t gipEliteProfile(const GipProto *g)
@@ -837,7 +928,8 @@ static inline uint8_t gipEliteProfile(const GipProto *g)
 }
 
 // Build a GIP 0x20 gamepad input report.
-// Series X (0B12): 36 bytes (32B payload), Share at data[18] bit 0 (len - 18).
+// Series X (0B12, fw 5.9): 48 bytes (44B payload), Share at payload[18],
+// clock stamps at payload[36..43].
 // Elite 2 (0B00, fw 5.17): 51 bytes (47B payload), paddles at payload[14]
 // (P1=0x01, P2=0x02, P3=0x04, P4=0x08), profile at payload[20], clock
 // stamps at payload[39..46].
@@ -847,7 +939,8 @@ gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 		    int16_t ly, int16_t rx, int16_t ry, bool share,
 		    uint8_t paddles)
 {
-	const uint8_t plen = g->isElite2 ? GIP_ELITE_INPUT_LEN : 32u;
+	const uint8_t plen = g->isElite2 ? GIP_ELITE_INPUT_LEN :
+					   GIP_SERIES_INPUT_LEN;
 	const uint8_t total = (uint8_t)(4u + plen);
 	memset(out, 0, total);
 	out[0] = GIP_CMD_INPUT;
@@ -867,12 +960,12 @@ gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 	gipPutLe16(out + 14, (uint16_t)rx);
 	gipPutLe16(out + 16, (uint16_t)ry);
 	if (!g->isElite2) {
-		out[18] = share ? 0x01u : 0x00u;
+		out[4 + GIP_SERIES_SHARE_AT] = share ? 0x01u : 0x00u;
 	} else {
 		out[4 + GIP_ELITE_PADDLES_AT] = (uint8_t)(paddles & 0x0Fu);
 		out[4 + GIP_ELITE_PROFILE_AT] = gipEliteProfile(g);
-		gipStampEliteInput(g, out);
 	}
+	gipStampInput(g, out);
 	g->firstInputSent = true;
 	g->inputResend = false;
 	return total;
@@ -1023,8 +1116,10 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		g->idTxOffset = 0;
 		g->idTxAcked = 0;
 		g->idTxRetries = 0;
-		// Echo the host's request sequence per MS-GIPUSB / GP2040-CE
-		g->idTxSeq = seq ? seq : gipNextSeq(g->seqSys);
+		// A genuine Series X|S numbers the reply from its own system
+		// pool (host 04 20 01 -> device 04 f0 03 ...), not the request's
+		(void)seq;
+		g->idTxSeq = gipNextSeq(g->seqSys);
 		return;
 	}
 
@@ -1047,6 +1142,7 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		g->announced = true;
 		g->extPending = true;
 		g->extSub = pl[0];
+		g->extSeq = seq;
 		if (pl[0] == GIP_EXT_GET_CAPS ||
 		    pl[0] == GIP_EXT_GET_TELEMETRY ||
 		    pl[0] == GIP_EXT_GET_SERIAL) {
