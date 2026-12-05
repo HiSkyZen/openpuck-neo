@@ -15,7 +15,7 @@ CLANG_FORMAT ?= $(shell command -v clang-format-18 \
 # sources (libxsm3, libjoycon2) are pruned too -- upstream code, kept verbatim.
 # (Prune on the bare directory path: a quoted '.../*' glob gets shell-expanded
 # before find sees it on some make/shell combos.)
-FORMAT_FILES := $(shell find OpenPuck ReversePuckFirmware puck_sniffer pairtui \
+FORMAT_FILES := $(shell find OpenPuck puck_sniffer pairtui \
 	\( -path OpenPuck/src/libxsm3 -o -path OpenPuck/src/libjoycon2 \) -prune -o \
 	\( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name '*.ino' \) \
 	-not -name 'git_version.h' -print)
@@ -87,76 +87,17 @@ UF2_OUTPUT_DIR ?= build/openpuck
 # (No auto-detect -- uploading to a guessed serial port risks writing to the wrong device. List with
 # `arduino-cli board list`.) FLASH_PORT = whatever goal isn't one of our real targets; the catch-all rule at
 # the bottom swallows it so make doesn't try to build the port path as a target.
-FLASH_PORT := $(filter-out format format-check check panel panel-check glyphs build build-raytac \
-	package-raytac flash-raytac deploy-raytac provision-raytac-softdevice \
-	build-recovery build-debug reversepuck reversepuck-flash reversepuck-deploy flash deploy,$(MAKECMDGOALS))
+FLASH_PORT := $(filter-out format format-check check panel panel-check glyphs build uf2 \
+	build-recovery build-debug flash deploy,$(MAKECMDGOALS))
 UPLOAD = arduino-cli upload -b $(FQBN) -p "$(FLASH_PORT)" OpenPuck
 
-# ReversePuck (controller dongle, 28DE:1302) build flags. It has ONE HID interface (core default 2 is fine),
-# so it doesn't need CFG_TUD_HID; it DOES need the deeper vendor TX FIFO to hold the 0xAC paired-pucks list
-# whole, and the deeper usbd task queue keeps loop()-context WebUSB/CDC/HID sends off the watchdog path.
-RP_USB_FLAGS = -DNRF52840_XXAA {build.flags.usb} -DCFG_TUD_TASK_QUEUE_SZ=$(CFG_TUD_TASK_QUEUE_SZ) -DCFG_TUD_VENDOR_TX_BUFSIZE=$(CFG_TUD_VENDOR_TX_BUFSIZE) $(EXTRA_FLAGS)
-RP_UPLOAD = arduino-cli upload -b $(FQBN) -p "$(FLASH_PORT)" ReversePuckFirmware
-
-.PHONY: format format-check check panel panel-check build build-raytac uf2 package-raytac \
-	flash-raytac deploy-raytac provision-raytac-softdevice build-recovery build-debug \
-	reversepuck reversepuck-flash reversepuck-deploy flash deploy \
-	install-wireplumber uninstall-wireplumber
+.PHONY: format format-check check panel panel-check glyphs build uf2 build-recovery build-debug \
+	flash deploy install-wireplumber uninstall-wireplumber
 
 ## Compile the firmware with the required USB flags baked in. Override CFG_TUD_HID / CFG_TUD_TASK_QUEUE_SZ /
 ## EXTRA_FLAGS / FQBN as make variables if needed.
 build:
 	arduino-cli compile -b $(FQBN) $(_PATH_FLAGS) --build-property "build.extra_flags=$(USB_EXTRA_FLAGS)" --build-property "compiler.c.elf.extra_flags=$(OPENPUCK_LINK_FLAGS)" $(OPT_PROPS) OpenPuck
-
-## Build for the Raytac MDBT50Q-CX-40 without replacing its Open DFU bootloader.
-## Like `build`, this does NOT run gen_version.sh -- run it yourself first if you want version provenance
-## baked in. (It must not run here: CI generates git_version.h once with OPK_BUILD_VERSION set, and a
-## regeneration mid-workflow would strip the release version out of every build that follows.)
-build-raytac:
-	mkdir -p build/raytac build/cache/raytac
-	arduino-cli compile --clean -b adafruit:nrf52:mdbt50qrx \
-		--build-path build/cache/raytac \
-		--output-dir build/raytac \
-		--build-property "build.extra_flags=$(USB_EXTRA_FLAGS) -DOPK_BOARD_MDBT50Q_CX_40=1" \
-		--build-property "compiler.c.elf.extra_flags=$(OPENPUCK_LINK_FLAGS)" $(OPT_PROPS) OpenPuck
-
-## Package an existing Raytac build for its factory Nordic Open DFU bootloader.
-package-raytac:
-	@test -f build/raytac/OpenPuck.ino.hex || { \
-		echo "run 'make build-raytac' first"; exit 1; }
-	$(RM) build/raytac/OpenPuck-mdbt50q-cx-40.zip
-	nrfutil nrf5sdk-tools pkg generate --hw-version 52 --sd-req 0xB6 \
-		--application-version 1 \
-		--application build/raytac/OpenPuck.ino.hex \
-		build/raytac/OpenPuck-mdbt50q-cx-40.zip
-
-## Program the application package with the device in physical Open DFU mode.
-flash-raytac:
-	@test -f build/raytac/OpenPuck-mdbt50q-cx-40.zip || { \
-		echo "run 'make package-raytac' first"; exit 1; }
-	nrfutil device program \
-		--firmware build/raytac/OpenPuck-mdbt50q-cx-40.zip \
-		--traits nordicDfu
-
-## Build, package, and program the application without changing the SoftDevice.
-deploy-raytac:
-	$(MAKE) build-raytac
-	$(MAKE) package-raytac
-	$(MAKE) flash-raytac
-
-## One-time S140 6.1.1 provisioning; re-enter Open DFU before flashing the app.
-provision-raytac-softdevice:
-	@test -f "$(SOFTDEVICE_HEX)" || { \
-		echo "set SOFTDEVICE_HEX to Nordic's S140 6.1.1 HEX"; \
-		exit 1; }
-	mkdir -p build/raytac
-	$(RM) build/raytac/s140-6.1.1.zip
-	nrfutil nrf5sdk-tools pkg generate --hw-version 52 \
-		--sd-req 0xAE,0xB6 --sd-id 0xB6 \
-		--softdevice "$(SOFTDEVICE_HEX)" \
-		build/raytac/s140-6.1.1.zip
-	nrfutil device program --firmware build/raytac/s140-6.1.1.zip \
-		--traits nordicDfu
 
 ## One-time factory-reset recovery image (wipes persistent storage once on first boot). See §6 of the build doc.
 build-recovery:
@@ -175,21 +116,6 @@ build-debug:
 uf2:
 	$(MAKE) build BUILD_PATH=$(UF2_BUILD_PATH) OUTPUT_DIR=$(UF2_OUTPUT_DIR) EXTRA_FLAGS="$(EXTRA_FLAGS)"
 	./gen_uf2.sh $(UF2_OUTPUT_DIR)/OpenPuck.ino.hex $(UF2_OUTPUT_DIR)/OpenPuck.ino.uf2
-
-## Compile the ReversePuck controller dongle firmware (28DE:1302) with its WebUSB vendor flags baked in.
-reversepuck:
-	arduino-cli compile -b $(FQBN) $(_PATH_FLAGS) --build-property "build.extra_flags=$(RP_USB_FLAGS)" ReversePuckFirmware
-
-## Upload the most recent ReversePuck build. Usage: make reversepuck-flash <port>
-reversepuck-flash:
-	@[ -n "$(FLASH_PORT)" ] || { echo "usage: make reversepuck-flash <port>   e.g. make reversepuck-flash /dev/cu.usbmodem1101"; exit 1; }
-	$(RP_UPLOAD)
-
-## Build then upload the ReversePuck dongle in one step. Usage: make reversepuck-deploy <port>
-reversepuck-deploy:
-	@[ -n "$(FLASH_PORT)" ] || { echo "usage: make reversepuck-deploy <port>   e.g. make reversepuck-deploy /dev/cu.usbmodem1101"; exit 1; }
-	$(MAKE) reversepuck BUILD_PATH=$(BUILD_PATH) OUTPUT_DIR=$(OUTPUT_DIR)
-	$(RP_UPLOAD)
 
 ## Upload the most recent build. Usage: make flash <port>   e.g.  make flash /dev/cu.usbmodem1101
 ## The board may need DFU/bootloader mode first (double-tap RST): puck (Steam/Lizard) mode drops the CDC port

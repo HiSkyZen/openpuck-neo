@@ -13,8 +13,7 @@
 # the Adafruit nRF52 core installed. Builds run one after another on purpose: each is a full --clean compile.
 #
 # Asset names. The panel's in-browser updater looks for OpenPuck-<tag>-standard.uf2 (then any
-# OpenPuck-*-standard.uf2), -factory-reset.uf2 and -debug.uf2, so those three keep exactly that shape. Every
-# other image carries its board in the name and is not a .uf2 the updater could mistake for a puck image.
+# OpenPuck-*-standard.uf2), -factory-reset.uf2 and -debug.uf2, so those three keep exactly that shape.
 set -eu
 
 VERSION="${1:?usage: $0 VERSION CHANNEL OUT_DIR}"
@@ -66,19 +65,8 @@ for ext in uf2 hex; do
 	cp "$B/openpuck-debug/OpenPuck.ino.$ext" "$OUT/OpenPuck-$VERSION-debug.$ext"
 done
 
-# Raytac MDBT50Q-CX-40 (adafruit:nrf52:mdbt50qrx, keeps its Nordic Open DFU bootloader): application .hex only.
-# `make package-raytac` turns it into the DFU .zip locally; that needs Nordic's nrfutil, which CI does not install.
-echo "::group::make build-raytac"
-make build-raytac
-echo "::endgroup::"
-cp build/raytac/OpenPuck.ino.hex "$OUT/OpenPuck-$VERSION-mdbt50q-cx-40.hex"
-
-# ReversePuck controller-side dongle firmware, same Feather-class board
-build reversepuck reversepuck ""
-./gen_uf2.sh "$B/reversepuck/ReversePuckFirmware.ino.hex" "$B/reversepuck/ReversePuckFirmware.ino.uf2"
-for ext in uf2 hex; do
-	cp "$B/reversepuck/ReversePuckFirmware.ino.$ext" "$OUT/ReversePuckFirmware-$VERSION-feather52840.$ext"
-done
+# Only the mainline nRF52840 puck is built here. ReversePuck and the Raytac MDBT50Q-CX-40 build live on the
+# side/reversepuck and side/raytac-mdbt50q branches (docs/BRANCHES.md).
 
 # ---- build info: what this was built from and with ----
 DATA_DIR="$(arduino-cli config get directories.data 2>/dev/null || true)"
@@ -109,8 +97,6 @@ UPSTREAM_BASE="${OPK_UPSTREAM_BASE:-unknown}"
 	echo "  OpenPuck-$VERSION-standard.uf2/.hex       Adafruit Feather nRF52840 (UF2 bootloader), normal firmware"
 	echo "  OpenPuck-$VERSION-factory-reset.uf2/.hex  same board, wipes settings and pairing once on first boot"
 	echo "  OpenPuck-$VERSION-debug.uf2/.hex          same board, diagnostics (capture view, counters, +25 KB RAM)"
-	echo "  OpenPuck-$VERSION-mdbt50q-cx-40.hex       Raytac MDBT50Q-CX-40, application only (make package-raytac for DFU)"
-	echo "  ReversePuckFirmware-$VERSION-feather52840.uf2/.hex  controller-side dongle, Feather nRF52840"
 } >"$OUT/BUILDINFO.txt"
 
 SUMS="$B/SHA256SUMS.txt"

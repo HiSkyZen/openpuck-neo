@@ -1,9 +1,9 @@
 name: Host tests (this fork)
 
-# Runs the host-side test suites (tests/*/run.py, g++ with ASan/UBSan) and the panel bundle check on pushes to
-# main and on pull requests (push is limited to main so a PR branch is not tested twice). The firmware image is not
-# built here. Upstream's pr-check.yml / build.yml / format.yml do the same and more, but only in
-# ripps818/openpuck and safijari/openpuck, so this file is skipped there to avoid double runs.
+# Gates pushes to main and pull requests: clang-format 18 on the firmware sources, the panel bundle and translation
+# catalogs, and the host-side test suites (tests/*/run.py, g++ with ASan/UBSan). The firmware image itself is built
+# by fork-release.yml. Push is limited to main so a PR branch is not checked twice. Skipped in safijari/openpuck and
+# ripps818/openpuck, which run their own checks.
 on:
   push:
     branches: [main]
@@ -19,6 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install clang-format 18
+        # pinned: clang-format output differs between major versions (AGENTS.md)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-18
+      - name: Formatting
+        run: make format-check
       - name: Panel bundle up to date
         run: python3 tools/build_panel.py --check
       - name: Translation catalogs
