@@ -105,3 +105,119 @@ static inline bool e2WritePage(Elite2Store *s, uint8_t page, uint8_t size,
 	memcpy(e2Page(s, page), data, n);
 	return true;
 }
+
+// ---- applying the active profile (what a genuine Elite 2 does on-board) ----
+// Layout per xbelite2 docs/protocol.md, checked against the captured
+// default and "unmapped paddle" pages: map[1..4] = what P1..P4 send,
+// map[5..8] = what A B X Y send, map[9..16] = what D-pad up/down/left/
+// right, LB, RB, L3, R3 send; codes 04..0F = A B X Y, D-pad U D L R, LB RB
+// L3 R3. A face / D-pad / bumper / stick-click code 00 disables the button;
+// a paddle code 00 leaves the paddle unmapped (reported as a paddle).
+// Not applied: slot B (shift), keyboard codes, rumble scaling, LED.
+struct E2Pad {
+	uint8_t btn0; // GIP 0x20 byte 0 (A 0x10, B 0x20, X 0x40, Y 0x80)
+	uint8_t btn1; // GIP 0x20 byte 1 (D-pad, LB, RB, L3, R3)
+	uint8_t paddles; // P1..P4 = bits 0..3
+	uint16_t lt, rt; // 0..1023
+	int16_t lx, ly, rx, ry;
+};
+
+static inline void e2CodeBits(uint8_t code, uint8_t *b0, uint8_t *b1)
+{
+	if (code >= 0x04u && code <= 0x07u)
+		*b0 |= (uint8_t)(0x10u << (code - 0x04u));
+	else if (code >= 0x08u && code <= 0x0Fu)
+		*b1 |= (uint8_t)(1u << (code - 0x08u));
+}
+
+// Piecewise linear through (0,0), the page's three points and (255,255),
+// on the axis magnitude.
+static inline int16_t e2Curve(int16_t v, const uint8_t pts[6], bool invert)
+{
+	int32_t m = v < 0 ? -(int32_t)v : v;
+	if (m > 32767)
+		m = 32767;
+	const uint32_t x = (uint32_t)m * 255u / 32767u;
+	uint8_t px[5] = { 0, pts[0], pts[2], pts[4], 255 };
+	uint8_t py[5] = { 0, pts[1], pts[3], pts[5], 255 };
+	uint32_t y = 255;
+	for (int i = 0; i < 4; i++) {
+		if (x <= px[i + 1]) {
+			const uint32_t dx = (uint32_t)(px[i + 1] - px[i]);
+			y = dx ? py[i] + (int32_t)(py[i + 1] - py[i]) *
+						    (int32_t)(x - px[i]) /
+						    (int32_t)dx :
+				 py[i + 1];
+			break;
+		}
+	}
+	// the curve's gain at this point keeps the input's resolution
+	int32_t out;
+	if (x)
+		out = (int32_t)((uint32_t)m * y / x);
+	else
+		out = px[1] ? (int32_t)((uint32_t)m * py[1] / px[1]) : m;
+	if (out > 32767)
+		out = 32767;
+	if (v < 0)
+		out = -out;
+	if (invert)
+		out = out == -32768 ? 32767 : -out;
+	return (int16_t)out;
+}
+
+// Max-output saturation: 0xFF = full range, lower reaches full output
+// earlier in the travel, 0x00 = binary.
+static inline uint16_t e2SatTrigger(uint16_t v, uint8_t sat)
+{
+	if (sat == 0xFFu)
+		return v;
+	if (!sat)
+		return v ? 1023u : 0u;
+	const uint32_t o = (uint32_t)v * 255u / sat;
+	return (uint16_t)(o > 1023u ? 1023u : o);
+}
+
+static inline int16_t e2SatAxis(int16_t v, uint8_t sat)
+{
+	if (sat == 0xFFu || !v)
+		return v;
+	int32_t o = sat ? (int32_t)v * 255 / sat : (v > 0 ? 32767 : -32767);
+	if (o > 32767)
+		o = 32767;
+	if (o < -32767)
+		o = -32767;
+	return (int16_t)o;
+}
+
+static inline void e2Apply(const Elite2Store *s, uint8_t profile, E2Pad *p)
+{
+	if (!profile || profile > 3u)
+		return;
+	const uint8_t *m = s->map[profile - 1u];
+	const uint8_t *c = s->curve[profile - 1u];
+	uint8_t b0 = (uint8_t)(p->btn0 & 0x0Fu), b1 = 0, pad = 0;
+	for (uint8_t i = 0; i < 4; i++) {
+		if (!(p->paddles & (1u << i)))
+			continue;
+		if (m[1 + i])
+			e2CodeBits(m[1 + i], &b0, &b1);
+		else
+			pad |= (uint8_t)(1u << i);
+	}
+	for (uint8_t i = 0; i < 4; i++)
+		if (p->btn0 & (0x10u << i))
+			e2CodeBits(m[5 + i], &b0, &b1);
+	for (uint8_t i = 0; i < 8; i++)
+		if (p->btn1 & (1u << i))
+			e2CodeBits(m[9 + i], &b0, &b1);
+	p->btn0 = b0;
+	p->btn1 = b1;
+	p->paddles = pad;
+	p->lt = e2SatTrigger(p->lt, m[32]);
+	p->rt = e2SatTrigger(p->rt, m[38]);
+	p->lx = e2SatAxis(e2Curve(p->lx, c + 1, false), m[34]);
+	p->ly = e2SatAxis(e2Curve(p->ly, c + 7, c[27] & 1u), m[34]);
+	p->rx = e2SatAxis(e2Curve(p->rx, c + 13, false), m[40]);
+	p->ry = e2SatAxis(e2Curve(p->ry, c + 19, c[27] & 2u), m[40]);
+}
