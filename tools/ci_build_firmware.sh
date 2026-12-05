@@ -40,7 +40,7 @@ B="$ROOT/build/ci"
 rm -rf "$B"
 mkdir -p "$B"
 
-OPK_BUILD_VERSION="$VERSION" ./gen_version.sh
+OPK_BUILD_VERSION="$VERSION" tools/gen_version.sh
 
 # name: make target, output dir, extra make args
 build() {
@@ -54,11 +54,11 @@ build() {
 # Adafruit Feather nRF52840 Express and other boards with the Adafruit nRF52 UF2 bootloader (FQBN
 # adafruit:nrf52:feather52840): the standard image, the one-shot factory-reset image, the diagnostic image
 build build openpuck ""
-./gen_uf2.sh "$B/openpuck/OpenPuck.ino.hex" "$B/openpuck/OpenPuck.ino.uf2"
+tools/gen_uf2.sh "$B/openpuck/OpenPuck.ino.hex" "$B/openpuck/OpenPuck.ino.uf2"
 build build-recovery openpuck-reset ""
-./gen_uf2.sh "$B/openpuck-reset/OpenPuck.ino.hex" "$B/openpuck-reset/OpenPuck.ino.uf2"
+tools/gen_uf2.sh "$B/openpuck-reset/OpenPuck.ino.hex" "$B/openpuck-reset/OpenPuck.ino.uf2"
 build build-debug openpuck-debug ""
-./gen_uf2.sh "$B/openpuck-debug/OpenPuck.ino.hex" "$B/openpuck-debug/OpenPuck.ino.uf2"
+tools/gen_uf2.sh "$B/openpuck-debug/OpenPuck.ino.hex" "$B/openpuck-debug/OpenPuck.ino.uf2"
 for ext in uf2 hex; do
 	cp "$B/openpuck/OpenPuck.ino.$ext" "$OUT/OpenPuck-$VERSION-standard.$ext"
 	cp "$B/openpuck-reset/OpenPuck.ino.$ext" "$OUT/OpenPuck-$VERSION-factory-reset.$ext"

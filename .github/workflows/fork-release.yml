@@ -20,8 +20,8 @@ on:
     paths:
       - 'OpenPuck/**'
       - 'Makefile'
-      - 'gen_version.sh'
-      - 'gen_uf2.sh'
+      - 'tools/gen_version.sh'
+      - 'tools/gen_uf2.sh'
       - 'tools/ci_build_firmware.sh'
       - 'tools/firmware_mirror.py'
       - '.github/workflows/fork-release.yml'

@@ -316,4 +316,4 @@ ATTRIB_CONNECTION_INTERVAL_IN_US:
   (`0xAE` tag 3) → `3a5c18c37841`.
 - `ReversePuckFirmware/ctrl_link.cpp`: sends the `F5` identity push.
 - Comment and doc corrections for `0x42`, `E4`, `F3`/`E7` and `0xAE` length; `docs/PROTOCOL.md`.
-- `docs/sniffer.html`: "hide input" also hides 57-byte (`0x42`) `F1` frames.
+- `tools/puck_sniffer/sniffer.html` (then `docs/sniffer.html`): "hide input" also hides 57-byte (`0x42`) `F1` frames.

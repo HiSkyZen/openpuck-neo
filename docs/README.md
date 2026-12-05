@@ -1,7 +1,7 @@
 # OpenPuck-Neo documentation
 
-`docs/` also serves the configurator: `index.html`, `sniffer.html`, `sw.js`, `pwa/` and `glyphs/` are site and
-README assets, not documentation.
+Everything here is documentation; `glyphs/` holds the README's button images (`tools/export_glyphs.mjs`). The
+configurator's page and app files live in `panel/` ([PANEL.md](PANEL.md)).
 
 ## Using the puck
 

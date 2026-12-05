@@ -2,7 +2,7 @@
 
 A small terminal UI for the Valve SC2 ("Triton") puck / copycat. It reads the puck's 4 bond slots over USB-HID
 and can pair / unpair controllers **without Steam**. It also surfaces the **`ibex_uuid`** of each bond — which is
-exactly what the RF sniffer (`../puck_sniffer/`, `../docs/sniffer.html`) needs for its **lock ibex** field.
+exactly what the RF sniffer (`../puck_sniffer/`, `../puck_sniffer/sniffer.html`) needs for its **lock ibex** field.
 
 It talks to the **vendor HID interface** (usage page `0xFF00`), which opens **without** macOS Input-Monitoring
 permission, via the helper binary `scmd`.

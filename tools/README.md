@@ -1,0 +1,24 @@
+# tools/
+
+Build helpers, CI scripts and the side tools that are not part of the puck firmware.
+
+| Path | What |
+|---|---|
+| `gen_version.sh` | Writes `OpenPuck/git_version.h` (version + git provenance). Run before a build you want stamped; CI does. |
+| `gen_uf2.sh` | `.hex` → `.uf2` for drag-and-drop flashing (`make uf2` calls it). |
+| `ci_build_firmware.sh` | Builds every published image with hashes and BUILDINFO ([docs/RELEASES.md](../docs/RELEASES.md)). |
+| `firmware_mirror.py` | Writes `manifest.json` / `releases.json` on the `firmware` branch. |
+| `build_panel.py` | Bundles `panel/*.js` into `panel/index.html` and writes the PWA manifests (`make panel`). |
+| `build_pwa_icons.py`, `export_glyphs.mjs`, `sc2_mesh.py` | Panel icons, README glyphs, the 3D controller mesh. |
+| `i18n_check.py` | Translation catalog check (CI gate). |
+| `check-trailing-comments.py` | The 80-column trailing-comment rule from AGENTS.md. |
+| `puck_sniffer/` | Passive RF sniffer firmware for a second nRF52840 board, with its web app `sniffer.html` (published at `/sniffer.html` next to the configurator). |
+| `pairtui/` | macOS terminal tool to read and edit a puck's bond slots without Steam. |
+| `hitch-sim/` | Host simulator for the RF hitch (stutter-aware channel) policy. |
+| `fw_inspect.py` | Fingerprints and diffs Valve controller/puck firmware images ([docs/FIRMWARE_CHANGES.md](../docs/FIRMWARE_CHANGES.md)). |
+| `test-joycon2.py`, `test-xinput.py` | Host compile/regression runners for the Joy-Con 2 and XInput code (no SDK, no hardware). |
+| `check-xinput-usb.py`, `switch_hd_test.py`, `p5_check.py` | Bench checks against a connected puck or adapter. |
+| `fix-dualsense-prefix.py` | Repairs a Wine/Proton prefix for DualSense mode ([docs/DUALSENSE_HAPTICS.md](../docs/DUALSENSE_HAPTICS.md)). |
+| `sync-libjoycon2.sh` | Refreshes the vendored `OpenPuck/src/libjoycon2`. |
+| `wireplumber/` | Optional PipeWire hook for DualSense haptic volume (`make install-wireplumber`). |
+| `win-gxx-shim/` | Windows-only `g++.exe` shim for running the host tests with Visual Studio's clang (no sanitizers); CI's Linux g++ is the authority. |

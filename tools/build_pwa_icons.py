@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the panel's app icons (docs/pwa/*.png) with Pillow. Run once after changing the design; the PNGs are
+"""Draw the panel's app icons (panel/pwa/*.png) with Pillow. Run once after changing the design; the PNGs are
 committed, so neither the Pages workflow nor build_panel.py needs Pillow.
 
 The mark is the puck seen from above: a round body in the panel's accent green with a darker top face and a
@@ -8,7 +8,7 @@ blue status dot, on the panel's background colour. The maskable icon keeps it in
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parents[1] / "docs" / "pwa"
+OUT = Path(__file__).resolve().parents[1] / "panel" / "pwa"
 BG, ACC, ACC2, FACE = (17, 19, 26), (91, 214, 160), (91, 155, 214), (27, 31, 43)
 
 

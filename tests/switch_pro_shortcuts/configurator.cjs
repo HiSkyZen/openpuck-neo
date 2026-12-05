@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert'),{pathToFileURL}=require('url');
 const {JSDOM}=require('jsdom');
 const js=path.join(__dirname,'../../panel');
-const html=fs.readFileSync(path.join(__dirname,'../../docs/index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'../../panel/index.html'),'utf8');
 let cleanup=()=>{};
 (async()=>{
 // The panel source is ES modules under panel/: load the page (scripts off), expose the browser globals they use, import them.

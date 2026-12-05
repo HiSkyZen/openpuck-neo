@@ -6,7 +6,7 @@
 
 ```sh
 make format-check                     # clang-format 18 exactly (AGENTS.md)
-python3 tools/build_panel.py --check  # docs/index.html matches panel/*.js
+python3 tools/build_panel.py --check  # panel/index.html matches panel/*.js
 python3 tools/i18n_check.py --report  # translation catalogs
 for t in tests/*/run.py; do python3 "$t"; done   # g++ with ASan/UBSan
 ```

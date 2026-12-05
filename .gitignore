@@ -10,10 +10,10 @@ build/
 release_assets/
 .claude/
 # pairtui helper binary (build from scmd.c: clang -framework IOKit -framework CoreFoundation -o scmd scmd.c)
-pairtui/scmd
+tools/pairtui/scmd
 __pycache__/
 
-# generated build-provenance header (gen_version.sh); never commit
+# generated build-provenance header (tools/gen_version.sh); never commit
 OpenPuck/git_version.h
 test_haptic.wav
 test_all4_haptic.wav
@@ -23,4 +23,4 @@ valve-fw/
 tools/ds_verbose_test
 
 # OpenPuck-Neo: tracked JSON outside tests/ that the *.json rule above would otherwise drop from a commit
-!sources.lock.json
+!docs/audit/sources.lock.json
