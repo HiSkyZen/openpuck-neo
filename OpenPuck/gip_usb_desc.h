@@ -94,18 +94,23 @@ static inline uint16_t gipUsbBcdDevice(bool elite2)
 // characters ("09700246142302" -> "3039373030323436313432333032"). Ours: 13
 // digits from the unit name, then the mode-specific last digit (hosts cache
 // identity by VID:PID:serial, so each mode keeps its own).
-static inline void gipBuildSerial(char out[29], const char *unit, uint8_t mode)
+static inline void gipSerialDigits(char dig[14], const char *unit, uint8_t mode)
 {
 	uint64_t h = 0xCBF29CE484222325ull;
 	for (const char *p = unit; p && *p; p++)
 		h = (h ^ (uint8_t)*p) * 0x100000001B3ull;
-	char dig[14];
 	uint64_t v = h % 10000000000000ull;
 	for (int i = 12; i >= 0; i--) {
 		dig[i] = (char)('0' + v % 10u);
 		v /= 10u;
 	}
 	dig[13] = (char)('0' + mode % 10u);
+}
+
+static inline void gipBuildSerial(char out[29], const char *unit, uint8_t mode)
+{
+	char dig[14];
+	gipSerialDigits(dig, unit, mode);
 	static const char hx[] = "0123456789ABCDEF";
 	for (int i = 0; i < 14; i++) {
 		out[2 * i] = hx[(uint8_t)dig[i] >> 4];

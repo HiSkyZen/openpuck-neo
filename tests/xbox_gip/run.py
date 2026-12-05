@@ -2,9 +2,14 @@
 
 Compiles the real gip_proto.h and config.h on the host and verifies:
   - reserved mode IDs 17..19 are rejected while 20..25 are valid;
-  - GIP 0x02 Arrival framing (32 B, VID/PID, fw 5.17.3202.0) and 500 ms retry;
+  - GIP 0x02 Arrival framing (32 B, VID/PID, Elite fw 5.17.3202.0) and 500 ms
+    retry;
   - GIP 0x04 Identify chunked descriptor TX with VLQ lengths/offsets and ACK
-    reassembly back into the exact binary metadata descriptor;
+    reassembly back into the exact binary metadata descriptor, ACKs asked on
+    the first and last fragment only;
+  - Series X|S replayed against a genuine 1914 (fw 5.9.2709) <-> Windows USB
+    capture: Hello, the 236-byte metadata fragment by fragment, Status 83 00
+    then 83 01, 0x0D, 0x1E capabilities and serial byte for byte;
   - GIP 0x05 Set Device State: Start/Stop gating, Quiesce stops motors, Off
     and Reset send a powering-off status and Reset returns to Hello;
   - GIP 0x01 ACK replies, metadata resend from the last ACKed offset and the
@@ -14,7 +19,8 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
   - status cadence (1 s for the first 10 s after Start, then 20 s);
   - GIP 0x07 Guide button framing;
   - GIP 0x09 4-motor rumble mask isolation, duration expiry, delay + repeat;
-  - GIP 0x20 input report layout for Series X (36 B, Share) and Elite 2 fw
+  - GIP 0x20 input report layout for Series X fw 5.9 (48 B: Share at
+    payload[18], clock stamps) and Elite 2 fw
     5.17 (51 B: P1..P4 at payload[14], profile at [20], clock stamps);
   - Elite 2 profile protocol (0x4D sub 01/02/03/04/05/07) replayed against a
     genuine Elite 2 <-> Windows Accessories app capture (xbelite2 dumps,
@@ -148,6 +154,8 @@ int main()
 	const uint8_t reqId[4] = { GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM, 7, 0 };
 	gipProtoOnRx(&g, reqId, sizeof(reqId), 700);
 	assert(g.announced && g.idTxActive && g.idTxReady);
+	// the reply takes the next device system sequence (two Hellos: 1, 2)
+	const uint8_t idSeq = 3;
 
 	// Reassemble chunked descriptor using host 0x01 ACKs; verify 6-byte even headers
 	uint8_t reasm[256] = {};
@@ -156,7 +164,7 @@ int main()
 	while (g.idTxActive) {
 		n = gipProtoNextCtrlTx(&g, pkt, 710 + chunks);
 		assert(n >= 6);
-		assert(pkt[0] == GIP_CMD_IDENTIFY && pkt[2] == 7);
+		assert(pkt[0] == GIP_CMD_IDENTIFY && pkt[2] == idSeq);
 		assert(pkt[1] & GIP_FLAG_CHUNK);
 		uint16_t clen = 0, vlq = 0;
 		uint8_t l1 = gipDecodeVlq(pkt + 3, (uint8_t)(n - 3), &clen);
@@ -166,6 +174,12 @@ int main()
 		uint8_t hdrLen = (uint8_t)(3u + l1 + l2);
 		assert(hdrLen == 6u); // even-aligned 6-byte chunk header
 		assert(hdrLen + clen == n);
+		// ACK asked on the first and the last data fragment only
+		if (clen > 0) {
+			const bool edge = (pkt[1] & GIP_FLAG_CHUNK_START) ||
+					  (uint16_t)(vlq + clen) == g.descLen;
+			assert(!!(pkt[1] & GIP_FLAG_NEEDS_ACK) == edge);
+		}
 		if (pkt[1] & GIP_FLAG_CHUNK_START) {
 			totalExpected = vlq;
 			assert(totalExpected == g.descLen);
@@ -260,8 +274,8 @@ int main()
 	const uint8_t reqSer[5] = { GIP_CMD_SERIAL, GIP_FLAG_SYSTEM, 10, 1, 0x04 };
 	gipProtoOnRx(&g, reqSer, sizeof(reqSer), 815);
 	n = gipProtoNextCtrlTx(&g, pkt, 816);
-	assert(n == 20 && pkt[0] == GIP_CMD_SERIAL && pkt[1] == GIP_FLAG_SYSTEM);
-	assert(pkt[2] == 1 && pkt[3] == 16 && pkt[4] == 0x04 && pkt[5] == GIP_EXT_OK);
+	assert(n == 20 && pkt[0] == GIP_CMD_SERIAL && pkt[1] == (GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK));
+	assert(pkt[2] == 10 && pkt[3] == 16 && pkt[4] == 0x04 && pkt[5] == GIP_EXT_OK);
 	assert(pkt[6] == '0' && pkt[7] == '2' && pkt[16] == '5' && pkt[17] == '5');
 
 	// Get Capabilities (0x00) -> 32-byte bitmap: caps, telemetry, serial
@@ -270,7 +284,7 @@ int main()
 	n = gipProtoNextCtrlTx(&g, pkt, 816);
 	assert(n == 13 && pkt[0] == GIP_CMD_ACK && pkt[5] == GIP_CMD_SERIAL);
 	n = gipProtoNextCtrlTx(&g, pkt, 816);
-	assert(n == 38 && pkt[2] == 2 && pkt[3] == 34 && pkt[4] == 0x00 && pkt[5] == GIP_EXT_OK);
+	assert(n == 38 && pkt[2] == 11 && pkt[3] == 34 && pkt[4] == 0x00 && pkt[5] == GIP_EXT_OK);
 	assert(pkt[6] == 0x13 && pkt[7] == 0 && pkt[37] == 0);
 
 	// Telemetry (0x01) -> OK with zero records
@@ -385,13 +399,83 @@ int main()
 	static const uint8_t stamps[8] = { 0xF4, 0x16, 0x7F, 0x0C, 0x8A, 0xF0, 0x7F, 0x0C };
 	assert(memcmp(pkt + 4 + 39, stamps, 8) == 0);
 
-	// Series X (36 B) with Share + 200-byte descriptor (4 GUIDs, 2 msgs)
+	// Series X fw 5.9 (48 B): Share at payload[18], stamps at [36..43]
 	GipProto gsx;
 	gipProtoInit(&gsx, addr, 0x045Eu, 0x0B12u, false);
-	assert(gsx.descLen == 200);
-	checkDesc(gsx.desc, gsx.descLen, false);
+	assert(gsx.descLen == 236);
+	gsx.nowUs = 0x02BCC868u;
+	gsx.inputChangeUs = 0x02BCC5A9u;
 	n = gipBuildInputReport(&gsx, pkt, GIP_BTN_B, 0, 2000, 0, 0, 0, 0, 0, true, 0x0F);
-	assert(n == 36 && pkt[3] == 32 && gipGetLe16(pkt + 6) == 1023 && pkt[18] == 0x01 && pkt[22] == 0x00);
+	assert(n == 48 && pkt[3] == 44 && gipGetLe16(pkt + 6) == 1023);
+	assert(pkt[4 + 18] == 0x01);
+	for (int i = 12; i < 36; i++)
+		assert(i == 18 || pkt[4 + i] == 0); // no paddles on 0B12
+	// genuine tail ... a9c5bc02 68c8bc02
+	static const uint8_t sxStamps[8] = { 0xA9, 0xC5, 0xBC, 0x02, 0x68, 0xC8, 0xBC, 0x02 };
+	assert(memcmp(pkt + 4 + 36, sxStamps, 8) == 0);
+
+	// Series X|S handshake replayed against the genuine controller
+	{
+		static const uint8_t sxAddr[6] = { 0x7E, 0xED, 0x89, 0x4F, 0xED, 0x8E };
+		GipProto gr;
+		gipProtoInit(&gr, sxAddr, 0x045Eu, 0x0B12u, false);
+		memcpy(gr.serial, "09700246142302", 14);
+		uint8_t b[64], w[64];
+		auto rx = [&](const char *hex, unsigned long t) {
+			const int len = unhex(hex, b);
+			gipProtoOnRx(&gr, b, (uint16_t)len, t);
+		};
+		auto tx = [&](const char *hex, unsigned long t) {
+			const int len = unhex(hex, w);
+			const uint8_t got = gipProtoNextCtrlTx(&gr, b, t);
+			if (got != len || memcmp(b, w, len) != 0) {
+				printf("series mismatch, want %s got", hex);
+				for (int i = 0; i < got; i++)
+					printf(" %02x", b[i]);
+				printf("\n");
+				assert(0);
+			}
+		};
+		// first Hello not captured (seq 01)
+		assert(gipProtoNextCtrlTx(&gr, b, 100) == 32);
+		tx("0220021c7eed894fed8e00005e04120b05000900950a00000804010001000100", 600);
+		rx("04200100", 620);
+		tx("04f0033aec011000010000000000000000000000ec00ad0016001b001c0026002f004c000000000000000000010500090000090102030406070c0d1e08010405", 630);
+		rx("012003090004203a000000b200", 640);
+		tx("04a003ba003a060a0c0d1e011a0057696e646f77732e58626f782e496e7075742e47616d657061640656ff7697fd9b8145ad45b645bba526d62c402e08df07e1", 650);
+		tx("04a003ba007445a5aba3127af197b5e71ff3b88673e940a9f82f21263acfb7fed2ddec87d39442bd961a712e3dc77d6be5f287bbc3b1498265fffff37799ee1e", 660);
+		tx("04a0033aae019bad34ad36b54f8ac717234c9f546f021700202c000100100000000000000000000000000000001700093c000100080000000000000000000000", 670);
+		tx("04b00304e80100000000", 680);
+		assert(gipProtoNextCtrlTx(&gr, b, 690) == 0); // waits for the ACK
+		rx("01200309000420ec0000000000", 700);
+		tx("04a00300ec01", 710);
+		assert(gr.identified);
+		rx("0520020f060000000000005553000000000000", 720);
+		rx("0520030100", 730);
+		rx("0a200403000114", 740);
+		tx("0320040483000000", 750);
+		// ours: the neutral report the first Start always sends
+		assert(gipProtoNextCtrlTx(&gr, b, 760) == 48 && b[0] == GIP_CMD_INPUT);
+		gr.nowUs = 0x001F0A25u;
+		rx("0d20050500db131d4c", 770);
+		gr.nowUs = 0x001F0A62u;
+		tx("0d20050d00db131d4c250a1f00620a1f00", 780);
+		rx("1e30060100", 790);
+		tx("01200609001e20010000000000", 800);
+		tx("1e30062200001707000000000000000000000000000000000000000000000000000000000000", 810);
+		rx("01200609001e20220000000000", 820);
+		rx("1e30080104", 830);
+		tx("01200809001e20010000000000", 840);
+		tx("1e30081004003039373030323436313432333032", 850);
+		// later statuses carry 01 (sequence numbers differ: the genuine one
+		// spent some on the security handshake)
+		n = gipProtoNextCtrlTx(&gr, b, 1750);
+		assert(n == 8 && b[0] == GIP_CMD_STATUS && b[4] == 0x83 && b[5] == 0x01);
+		// the metadata as sent is the genuine one: 0x20 up to 44 B
+		const uint8_t *dm = gr.desc + 16;
+		const uint8_t *m0 = dm + gipGetLe16(dm + 0) + 1;
+		assert(m0[2] == GIP_CMD_INPUT && gipGetLe16(m0 + 3) == GIP_SERIES_INPUT_LEN);
+	}
 
 	// Elite 2 profile protocol replayed against the genuine capture
 	{
@@ -492,9 +576,9 @@ int main()
 		const uint8_t start[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 1, 1, GIP_POWER_ON };
 		gipProtoOnRx(&gs, start, sizeof(start), 5000);
 		n = gipProtoNextCtrlTx(&gs, pkt, 5000);
-		assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x80);
+		assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x83 && pkt[5] == 0x00);
 		n = gipProtoNextCtrlTx(&gs, pkt, 5000);
-		assert(n == 36 && pkt[0] == GIP_CMD_INPUT); // first report after Start
+		assert(n == 48 && pkt[0] == GIP_CMD_INPUT); // first report after Start
 		assert(gipProtoNextCtrlTx(&gs, pkt, 5500) == 0);
 		n = gipProtoNextCtrlTx(&gs, pkt, 6000);
 		assert(n == 8 && pkt[0] == GIP_CMD_STATUS);
@@ -557,15 +641,25 @@ int main()
 		uint8_t ack[13] = { GIP_CMD_ACK, GIP_FLAG_SYSTEM, 9, 9, 0, GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM };
 		gipPutLe16(ack + 7, 58);
 		gipProtoOnRx(&gm, ack, sizeof(ack), 1001);
+		// middle fragments (58, 116, 174) go back to back, then the
+		// last one (232, 4 B) waits for its ACK
 		n = gipProtoNextCtrlTx(&gm, pkt, 1002);
-		assert(n == 64 && pkt[5] == 58); // second fragment, offset 58
-		// no ACK: nothing until the timeout, then the same fragment again
+		assert(n == 64 && pkt[5] == 58 && !(pkt[1] & GIP_FLAG_NEEDS_ACK));
+		assert(gipProtoNextCtrlTx(&gm, pkt, 1002) == 64);
+		assert(gipProtoNextCtrlTx(&gm, pkt, 1002) == 64);
+		n = gipProtoNextCtrlTx(&gm, pkt, 1002);
+		assert(n == 10 && (pkt[1] & GIP_FLAG_NEEDS_ACK));
+		// no ACK: nothing until the timeout, then resent from the last
+		// ACKed offset
 		assert(gipProtoNextCtrlTx(&gm, pkt, 1400) == 0);
 		n = gipProtoNextCtrlTx(&gm, pkt, 1502);
 		assert(n == 64 && !(pkt[1] & GIP_FLAG_CHUNK_START) && pkt[5] == 58);
 		assert(gm.idTxResends == 1);
-		for (int i = 0; i < (int)GIP_ID_MAX_RETRIES; i++)
-			gipProtoNextCtrlTx(&gm, pkt, 2100 + 600 * i);
+		while (gipProtoNextCtrlTx(&gm, pkt, 1502) == 64)
+			;
+		for (unsigned long t = 2100; gm.idTxActive && t < 20000; t += 100)
+			gipProtoNextCtrlTx(&gm, pkt, t);
+		assert(gm.idTxResends == GIP_ID_MAX_RETRIES);
 		assert(!gm.idTxActive && !gm.announced);
 		n = gipProtoNextCtrlTx(&gm, pkt, 9000);
 		assert(n == 32 && pkt[0] == GIP_CMD_ANNOUNCE);
