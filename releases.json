@@ -1,0 +1,32 @@
+{
+ "repo": "HiSkyZen/openpuck-neo",
+ "generated": "2026-12-05T17:42:35Z",
+ "releases": [
+  {
+   "id": 466601865,
+   "tag_name": "nightly",
+   "name": "OpenPuck-Neo nightly (neo-ce3786d5, experimental)",
+   "published_at": "2026-12-02T16:35:21Z",
+   "prerelease": true,
+   "body": "**Experimental nightly build. Not tested on hardware.** Replaced by every firmware push to main.\n\nCommit: ce3786d5d2307c90c56c91011157b78d2fedba9f (GIP Elite 2: advertise firmware 5.23.6.0)\nFirmware version: `neo-ce3786d5`\n\n- `OpenPuck-neo-ce3786d5-standard.uf2`: Adafruit Feather nRF52840 class boards, drag onto the UF2 drive\n- `OpenPuck-neo-ce3786d5-factory-reset.uf2`: same, wipes all settings and the controller pairing on first boot\n- `OpenPuck-neo-ce3786d5-debug.uf2`: same, diagnostic build for bug reports\n- `.hex` files for direct flashing; `SHA256SUMS.txt` and `BUILDINFO.txt` (commit, upstream base, toolchain)\n",
+   "html_url": "https://github.com/HiSkyZen/openpuck-neo/releases/tag/nightly",
+   "assets": [
+    {
+     "name": "OpenPuck-neo-ce3786d5-debug.uf2",
+     "size": 613888,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/nightly/OpenPuck-neo-ce3786d5-debug.uf2"
+    },
+    {
+     "name": "OpenPuck-neo-ce3786d5-factory-reset.uf2",
+     "size": 607744,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/nightly/OpenPuck-neo-ce3786d5-factory-reset.uf2"
+    },
+    {
+     "name": "OpenPuck-neo-ce3786d5-standard.uf2",
+     "size": 607232,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/nightly/OpenPuck-neo-ce3786d5-standard.uf2"
+    }
+   ]
+  }
+ ]
+}
