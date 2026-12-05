@@ -1,15 +1,14 @@
 name: Firmware releases (this fork)
 
-# Release + nightly firmware for this fork. The inherited release.yml / build.yml (safijari/openpuck) and
-# nightly.yml / promote-nightly.yml / test-build.yml (ripps818/openpuck) are guarded to their own repositories and
-# stay untouched so upstream syncs merge cleanly; this file is skipped in those two repositories instead.
+# Release + nightly firmware for this fork, mainline nRF52840 puck only (docs/RELEASES.md). Skipped in
+# safijari/openpuck and ripps818/openpuck, which publish with their own workflows.
 #
 #   nightly  every push to main that touches the firmware (or a manual run with channel=nightly) replaces the
 #            single pre-release tagged "nightly". Firmware version neo-<8 hex>. EXPERIMENTAL: not hardware-tested.
 #   release  a pushed semver tag (1.2.3), or a manual run with channel=release and a version, publishes a normal
 #            release with that tag. Firmware version = the tag, which the panel's update notice compares.
 #
-# Both attach UF2/HEX per board, SHA256SUMS.txt and BUILDINFO.txt (commit, upstream base, toolchain), then mirror
+# Both attach the standard / factory-reset / debug UF2+HEX, SHA256SUMS.txt and BUILDINFO.txt (commit, upstream base, toolchain), then mirror
 # the puck .uf2 files onto the `firmware` branch, as safijari/openpuck's release.yml does: every release is kept
 # (one commit each) and the nightly is replaced. The panel lists releases from the branch's releases.json and
 # downloads from raw.githubusercontent.com there: GitHub's release-asset CDN sends no CORS headers, and the REST
@@ -20,7 +19,6 @@ on:
     tags: ['[0-9]*.[0-9]*.[0-9]*']
     paths:
       - 'OpenPuck/**'
-      - 'ReversePuckFirmware/**'
       - 'Makefile'
       - 'gen_version.sh'
       - 'gen_uf2.sh'
@@ -145,8 +143,6 @@ jobs:
             echo "- \`OpenPuck-${VERSION}-standard.uf2\`: Adafruit Feather nRF52840 class boards, drag onto the UF2 drive"
             echo "- \`OpenPuck-${VERSION}-factory-reset.uf2\`: same, wipes all settings and the controller pairing on first boot"
             echo "- \`OpenPuck-${VERSION}-debug.uf2\`: same, diagnostic build for bug reports"
-            echo "- \`OpenPuck-${VERSION}-mdbt50q-cx-40.hex\`: Raytac MDBT50Q-CX-40 application image (package with \`make package-raytac\`)"
-            echo "- \`ReversePuckFirmware-${VERSION}-feather52840.*\`: controller-side dongle"
             echo "- \`.hex\` files for direct flashing; \`SHA256SUMS.txt\` and \`BUILDINFO.txt\` (commit, upstream base, toolchain)"
           } > notes.md
           # Update the nightly in place: deleting and re-creating it left the Releases page without a nightly for
@@ -196,7 +192,6 @@ jobs:
             echo "OpenPuck-Neo firmware ${VERSION}, commit ${SHA}."
             echo
             echo "Files: \`OpenPuck-${VERSION}-standard|factory-reset|debug.uf2/.hex\` (Adafruit Feather nRF52840 class boards),"
-            echo "\`OpenPuck-${VERSION}-mdbt50q-cx-40.hex\` (Raytac MDBT50Q-CX-40), \`ReversePuckFirmware-${VERSION}-feather52840.*\`,"
             echo "\`SHA256SUMS.txt\`, \`BUILDINFO.txt\`."
             echo
             echo "$NOTES"

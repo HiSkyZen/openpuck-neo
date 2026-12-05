@@ -3,12 +3,8 @@ name: Panel (GitHub Pages, this fork)
 # Publishes the WebUSB settings panel (docs/index.html, one self-contained page) to GitHub Pages, so it opens at
 #   https://<owner>.github.io/<repo>/
 # in Chrome / Edge (WebUSB needs HTTPS, which Pages provides).
-#
-# Why a second Pages workflow: the inherited pages.yml / nightly.yml / promote-nightly.yml only run in
-# ripps818/openpuck (`if: github.repository == ...`), and pages.yml is also a reusable workflow that nightly.yml and
-# promote-nightly.yml call. Replacing it would break those callers and every future upstream sync, so it is kept
-# untouched and this file deploys in any other repository instead. The two never both deploy: upstream's jobs are
-# skipped outside ripps818/openpuck, and this one is skipped inside it (and in safijari/openpuck). They share the "pages" concurrency group.
+# The page's firmware list reads releases.json from this repository's `firmware` branch (docs/RELEASES.md).
+# Skipped in safijari/openpuck and ripps818/openpuck, which publish their own panel.
 #
 # One-time setup in the repository: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 # (With "Deploy from a branch" GitHub's own job republishes docs/ as-is and the first step below fails on purpose.)
