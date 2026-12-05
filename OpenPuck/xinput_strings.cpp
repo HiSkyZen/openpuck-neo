@@ -8,9 +8,9 @@ extern "C" const uint16_t *__wrap_tud_descriptor_string_cb(uint8_t index,
 							   uint16_t langid)
 {
 	// MS OS 1.0 string descriptor at index 0xEE ("MSFT100" + vendor code
-	// 0x90) for clean single-interface Xbox GIP modes (USB 2.00). Composite
-	// GIP modes use USB 2.10 BOS + MS OS 2.0 instead.
-	if (modeIsCleanXboxGip(g_usbMode) && index == 0xEE) {
+	// 0x90, MS-GIPUSB 2.2.3) for every Xbox GIP mode: all of them are
+	// USB 2.00 FF/47/D0 devices (gip_usb_desc.h)
+	if (modeIsXboxGip(g_usbMode) && index == 0xEE) {
 		static const uint16_t msos10[9] = {
 			(uint16_t)((TUSB_DESC_STRING << 8) | 18u),
 			'M',

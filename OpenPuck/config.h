@@ -470,6 +470,8 @@ bool typeHapticSet(uint8_t setting, uint8_t et, uint8_t value);
 // the fixed point before this setting (SW_TRIG_ON, 40 of 255)
 #define DTRIG_PCT_DEFAULT 16
 extern uint8_t g_swDigTrig[2];
+// boot guard counter persisted in cfg.bin (usb_safety.h)
+extern uint8_t g_bootGuard;
 extern uint8_t g_digTrigClick, g_digTrigPct;
 
 // Joy-Con 2 mode's own per-type settings: mode 14 is the Switch type (etypeForMode) but plays these instead of

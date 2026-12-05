@@ -1,8 +1,8 @@
 // mode_xbox_gip.cpp -- Xbox Series X (045E:0B12) and Elite Series 2 (045E:0B00)
-// MS-GIPUSB personality with composite (GIP + Wake + WebUSB) and clean
-// single-interface variants.
+// MS-GIPUSB personality: composite (GIP + WebUSB) and clean (GIP only)
 #include "mode_xbox_gip.h"
 #include "gip_proto.h"
+#include "gip_usb_desc.h"
 #include "triton.h"
 #include "gamepad_util.h"
 #include "config.h"
@@ -21,83 +21,24 @@ XboxGipController g_xboxGipCtl;
 #define GIP_CONN_MS 1200u
 #define GIP_RX_QLEN 8u
 
-// Composite modes (20/21) must not enumerate as 045E:0B12/0B00:
-// dc1-controller.inf names those IDs at device level, so it takes the whole
-// device, usbccgp never loads, the wake mouse and WebUSB interfaces get no
-// driver and Windows creates no gamepad. Under IDs no INF names, Windows
-// loads usbccgp for USB\COMPOSITE and the same INF binds IF0 through its
-// MS OS 2.0 compatible ID (USB\MS_COMP_XGIP10). The GIP Hello still carries
-// the Microsoft IDs, which is what the Xbox stack and games key off.
-#define GIP_COMPOSITE_VID 0x1209u
-#define GIP_COMPOSITE_PID_SX 0x4F58u
-#define GIP_COMPOSITE_PID_ELITE2 0x4F45u
-
-// MS OS 1.0 Extended Compatible ID descriptor (40 B): binds xboxgip.sys to IF0.
-static const uint8_t GIP_MS_OS_10_COMPAT[40] = {
-	0x28, 0x00, 0x00, 0x00, // dwLength = 40
-	0x00, 0x01, // bcdVersion = 1.00
-	0x04, 0x00, // wIndex = Extended Compat ID
-	0x01, // bCount = 1 function
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // reserved
-	0x00, // bFirstInterfaceNumber = 0
-	0x01, // reserved
-	'X',  'G',  'I',  'P',	'1',  '0',  0x00, 0x00, // compatibleID
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // subCompatibleID
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00 // reserved
-};
-
-// Multi-function MS OS 2.0 descriptor set (206 B) for composite GIP modes:
-//   IF0 -> XGIP10 (xboxgip.sys)
-//   IF1 -> HID Boot Mouse (hidusb.sys, class-matched automatically)
-//   IF2 -> WINUSB + WebUSB DeviceInterfaceGUIDs
-static const uint8_t GIP_MS_OS_20_DESC[] = {
-	// Set header (10 B)
-	0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x06, 0xCE, 0x00,
-	// Configuration subset header (8 B, wTotalLength = 196)
-	0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0xC4, 0x00,
-	// Function subset 0: GIP on IF0 (8 + 20 = 28 B)
-	0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x1C, 0x00, 0x14, 0x00, 0x03, 0x00,
-	'X', 'G', 'I', 'P', '1', '0', 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-	0x00, 0x00, 0x00,
-	// Function subset 1: WebUSB on IF2 (8 + 20 + 132 = 160 B)
-	0x08, 0x00, 0x02, 0x00, 0x02, 0x00, 0xA0, 0x00, 0x14, 0x00, 0x03, 0x00,
-	'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-	0x00, 0x00, 0x00,
-	// Registry property: DeviceInterfaceGUIDs (132 B)
-	0x84, 0x00, 0x04, 0x00, 0x07, 0x00, 0x2A, 0x00, 'D', 0x00, 'e', 0x00,
-	'v', 0x00, 'i', 0x00, 'c', 0x00, 'e', 0x00, 'I', 0x00, 'n', 0x00, 't',
-	0x00, 'e', 0x00, 'r', 0x00, 'f', 0x00, 'a', 0x00, 'c', 0x00, 'e', 0x00,
-	'G', 0x00, 'U', 0x00, 'I', 0x00, 'D', 0x00, 's', 0x00, 0x00, 0x00, 0x50,
-	0x00, '{', 0x00, '9', 0x00, 'D', 0x00, '3', 0x00, '2', 0x00, 'F', 0x00,
-	'8', 0x00, '2', 0x00, 'C', 0x00, '-', 0x00, '1', 0x00, 'F', 0x00, 'B',
-	0x00, '2', 0x00, '-', 0x00, '4', 0x00, '4', 0x00, '8', 0x00, '6', 0x00,
-	'-', 0x00, '8', 0x00, '5', 0x00, '0', 0x00, '1', 0x00, '-', 0x00, 'B',
-	0x00, '6', 0x00, '1', 0x00, '4', 0x00, '5', 0x00, 'B', 0x00, '5', 0x00,
-	'B', 0x00, 'A', 0x00, '3', 0x00, '3', 0x00, '6', 0x00, '}', 0x00, 0x00,
-	0x00, 0x00, 0x00
-};
-static_assert(sizeof(GIP_MS_OS_20_DESC) == 206, "MS OS 2.0 descriptor size");
-
-// BOS descriptor (57 B) for composite GIP modes: WebUSB + MS OS 2.0 (206 B).
-static const uint8_t GIP_BOS_DESC[] = {
-	// BOS header
-	0x05, 0x0F, 0x39, 0x00, 0x02,
-	// WebUSB platform capability (24 B, vendor code 1)
-	0x18, 0x10, 0x05, 0x00, 0x38, 0xB6, 0x08, 0x34, 0xA9, 0x09, 0xA0, 0x47,
-	0x8B, 0xFD, 0xA0, 0x76, 0x88, 0x15, 0xB6, 0x65, 0x00, 0x01, 0x01, 0x00,
-	// MS OS 2.0 platform capability (28 B, vendor code 2, total length 206)
-	0x1C, 0x10, 0x05, 0x00, 0xDF, 0x60, 0xDD, 0xD8, 0x89, 0x45, 0xC7, 0x4C,
-	0x9C, 0xD2, 0x65, 0x9D, 0x9E, 0x64, 0x8A, 0x9F, 0x00, 0x00, 0x03, 0x06,
-	0xCE, 0x00, 0x02, 0x00
-};
-static_assert(sizeof(GIP_BOS_DESC) == 57, "GIP BOS descriptor size");
-
+// Composite and clean GIP share one USB shape (gip_usb_desc.h): a USB 2.00
+// FF/47/D0 device under the Microsoft IDs, MS OS 1.0 XGIP10 on IF0, no BOS.
+// No GIP mode serves a BOS or an MS OS 2.0 set: the composite build that did
+// (1209:4F58, XGIP10 in an MS OS 2.0 function subset) let usbccgp split IF0
+// off, and dc1-controller starting on that child PDO bugchecked Windows.
 extern "C" uint8_t const *__real_tud_descriptor_bos_cb(void);
 extern "C" uint8_t const *__wrap_tud_descriptor_bos_cb(void)
 {
-	if (modeIsXboxGip(g_usbMode) && !modeIsCleanXboxGip(g_usbMode))
-		return GIP_BOS_DESC;
+	if (modeIsXboxGip(g_usbMode))
+		return nullptr;
 	return __real_tud_descriptor_bos_cb();
+}
+
+const uint8_t *xboxGipMsos1Compat(uint16_t *len)
+{
+	if (len)
+		*len = sizeof(GIP_MS_OS_10_COMPAT);
+	return GIP_MS_OS_10_COMPAT;
 }
 
 bool xboxGipVendorControlXfer(uint8_t rhport, uint8_t stage,
@@ -105,32 +46,17 @@ bool xboxGipVendorControlXfer(uint8_t rhport, uint8_t stage,
 {
 	if (!request || request->bmRequestType_bit.type != TUSB_REQ_TYPE_VENDOR)
 		return false;
+	const bool msos1 = request->bRequest == GIP_MSOS1_VENDOR &&
+			   request->wIndex == 4;
 	if (stage != CONTROL_STAGE_SETUP)
-		return (modeIsCleanXboxGip(g_usbMode) &&
-			request->bRequest == 0x90 && request->wIndex == 4) ||
-		       (!modeIsCleanXboxGip(g_usbMode) &&
-			request->bRequest == 2 && request->wIndex == 7);
-
-	// MS OS 1.0 Extended Compatible ID (clean single-interface GIP)
-	if (modeIsCleanXboxGip(g_usbMode) && request->bRequest == 0x90 &&
-	    request->wIndex == 4) {
-		uint16_t len = request->wLength;
-		if (len > sizeof(GIP_MS_OS_10_COMPAT))
-			len = sizeof(GIP_MS_OS_10_COMPAT);
-		return tud_control_xfer(rhport, request,
-					(void *)GIP_MS_OS_10_COMPAT, len);
-	}
-	// MS OS 2.0 multi-function descriptor (composite GIP + WebUSB)
-	if (!modeIsCleanXboxGip(g_usbMode) && request->bRequest == 2 &&
-	    request->wIndex == 7) {
-		hostEvent(HE_MSOS2, millis());
-		uint16_t len = request->wLength;
-		if (len > sizeof(GIP_MS_OS_20_DESC))
-			len = sizeof(GIP_MS_OS_20_DESC);
-		return tud_control_xfer(rhport, request,
-					(void *)GIP_MS_OS_20_DESC, len);
-	}
-	return false;
+		return msos1;
+	if (!msos1)
+		return false;
+	uint16_t len = request->wLength;
+	if (len > sizeof(GIP_MS_OS_10_COMPAT))
+		len = sizeof(GIP_MS_OS_10_COMPAT);
+	return tud_control_xfer(rhport, request, (void *)GIP_MS_OS_10_COMPAT,
+				len);
 }
 
 struct GipRxMsg {
@@ -323,27 +249,15 @@ class Adafruit_USBD_XboxGip : public Adafruit_USBD_Interface {
 	uint16_t getInterfaceDescriptor(uint8_t, uint8_t *buf,
 					uint16_t bufsize) override
 	{
-		const uint16_t total = 9u + 7u + 7u;
 		if (!buf)
-			return total;
-		if (bufsize < total)
+			return GIP_ITF_DESC_LEN;
+		if (bufsize < GIP_ITF_DESC_LEN)
 			return 0;
 		uint8_t itfnum = TinyUSBDevice.allocInterface(1);
 		uint8_t epIn = TinyUSBDevice.allocEndpoint(TUSB_DIR_IN);
 		uint8_t epOut = TinyUSBDevice.allocEndpoint(TUSB_DIR_OUT);
-		const uint8_t desc[23] = {
-			// Interface descriptor (FF/47/D0 = MS-GIPUSB)
-			9, TUSB_DESC_INTERFACE, itfnum, 0, 2, 0xFF, 0x47, 0xD0,
-			0,
-			// Interrupt IN endpoint first (matches genuine Xbox GIP)
-			7, TUSB_DESC_ENDPOINT, epIn, TUSB_XFER_INTERRUPT, 64, 0,
-			4,
-			// Interrupt OUT endpoint (64 B, 4 ms)
-			7, TUSB_DESC_ENDPOINT, epOut, TUSB_XFER_INTERRUPT, 64,
-			0, 4
-		};
-		memcpy(buf, desc, sizeof(desc));
-		return sizeof(desc);
+		gipBuildInterfaceDesc(buf, itfnum, epIn, epOut);
+		return GIP_ITF_DESC_LEN;
 	}
 	bool begin()
 	{
@@ -438,39 +352,27 @@ static void gipDisconnect(unsigned long now)
 void XboxGipController::usbIdentity()
 {
 	const bool elite2 = modeIsXboxElite2(g_usbMode);
-	const bool clean = modeIsCleanXboxGip(g_usbMode);
-	if (clean)
-		USBDevice.setID(0x045E, elite2 ? 0x0B00 : 0x0B12);
-	else
-		USBDevice.setID(GIP_COMPOSITE_VID,
-				elite2 ? GIP_COMPOSITE_PID_ELITE2 :
-					 GIP_COMPOSITE_PID_SX);
-	// Clean GIP stays on USB 2.00 (MS OS 1.0 0xEE -> XGIP10); composite GIP
-	// uses USB 2.10 so Windows fetches our multi-function MS OS 2.0 set.
-	USBDevice.setVersion(clean ? 0x0200 : 0x0210);
-	USBDevice.setDeviceVersion(elite2 ? 0x0511 : 0x0509);
-	USBDevice.setManufacturerDescriptor(clean ? "Microsoft" : "OpenPuck");
-	if (clean)
-		USBDevice.setProductDescriptor(
-			elite2 ? "Xbox Elite Wireless Controller Series 2" :
-				 "Xbox Wireless Controller");
-	else
-		USBDevice.setProductDescriptor(
-			elite2 ? "OpenPuck Xbox Elite Series 2 (GIP)" :
-				 "OpenPuck Xbox Series X|S (GIP)");
+	USBDevice.setID(0x045E, gipUsbPid(elite2));
+	// after usb_web.begin() too (setup calls this again): the core's WebUSB
+	// begin() raises bcdUSB to 2.10 for its BOS, which no GIP mode serves
+	USBDevice.setVersion(GIP_USB_BCD);
+	USBDevice.setDeviceVersion(gipUsbBcdDevice(elite2));
+	USBDevice.setManufacturerDescriptor("Microsoft");
+	USBDevice.setProductDescriptor(
+		elite2 ? "Xbox Elite Wireless Controller Series 2" :
+			 "Xbox Wireless Controller");
 	USBDevice.setConfigurationAttribute(0xA0);
 	USBDevice.setConfigurationMaxPower(500);
 	tusb_desc_device_t *dev =
 		(tusb_desc_device_t *)tud_descriptor_device_cb();
-	if (clean) {
-		dev->bDeviceClass = 0xFF;
-		dev->bDeviceSubClass = 0x47;
-		dev->bDeviceProtocol = 0xD0;
-	} else {
-		dev->bDeviceClass = 0x00;
-		dev->bDeviceSubClass = 0x00;
-		dev->bDeviceProtocol = 0x00;
-	}
+	dev->bDeviceClass = GIP_DEV_CLASS;
+	dev->bDeviceSubClass = GIP_DEV_SUBCLASS;
+	dev->bDeviceProtocol = GIP_DEV_PROTOCOL;
+}
+
+bool xboxGipHostStarted(void)
+{
+	return g_gipProto.poweredOn;
 }
 
 void XboxGipController::begin()

@@ -21,3 +21,7 @@ extern XboxGipController g_xboxGipCtl;
 
 bool xboxGipVendorControlXfer(uint8_t rhport, uint8_t stage,
 			      const tusb_control_request_t *request);
+// The MS OS 1.0 Extended Compat ID descriptor every GIP mode serves
+const uint8_t *xboxGipMsos1Compat(uint16_t *len);
+// The host's GIP driver sent Set Device State Start: it bound and runs
+bool xboxGipHostStarted(void);
