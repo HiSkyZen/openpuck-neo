@@ -27,11 +27,24 @@ enum GipFlags : uint8_t {
 	GIP_FLAG_CHUNK = 0x80
 };
 
+// GIP 0x05 Set Device State payloads (MS-GIPUSB 3.1.5.5.5)
 enum GipPowerMode : uint8_t {
-	GIP_POWER_ON = 0x00,
-	GIP_POWER_SLEEP = 0x01,
-	GIP_POWER_OFF = 0x04
+	GIP_POWER_ON = 0x00, // Start
+	GIP_POWER_SLEEP = 0x01, // Stop
+	GIP_POWER_FULL = 0x03, // wireless idle-timer reset; USB ignores it
+	GIP_POWER_OFF = 0x04,
+	// Quiesce: focus change / Guide opened -> clear all motor state. Elite
+	// hosts also send it after a profile commit to reload the profile.
+	GIP_POWER_QUIESCE = 0x05,
+	GIP_POWER_RESET = 0x07
 };
+
+// GIP 0x1E Extended Command sub-commands and status codes (3.1.5.5.10)
+#define GIP_EXT_GET_CAPS 0x00u
+#define GIP_EXT_GET_TELEMETRY 0x01u
+#define GIP_EXT_GET_SERIAL 0x04u
+#define GIP_EXT_OK 0x00u
+#define GIP_EXT_NOT_SUPPORTED 0x01u
 
 // GIP 0x20 button byte 0 (data[4]) and byte 1 (data[5])
 enum GipBtn0 : uint8_t {
@@ -64,8 +77,17 @@ enum GipBtn1 : uint8_t {
 #define GIP_MAX_PACKET 64u
 #define GIP_CHUNK_PAYLOAD 58u
 #define GIP_ANNOUNCE_MS 500u
-#define GIP_STATUS_MS 15000u
+// Status cadence after Start: every second for 10 s, then every 20 s
+#define GIP_STATUS_FAST_MS 1000u
+#define GIP_STATUS_FAST_WINDOW_MS 10000u
+#define GIP_STATUS_MS 20000u
+// A metadata fragment waits this long for the host's ACK before it is resent
+// from the last acknowledged offset. The host gives up on a reliable message
+// after 1 s, so after GIP_ID_MAX_RETRIES the device goes back to Hello.
 #define GIP_ID_ACK_TIMEOUT_MS 500u
+#define GIP_ID_MAX_RETRIES 4u
+// Off/Reset: the powering-off status must reach the host before teardown
+#define GIP_RESET_DELAY_MS 500u
 
 static inline uint8_t gipNextSeq(uint8_t &seq)
 {
@@ -88,17 +110,21 @@ static inline uint8_t gipEncodeVlq(uint8_t *out, uint16_t v)
 static inline uint8_t gipDecodeVlq(const uint8_t *in, uint8_t maxLen,
 				   uint16_t *out)
 {
-	uint16_t val = 0;
+	// MS-GIPUSB allows up to 4 length bytes. A value past 64 KiB can never
+	// describe a real message, so it is rejected rather than truncated.
+	uint32_t val = 0;
 	uint8_t shift = 0;
-	for (uint8_t i = 0; i < maxLen && i < 2; i++) {
-		val |= (uint16_t)(in[i] & 0x7Fu) << shift;
+	for (uint8_t i = 0; i < maxLen && i < 4; i++) {
+		val |= (uint32_t)(in[i] & 0x7Fu) << shift;
 		if (!(in[i] & 0x80u)) {
-			*out = val;
+			if (val > 0xFFFFu)
+				break;
+			*out = (uint16_t)val;
 			return (uint8_t)(i + 1);
 		}
 		shift += 7;
 	}
-	*out = val;
+	*out = (uint16_t)(val & 0xFFFFu);
 	return 0;
 }
 
@@ -250,12 +276,26 @@ static inline void gipRumbleReset(GipRumbleState *st)
 	memset(st, 0, sizeof(*st));
 }
 
+// Silence every motor and make the next tick report the change, so the
+// haptics layer is told to stop (a plain reset leaves nothing to report).
+static inline void gipRumbleStopAll(GipRumbleState *st)
+{
+	gipRumbleReset(st);
+	st->dirty = true;
+}
+
 // Parse a GIP 0x09 rumble payload (len >= 8) and update masked motors.
 static inline void gipRumbleApply(GipRumbleState *st, const uint8_t *pl,
 				  uint8_t plen, unsigned long nowMs)
 {
-	if (plen < 8)
+	// pl[0] is the motor sub-command; 0x00 (Direct Motor) is the only one
+	if (plen < 8 || pl[0] != 0x00u)
 		return;
+	// Duration 0 cancels all motors, whatever the bitmap says
+	if (pl[6] == 0) {
+		gipRumbleStopAll(st);
+		return;
+	}
 	const uint8_t mask = pl[1];
 	const uint8_t vals[4] = {
 		pl[4] > 100u ? (uint8_t)100u : pl[4], // LM
@@ -279,7 +319,7 @@ static inline void gipRumbleApply(GipRumbleState *st, const uint8_t *pl,
 		e.repeat = rep;
 		e.inDelay = false;
 		e.phaseStartMs = nowMs;
-		e.cur = (vals[i] && durMs) ? vals[i] : 0;
+		e.cur = vals[i];
 		st->dirty = true;
 	}
 }
@@ -297,6 +337,7 @@ static inline bool gipRumbleTick(GipRumbleState *st, unsigned long nowMs,
 				e.cur = 0;
 				changed = true;
 			}
+			out[i] = 0;
 			continue;
 		}
 		unsigned long elapsed = nowMs - e.phaseStartMs;
@@ -341,8 +382,12 @@ struct GipProto {
 	uint8_t desc[256];
 	uint16_t descLen;
 
+	// Sequence pools (MS-GIPUSB 2.2.10.3): system messages share one; the
+	// Guide button, Extended Commands and input reports count separately.
 	uint8_t seqSys;
 	uint8_t seqInput;
+	uint8_t seqGuide;
+	uint8_t seqExt;
 
 	bool announced;
 	bool identified;
@@ -350,14 +395,21 @@ struct GipProto {
 	bool guideState;
 	bool eliteUnmapped;
 	bool firstInputSent;
+	// Set on every Start: the next input report goes out even if it equals
+	// the last one, because the first report after Start must carry the
+	// current state.
+	bool inputResend;
 	unsigned long lastAnnounceMs;
 	unsigned long lastStatusMs;
+	unsigned long startMs;
 
 	// Chunked 0x04 Identify TX state
 	bool idTxActive;
 	bool idTxReady;
 	uint16_t idTxOffset;
+	uint16_t idTxAcked;
 	uint8_t idTxSeq;
+	uint8_t idTxRetries;
 	unsigned long idTxWaitMs;
 
 	// Pending 0x01 ACK
@@ -367,11 +419,12 @@ struct GipProto {
 	uint8_t ackSeq;
 	uint16_t ackLen;
 
-	// Pending 0x03 Status / 0x1E Serial / 0x4D Vendor reply / 0x07 Guide /
-	// initial neutral 0x20 report
+	// Pending 0x03 Status / 0x1E Extended reply / 0x4D Vendor reply /
+	// 0x07 Guide / initial neutral 0x20 report
 	bool statusPending;
-	bool serialPending;
-	uint8_t serialSeq;
+	bool extPending;
+	uint8_t extSub;
+	uint8_t extStatus;
 	bool vendorPending;
 	uint8_t vendorSeq;
 	uint8_t vendorSub;
@@ -379,6 +432,23 @@ struct GipProto {
 	uint8_t vendorLen;
 	bool guidePending;
 	bool neutralInputPending;
+
+	// Off (0x04) / Reset (0x07): a powering-off status goes out first; Reset
+	// then returns to the Hello stage once GIP_RESET_DELAY_MS has passed.
+	bool offStatusPending;
+	bool resetPending;
+	unsigned long resetAtMs;
+
+	// Last 0x0A Guide-LED command (pattern, intensity). Recorded only: the
+	// puck's own LED reports link state and is not given to the host.
+	uint8_t ledPattern;
+	uint8_t ledIntensity;
+
+	// Diagnostics: packets the decoder rejected, Extended Commands answered
+	// NOT_SUPPORTED, and metadata fragments resent after an ACK timeout.
+	uint16_t rxBad;
+	uint16_t extUnsupported;
+	uint16_t idTxResends;
 
 	GipRumbleState rumble;
 };
@@ -394,6 +464,32 @@ static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
 	g->descLen = gipBuildMetadataDesc(g->desc, sizeof(g->desc), isElite2);
 }
 
+// Back to the Arrival state (Hello every 500 ms) with every session flag
+// cleared. Identity, metadata and diagnostics counters survive.
+static inline void gipProtoRestart(GipProto *g)
+{
+	g->announced = false;
+	g->identified = false;
+	g->poweredOn = false;
+	g->eliteUnmapped = false;
+	g->firstInputSent = false;
+	g->inputResend = false;
+	g->lastAnnounceMs = 0;
+	g->lastStatusMs = 0;
+	g->startMs = 0;
+	g->idTxActive = false;
+	g->idTxReady = false;
+	g->ackPending = false;
+	g->statusPending = false;
+	g->extPending = false;
+	g->vendorPending = false;
+	g->guidePending = false;
+	g->neutralInputPending = false;
+	g->offStatusPending = false;
+	g->resetPending = false;
+	gipRumbleStopAll(&g->rumble);
+}
+
 static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 {
 	memset(out, 0, 32);
@@ -402,6 +498,10 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	out[2] = gipNextSeq(g->seqSys);
 	out[3] = 28u;
 	uint8_t *p = out + 4;
+	// Device ID: 6 unit-derived bytes + 00 00, the layout genuine Microsoft
+	// controllers use (a MAC-style ID; see MS-GIPUSB Table 1). The spec's
+	// random 0000FFFB form is for third-party IDs; a stable ID keeps Windows
+	// from creating a new device instance on every boot.
 	memcpy(p + 0, g->addr, 6);
 	p[6] = 0;
 	p[7] = 0;
@@ -412,7 +512,8 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	gipPutLe16(p + 14, 17u);
 	gipPutLe16(p + 16, 3202u);
 	gipPutLe16(p + 18, 0u);
-	// Hardware, RF, security, and GIP protocol versions (all 1 per MS-GIPUSB)
+	// Hardware, RF, security and GIP protocol versions, each one byte major
+	// then one byte minor: 1.0 everywhere (RF/security/GIP MUST be 1.0).
 	gipPutLe16(p + 20, 1u);
 	gipPutLe16(p + 22, 1u);
 	gipPutLe16(p + 24, 1u);
@@ -420,38 +521,56 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	return 32u;
 }
 
-static inline uint8_t gipBuildStatus(GipProto *g, uint8_t out[GIP_MAX_PACKET])
+static inline uint8_t gipBuildStatus(GipProto *g, uint8_t out[GIP_MAX_PACKET],
+				     bool poweringOff)
 {
 	out[0] = GIP_CMD_STATUS;
 	out[1] = GIP_FLAG_SYSTEM;
 	out[2] = gipNextSeq(g->seqSys);
 	out[3] = 4u;
-	// Bit 7 = connected; wired power (no battery)
-	out[4] = 0x80u;
+	// Wired, no battery: Full Power / not charging / battery absent /
+	// critically low = 0x80. Powering off clears the power level; zero is
+	// the one valid status for a battery-less USB device shutting down.
+	out[4] = poweringOff ? 0x00u : 0x80u;
 	out[5] = 0x00u;
 	out[6] = 0x00u;
 	out[7] = 0x00u;
-	g->statusPending = false;
 	return 8u;
 }
 
-static inline uint8_t gipBuildSerial(GipProto *g, uint8_t out[GIP_MAX_PACKET])
+// GIP 0x1E Extended Command response. Every response carries the
+// sub-command and a status byte; the payload follows only on OK.
+static inline uint8_t gipBuildExtReply(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 {
 	static const char kHex[17] = "0123456789ABCDEF";
 	out[0] = GIP_CMD_SERIAL;
 	out[1] = GIP_FLAG_SYSTEM;
-	out[2] = g->serialSeq ? g->serialSeq : gipNextSeq(g->seqSys);
-	out[3] = 16u;
-	out[4] = 0x04u;
-	out[5] = 0x00u;
-	for (uint8_t i = 0; i < 6; i++) {
-		out[6 + i * 2] = (uint8_t)kHex[g->addr[i] >> 4];
-		out[6 + i * 2 + 1] = (uint8_t)kHex[g->addr[i] & 0x0Fu];
+	out[2] = gipNextSeq(g->seqExt);
+	out[4] = g->extSub;
+	out[5] = g->extStatus;
+	uint8_t plen = 2u;
+	if (g->extStatus == GIP_EXT_OK && g->extSub == GIP_EXT_GET_CAPS) {
+		// 32-byte bitmap, bit n = sub-command n
+		memset(out + 6, 0, 32);
+		out[6] = (uint8_t)((1u << GIP_EXT_GET_CAPS) |
+				   (1u << GIP_EXT_GET_TELEMETRY) |
+				   (1u << GIP_EXT_GET_SERIAL));
+		plen = 34u;
+	} else if (g->extStatus == GIP_EXT_OK &&
+		   g->extSub == GIP_EXT_GET_SERIAL) {
+		// 12..32 bytes; 14 ASCII characters from the device ID
+		for (uint8_t i = 0; i < 6; i++) {
+			out[6 + i * 2] = (uint8_t)kHex[g->addr[i] >> 4];
+			out[6 + i * 2 + 1] = (uint8_t)kHex[g->addr[i] & 0x0Fu];
+		}
+		out[18] = '0';
+		out[19] = '0';
+		plen = 16u;
 	}
-	out[18] = '0';
-	out[19] = '0';
-	g->serialPending = false;
-	return 20u;
+	// GIP_EXT_GET_TELEMETRY answers OK with zero records (payload 2 bytes)
+	out[3] = plen;
+	g->extPending = false;
+	return (uint8_t)(4u + plen);
 }
 
 static inline uint8_t gipBuildVendorReply(GipProto *g,
@@ -497,7 +616,8 @@ static inline uint8_t gipBuildIdentifyChunk(GipProto *g,
 				     (uint16_t)(g->descLen - g->idTxOffset) :
 				     0u;
 	if (rem == 0) {
-		// Final empty chunk signals descriptor completion; keep 6-byte even header.
+		// Metadata Complete: zero payload, TLO = total length, padded to
+		// an even 6-byte header (MS-GIPUSB Table 38).
 		out[1] = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_CHUNK);
 		out[2] = g->idTxSeq;
 		if (g->descLen < 0x80u) {
@@ -545,9 +665,10 @@ static inline uint8_t gipBuildGuide(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 {
 	out[0] = GIP_CMD_GUIDE;
 	out[1] = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK);
-	out[2] = gipNextSeq(g->seqSys);
+	out[2] = gipNextSeq(g->seqGuide);
 	out[3] = 2u;
 	out[4] = g->guideState ? 0x01u : 0x00u;
+	// VK_LWIN: the Xbox button is reported as a virtual key
 	out[5] = 0x5Bu;
 	g->guidePending = false;
 	return 6u;
@@ -556,7 +677,8 @@ static inline uint8_t gipBuildGuide(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 // Build a GIP 0x20 gamepad input report.
 // Series X (0B12): 36 bytes (32B payload), Share at data[18] bit 0 (len - 18).
 // Elite 2 (0B00, fw 5.x): 50 bytes (46B payload), paddles at data[22]
-// (P1=0x01, P2=0x02, P3=0x04, P4=0x08), profile=0 at data[23].
+// (P1=0x01, P2=0x02, P3=0x04, P4=0x08), profile=0 at data[23]; SDL reads a
+// 46-byte payload this way (payload[18] paddles, payload[19] profile).
 static inline uint8_t
 gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 		    uint8_t btn1, uint16_t lt10, uint16_t rt10, int16_t lx,
@@ -589,6 +711,7 @@ gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 		out[23] = 0x00; // profile 0 -> raw paddles exposed
 	}
 	g->firstInputSent = true;
+	g->inputResend = false;
 	return total;
 }
 
@@ -618,8 +741,64 @@ gipBuildUnmappedReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 	gipPutLe16(out + 16, (uint16_t)ry);
 	out[18] = (uint8_t)(paddles & 0x0Fu);
 	out[19] = 0x00; // profile 0 = unmapped
-	out[20] = 0x00;
+	// trigger mode: a genuine 5.17 Elite 2 always sends 0x0A here
+	out[20] = 0x0Au;
 	return 21u;
+}
+
+static inline void gipProtoStart(GipProto *g, unsigned long nowMs)
+{
+	g->resetPending = false;
+	g->offStatusPending = false;
+	g->inputResend = true;
+	if (!g->poweredOn) {
+		g->poweredOn = true;
+		g->statusPending = true;
+		g->startMs = nowMs ? nowMs : 1u;
+		if (!g->firstInputSent)
+			g->neutralInputPending = true;
+	}
+}
+
+static inline void gipProtoSetState(GipProto *g, const uint8_t *pl,
+				    uint16_t plen, unsigned long nowMs)
+{
+	if (plen >= 2) {
+		// 0x0F xx is an Elite/One S transport switch, not a state:
+		// 0F 06 (BT -> USB) keeps us running, 0F 00 (USB -> BT) is the
+		// host letting go and is ignored.
+		if (!(pl[0] == 0x0Fu && pl[1] == 0x00u))
+			gipProtoStart(g, nowMs);
+		return;
+	}
+	switch (pl[0]) {
+	case GIP_POWER_ON:
+		gipProtoStart(g, nowMs);
+		break;
+	case GIP_POWER_SLEEP:
+		g->poweredOn = false;
+		gipRumbleStopAll(&g->rumble);
+		break;
+	case GIP_POWER_OFF:
+	case GIP_POWER_RESET:
+		// Off then Reset (or the reverse) keeps the first teardown
+		if (g->offStatusPending || g->resetPending)
+			break;
+		g->poweredOn = false;
+		gipRumbleStopAll(&g->rumble);
+		g->offStatusPending = true;
+		if (pl[0] == GIP_POWER_RESET) {
+			g->resetPending = true;
+			g->resetAtMs = nowMs + GIP_RESET_DELAY_MS;
+		}
+		break;
+	case GIP_POWER_QUIESCE:
+		gipRumbleStopAll(&g->rumble);
+		break;
+	default:
+		// 0x03 Full Power (wireless idle timer) and reserved values
+		break;
+	}
 }
 
 // Handle one host->device GIP packet received on the interrupt OUT endpoint.
@@ -633,19 +812,25 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 	const uint8_t seq = buf[2];
 	uint16_t plen = 0;
 	uint8_t hdrLen = gipDecodeVlq(buf + 3, (uint8_t)(len - 3), &plen);
-	if (!hdrLen)
+	if (!hdrLen) {
+		g->rxBad++;
 		return;
+	}
 	uint16_t off = (uint16_t)(3u + hdrLen);
 	if (flags & GIP_FLAG_CHUNK) {
 		uint16_t chunkOff = 0;
 		uint8_t cl = gipDecodeVlq(buf + off, (uint8_t)(len - off),
 					  &chunkOff);
-		if (!cl)
+		if (!cl) {
+			g->rxBad++;
 			return;
+		}
 		off = (uint16_t)(off + cl);
 	}
-	if (off > len)
+	if (off > len) {
+		g->rxBad++;
 		return;
+	}
 	if (off + plen > len)
 		plen = (uint16_t)(len - off);
 	const uint8_t *pl = buf + off;
@@ -653,19 +838,28 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_ACK && plen >= 5) {
 		const uint8_t ackedCmd = pl[1];
 		if (ackedCmd == GIP_CMD_IDENTIFY && g->idTxActive) {
+			// The host reports the contiguous bytes it holds; the next
+			// fragment resumes from there (a gap is resent).
 			uint16_t rcvd = gipGetLe16(pl + 3);
-			if (rcvd > 0 && rcvd <= g->descLen)
+			if (rcvd > 0 && rcvd <= g->descLen) {
 				g->idTxOffset = rcvd;
+				g->idTxAcked = rcvd;
+			}
+			g->idTxRetries = 0;
 			g->idTxReady = true;
 		}
 		return;
 	}
 
 	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_IDENTIFY) {
+		// A repeated request restarts the transfer: the device must answer
+		// at least the most recent one.
 		g->announced = true;
 		g->idTxActive = true;
 		g->idTxReady = true;
 		g->idTxOffset = 0;
+		g->idTxAcked = 0;
+		g->idTxRetries = 0;
 		// Echo the host's request sequence per MS-GIPUSB / GP2040-CE
 		g->idTxSeq = seq ? seq : gipNextSeq(g->seqSys);
 		return;
@@ -673,34 +867,33 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 
 	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_POWER && plen >= 1) {
 		g->announced = true;
-		// Only explicit 1-byte SLEEP(0x01) / OFF(0x04) pauses streaming;
-		// 0x00 (ON), 0x05 (reload), and 0x0F 0x06 (BT->USB) keep us awake.
-		if (plen == 1 &&
-		    (pl[0] == GIP_POWER_SLEEP || pl[0] == GIP_POWER_OFF)) {
-			g->poweredOn = false;
-			gipRumbleReset(&g->rumble);
-		} else if (!(plen >= 2 && pl[0] == 0x0Fu && pl[1] == 0x00u)) {
-			if (!g->poweredOn) {
-				g->poweredOn = true;
-				g->statusPending = true;
-				if (!g->firstInputSent)
-					g->neutralInputPending = true;
-			}
-		}
+		gipProtoSetState(g, pl, plen, nowMs);
 	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_AUTH) {
+		// Consoles run the security handshake before input flows; there is
+		// no security chip to answer it, so its arrival is taken as Start.
 		g->announced = true;
-		if (!g->poweredOn) {
-			g->poweredOn = true;
-			g->statusPending = true;
-			if (!g->firstInputSent)
-				g->neutralInputPending = true;
-		}
+		gipProtoStart(g, nowMs);
 	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_LED) {
 		g->announced = true;
-	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_SERIAL) {
+		if (plen >= 3 && pl[0] == 0x00u) {
+			g->ledPattern = pl[1];
+			g->ledIntensity = pl[2];
+		}
+	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_SERIAL &&
+		   plen >= 1) {
 		g->announced = true;
-		g->serialPending = true;
-		g->serialSeq = seq;
+		g->extPending = true;
+		g->extSub = pl[0];
+		if (pl[0] == GIP_EXT_GET_CAPS ||
+		    pl[0] == GIP_EXT_GET_TELEMETRY ||
+		    pl[0] == GIP_EXT_GET_SERIAL) {
+			g->extStatus = GIP_EXT_OK;
+		} else {
+			// e.g. 0x0F/0x10 stick calibration (genuine 5.19+ only):
+			// the spec requires an explicit NOT_SUPPORTED
+			g->extStatus = GIP_EXT_NOT_SUPPORTED;
+			g->extUnsupported++;
+		}
 	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_RUMBLE) {
 		g->announced = true;
 		gipRumbleApply(&g->rumble, pl, (uint8_t)plen, nowMs);
@@ -715,13 +908,16 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 			g->vendorArg = plen >= 2 ? pl[1] : 0x00u;
 			g->vendorLen = 2u;
 		} else if (pl[0] == 0x03u) {
+			// Unlock/commit; a 5.17 Elite 2 answers 03 00 (status OK)
 			g->vendorPending = true;
 			g->vendorSeq = seq;
 			g->vendorSub = 0x03u;
 			g->vendorArg = 0x00u;
-			g->vendorLen = 1u;
+			g->vendorLen = 2u;
 		}
 	}
+	// Anything else, e.g. a system 0x0C (UFU firmware update), is never
+	// answered or acted on; it still gets the ACK it asks for below.
 
 	if (flags & GIP_FLAG_NEEDS_ACK) {
 		g->ackPending = true;
@@ -732,9 +928,25 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 	}
 }
 
+// True while a reply to an earlier host packet is still waiting to go out;
+// draining more host packets then would overwrite it.
+static inline bool gipProtoReplyPending(const GipProto *g)
+{
+	return g->ackPending || g->extPending || g->vendorPending;
+}
+
+static inline unsigned long gipStatusInterval(const GipProto *g,
+					      unsigned long nowMs)
+{
+	return (unsigned long)(nowMs - g->startMs) < GIP_STATUS_FAST_WINDOW_MS ?
+		       GIP_STATUS_FAST_MS :
+		       GIP_STATUS_MS;
+}
+
 // Pull the next pending control/system packet to transmit.
-// Priority: ACK > Identify chunk > Serial > Vendor reply > Status > Guide >
-// initial neutral Input > periodic Status / Arrival.
+// Priority: ACK > powering-off Status > Identify chunk > Extended reply >
+// Vendor reply > Status > Guide > initial neutral Input > periodic Status /
+// Hello.
 static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 					 uint8_t out[GIP_MAX_PACKET],
 					 unsigned long nowMs)
@@ -743,21 +955,44 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 		g->ackPending = false;
 		return gipBuildAck(g, out);
 	}
+	if (g->offStatusPending) {
+		g->offStatusPending = false;
+		return gipBuildStatus(g, out, true);
+	}
+	if (g->resetPending) {
+		// Nothing else may go out between the powering-off status and
+		// the restart.
+		if ((long)(nowMs - g->resetAtMs) < 0)
+			return 0;
+		gipProtoRestart(g);
+	}
 	if (g->idTxActive) {
 		if (!g->idTxReady && g->idTxWaitMs &&
 		    (unsigned long)(nowMs - g->idTxWaitMs) >=
-			    GIP_ID_ACK_TIMEOUT_MS)
-			g->idTxReady = true;
-		if (g->idTxReady)
+			    GIP_ID_ACK_TIMEOUT_MS) {
+			if (++g->idTxRetries > GIP_ID_MAX_RETRIES) {
+				// The host stopped acknowledging: back to Hello
+				// until it asks for metadata again.
+				g->idTxActive = false;
+				g->announced = false;
+				g->lastAnnounceMs = 0;
+			} else {
+				g->idTxOffset = g->idTxAcked;
+				g->idTxResends++;
+				g->idTxReady = true;
+			}
+		}
+		if (g->idTxActive && g->idTxReady)
 			return gipBuildIdentifyChunk(g, out, nowMs);
 	}
-	if (g->serialPending)
-		return gipBuildSerial(g, out);
+	if (g->extPending)
+		return gipBuildExtReply(g, out);
 	if (g->vendorPending)
 		return gipBuildVendorReply(g, out);
 	if (g->statusPending) {
+		g->statusPending = false;
 		g->lastStatusMs = nowMs ? nowMs : 1u;
-		return gipBuildStatus(g, out);
+		return gipBuildStatus(g, out, false);
 	}
 	if (g->guidePending && g->poweredOn)
 		return gipBuildGuide(g, out);
@@ -767,10 +1002,10 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 					   false, 0);
 	}
 	if (g->poweredOn &&
-	    (!g->lastStatusMs ||
-	     (unsigned long)(nowMs - g->lastStatusMs) >= GIP_STATUS_MS)) {
+	    (!g->lastStatusMs || (unsigned long)(nowMs - g->lastStatusMs) >=
+					 gipStatusInterval(g, nowMs))) {
 		g->lastStatusMs = nowMs ? nowMs : 1u;
-		return gipBuildStatus(g, out);
+		return gipBuildStatus(g, out, false);
 	}
 	if (!g->announced &&
 	    (!g->lastAnnounceMs ||

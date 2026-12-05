@@ -5,7 +5,13 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
   - GIP 0x02 Arrival framing (32 B, VID/PID, fw 5.17.3202.0) and 500 ms retry;
   - GIP 0x04 Identify chunked descriptor TX with VLQ lengths/offsets and ACK
     reassembly back into the exact binary metadata descriptor;
-  - GIP 0x05 Power Mode gating + 0x01 ACK replies;
+  - GIP 0x05 Set Device State: Start/Stop gating, Quiesce stops motors, Off
+    and Reset send a powering-off status and Reset returns to Hello;
+  - GIP 0x01 ACK replies, metadata resend from the last ACKed offset and the
+    fall back to Hello when the host stops acknowledging;
+  - GIP 0x1E Extended Commands: Get Capabilities / Telemetry / Serial and
+    NOT_SUPPORTED for anything else (MS-GIPUSB 3.1.5.5.10);
+  - status cadence (1 s for the first 10 s after Start, then 20 s);
   - GIP 0x07 Guide button framing;
   - GIP 0x09 4-motor rumble mask isolation, duration expiry, delay + repeat;
   - GIP 0x20 input report layout for Series X (36 B, Share) and Elite 2 (50 B,
@@ -179,11 +185,38 @@ int main()
 	n = gipProtoNextCtrlTx(&g, pkt, 814);
 	assert(n == 8 && pkt[0] == GIP_CMD_STATUS);
 
-	// Serial number request (0x1E) -> 20-byte ASCII serial response
+	// Serial number request (0x1E 0x04) -> sub, OK, 14 ASCII characters;
+	// Extended Command replies count in their own sequence pool
 	const uint8_t reqSer[5] = { GIP_CMD_SERIAL, GIP_FLAG_SYSTEM, 10, 1, 0x04 };
 	gipProtoOnRx(&g, reqSer, sizeof(reqSer), 815);
 	n = gipProtoNextCtrlTx(&g, pkt, 816);
-	assert(n == 20 && pkt[0] == GIP_CMD_SERIAL && pkt[2] == 10 && pkt[3] == 16 && pkt[4] == 0x04);
+	assert(n == 20 && pkt[0] == GIP_CMD_SERIAL && pkt[1] == GIP_FLAG_SYSTEM);
+	assert(pkt[2] == 1 && pkt[3] == 16 && pkt[4] == 0x04 && pkt[5] == GIP_EXT_OK);
+	assert(pkt[6] == '0' && pkt[7] == '2' && pkt[16] == '5' && pkt[17] == '5');
+
+	// Get Capabilities (0x00) -> 32-byte bitmap: caps, telemetry, serial
+	const uint8_t reqCaps[5] = { GIP_CMD_SERIAL, GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK, 11, 1, 0x00 };
+	gipProtoOnRx(&g, reqCaps, sizeof(reqCaps), 816);
+	n = gipProtoNextCtrlTx(&g, pkt, 816);
+	assert(n == 13 && pkt[0] == GIP_CMD_ACK && pkt[5] == GIP_CMD_SERIAL);
+	n = gipProtoNextCtrlTx(&g, pkt, 816);
+	assert(n == 38 && pkt[2] == 2 && pkt[3] == 34 && pkt[4] == 0x00 && pkt[5] == GIP_EXT_OK);
+	assert(pkt[6] == 0x13 && pkt[7] == 0 && pkt[37] == 0);
+
+	// Telemetry (0x01) -> OK with zero records
+	const uint8_t reqTel[5] = { GIP_CMD_SERIAL, GIP_FLAG_SYSTEM, 12, 1, 0x01 };
+	gipProtoOnRx(&g, reqTel, sizeof(reqTel), 816);
+	n = gipProtoNextCtrlTx(&g, pkt, 816);
+	assert(n == 6 && pkt[3] == 2 && pkt[4] == 0x01 && pkt[5] == GIP_EXT_OK);
+
+	// Stick calibration read (0x0F, genuine 5.19+ only) -> NOT_SUPPORTED
+	const uint8_t reqCal[6] = { GIP_CMD_SERIAL, GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK, 13, 2, 0x0F, 0x03 };
+	gipProtoOnRx(&g, reqCal, sizeof(reqCal), 816);
+	n = gipProtoNextCtrlTx(&g, pkt, 816);
+	assert(n == 13 && pkt[0] == GIP_CMD_ACK);
+	n = gipProtoNextCtrlTx(&g, pkt, 816);
+	assert(n == 6 && pkt[3] == 2 && pkt[4] == 0x0F && pkt[5] == GIP_EXT_NOT_SUPPORTED);
+	assert(g.extUnsupported == 1);
 
 	// Elite 2 extended mode enable (0x4D sub 0x07) -> ACK + echo + eliteUnmapped=true
 	const uint8_t reqExt[6] = { GIP_CMD_VENDOR, GIP_FLAG_NEEDS_ACK, 11, 2, 0x07, 0x00 };
@@ -194,15 +227,25 @@ int main()
 	n = gipProtoNextCtrlTx(&g, pkt, 819);
 	assert(n == 6 && pkt[0] == GIP_CMD_VENDOR && pkt[2] == 11 && pkt[4] == 0x07 && pkt[5] == 0x00);
 
-	// Unmapped 0x0C report (21 B) for Elite 2 paddles
+	// Elite 2 unlock/commit (0x4D sub 0x03) -> 4D 00 seq 02 03 00
+	const uint8_t reqUnlock[5] = { GIP_CMD_VENDOR, GIP_FLAG_NEEDS_ACK, 12, 1, 0x03 };
+	gipProtoOnRx(&g, reqUnlock, sizeof(reqUnlock), 819);
+	n = gipProtoNextCtrlTx(&g, pkt, 819);
+	assert(n == 13 && pkt[0] == GIP_CMD_ACK);
+	n = gipProtoNextCtrlTx(&g, pkt, 819);
+	assert(n == 6 && pkt[0] == GIP_CMD_VENDOR && pkt[2] == 12 && pkt[3] == 2 && pkt[4] == 0x03 && pkt[5] == 0x00);
+
+	// Unmapped 0x0C report (21 B) for Elite 2 paddles, trigger mode 0x0A
 	n = gipBuildUnmappedReport(&g, pkt, GIP_BTN_A, 0, 500, 0, 0, 0, 0, 0, 0x09);
 	assert(n == 21 && pkt[0] == GIP_CMD_UNMAPPED && pkt[3] == 17 && pkt[18] == 0x09 && pkt[19] == 0x00);
+	assert(pkt[20] == 0x0A);
 
 	// Guide button press edge
 	g.guideState = true;
 	g.guidePending = true;
 	n = gipProtoNextCtrlTx(&g, pkt, 820);
 	assert(n == 6 && pkt[0] == GIP_CMD_GUIDE && pkt[4] == 1 && pkt[5] == 0x5B);
+	assert(pkt[1] == (GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK) && pkt[2] == 1);
 
 	// 4-motor rumble: mask isolation + duration + delay + repeat
 	const uint8_t rumMain[13] = { GIP_CMD_RUMBLE, 0, 1, 9, 0, GIP_MOTOR_LM | GIP_MOTOR_RM, 0, 0, 80, 40, 20, 0, 0 };
@@ -233,6 +276,30 @@ int main()
 	assert(gipRumbleTick(&g.rumble, 1290, out));
 	assert(out[0] == 0 && out[1] == 0 && out[2] == 0 && out[3] == 0);
 
+	// Continuous rumble (ff 00 eb) then Quiesce: every motor stops, the
+	// tick reports it, and the device stays started
+	const uint8_t rumOn[13] = { GIP_CMD_RUMBLE, 0, 3, 9, 0, 0x0F, 30, 30, 60, 60, 0xFF, 0, 0xEB };
+	gipProtoOnRx(&g, rumOn, sizeof(rumOn), 1300);
+	assert(gipRumbleTick(&g.rumble, 1300, out) && out[0] == 60 && out[2] == 30);
+	const uint8_t quiesce[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 20, 1, GIP_POWER_QUIESCE };
+	gipProtoOnRx(&g, quiesce, sizeof(quiesce), 1310);
+	assert(g.poweredOn);
+	assert(gipRumbleTick(&g.rumble, 1310, out));
+	assert(out[0] == 0 && out[1] == 0 && out[2] == 0 && out[3] == 0);
+
+	// Duration 0 cancels all motors even when the bitmap names only one
+	gipProtoOnRx(&g, rumOn, sizeof(rumOn), 1320);
+	assert(gipRumbleTick(&g.rumble, 1320, out) && out[1] == 60);
+	const uint8_t rumCancel[13] = { GIP_CMD_RUMBLE, 0, 4, 9, 0, GIP_MOTOR_RM, 0, 0, 0, 0, 0, 0, 0 };
+	gipProtoOnRx(&g, rumCancel, sizeof(rumCancel), 1330);
+	assert(gipRumbleTick(&g.rumble, 1330, out));
+	assert(out[0] == 0 && out[1] == 0 && out[2] == 0 && out[3] == 0);
+
+	// A non-Direct-Motor sub-command is ignored
+	const uint8_t rumOther[13] = { GIP_CMD_RUMBLE, 0, 5, 9, 1, 0x0F, 50, 50, 50, 50, 0xFF, 0, 0 };
+	gipProtoOnRx(&g, rumOther, sizeof(rumOther), 1340);
+	assert(!gipRumbleTick(&g.rumble, 1340, out));
+
 	// Input report 0x20: Elite 2 (50 B) with P1..P4 (no Share on 0B00)
 	n = gipBuildInputReport(&g, pkt, GIP_BTN_A | GIP_BTN_MENU, GIP_BTN_LB, 1023, 512, -1000, 2000, 3000, -4000, true, 0x05);
 	assert(n == 50 && pkt[0] == GIP_CMD_INPUT && pkt[3] == 46);
@@ -249,6 +316,105 @@ int main()
 	checkDesc(gsx.desc, gsx.descLen, false);
 	n = gipBuildInputReport(&gsx, pkt, GIP_BTN_B, 0, 2000, 0, 0, 0, 0, 0, true, 0x0F);
 	assert(n == 36 && pkt[3] == 32 && gipGetLe16(pkt + 6) == 1023 && pkt[18] == 0x01 && pkt[22] == 0x00);
+
+	// Status cadence: 1 s for the first 10 s after Start, then 20 s
+	{
+		GipProto gs;
+		gipProtoInit(&gs, addr, 0x045Eu, 0x0B12u, false);
+		const uint8_t start[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 1, 1, GIP_POWER_ON };
+		gipProtoOnRx(&gs, start, sizeof(start), 5000);
+		n = gipProtoNextCtrlTx(&gs, pkt, 5000);
+		assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x80);
+		n = gipProtoNextCtrlTx(&gs, pkt, 5000);
+		assert(n == 36 && pkt[0] == GIP_CMD_INPUT); // first report after Start
+		assert(gipProtoNextCtrlTx(&gs, pkt, 5500) == 0);
+		n = gipProtoNextCtrlTx(&gs, pkt, 6000);
+		assert(n == 8 && pkt[0] == GIP_CMD_STATUS);
+		n = gipProtoNextCtrlTx(&gs, pkt, 14000);
+		assert(n == 8 && pkt[0] == GIP_CMD_STATUS);
+		// fast window over: next one 20 s after the last
+		assert(gipProtoNextCtrlTx(&gs, pkt, 16000) == 0);
+		assert(gipProtoNextCtrlTx(&gs, pkt, 33999) == 0);
+		n = gipProtoNextCtrlTx(&gs, pkt, 34000);
+		assert(n == 8 && pkt[0] == GIP_CMD_STATUS);
+
+		// Stop pauses input/status; a second Start must resend input
+		const uint8_t stop[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 2, 1, GIP_POWER_SLEEP };
+		gipProtoOnRx(&gs, stop, sizeof(stop), 36000);
+		assert(!gs.poweredOn);
+		assert(gipProtoNextCtrlTx(&gs, pkt, 90000) == 0);
+		gipProtoOnRx(&gs, start, sizeof(start), 90000);
+		assert(gs.poweredOn && gs.inputResend);
+
+		// Full Power (0x03) changes nothing on a wired device
+		const uint8_t full[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 3, 1, GIP_POWER_FULL };
+		gipProtoOnRx(&gs, full, sizeof(full), 90001);
+		assert(gs.poweredOn);
+
+		// Off: powering-off status (0x00), input stops, no Hello
+		while (gipProtoNextCtrlTx(&gs, pkt, 90002))
+			;
+		const uint8_t off[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 4, 1, GIP_POWER_OFF };
+		gipProtoOnRx(&gs, off, sizeof(off), 91000);
+		assert(!gs.poweredOn);
+		n = gipProtoNextCtrlTx(&gs, pkt, 91000);
+		assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x00);
+		assert(gipProtoNextCtrlTx(&gs, pkt, 99000) == 0);
+
+		// Reset: powering-off status, silence for 500 ms, then Hello again
+		gipProtoOnRx(&gs, start, sizeof(start), 100000);
+		while (gipProtoNextCtrlTx(&gs, pkt, 100000))
+			;
+		const uint8_t reset[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK, 5, 1, GIP_POWER_RESET };
+		gipProtoOnRx(&gs, reset, sizeof(reset), 101000);
+		n = gipProtoNextCtrlTx(&gs, pkt, 101000);
+		assert(n == 13 && pkt[0] == GIP_CMD_ACK && pkt[5] == GIP_CMD_POWER);
+		n = gipProtoNextCtrlTx(&gs, pkt, 101000);
+		assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x00);
+		assert(gipProtoNextCtrlTx(&gs, pkt, 101400) == 0);
+		n = gipProtoNextCtrlTx(&gs, pkt, 101500);
+		assert(n == 32 && pkt[0] == GIP_CMD_ANNOUNCE);
+		assert(!gs.poweredOn && !gs.announced && !gs.identified);
+	}
+
+	// Metadata: an unacknowledged fragment is resent from the last ACKed
+	// offset; after GIP_ID_MAX_RETRIES timeouts the device returns to Hello
+	{
+		GipProto gm;
+		gipProtoInit(&gm, addr, 0x045Eu, 0x0B12u, false);
+		const uint8_t req[4] = { GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM, 9, 0 };
+		gipProtoOnRx(&gm, req, sizeof(req), 1000);
+		n = gipProtoNextCtrlTx(&gm, pkt, 1000);
+		assert(n == 64 && (pkt[1] & GIP_FLAG_CHUNK_START));
+		uint8_t ack[13] = { GIP_CMD_ACK, GIP_FLAG_SYSTEM, 9, 9, 0, GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM };
+		gipPutLe16(ack + 7, 58);
+		gipProtoOnRx(&gm, ack, sizeof(ack), 1001);
+		n = gipProtoNextCtrlTx(&gm, pkt, 1002);
+		assert(n == 64 && pkt[5] == 58); // second fragment, offset 58
+		// no ACK: nothing until the timeout, then the same fragment again
+		assert(gipProtoNextCtrlTx(&gm, pkt, 1400) == 0);
+		n = gipProtoNextCtrlTx(&gm, pkt, 1502);
+		assert(n == 64 && !(pkt[1] & GIP_FLAG_CHUNK_START) && pkt[5] == 58);
+		assert(gm.idTxResends == 1);
+		for (int i = 0; i < (int)GIP_ID_MAX_RETRIES; i++)
+			gipProtoNextCtrlTx(&gm, pkt, 2100 + 600 * i);
+		assert(!gm.idTxActive && !gm.announced);
+		n = gipProtoNextCtrlTx(&gm, pkt, 9000);
+		assert(n == 32 && pkt[0] == GIP_CMD_ANNOUNCE);
+	}
+
+	// VLQ: up to 4 bytes decode; a 5th continuation byte or >64 KiB fails
+	{
+		uint16_t v = 0;
+		const uint8_t v3[3] = { 0x81, 0x80, 0x00 };
+		assert(gipDecodeVlq(v3, 3, &v) == 3 && v == 1);
+		const uint8_t v2[2] = { 0xC8, 0x01 };
+		assert(gipDecodeVlq(v2, 2, &v) == 2 && v == 200);
+		const uint8_t vbig[3] = { 0x80, 0x80, 0x04 };
+		assert(gipDecodeVlq(vbig, 3, &v) == 0);
+		const uint8_t v5[5] = { 0x80, 0x80, 0x80, 0x80, 0x00 };
+		assert(gipDecodeVlq(v5, 5, &v) == 0);
+	}
 
 	// Elite 2 extEvalButtons() tests
 	const uint8_t eliteSplit[4] = { 2, 3, 0, 1 }; // L top=P3(2), L bot=P4(3), R top=P1(0), R bot=P2(1)

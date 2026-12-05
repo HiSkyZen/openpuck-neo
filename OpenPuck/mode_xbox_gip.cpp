@@ -21,6 +21,17 @@ XboxGipController g_xboxGipCtl;
 #define GIP_CONN_MS 1200u
 #define GIP_RX_QLEN 8u
 
+// Composite modes (20/21) must not enumerate as 045E:0B12/0B00:
+// dc1-controller.inf names those IDs at device level, so it takes the whole
+// device, usbccgp never loads, the wake mouse and WebUSB interfaces get no
+// driver and Windows creates no gamepad. Under IDs no INF names, Windows
+// loads usbccgp for USB\COMPOSITE and the same INF binds IF0 through its
+// MS OS 2.0 compatible ID (USB\MS_COMP_XGIP10). The GIP Hello still carries
+// the Microsoft IDs, which is what the Xbox stack and games key off.
+#define GIP_COMPOSITE_VID 0x1209u
+#define GIP_COMPOSITE_PID_SX 0x4F58u
+#define GIP_COMPOSITE_PID_ELITE2 0x4F45u
+
 // MS OS 1.0 Extended Compatible ID descriptor (40 B): binds xboxgip.sys to IF0.
 static const uint8_t GIP_MS_OS_10_COMPAT[40] = {
 	0x28, 0x00, 0x00, 0x00, // dwLength = 40
@@ -150,6 +161,9 @@ struct GipUsbState {
 	GipRxMsg rxQ[GIP_RX_QLEN];
 	volatile uint8_t rxHead;
 	volatile uint8_t rxTail;
+	// host packets lost to a full queue (the host retries, but a lost
+	// Start or metadata request otherwise leaves no trace)
+	volatile uint16_t rxDrops;
 };
 
 static GipUsbState g_gipUsb;
@@ -275,6 +289,8 @@ static bool gip_xfer(uint8_t rhport, uint8_t ep, xfer_result_t result,
 			g_gipUsb.rxQ[h].len = n;
 			memcpy(g_gipUsb.rxQ[h].data, g_gipUsb.dmaOut, n);
 			g_gipUsb.rxHead = nx;
+		} else {
+			g_gipUsb.rxDrops++;
 		}
 	}
 	g_gipUsb.outRearm = !usbd_edpt_xfer(rhport, ep, g_gipUsb.dmaOut,
@@ -423,15 +439,25 @@ void XboxGipController::usbIdentity()
 {
 	const bool elite2 = modeIsXboxElite2(g_usbMode);
 	const bool clean = modeIsCleanXboxGip(g_usbMode);
-	USBDevice.setID(0x045E, elite2 ? 0x0B00 : 0x0B12);
+	if (clean)
+		USBDevice.setID(0x045E, elite2 ? 0x0B00 : 0x0B12);
+	else
+		USBDevice.setID(GIP_COMPOSITE_VID,
+				elite2 ? GIP_COMPOSITE_PID_ELITE2 :
+					 GIP_COMPOSITE_PID_SX);
 	// Clean GIP stays on USB 2.00 (MS OS 1.0 0xEE -> XGIP10); composite GIP
 	// uses USB 2.10 so Windows fetches our multi-function MS OS 2.0 set.
 	USBDevice.setVersion(clean ? 0x0200 : 0x0210);
 	USBDevice.setDeviceVersion(elite2 ? 0x0511 : 0x0509);
-	USBDevice.setManufacturerDescriptor("Microsoft");
-	USBDevice.setProductDescriptor(
-		elite2 ? "Xbox Elite Wireless Controller Series 2" :
-			 "Xbox Wireless Controller");
+	USBDevice.setManufacturerDescriptor(clean ? "Microsoft" : "OpenPuck");
+	if (clean)
+		USBDevice.setProductDescriptor(
+			elite2 ? "Xbox Elite Wireless Controller Series 2" :
+				 "Xbox Wireless Controller");
+	else
+		USBDevice.setProductDescriptor(
+			elite2 ? "OpenPuck Xbox Elite Series 2 (GIP)" :
+				 "OpenPuck Xbox Series X|S (GIP)");
 	USBDevice.setConfigurationAttribute(0xA0);
 	USBDevice.setConfigurationMaxPower(500);
 	tusb_desc_device_t *dev =
@@ -455,10 +481,22 @@ void XboxGipController::begin()
 	usbTxRegisterDrain(gipTxDrain);
 }
 
+// Last 0x20 payload staged for the host, so unchanged reports are not
+// resent (MS-GIPUSB: input reports go out only when a field changes).
+static uint8_t s_lastInput[GIP_MAX_PACKET];
+static uint8_t s_lastInputLen;
+static uint32_t s_lastInputGen = 0xFFFFFFFFu;
+static uint8_t s_lastElitePaddles = 0xFF;
+
 static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 {
 	if (!g_gipProto.poweredOn)
 		return;
+	if (s_lastInputGen != gen) {
+		s_lastInputGen = gen;
+		s_lastInputLen = 0;
+		s_lastElitePaddles = 0xFF;
+	}
 	uint32_t raw = padDpadApplyIn(g_in[slot]);
 	uint8_t extMask = 0, suppressPad = 0;
 	uint32_t consumeBtn = 0;
@@ -528,13 +566,21 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	int16_t lx, ly, rx, ry;
 	inSticks(in, &lx, &ly, &rx, &ry);
 
+	const bool resend = g_gipProto.inputResend;
 	uint8_t pkt[GIP_MAX_PACKET];
 	uint8_t len = gipBuildInputReport(&g_gipProto, pkt, btn0, btn1, lt10,
 					  rt10, lx, ly, rx, ry, share, extMask);
+	// Byte 2 is the sequence number, which always differs
+	const bool same = !resend && len == s_lastInputLen &&
+			  memcmp(pkt, s_lastInput, 2) == 0 &&
+			  memcmp(pkt + 3, s_lastInput + 3, len - 3u) == 0;
+	if (!same) {
+		memcpy(s_lastInput, pkt, len);
+		s_lastInputLen = len;
+	}
 
 	// When an Elite 2 host enables extended/unmapped state (0x4D sub 0x07),
 	// also emit 0x0C on paddle changes so SDL3 / xbelite2 see unmapped state.
-	static uint8_t s_lastElitePaddles = 0xFF;
 	uint8_t unmapPkt[GIP_MAX_PACKET];
 	uint8_t unmapLen = 0;
 	if (g_gipProto.isElite2 && g_gipProto.eliteUnmapped &&
@@ -548,9 +594,11 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
 	if (g_gipGeneration == gen && g_gipUsb.bond == slot) {
-		memcpy(g_gipUsb.inTxBuf, pkt, len);
-		g_gipUsb.inTxLen = len;
-		g_gipUsb.inTxPending = true;
+		if (!same) {
+			memcpy(g_gipUsb.inTxBuf, pkt, len);
+			g_gipUsb.inTxLen = len;
+			g_gipUsb.inTxPending = true;
+		}
 		if (unmapLen && !g_gipUsb.ctrlTxPending) {
 			memcpy(g_gipUsb.ctrlTxBuf, unmapPkt, unmapLen);
 			g_gipUsb.ctrlTxLen = unmapLen;
@@ -603,8 +651,8 @@ void XboxGipController::task()
 
 	// Drain host->device GIP packets one-by-one while no pending reply/ACK
 	// would be overwritten (back-to-back host commands each get their ACK).
-	while (g_gipUsb.rxTail != g_gipUsb.rxHead && !g_gipProto.ackPending &&
-	       !g_gipProto.serialPending && !g_gipProto.vendorPending) {
+	while (g_gipUsb.rxTail != g_gipUsb.rxHead &&
+	       !gipProtoReplyPending(&g_gipProto)) {
 		uint8_t t = g_gipUsb.rxTail;
 		GipRxMsg msg = g_gipUsb.rxQ[t];
 		g_gipUsb.rxTail = (uint8_t)((t + 1u) % GIP_RX_QLEN);
