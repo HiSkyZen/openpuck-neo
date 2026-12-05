@@ -143,6 +143,9 @@ static void gipResetState(void)
 		     elite2);
 	g_gipProto.e2 = elite2 ? &s_e2 : nullptr;
 	gipSerialDigits(g_gipProto.serial, g_unit, g_usbMode);
+	// MS-GIPUSB 5.1: a PC controller opts out of the USB security
+	// exchange, which the puck cannot complete (no security chip)
+	gipProtoSetAuthOptOut(&g_gipProto, true);
 	__set_PRIMASK(pm);
 }
 

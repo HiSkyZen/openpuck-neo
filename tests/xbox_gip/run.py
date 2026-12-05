@@ -27,6 +27,10 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
     "unmapped paddle"): every device packet matches byte for byte, the commit
     after the writes requests a save, the read-back returns what was written;
   - GIP 0x0D clock probe reply and 0x0E LED preview, Elite 2 status 8B 01;
+  - 0x06 Security: the MS-GIPUSB opt-out GUID added to the metadata, the
+    genuine Host Hello acknowledged byte for byte, requests declined, chunked
+    host messages reassembled with the genuine ACKs, the relay hook (single
+    and chunked replies);
   - Elite 2 active profile applied on the puck: button / paddle codes, an
     unmapped paddle, trigger range, stick inversion and curves;
   - Elite Series 2 extEvalButtons() native toggle, back button remapping, and
@@ -477,6 +481,123 @@ int main()
 		const uint8_t *dm = gr.desc + 16;
 		const uint8_t *m0 = dm + gipGetLe16(dm + 0) + 1;
 		assert(m0[2] == GIP_CMD_INPUT && gipGetLe16(m0 + 3) == GIP_SERIES_INPUT_LEN);
+	}
+
+	// 0x06 Security: opt-out GUID, decline, chunk ACKs, relay hook
+	{
+		GipProto ga;
+		gipProtoInit(&ga, addr, 0x045Eu, 0x0B12u, false);
+		assert(!ga.authOptOut && ga.descLen == 236);
+		gipProtoSetAuthOptOut(&ga, true);
+		assert(ga.authOptOut && ga.descLen == 252 && gipGetLe16(ga.desc + 14) == 252);
+		gipProtoSetAuthOptOut(&ga, true); // once only
+		assert(ga.descLen == 252);
+		{
+			const uint8_t *dm = ga.desc + 16;
+			const uint16_t offIf = gipGetLe16(dm + 12), offMsgs = gipGetLe16(dm + 0);
+			assert(dm[offIf] == 7 && offMsgs == 0xBD);
+			assert(memcmp(dm + offIf + 1 + 6 * 16, GIP_AUTH_OPT_OUT_GUID, 16) == 0);
+			// the genuine bytes before and after the new GUID are untouched
+			assert(memcmp(ga.desc + 16 + 0x4D, GIP_SERIES_META + 16 + 0x4D, 96) == 0);
+			assert(memcmp(ga.desc + 16 + offMsgs, GIP_SERIES_META + 16 + 0xAD, 236 - 16 - 0xAD) == 0);
+			const uint8_t *m0 = dm + offMsgs + 1;
+			assert(m0[2] == GIP_CMD_INPUT && gipGetLe16(m0 + 3) == 44);
+		}
+		GipProto gea;
+		gipProtoInit(&gea, addr, 0x045Eu, 0x0B00u, true);
+		gipProtoSetAuthOptOut(&gea, true);
+		assert(gea.authOptOut && gea.descLen == 207 + 16);
+		{
+			const uint8_t *dm = gea.desc + 16;
+			assert(dm[gipGetLe16(dm + 12)] == 4);
+			assert(dm[gipGetLe16(dm + 0)] == 3); // still three messages
+		}
+
+		uint8_t b[64], w[64];
+		auto rx = [&](GipProto *gp, const char *hex) {
+			const int len = unhex(hex, b);
+			gipProtoOnRx(gp, b, (uint16_t)len, 3000);
+		};
+		auto tx = [&](GipProto *gp, const char *hex) {
+			const int len = unhex(hex, w);
+			const uint8_t got = gipProtoNextCtrlTx(gp, b, 3000);
+			if (got != len || memcmp(b, w, len) != 0) {
+				printf("auth mismatch, want %s got", hex);
+				for (int i = 0; i < got; i++)
+					printf(" %02x", b[i]);
+				printf("\n");
+				assert(0);
+			}
+		};
+		// genuine Windows Host Hello (v1): ACK + 00 c1 00 01 00 00, as the
+		// genuine controller answers
+		GipProto gd;
+		gipProtoInit(&gd, addr, 0x045Eu, 0x0B12u, false);
+		gd.announced = gd.identified = true;
+		rx(&gd, "0630013a00410001002c01010028aebcb5f1daa80a8a3d51887f8e9b51896de60b295dd9c46b789a650bc10a974c00000000457bafe90000000000000000");
+		assert(gd.authState == GIP_AUTH_HELLO && gd.poweredOn);
+		tx(&gd, "012001090006203a0000000000");
+		tx(&gd, "0630010600c100010000");
+		// the client hello request: declined at once (error 01)
+		rx(&gd, "0630020e0042000200540000000000000000");
+		tx(&gd, "012002090006200e0000000000");
+		tx(&gd, "0630020600c201020000");
+		assert(gd.authState == GIP_AUTH_DECLINED && gd.authDeclines == 1);
+		// a chunked host message (v2 host public key, 82 B): the ACKs
+		// match the genuine controller's byte for byte
+		rx(&gd, "06f007ba005200410025004425020040bd61e9822eb4c4239eb6744d78951b6e3efaf0afee9e5d31083a0a7eb9c23d2824623e1f91c5b3a99be9b78670fb9ece");
+		tx(&gd, "012007090006203a0000001800");
+		assert(!gd.authReplyPending);
+		rx(&gd, "06b00798003a2c81459f78fc53910804240c7a9bbb330000000000000000");
+		tx(&gd, "01200709000620520000000000");
+		assert(gd.authReplyPending && gd.authRxHave == 82);
+		rx(&gd, "06a007800052"); // data complete: nothing more
+		tx(&gd, "0630070600c101250000");
+		assert(gipProtoNextCtrlTx(&gd, b, 3000) == 0 || b[0] != GIP_CMD_AUTH);
+		// the host's complete
+		rx(&gd, "06200a020100");
+		assert(gd.authState == GIP_AUTH_DONE && !gd.authReplyPending);
+
+		// relay hook: gets the reassembled message, answers like the chip
+		static uint16_t relayLen;
+		static uint8_t relayCmd;
+		static uint8_t longMsg[100];
+		GipProto gh;
+		gipProtoInit(&gh, addr, 0x045Eu, 0x0B12u, false);
+		gh.announced = gh.identified = true;
+		gh.authRelay = [](GipProto *gp, uint8_t seq, const uint8_t *m, uint16_t n) {
+			relayLen = n;
+			relayCmd = m[3];
+			if (m[3] == 0x25) {
+				static const uint8_t ok[6] = { 0x00, 0xC1, 0x00, 0x01, 0x00, 0x00 };
+				gipAuthReply(gp, seq, ok, 6);
+			} else {
+				for (int i = 0; i < 100; i++)
+					longMsg[i] = (uint8_t)i;
+				assert(gipAuthSendLong(gp, seq, longMsg, 100));
+			}
+		};
+		rx(&gh, "06f007ba005200410025004425020040bd61e9822eb4c4239eb6744d78951b6e3efaf0afee9e5d31083a0a7eb9c23d2824623e1f91c5b3a99be9b78670fb9ece");
+		gipProtoNextCtrlTx(&gh, b, 3000);
+		rx(&gh, "06b00798003a2c81459f78fc53910804240c7a9bbb330000000000000000");
+		assert(relayLen == 82 && relayCmd == 0x25 && gh.authState == GIP_AUTH_RELAYED);
+		gipProtoNextCtrlTx(&gh, b, 3000);
+		tx(&gh, "0630070600c100010000");
+		rx(&gh, "0630020e0042002300040300000000000000"); // a request
+		assert(relayCmd == 0x23);
+		gipProtoNextCtrlTx(&gh, b, 3000); // its ACK
+		uint8_t n0 = gipProtoNextCtrlTx(&gh, b, 3000);
+		assert(n0 == 64 && b[0] == GIP_CMD_AUTH && b[1] == 0xF0 && b[2] == 0x02 && b[5] == 100);
+		// waits for the ACK (status / neutral input may go out)
+		while (gipProtoNextCtrlTx(&gh, b, 3010))
+			assert(b[0] != GIP_CMD_AUTH);
+		const uint8_t ackA[13] = { GIP_CMD_ACK, GIP_FLAG_SYSTEM, 2, 9, 0, GIP_CMD_AUTH, GIP_FLAG_SYSTEM, 58, 0, 0, 0, 42, 0 };
+		gipProtoOnRx(&gh, ackA, 13, 3020);
+		n0 = gipProtoNextCtrlTx(&gh, b, 3030);
+		assert(n0 == 6 + 42 && b[1] == 0xB0 && b[5] == 58 && b[6] == 58 && b[47] == 99);
+		const uint8_t ackB[13] = { GIP_CMD_ACK, GIP_FLAG_SYSTEM, 2, 9, 0, GIP_CMD_AUTH, GIP_FLAG_SYSTEM, 100, 0, 0, 0, 0, 0 };
+		gipProtoOnRx(&gh, ackB, 13, 3040);
+		tx(&gh, "06a002800064");
 	}
 
 	// Elite 2 profile protocol replayed against the genuine capture
