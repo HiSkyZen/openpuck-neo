@@ -3,17 +3,18 @@ validator the firmware runs before every attach (usb_desc_check.h).
 
 Compiles the real usb_desc_check.h and gip_usb_desc.h on the host and checks:
   - the descriptors every GIP mode serves (device, configuration as the core
-    assembles it, MS OS 1.0 string + Extended Compat ID, no BOS) pass and
-    match MS-GIPUSB 2.2.1-2.2.3: bcdUSB 2.00, FF/47/D0, EP0 64, IF0 the GIP
-    data interface (interrupt IN + OUT, 64 B, 4 ms), XGIP10 on IF0;
+    assembles it, MS OS 1.0 string + Extended Compat ID, no BOS) pass, and
+    equal a genuine Series X|S pad's (045E:0B12 fw 0x0509, read from its hub
+    with IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION on 2026-12-05) byte for
+    byte, except the isochronous endpoints, renumbered 0x03/0x83 -> 0x08/0x88
+    for the nRF52840; serial in the genuine 28-hex-digit form;
   - the 2026-12-05 composite build that bugchecked Windows (1209:4F58,
     class 00, 3 interfaces, XGIP10 in an MS OS 2.0 function subset) is
     rejected with UDC_XGIP_COMPOSITE, and so is XGIP10 in an MS OS 1.0
     compat descriptor of any usbccgp composite;
   - the core's WebUSB BOS + MS OS 2.0 (WINUSB) set passes on a puck-style
     composite, so non-GIP modes are not flagged;
-  - a genuine-controller layout (IF0 GIP, IF1 audio alts with isochronous
-    endpoints, IF2 alts) parses when the nRF52840 endpoint rule is off;
+  - the genuine layout itself parses when the nRF52840 endpoint rule is off;
   - malformed descriptors are each caught (wTotalLength, bNumInterfaces,
     interface order, endpoint count / address / duplicate / size / interval,
     BOS on USB 2.00, MS OS 2.0 lengths).
@@ -62,22 +63,49 @@ static void finishCfg(Bytes &c, uint8_t numIf)
 	c[4] = numIf;
 }
 
-// Configuration as the core assembles it: header, GIP (IN allocated first ->
-// 0x81, OUT -> 0x01), then for the composite modes the WebUSB vendor
-// interface (TUD_VENDOR_DESCRIPTOR, next endpoints 0x02 / 0x82).
-static Bytes gipConfig(bool composite)
+// Configuration as the core assembles it: its 9-byte header (bNumInterfaces
+// from allocInterface(3), attributes / power from usbIdentity) + GIP_FUNC_DESC
+static Bytes gipConfig()
 {
 	Bytes c = { 9, 2, 0, 0, 0, 1, 0, 0xA0, 250 };
-	uint8_t itf[GIP_ITF_DESC_LEN];
-	gipBuildInterfaceDesc(itf, 0, 0x81, 0x01);
-	c.insert(c.end(), itf, itf + GIP_ITF_DESC_LEN);
-	if (composite) {
-		const uint8_t web[] = { 9, 4, 1, 0, 2, 0xFF, 0, 0, 4,
-					7, 5, 0x02, 2, 64, 0, 0,
-					7, 5, 0x82, 2, 64, 0, 0 };
-		c.insert(c.end(), web, web + sizeof web);
-	}
-	finishCfg(c, composite ? 2 : 1);
+	c.insert(c.end(), GIP_FUNC_DESC, GIP_FUNC_DESC + GIP_FUNC_DESC_LEN);
+	finishCfg(c, GIP_NUM_ITF);
+	return c;
+}
+
+// Genuine Xbox Series X|S controller (Model 1914), bcdDevice 0x0509
+static const uint8_t GENUINE_DEV[18] = {
+	0x12, 0x01, 0x00, 0x02, 0xFF, 0x47, 0xD0, 0x40, 0x5E, 0x04, 0x12, 0x0B,
+	0x09, 0x05, 0x01, 0x02, 0x03, 0x01
+};
+static const uint8_t GENUINE_CFG[119] = {
+	0x09, 0x02, 0x77, 0x00, 0x03, 0x01, 0x00, 0xA0, 0xFA, 0x09, 0x04, 0x00,
+	0x00, 0x02, 0xFF, 0x47, 0xD0, 0x00, 0x07, 0x05, 0x02, 0x03, 0x40, 0x00,
+	0x04, 0x07, 0x05, 0x82, 0x03, 0x40, 0x00, 0x04, 0x09, 0x04, 0x00, 0x01,
+	0x02, 0xFF, 0x47, 0xD0, 0x00, 0x07, 0x05, 0x02, 0x03, 0x40, 0x00, 0x04,
+	0x07, 0x05, 0x82, 0x03, 0x40, 0x00, 0x02, 0x09, 0x04, 0x01, 0x00, 0x00,
+	0xFF, 0x47, 0xD0, 0x00, 0x09, 0x04, 0x01, 0x01, 0x02, 0xFF, 0x47, 0xD0,
+	0x00, 0x07, 0x05, 0x03, 0x01, 0xE4, 0x00, 0x01, 0x07, 0x05, 0x83, 0x01,
+	0x40, 0x00, 0x01, 0x09, 0x04, 0x02, 0x00, 0x00, 0xFF, 0x47, 0xD0, 0x00,
+	0x09, 0x04, 0x02, 0x01, 0x02, 0xFF, 0x47, 0xD0, 0x00, 0x07, 0x05, 0x04,
+	0x02, 0x40, 0x00, 0x00, 0x07, 0x05, 0x84, 0x02, 0x40, 0x00, 0x00
+};
+// offsets of the two isochronous bEndpointAddress bytes in GENUINE_CFG
+#define GENUINE_ISO_OUT_AT 75
+#define GENUINE_ISO_IN_AT 82
+
+// A GIP data interface + WebUSB vendor interface: the shape the malformed-
+// descriptor cases mutate (their offsets count from this layout)
+static Bytes webConfig()
+{
+	Bytes c = { 9, 2, 0, 0, 0, 1, 0, 0xA0, 250,
+		    9, 4, 0, 0, 2, 0xFF, 0x47, 0xD0, 0,
+		    7, 5, 0x81, 3, 64, 0, 4,
+		    7, 5, 0x01, 3, 64, 0, 4,
+		    9, 4, 1, 0, 2, 0xFF, 0, 0, 4,
+		    7, 5, 0x02, 2, 64, 0, 0,
+		    7, 5, 0x82, 2, 64, 0, 0 };
+	finishCfg(c, 2);
 	return c;
 }
 
@@ -166,13 +194,13 @@ static int check(const Bytes &dev, const Bytes &cfg, UdcInfo *info = nullptr)
 int main()
 {
 	// --- every GIP mode: what the firmware serves -----------------------
-	for (int m = 0; m < 4; m++) {
-		const bool elite2 = m & 1, composite = (m & 2) != 0;
-		Bytes dev = gipDevice(elite2), cfg = gipConfig(composite);
+	for (int m = 0; m < 2; m++) {
+		const bool elite2 = m & 1;
+		Bytes dev = gipDevice(elite2), cfg = gipConfig();
 		UdcInfo info;
 		assert(check(dev, cfg, &info) == UDC_OK);
 		assert(!info.composite);
-		assert(info.numIf == (composite ? 2 : 1));
+		assert(info.numIf == 3);
 		assert(udcCheckGipDataInterface(cfg.data(), (uint16_t)cfg.size()) == UDC_OK);
 		assert(udcCheckBos(dev.data(), nullptr, 0, nullptr, nullptr) == UDC_OK);
 		uint8_t vendor = 0;
@@ -182,30 +210,75 @@ int main()
 		// a BOS would be served under bcdUSB 2.00
 		Bytes bos = adafruitBos();
 		assert(udcCheckBos(dev.data(), bos.data(), (uint16_t)bos.size(), nullptr, nullptr) == UDC_BOS_BCD);
-		// MS-GIPUSB 2.2.1: bcdUSB 2.00, FF/47/D0, EP0 64, one configuration
-		assert(dev[2] == 0x00 && dev[3] == 0x02 && dev[4] == 0xFF && dev[5] == 0x47 && dev[6] == 0xD0);
-		assert(dev[7] == 64 && dev[17] == 1);
-		// configuration: remote wakeup + bus powered 500 mA
-		assert(cfg[7] == 0xA0 && cfg[8] == 250);
+		// the genuine device descriptor, but for PID / bcdDevice on Elite 2
+		assert(memcmp(dev.data(), GENUINE_DEV, 10) == 0);
+		assert(dev[14] == 1 && dev[15] == 2 && dev[16] == 3 && dev[17] == 1);
+		if (!elite2)
+			assert(memcmp(dev.data(), GENUINE_DEV, 18) == 0);
 	}
-	// a GIP device whose IF0 is not the data interface
+	// the genuine configuration, byte for byte, but for the iso endpoints
 	{
-		Bytes dev = gipDevice(false), cfg = gipConfig(true);
+		Bytes cfg = gipConfig();
+		assert(cfg.size() == sizeof GENUINE_CFG);
+		for (size_t i = 0; i < sizeof GENUINE_CFG; i++) {
+			if (i == GENUINE_ISO_OUT_AT) {
+				assert(GENUINE_CFG[i] == 0x03 && cfg[i] == GIP_EP_AUDIO_OUT);
+			} else if (i == GENUINE_ISO_IN_AT) {
+				assert(GENUINE_CFG[i] == 0x83 && cfg[i] == GIP_EP_AUDIO_IN);
+			} else if (cfg[i] != GENUINE_CFG[i]) {
+				printf("config differs from genuine at %zu: %02X vs %02X\n", i, cfg[i], GENUINE_CFG[i]);
+				assert(0);
+			}
+		}
+		// the genuine set fails only the nRF52840 isochronous-EP rule
+		Bytes gdev(GENUINE_DEV, GENUINE_DEV + 18);
+		UdcInfo info;
+		assert(udcCheckConfig(gdev.data(), GENUINE_CFG, sizeof GENUINE_CFG, &info, false) == UDC_OK);
+		assert(!info.composite && info.numIf == 3);
+		assert(udcCheckGipDataInterface(GENUINE_CFG, sizeof GENUINE_CFG) == UDC_OK);
+		assert(udcCheckConfig(gdev.data(), GENUINE_CFG, sizeof GENUINE_CFG, &info) == UDC_EP_ADDR);
+	}
+	// serial: 14 digits as ASCII hex, last digit = mode, stable per unit
+	{
+		char a[29], b[29], c[29], d[29];
+		gipBuildSerial(a, "FXB996020F511", 20);
+		gipBuildSerial(b, "FXB996020F511", 24);
+		gipBuildSerial(c, "FXB996020F512", 20);
+		gipBuildSerial(d, "FXB996020F511", 20);
+		assert(strlen(a) == 28 && strcmp(a, b) != 0 && strcmp(a, c) != 0);
+		assert(strcmp(a, d) == 0);
+		for (int i = 0; i < 28; i += 2)
+			assert(a[i] == '3' && a[i + 1] >= '0' && a[i + 1] <= '9');
+		assert(a[27] == '0' && b[27] == '4');
+	}
+	// GIP layouts the guard must refuse
+	{
+		Bytes dev = gipDevice(false), cfg = gipConfig();
 		cfg[9 + 5] = 0x03;
 		assert(check(dev, cfg) == UDC_GIP_LAYOUT);
-		Bytes c2 = gipConfig(false);
-		c2[9 + 9 + 6] = 8; // IN bInterval 8 > 4
+		Bytes c2 = gipConfig();
+		c2[9 + 9 + 7 + 6] = 8; // alt 0 IN bInterval 8 > 4
 		assert(check(dev, c2) == UDC_OK);
 		assert(udcCheckGipDataInterface(c2.data(), (uint16_t)c2.size()) == UDC_GIP_LAYOUT);
+		// an endpoint of IF0 reused by IF2
+		Bytes c3 = gipConfig();
+		assert(c3[9 + 96 + 2] == GIP_EP_BULK_OUT);
+		c3[9 + 96 + 2] = GIP_EP_DATA_OUT;
+		assert(check(dev, c3) == UDC_EP_DUP);
+		// alternates out of order
+		Bytes c4 = gipConfig();
+		c4[9 + 23 + 3] = 2;
+		assert(check(dev, c4) == UDC_IF_ORDER);
 	}
 
 	// --- the build that bugchecked Windows ------------------------------
 	{
 		Bytes dev = { 18, 1, 0x10, 0x02, 0, 0, 0, 64, 0x09, 0x12, 0x58, 0x4F, 0x09, 0x05, 1, 2, 3, 1 };
 		Bytes cfg = { 9, 2, 0, 0, 0, 1, 0, 0xA0, 250 };
-		uint8_t itf[GIP_ITF_DESC_LEN];
-		gipBuildInterfaceDesc(itf, 0, 0x81, 0x01);
-		cfg.insert(cfg.end(), itf, itf + GIP_ITF_DESC_LEN);
+		const uint8_t itf[] = { 9, 4, 0, 0, 2, 0xFF, 0x47, 0xD0, 0,
+					7, 5, 0x81, 3, 64, 0, 4,
+					7, 5, 0x01, 3, 64, 0, 4 };
+		cfg.insert(cfg.end(), itf, itf + sizeof itf);
 		const uint8_t mouse[] = { 9, 4, 1, 0, 1, 3, 1, 2, 0,
 					  9, 0x21, 0x11, 0x01, 0, 1, 0x22, 52, 0,
 					  7, 5, 0x82, 3, 4, 0, 10 };
@@ -264,64 +337,37 @@ int main()
 		assert(udcCheckBos(dev.data(), bos.data(), (uint16_t)bos.size(), nullptr, nullptr) == UDC_BOS);
 	}
 
-	// --- genuine-controller layout (MS-GIPUSB 2.2.2 / 2.2.4) --------------
-	{
-		Bytes dev = gipDevice(false);
-		Bytes cfg = { 9, 2, 0, 0, 0, 1, 0, 0xA0, 250 };
-		uint8_t itf[GIP_ITF_DESC_LEN];
-		gipBuildInterfaceDesc(itf, 0, 0x82, 0x02);
-		cfg.insert(cfg.end(), itf, itf + GIP_ITF_DESC_LEN);
-		const uint8_t rest[] = {
-			9, 4, 1, 0, 0, 0xFF, 0x47, 0xD0, 0,
-			9, 4, 1, 1, 2, 0xFF, 0x47, 0xD0, 0,
-			7, 5, 0x03, 1, 0xE4, 0, 1,
-			7, 5, 0x83, 1, 0x40, 0, 1,
-			9, 4, 2, 0, 0, 0xFF, 0x47, 0xD0, 0,
-			9, 4, 2, 1, 2, 0xFF, 0x47, 0xD0, 0,
-			7, 5, 0x04, 2, 64, 0, 0,
-			7, 5, 0x84, 2, 64, 0, 0,
-		};
-		cfg.insert(cfg.end(), rest, rest + sizeof rest);
-		finishCfg(cfg, 3);
-		UdcInfo info;
-		assert(udcCheckConfig(dev.data(), cfg.data(), (uint16_t)cfg.size(), &info, false) == UDC_OK);
-		assert(!info.composite && info.numIf == 3);
-		assert(udcCheckGipDataInterface(cfg.data(), (uint16_t)cfg.size()) == UDC_OK);
-		// isochronous on EP3: the nRF52840 only has EP8 for that
-		assert(udcCheckConfig(dev.data(), cfg.data(), (uint16_t)cfg.size(), &info) == UDC_EP_ADDR);
-	}
-
 	// --- malformed descriptors -------------------------------------------
 	{
 		const Bytes dev = gipDevice(false);
 		Bytes c;
-		c = gipConfig(true); put16(c, 2, (uint16_t)(c.size() - 1));
+		c = webConfig(); put16(c, 2, (uint16_t)(c.size() - 1));
 		assert(check(dev, c) == UDC_CFG_TOTAL || check(dev, c) == UDC_DESC_LEN);
-		c = gipConfig(true); c.push_back(0);
+		c = webConfig(); c.push_back(0);
 		assert(check(dev, c) == UDC_OK); // bytes past wTotalLength are not sent
-		c = gipConfig(true); put16(c, 2, (uint16_t)(c.size() + 1));
+		c = webConfig(); put16(c, 2, (uint16_t)(c.size() + 1));
 		assert(check(dev, c) == UDC_CFG_TOTAL);
-		c = gipConfig(true); c[4] = 3;
+		c = webConfig(); c[4] = 3;
 		assert(check(dev, c) == UDC_NUM_IF);
-		c = gipConfig(true); c[9 + 23 + 2] = 2; // IF1 numbered 2
+		c = webConfig(); c[9 + 23 + 2] = 2; // IF1 numbered 2
 		assert(check(dev, c) == UDC_IF_ORDER);
-		c = gipConfig(true); c[9 + 4] = 3; // GIP claims 3 endpoints
+		c = webConfig(); c[9 + 4] = 3; // GIP claims 3 endpoints
 		assert(check(dev, c) == UDC_NUM_EP);
-		c = gipConfig(true); c[9 + 23 + 9 + 2] = 0x01; // WebUSB OUT = GIP OUT
+		c = webConfig(); c[9 + 23 + 9 + 2] = 0x01; // WebUSB OUT = GIP OUT
 		assert(check(dev, c) == UDC_EP_DUP);
-		c = gipConfig(true); c[9 + 23 + 9 + 2] = 0x09;
+		c = webConfig(); c[9 + 23 + 9 + 2] = 0x09;
 		assert(check(dev, c) == UDC_EP_ADDR);
-		c = gipConfig(true); c[9 + 23 + 9 + 2] = 0x00;
+		c = webConfig(); c[9 + 23 + 9 + 2] = 0x00;
 		assert(check(dev, c) == UDC_EP_ADDR);
-		c = gipConfig(true); c[9 + 9 + 4] = 65;
+		c = webConfig(); c[9 + 9 + 4] = 65;
 		assert(check(dev, c) == UDC_EP_SIZE);
-		c = gipConfig(true); c[9 + 9 + 6] = 0;
+		c = webConfig(); c[9 + 9 + 6] = 0;
 		assert(check(dev, c) == UDC_EP_INTERVAL);
-		c = gipConfig(true); c[9 + 9 + 3] = 1; // isochronous on EP1
+		c = webConfig(); c[9 + 9 + 3] = 1; // isochronous on EP1
 		assert(check(dev, c) == UDC_EP_ADDR);
-		c = gipConfig(true); c[7] = 0x20;
+		c = webConfig(); c[7] = 0x20;
 		assert(check(dev, c) == UDC_POWER);
-		c = gipConfig(true); c[9 + 9] = 1; // endpoint bLength 1
+		c = webConfig(); c[9 + 9] = 1; // endpoint bLength 1
 		assert(check(dev, c) == UDC_DESC_LEN);
 		Bytes d2 = dev; d2[7] = 63;
 		assert(udcCheckDevice(d2.data(), 18) == UDC_DEV_EP0);

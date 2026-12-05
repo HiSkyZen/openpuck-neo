@@ -1,5 +1,5 @@
 // mode_xbox_gip.cpp -- Xbox Series X (045E:0B12) and Elite Series 2 (045E:0B00)
-// MS-GIPUSB personality: composite (GIP + WebUSB) and clean (GIP only)
+// MS-GIPUSB personality, enumerating as the genuine wired pad (gip_usb_desc.h)
 #include "mode_xbox_gip.h"
 #include "gip_proto.h"
 #include "gip_usb_desc.h"
@@ -21,11 +21,10 @@ XboxGipController g_xboxGipCtl;
 #define GIP_CONN_MS 1200u
 #define GIP_RX_QLEN 8u
 
-// Composite and clean GIP share one USB shape (gip_usb_desc.h): a USB 2.00
-// FF/47/D0 device under the Microsoft IDs, MS OS 1.0 XGIP10 on IF0, no BOS.
-// No GIP mode serves a BOS or an MS OS 2.0 set: the composite build that did
-// (1209:4F58, XGIP10 in an MS OS 2.0 function subset) let usbccgp split IF0
-// off, and dc1-controller starting on that child PDO bugchecked Windows.
+// No GIP mode serves a BOS or an MS OS 2.0 set: a genuine pad has neither, and
+// the build that did (1209:4F58, XGIP10 in an MS OS 2.0 function subset) let
+// usbccgp split IF0 off; dc1-controller starting on that child PDO bugchecked
+// Windows.
 extern "C" uint8_t const *__real_tud_descriptor_bos_cb(void);
 extern "C" uint8_t const *__wrap_tud_descriptor_bos_cb(void)
 {
@@ -71,6 +70,10 @@ struct GipUsbState {
 	uint8_t rhport;
 	uint8_t epIn;
 	uint8_t epOut;
+	// bAlternateSetting the host selected on IF0..IF2
+	uint8_t alt[GIP_NUM_ITF];
+	bool audioOpen;
+	bool bulkOpen;
 
 	// Staged TX buffers (ctrl has priority over input reports)
 	volatile bool ctrlTxPending;
@@ -83,6 +86,10 @@ struct GipUsbState {
 
 	CFG_TUD_MEM_ALIGN uint8_t dmaIn[GIP_MAX_PACKET];
 	CFG_TUD_MEM_ALIGN uint8_t dmaOut[GIP_MAX_PACKET];
+	// IF1 / IF2 OUT data is drained and dropped: the puck has no headset
+	// jack, so it never announces the headset client that carries audio
+	CFG_TUD_MEM_ALIGN uint8_t sinkAudio[GIP_AUDIO_OUT_SIZE];
+	CFG_TUD_MEM_ALIGN uint8_t sinkBulk[64];
 
 	GipRxMsg rxQ[GIP_RX_QLEN];
 	volatile uint8_t rxHead;
@@ -154,46 +161,113 @@ static uint16_t gip_open(uint8_t rhport, tusb_desc_interface_t const *itf,
 	    max_len < sizeof(tusb_desc_interface_t))
 		return 0;
 	if (itf->bInterfaceClass != 0xFF || itf->bInterfaceSubClass != 0x47 ||
-	    itf->bInterfaceProtocol != 0xD0)
+	    itf->bInterfaceProtocol != 0xD0 || itf->bAlternateSetting != 0 ||
+	    itf->bInterfaceNumber >= GIP_NUM_ITF)
 		return 0;
 
+	// TinyUSB calls open() once per interface number, with every alternate
+	// setting of it following: consume them all and open each endpoint
+	// once (IF0's two alternates share 0x02 / 0x82).
+	const uint8_t num = itf->bInterfaceNumber;
 	const uint8_t *p = (const uint8_t *)itf;
-	uint16_t pos = itf->bLength;
-	const tusb_desc_endpoint_t *epIn = nullptr, *epOut = nullptr;
-	for (uint8_t n = 0; n < itf->bNumEndpoints && pos < max_len; n++) {
-		if (pos + sizeof(tusb_desc_endpoint_t) > max_len)
+	uint16_t pos = 0;
+	const tusb_desc_endpoint_t *eps[4] = {};
+	uint8_t neps = 0;
+	while (pos + 2u <= max_len) {
+		const uint8_t bl = p[pos], ty = p[pos + 1];
+		if (bl < 2 || pos + bl > max_len)
 			return 0;
-		const tusb_desc_endpoint_t *ep =
-			(const tusb_desc_endpoint_t *)(p + pos);
-		if (ep->bDescriptorType != TUSB_DESC_ENDPOINT)
-			return 0;
-		if (tu_edpt_dir(ep->bEndpointAddress) == TUSB_DIR_IN)
-			epIn = ep;
-		else
-			epOut = ep;
-		pos += ep->bLength;
+		if (ty == TUSB_DESC_INTERFACE) {
+			if (pos && p[pos + 2] != num)
+				break;
+		} else if (ty == TUSB_DESC_ENDPOINT) {
+			const tusb_desc_endpoint_t *ep =
+				(const tusb_desc_endpoint_t *)(p + pos);
+			bool seen = false;
+			for (uint8_t i = 0; i < neps; i++)
+				seen |= eps[i]->bEndpointAddress ==
+					ep->bEndpointAddress;
+			if (!seen) {
+				if (neps == 4)
+					return 0;
+				eps[neps++] = ep;
+			}
+		} else if (ty == TUSB_DESC_INTERFACE_ASSOCIATION) {
+			break;
+		}
+		pos = (uint16_t)(pos + bl);
 	}
-	if (!epIn || !epOut)
-		return 0;
-	if (!usbd_edpt_open(rhport, epIn))
-		return 0;
-	if (!usbd_edpt_open(rhport, epOut)) {
-		usbd_edpt_close(rhport, epIn->bEndpointAddress);
-		return 0;
+
+	for (uint8_t i = 0; i < neps; i++) {
+		if (!usbd_edpt_open(rhport, eps[i])) {
+			while (i--)
+				usbd_edpt_close(rhport,
+						eps[i]->bEndpointAddress);
+			return 0;
+		}
 	}
 	g_gipUsb.rhport = rhport;
-	g_gipUsb.epIn = epIn->bEndpointAddress;
-	g_gipUsb.epOut = epOut->bEndpointAddress;
-	g_gipUsb.inUse = true;
-	g_gipUsb.outRearm = !usbd_edpt_xfer(rhport, g_gipUsb.epOut,
-					    g_gipUsb.dmaOut,
-					    sizeof(g_gipUsb.dmaOut));
+	g_gipUsb.alt[num] = 0;
+	if (num == 0) {
+		g_gipUsb.epIn = GIP_EP_DATA_IN;
+		g_gipUsb.epOut = GIP_EP_DATA_OUT;
+		g_gipUsb.inUse = true;
+		g_gipUsb.outRearm = !usbd_edpt_xfer(rhport, g_gipUsb.epOut,
+						    g_gipUsb.dmaOut,
+						    sizeof(g_gipUsb.dmaOut));
+	} else if (num == 1) {
+		g_gipUsb.audioOpen = neps != 0;
+	} else {
+		g_gipUsb.bulkOpen = neps != 0;
+	}
 	return pos;
+}
+
+static void gipArmSinks(uint8_t rhport)
+{
+	if (g_gipUsb.audioOpen && g_gipUsb.alt[1] == 1 &&
+	    !usbd_edpt_busy(rhport, GIP_EP_AUDIO_OUT))
+		usbd_edpt_xfer(rhport, GIP_EP_AUDIO_OUT, g_gipUsb.sinkAudio,
+			       sizeof(g_gipUsb.sinkAudio));
+	if (g_gipUsb.bulkOpen && g_gipUsb.alt[2] == 1 &&
+	    !usbd_edpt_busy(rhport, GIP_EP_BULK_OUT))
+		usbd_edpt_xfer(rhport, GIP_EP_BULK_OUT, g_gipUsb.sinkBulk,
+			       sizeof(g_gipUsb.sinkBulk));
+}
+
+// SET_INTERFACE / GET_INTERFACE on IF0..IF2: alternates 0 and 1 are valid on
+// every interface, as on the genuine pad
+static bool gipAltRequest(uint8_t rhport, uint8_t stage,
+			  const tusb_control_request_t *request)
+{
+	if (request->bmRequestType_bit.type != TUSB_REQ_TYPE_STANDARD ||
+	    request->bmRequestType_bit.recipient != TUSB_REQ_RCPT_INTERFACE)
+		return false;
+	const uint8_t itf = tu_u16_low(request->wIndex);
+	if (itf >= GIP_NUM_ITF)
+		return false;
+	if (request->bRequest == TUSB_REQ_GET_INTERFACE) {
+		if (stage == CONTROL_STAGE_SETUP)
+			return tud_control_xfer(rhport, request,
+						&g_gipUsb.alt[itf], 1);
+		return true;
+	}
+	if (request->bRequest != TUSB_REQ_SET_INTERFACE)
+		return false;
+	if (stage != CONTROL_STAGE_SETUP)
+		return true;
+	if (request->wValue > 1)
+		return false;
+	g_gipUsb.alt[itf] = (uint8_t)request->wValue;
+	gipArmSinks(rhport);
+	return tud_control_status(rhport, request);
 }
 
 static bool gip_ctrl(uint8_t rhport, uint8_t stage,
 		     tusb_control_request_t const *request)
 {
+	if (request && gipAltRequest(rhport, stage, request))
+		return true;
 	return xboxGipVendorControlXfer(rhport, stage, request);
 }
 
@@ -202,6 +276,12 @@ static bool gip_xfer(uint8_t rhport, uint8_t ep, xfer_result_t result,
 {
 	if (!g_gipUsb.inUse || rhport != g_gipUsb.rhport)
 		return false;
+	if (ep == GIP_EP_AUDIO_OUT || ep == GIP_EP_BULK_OUT) {
+		gipArmSinks(rhport);
+		return true;
+	}
+	if (ep == GIP_EP_AUDIO_IN || ep == GIP_EP_BULK_IN)
+		return true;
 	if (ep == g_gipUsb.epIn)
 		return true;
 	if (ep != g_gipUsb.epOut)
@@ -250,14 +330,16 @@ class Adafruit_USBD_XboxGip : public Adafruit_USBD_Interface {
 					uint16_t bufsize) override
 	{
 		if (!buf)
-			return GIP_ITF_DESC_LEN;
-		if (bufsize < GIP_ITF_DESC_LEN)
+			return GIP_FUNC_DESC_LEN;
+		if (bufsize < GIP_FUNC_DESC_LEN)
 			return 0;
-		uint8_t itfnum = TinyUSBDevice.allocInterface(1);
-		uint8_t epIn = TinyUSBDevice.allocEndpoint(TUSB_DIR_IN);
-		uint8_t epOut = TinyUSBDevice.allocEndpoint(TUSB_DIR_OUT);
-		gipBuildInterfaceDesc(buf, itfnum, epIn, epOut);
-		return GIP_ITF_DESC_LEN;
+		// Fixed numbers, as on the genuine pad: a GIP mode registers
+		// nothing else (OpenPuck.ino), and usbDescGuardBeforeAttach
+		// refuses any other layout before the host sees it.
+		if (TinyUSBDevice.allocInterface(GIP_NUM_ITF) != 0)
+			return 0;
+		memcpy(buf, GIP_FUNC_DESC, GIP_FUNC_DESC_LEN);
+		return GIP_FUNC_DESC_LEN;
 	}
 	bool begin()
 	{
@@ -353,14 +435,15 @@ void XboxGipController::usbIdentity()
 {
 	const bool elite2 = modeIsXboxElite2(g_usbMode);
 	USBDevice.setID(0x045E, gipUsbPid(elite2));
-	// after usb_web.begin() too (setup calls this again): the core's WebUSB
-	// begin() raises bcdUSB to 2.10 for its BOS, which no GIP mode serves
 	USBDevice.setVersion(GIP_USB_BCD);
 	USBDevice.setDeviceVersion(gipUsbBcdDevice(elite2));
 	USBDevice.setManufacturerDescriptor("Microsoft");
-	USBDevice.setProductDescriptor(
-		elite2 ? "Xbox Elite Wireless Controller Series 2" :
-			 "Xbox Wireless Controller");
+	// the genuine iProduct; Windows names the device from its INF
+	USBDevice.setProductDescriptor("Controller");
+	// after setup()'s per-mode serial, which this replaces
+	static char serial[29];
+	gipBuildSerial(serial, g_unit, g_usbMode);
+	USBDevice.setSerialDescriptor(serial);
 	USBDevice.setConfigurationAttribute(0xA0);
 	USBDevice.setConfigurationMaxPower(500);
 	tusb_desc_device_t *dev =

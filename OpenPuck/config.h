@@ -99,17 +99,17 @@
 // See mode_wake.h.
 #define MODE_WAKE 16
 // 17 = Switch 2 Pro BLE, 18 = Switch 2 Pro USB, 19 = Joy-Con 2 USB (reserved; never renumbered or reused)
-// Xbox Series X|S (045E:0B12) GIP / MS-GIPUSB + 4-motor impulse triggers (+ wake mouse + WebUSB)
+// Xbox Series X|S (045E:0B12) GIP / MS-GIPUSB + 4-motor impulse triggers. Every GIP mode is one device with
+// the genuine pad's descriptors (gip_usb_desc.h): no wake mouse, no WebUSB; Quick Access + A back to Steam.
 #define MODE_XBOX_SX 20
-// Xbox Elite Wireless Controller Series 2 (045E:0B00) GIP + 4 paddles + 4-motor rumble (+ wake mouse + WebUSB)
+// Xbox Elite Wireless Controller Series 2 (045E:0B00) GIP + 4 paddles + 4-motor rumble
 #define MODE_XBOX_ELITE2 21
 // Sony DualSense Edge (054C:0DF2) + gyro + split trackpad + FnL/FnR/paddles (+ UAC1 audio + WebUSB)
 #define MODE_PS5_EDGE 22
 // DualSense Edge, CLEAN single-HID (+ UAC1 audio, no WebUSB/serial) for strict PC/console classification
 #define MODE_PS5_EDGE_GAME 23
-// Xbox Series X|S, CLEAN single-interface GIP (no wake mouse / WebUSB) for strict xboxgip.sys compatibility
+// Same device as 20 / 21 (kept so saved configs and older panels keep working); serial differs per mode
 #define MODE_XBOX_SX_CLEAN 24
-// Xbox Elite Series 2, CLEAN single-interface GIP (no wake mouse / WebUSB)
 #define MODE_XBOX_ELITE2_CLEAN 25
 #define MODE_MAX 25
 
@@ -143,11 +143,6 @@ static inline bool modeIsXboxGip(uint8_t m)
 static inline bool modeIsXboxElite2(uint8_t m)
 {
 	return m == MODE_XBOX_ELITE2 || m == MODE_XBOX_ELITE2_CLEAN;
-}
-
-static inline bool modeIsCleanXboxGip(uint8_t m)
-{
-	return m == MODE_XBOX_SX_CLEAN || m == MODE_XBOX_ELITE2_CLEAN;
 }
 
 static inline bool modeIsPuck(uint8_t m)

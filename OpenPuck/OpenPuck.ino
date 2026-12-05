@@ -253,12 +253,10 @@ void setup()
 	// Xbox 360 console mode presents a genuine pad to the console: no wake mouse, no WebUSB panel (same gating
 	// as the clean-PS modes -- the console would reject the extra interfaces).
 	const bool xboxClean = g_usbMode == MODE_XBOX360;
-	// Clean Xbox Series X / Elite 2 GIP modes drop Wake HID and WebUSB for
-	// strict single-interface xboxgip.sys / GameInput enumeration. The
-	// composite GIP modes keep WebUSB but never the wake mouse: they are one
-	// FF/47/D0 device bound whole by dc1-controller (gip_usb_desc.h), so on
-	// Windows no HID driver would ever load for it.
-	const bool gipClean = modeIsCleanXboxGip(g_usbMode);
+	// Xbox GIP modes are the genuine pad's descriptors and nothing else
+	// (gip_usb_desc.h): no wake mouse, no WebUSB. dc1-controller binds the
+	// whole FF/47/D0 device, so no other driver would load for an extra
+	// interface anyway.
 	const bool gip = modeIsXboxGip(g_usbMode);
 	// MODE_WAKE: one boot-protocol keyboard and nothing else (the S5 embedded controller watching the port runs a
 	// minimal USB stack written against real keyboards). Keeps remote wakeup in bmAttributes like a real keyboard.
@@ -349,12 +347,8 @@ void setup()
 
 		// WebUSB config panel -- every mode EXCEPT the PlayStation modes. Puck: registered above (IF 0) before wake +
 		// slots; other clean modes after controller. PS modes omit it to present a genuine single-HID PS controller.
-		if (!puckMode && !psClean && !xboxClean && !gipClean &&
-		    !wakeKbd)
+		if (!puckMode && !psClean && !xboxClean && !gip && !wakeKbd)
 			usb_web.begin();
-		// the core's WebUSB begin() set bcdUSB 2.10: put the GIP identity back
-		if (gip)
-			g_active->usbIdentity();
 		// bmAttributes: required(0x80) | remote_wakeup(0x20). Remote Wakeup lets us signal wake-from-sleep.
 		// The PS3/Sixaxis (the only clean-PS mode on this static path) advertises 0x80 only -- match it so a
 		// strict console doesn't see a capability the genuine pad never claims.

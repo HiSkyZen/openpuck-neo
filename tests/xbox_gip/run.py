@@ -48,10 +48,10 @@ int main()
 		assert(modeSwitchable(m));
 	}
 	assert(!modeValid(26));
-	assert(modeIsXboxGip(MODE_XBOX_SX) && !modeIsXboxElite2(MODE_XBOX_SX) && !modeIsCleanXboxGip(MODE_XBOX_SX));
-	assert(modeIsXboxGip(MODE_XBOX_ELITE2) && modeIsXboxElite2(MODE_XBOX_ELITE2) && !modeIsCleanXboxGip(MODE_XBOX_ELITE2));
-	assert(modeIsXboxGip(MODE_XBOX_SX_CLEAN) && modeIsCleanXboxGip(MODE_XBOX_SX_CLEAN));
-	assert(modeIsXboxGip(MODE_XBOX_ELITE2_CLEAN) && modeIsXboxElite2(MODE_XBOX_ELITE2_CLEAN) && modeIsCleanXboxGip(MODE_XBOX_ELITE2_CLEAN));
+	assert(modeIsXboxGip(MODE_XBOX_SX) && !modeIsXboxElite2(MODE_XBOX_SX));
+	assert(modeIsXboxGip(MODE_XBOX_ELITE2) && modeIsXboxElite2(MODE_XBOX_ELITE2));
+	assert(modeIsXboxGip(MODE_XBOX_SX_CLEAN) && !modeIsXboxElite2(MODE_XBOX_SX_CLEAN));
+	assert(modeIsXboxGip(MODE_XBOX_ELITE2_CLEAN) && modeIsXboxElite2(MODE_XBOX_ELITE2_CLEAN));
 	assert(etypeForMode(MODE_XBOX_SX) == ET_XBOX);
 	assert(etypeForMode(MODE_XBOX_ELITE2_CLEAN) == ET_XBOX);
 

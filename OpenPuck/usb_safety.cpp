@@ -2,6 +2,7 @@
 #include "usb_desc_check.h"
 #include "config.h"
 #include "fault_diag.h"
+#include "gip_usb_desc.h"
 #include "mode_xbox_gip.h"
 #include "usb_mount.h"
 #include "webusb_config.h"
@@ -162,6 +163,14 @@ static int udcCheckLive(void)
 			return r;
 		if (info.devClass != 0xFF || info.devSub != 0x47 ||
 		    info.devProto != 0xD0 || bcd != 0x0200u)
+			return UDC_GIP_LAYOUT;
+
+		// byte for byte the genuine layout (gip_usb_desc.h): an extra
+		// interface would put endpoints dc1-controller never opens
+		// next to the fixed-number ones
+		if (udcLe16(cfg + 2) != 9u + GIP_FUNC_DESC_LEN ||
+		    cfg[4] != GIP_NUM_ITF ||
+		    memcmp(cfg + 9, GIP_FUNC_DESC, GIP_FUNC_DESC_LEN) != 0)
 			return UDC_GIP_LAYOUT;
 	}
 	return UDC_OK;

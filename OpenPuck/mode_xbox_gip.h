@@ -1,5 +1,5 @@
 // mode_xbox_gip.h -- Xbox Series X (045E:0B12) and Elite Series 2 (045E:0B00)
-// MS-GIPUSB personality (composite + clean single-interface variants).
+// MS-GIPUSB personality with the genuine wired pad's descriptors.
 #pragma once
 #include "controllers.h"
 #include <Adafruit_TinyUSB.h>
