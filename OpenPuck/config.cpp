@@ -215,6 +215,7 @@ void rumbleStoreActive()
 }
 
 uint8_t g_swDigTrig[2] = { 1, DTRIG_PCT_DEFAULT };
+uint8_t g_bootGuard = 0;
 uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT;
 
 uint8_t g_jc2Set[J2_COUNT];
@@ -535,6 +536,8 @@ struct Cfg {
 	uint8_t jc2Set[J2_STORE];
 	// the Switch type's digital triggers (g_swDigTrig); 0xFF (older file) or out of range -> the default
 	uint8_t swDigTrig[2];
+	// boot guard (usb_safety.h): consecutive unconfirmed boots; 0xFF (older file) -> 0
+	uint8_t bootGuard;
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 static_assert(sizeof(Cfg) <= SJ_CAP_CFG, "cfg.bin outgrew its journal slot");
 
@@ -683,6 +686,7 @@ void saveCfg()
 	memcpy(c.jc2Set, g_jc2Set, sizeof g_jc2Set);
 	c.swDigTrig[0] = g_swDigTrig[0];
 	c.swDigTrig[1] = g_swDigTrig[1];
+	c.bootGuard = g_bootGuard;
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -956,6 +960,7 @@ void loadCfg()
 		g_swDigTrig[0] = c.swDigTrig[0];
 	if (c.swDigTrig[1] >= DTRIG_PCT_MIN && c.swDigTrig[1] <= DTRIG_PCT_MAX)
 		g_swDigTrig[1] = c.swDigTrig[1];
+	g_bootGuard = c.bootGuard == 0xFF ? 0 : (uint8_t)(c.bootGuard & 0x0F);
 	// after every Switch setting it may copy
 	memcpy(g_jc2Set, c.jc2Set, sizeof g_jc2Set);
 	jc2SetSeed();

@@ -51,6 +51,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "fault_diag.h"
 #include "fw_update.h"
 #include "usb_tx.h"
+#include "usb_safety.h"
 #include <stdio.h>
 
 #if CFG_TUD_HID < 4
@@ -129,6 +130,7 @@ void usbReenumerate(uint8_t k)
 	} else {
 		USBDevice.setConfigurationAttribute(0x80 | 0x20);
 	}
+	usbDescGuardBeforeAttach();
 	USBDevice.attach();
 }
 
@@ -199,6 +201,8 @@ void setup()
 		(void)rfRecoveryRequestJournalClear();
 #endif
 	loadCfg();
+	// may move this boot to MODE_STEAM (usb_safety.h); before every mode-dependent init below
+	bootGuardBegin();
 	// /binds.bin (or all-passthrough defaults) + /host.bin; both need cfg.bin loaded first
 	bindsFwInit();
 	// per-profile settings (built from the settings above on the first boot with them), then the live ones
@@ -222,6 +226,8 @@ void setup()
 	for (int s = 0; s < NSLOT; s++)
 		if (g_slot[s].used)
 			rfGenSessionAddr(s);
+
+	bootGuardCommit();
 
 	// decide USB presentation BEFORE registering interfaces
 	g_xbox = !modeIsPuck(g_usbMode);
@@ -248,8 +254,12 @@ void setup()
 	// as the clean-PS modes -- the console would reject the extra interfaces).
 	const bool xboxClean = g_usbMode == MODE_XBOX360;
 	// Clean Xbox Series X / Elite 2 GIP modes drop Wake HID and WebUSB for
-	// strict single-interface xboxgip.sys / GameInput enumeration.
+	// strict single-interface xboxgip.sys / GameInput enumeration. The
+	// composite GIP modes keep WebUSB but never the wake mouse: they are one
+	// FF/47/D0 device bound whole by dc1-controller (gip_usb_desc.h), so on
+	// Windows no HID driver would ever load for it.
 	const bool gipClean = modeIsCleanXboxGip(g_usbMode);
+	const bool gip = modeIsXboxGip(g_usbMode);
 	// MODE_WAKE: one boot-protocol keyboard and nothing else (the S5 embedded controller watching the port runs a
 	// minimal USB stack written against real keyboards). Keeps remote wakeup in bmAttributes like a real keyboard.
 	const bool wakeKbd = modeIsWake(g_usbMode);
@@ -334,7 +344,7 @@ void setup()
 		// no endpoint room for wake mouse on a normal puck boot -- wake is registered above instead). Skipped for PS
 		// modes so the device stays a genuine PlayStation controller without an unexpected mouse interface.
 		if (!puckMode && !keepCdc && !psClean && !modeIsPS(g_usbMode) &&
-		    !xboxClean && !gipClean && !wakeKbd)
+		    !xboxClean && !gip && !wakeKbd)
 			wakeHidBegin();
 
 		// WebUSB config panel -- every mode EXCEPT the PlayStation modes. Puck: registered above (IF 0) before wake +
@@ -342,6 +352,9 @@ void setup()
 		if (!puckMode && !psClean && !xboxClean && !gipClean &&
 		    !wakeKbd)
 			usb_web.begin();
+		// the core's WebUSB begin() set bcdUSB 2.10: put the GIP identity back
+		if (gip)
+			g_active->usbIdentity();
 		// bmAttributes: required(0x80) | remote_wakeup(0x20). Remote Wakeup lets us signal wake-from-sleep.
 		// The PS3/Sixaxis (the only clean-PS mode on this static path) advertises 0x80 only -- match it so a
 		// strict console doesn't see a capability the genuine pad never claims.
@@ -349,6 +362,7 @@ void setup()
 							      (0x80 | 0x20));
 
 		// re-attach with the final descriptor (host re-reads it fresh -> deterministic enumeration)
+		usbDescGuardBeforeAttach();
 		USBDevice.attach();
 	}
 	Serial.begin(115200);
@@ -472,6 +486,8 @@ void loop()
 	clockDiagTick();
 	// opt-in auto re-arm of the smart-power-on wake mode (no-op unless built with WAKE_AUTO_REARM)
 	wakeAutoRearmTask();
+	// GIP modes: clears the boot guard once the host's GIP driver runs, falls back to Steam if it never does
+	bootGuardTask();
 	if (g_dirty) {
 		g_dirty = false;
 		// A bond flash write erases+programs a page with interrupts effectively stalled for ms -- a known

@@ -389,6 +389,8 @@ static std::vector<uint8_t> makeFull()
 	// the Switch type's digital triggers: click off, point out of range (-> the default)
 	c.swDigTrig[0] = 0;
 	c.swDigTrig[1] = DTRIG_PCT_MAX + 1;
+	// boot guard: only the low nibble is the count
+	c.bootGuard = 0x12;
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -514,6 +516,7 @@ int main(int argc, char **argv)
 	assert(g_jc2Set[J2_RUMBLE_SCALE2] * 2 == g_typeRumbleScale[ET_SWITCH]);
 	assert(g_jc2Set[J2_HAP + HAP_STYLE] == g_typeHaptic[HAP_STYLE][ET_SWITCH]);
 	assert(g_swDigTrig[0] == 0 && g_swDigTrig[1] == DTRIG_PCT_DEFAULT);
+	assert(g_bootGuard == 2);
 	// an older file's Joy-Con 2 settings take the Switch type's, these included
 	assert(g_jc2Set[J2_DTRIG_CLICK] == 0 && g_jc2Set[J2_DTRIG_PCT] == DTRIG_PCT_DEFAULT);
 	assert(g_shortcutFlags == 56);

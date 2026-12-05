@@ -854,7 +854,7 @@ static void stringDescriptors()
 					      bytes[0] == 178);
 					CHECK(bytes[176] == '.' &&
 					      bytes[177] == 0);
-				} else if (modeIsCleanXboxGip(mode) &&
+				} else if (modeIsXboxGip(mode) &&
 					   index == 0xEE) {
 					CHECK(stringDelegations == before);
 					CHECK(descriptor != nullptr);
