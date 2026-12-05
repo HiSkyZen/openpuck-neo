@@ -515,6 +515,34 @@ static uint8_t s_lastInputLen;
 static uint32_t s_lastInputGen = 0xFFFFFFFFu;
 static uint8_t s_lastElitePaddles = 0xFF;
 
+// Elite 2: Quick Access + Start stands in for the controller's profile
+// button (Quick Access + Select is the Share / capture chord). Each press
+// steps 0 -> 1 -> 2 -> 3 -> 0 like the genuine button; profiles 1..3 pulse
+// that many times, 0 (no mapping) not at all. Start stays consumed until
+// it is let go, so releasing Quick Access first sends no Start.
+static void gipEliteProfileChord(uint8_t slot, uint32_t &raw)
+{
+	static bool held[NSLOT] = {}, consumed[NSLOT] = {};
+	if (slot >= NSLOT)
+		return;
+	const bool chord = (raw & (TB_QAM | TB_VIEW)) == (TB_QAM | TB_VIEW);
+	if (chord && !held[slot]) {
+		s_e2.active = (uint8_t)((s_e2.active + 1u) & 3u);
+		s_e2SaveAtMs = millis() | 1u;
+		if (s_e2.active)
+			hapticShortcutFeedback(slot, s_e2.active, true);
+	}
+	held[slot] = chord;
+	if (!(raw & TB_VIEW))
+		consumed[slot] = false;
+	else if (chord)
+		consumed[slot] = true;
+	if (consumed[slot])
+		raw &= ~(uint32_t)TB_VIEW;
+	if (chord)
+		raw &= ~(uint32_t)TB_QAM;
+}
+
 static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 {
 	if (!g_gipProto.poweredOn)
@@ -525,6 +553,15 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 		s_lastElitePaddles = 0xFF;
 	}
 	uint32_t raw = padDpadApplyIn(g_in[slot]);
+	static uint8_t s_lastProfile = 0xFF;
+	if (g_gipProto.isElite2) {
+		gipEliteProfileChord(slot, raw);
+		// a profile change goes out in 0x0C too (SDL reads it there)
+		if (s_e2.active != s_lastProfile) {
+			s_lastProfile = s_e2.active;
+			s_lastElitePaddles = 0xFF;
+		}
+	}
 	uint8_t extMask = 0, suppressPad = 0;
 	uint32_t consumeBtn = 0;
 	if (g_gipProto.isElite2) {
@@ -596,8 +633,13 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	const bool resend = g_gipProto.inputResend;
 	uint8_t pkt[GIP_MAX_PACKET];
 	g_gipProto.nowUs = micros();
-	uint8_t len = gipBuildInputReport(&g_gipProto, pkt, btn0, btn1, lt10,
-					  rt10, lx, ly, rx, ry, share, extMask);
+	// 0x20 carries the active profile's mapping, 0x0C the raw state
+	E2Pad mp = { btn0, btn1, extMask, lt10, rt10, lx, ly, rx, ry };
+	if (g_gipProto.isElite2)
+		e2Apply(&s_e2, s_e2.active, &mp);
+	uint8_t len = gipBuildInputReport(&g_gipProto, pkt, mp.btn0, mp.btn1,
+					  mp.lt, mp.rt, mp.lx, mp.ly, mp.rx,
+					  mp.ry, share, mp.paddles);
 	// Byte 2 is the sequence number, which always differs; the clock
 	// stamps change every report and are not state
 	const uint8_t cmpLen = (uint8_t)(4u + gipInputStampAt(&g_gipProto));

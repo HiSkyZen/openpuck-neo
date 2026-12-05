@@ -27,6 +27,8 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
     "unmapped paddle"): every device packet matches byte for byte, the commit
     after the writes requests a save, the read-back returns what was written;
   - GIP 0x0D clock probe reply and 0x0E LED preview, Elite 2 status 8B 01;
+  - Elite 2 active profile applied on the puck: button / paddle codes, an
+    unmapped paddle, trigger range, stick inversion and curves;
   - Elite Series 2 extEvalButtons() native toggle, back button remapping, and
     trackpad click/touch/split modes with consumeBtn + suppressPad.
 
@@ -663,6 +665,47 @@ int main()
 		assert(!gm.idTxActive && !gm.announced);
 		n = gipProtoNextCtrlTx(&gm, pkt, 9000);
 		assert(n == 32 && pkt[0] == GIP_CMD_ANNOUNCE);
+	}
+
+	// Elite 2 active profile applied on the puck (e2Apply)
+	{
+		static Elite2Store st;
+		e2Defaults(&st);
+		E2Pad in = { (uint8_t)(GIP_BTN_A | GIP_BTN_MENU), GIP_BTN_LB, 0x01, 686, 1023, 1000, 1000, -16384, 16384 };
+		E2Pad p = in;
+		e2Apply(&st, 0, &p); // profile 0: no mapping
+		assert(memcmp(&p, &in, sizeof p) == 0);
+		p = in;
+		e2Apply(&st, 1, &p); // restored defaults: P1 sends B
+		assert(p.btn0 == (GIP_BTN_A | GIP_BTN_B | GIP_BTN_MENU) && p.btn1 == GIP_BTN_LB);
+		assert(p.paddles == 0 && p.lt == 686 && p.rt == 1023);
+		assert(p.lx == 1000 && p.ly == 1000 && p.rx == -16384 && p.ry == 16384);
+		// profile 2: P1 unmapped (stays a paddle), A -> B, B disabled,
+		// LB -> RB, triggers 67 % (0xAB), right stick Y inverted, left
+		// stick X on a curve through (127, 64)
+		uint8_t *m = st.map[1], *cv = st.curve[1];
+		m[1] = 0x00;
+		m[5] = 0x05;
+		m[6] = 0x00;
+		m[13] = 0x0D;
+		m[32] = m[38] = 0xAB;
+		cv[27] = 0x02;
+		const uint8_t curve[6] = { 43, 0, 127, 64, 191, 128 };
+		memcpy(cv + 1, curve, 6);
+		p = in;
+		p.btn0 |= GIP_BTN_B;
+		e2Apply(&st, 2, &p);
+		assert(p.btn0 == (GIP_BTN_B | GIP_BTN_MENU) && p.btn1 == GIP_BTN_RB);
+		assert(p.paddles == 0x01);
+		assert(p.lt == 1022 && p.rt == 1023);
+		assert(p.ry == -16384 && p.rx == -16384 && p.ly == 1000);
+		p = in;
+		p.lx = 16384;
+		e2Apply(&st, 2, &p);
+		assert(p.lx == 8256);
+		p.lx = 0;
+		e2Apply(&st, 2, &p);
+		assert(p.lx == 0);
 	}
 
 	// VLQ: up to 4 bytes decode; a 5th continuation byte or >64 KiB fails
