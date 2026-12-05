@@ -9,8 +9,14 @@ keeps credit with those contributors.
 
 - [Configurator](https://hiskyzen.github.io/openpuck-neo/) (Chrome or Edge)
 - [Releases](https://github.com/HiSkyZen/openpuck-neo/releases)
+- [Documentation index](docs/README.md)
 - [Build and deployment](docs/BUILD_AND_DEPLOY.md)
+- [Releases and the firmware branch](docs/RELEASES.md)
 - [Roadmap](docs/FUTURE_PLAN.md)
+
+`main` holds the mainline nRF52840 puck firmware and the WebUSB configurator.
+ReversePuck and the Raytac MDBT50Q-CX-40 build moved to the `side/reversepuck`
+and `side/raytac-mdbt50q` branches ([branches](docs/BRANCHES.md)).
 
 ## Install a release
 
@@ -23,15 +29,12 @@ experimental, is replaced after firmware pushes to `main`, and uses a
 | Feather nRF52840 and compatible Adafruit UF2-bootloader boards | `OpenPuck-<version>-standard.uf2` |
 | Same board, one-time settings and pairing reset | `OpenPuck-<version>-factory-reset.uf2` |
 | Same board, diagnostics for bug reports | `OpenPuck-<version>-debug.uf2` |
-| Raytac MDBT50Q-CX-40 | `OpenPuck-<version>-mdbt50q-cx-40.hex`; application image, package for Nordic Open DFU as described in the build guide |
-| ReversePuck controller-side Feather dongle | `ReversePuckFirmware-<version>-feather52840.uf2` or `.hex` |
 
-The Feather images also have `.hex` versions for direct flashing. Check
+The images also have `.hex` versions for direct flashing. Check
 `SHA256SUMS.txt` for file hashes and `BUILDINFO.txt` for the source commit,
 upstream base and toolchain. Double-tap reset on a board with an Adafruit UF2
 bootloader, then copy its `.uf2` to the mounted drive. Boards already running
 compatible firmware can use the configurator's **Firmware update** page.
-Raytac boards keep their Nordic bootloader and use the separate Open DFU path.
 
 ## Languages
 
@@ -53,11 +56,13 @@ available. Otherwise it follows the browser's preferred supported language.
 - **Shortcut modifier choice:** mode shortcuts can use Quick Access as the modifier instead of all four back buttons. Shortcuts can also play a confirmation pulse or be turned off entirely. See [Mode shortcuts](#mode-shortcuts).
 - **Touchpad toggle:** modifier + either trackpad click turns touchpad reporting on or off (high buzz = on, low buzz = off). Useful to stop accidental trackpad touches when you only use the sticks.
 - **Enhanced PlayStation HID & feature reports:** a byte-for-byte copy of a real DualSense's report descriptor, and Feature Reports `0x03`, `0x08`, `0x09` (pairing & MAC), `0x0A`, `0x20` (accurate hardware revision and firmware version fields), `0x21`, and `0x22`, plus `GET_REPORT(0x01)` support for DirectInput game polling.
-- **Additional USB modes:** PS5 console authentication through a MAX3421E adapter (mode 13, upstream #342), Joy-Con 2 over BLE with pads as mouse (14), Xbox 360 console xSM3 authentication (15), and the one-shot Wake Keyboard (16).
+- **Additional USB modes:** PS5 console authentication through a MAX3421E adapter (mode 13, upstream #342), Joy-Con 2 over BLE with pads as mouse (14), Xbox 360 console xSM3 authentication (15), the one-shot Wake Keyboard (16), Xbox Series X|S and Elite Series 2 over GIP (20, 21; [details](docs/XBOX_GIP.md)) and DualSense Edge (22, 23).
+- **Xbox Series X|S / Elite Series 2 (GIP):** one USB device with the genuine wired pad's descriptors and handshake, the MS-GIPUSB security opt-out so Windows needs no `0x06` authentication, and the Elite 2 Accessories-app profiles applied on the puck (Quick Access + Start steps the profile). Host-tested; hardware confirmation pending.
+- **Settings saves that keep the controller connected:** panel edits go to an append-only flash journal while a controller is linked and are written back to LittleFS when idle ([details](docs/SETTINGS_STORAGE.md)).
 - **Advanced controls:** per-type grip-sense gyro gates, gyro dampening, Lizard gyro mouse, keyboard host setting, analog pressure, button binds and macros, Joy-Con 2 pairing, and a configurable wake hotkey. Hitch-aware channel moves are opt-in and default off.
 - **IMU keepalive:** emulated gyro modes re-send IMU-on every 5 seconds, following upstream #308's approach. Upstream #270's Lizard right-stick directions and 64-bit masks are already included, extended with three profiles and grip gyro gates.
 - **Wake Keyboard:** [mode 16](docs/WAKE_MODE.md), ported from Saffsanity's upstream PR #235 (which called it mode 10), types a BIOS power-on hotkey and returns to the normal mode. This port has not yet been verified on hardware in Neo.
-- **Fork CI:** host tests and panel checks, Pages deployment, and nightly/versioned firmware releases with board-specific images, hashes and build provenance.
+- **Fork CI:** formatting, host tests and panel checks, Pages deployment, and nightly/versioned firmware releases with hashes and build provenance, mirrored to the `firmware` branch with a `releases.json` the configurator reads ([details](docs/RELEASES.md)).
 
 ## Controller and receiver
 
@@ -85,8 +90,8 @@ Also in every mode: **Steam + Y held for 2 seconds** turns the controller off. *
 
 ### USB modes
 
-IDs match `OpenPuck/config.h`. Numbers are never reused; 17 is reserved for
-Switch 2 Pro and is not implemented.
+IDs match `OpenPuck/config.h`. Numbers are never reused; 17 to 19 are
+reserved (Switch 2 Pro BLE / USB, Joy-Con 2 USB) and not implemented.
 
 | ID | Mode | Description |
 |---|---|---|
@@ -107,8 +112,13 @@ Switch 2 Pro and is not implemented.
 | 14 | Joy-Con 2 | Bluetooth LE pair with pads as mouse; [pairing and limitations](docs/JOYCON2_BLE_MODE.md) |
 | 15 | Xbox 360 console | Console identity with xSM3 authentication; [setup](docs/XBOX360.md) |
 | 16 | Wake Keyboard | One-shot boot keyboard for a BIOS power-on hotkey; [guide](docs/WAKE_MODE.md) |
+| 20 | Xbox Series X\|S | Genuine wired Series X\|S pad over GIP, impulse triggers; [details](docs/XBOX_GIP.md) |
+| 21 | Xbox Elite Series 2 | Genuine Elite 2 over GIP with paddles and on-puck profiles; [details](docs/XBOX_GIP.md) |
+| 22 | PS5 DualSense Edge | DualSense Edge with gyro, split trackpad, Fn buttons and paddles, USB audio |
+| 23 | PS5 DualSense Edge (single HID) | Clean single-HID Edge with USB audio |
+| 24, 25 | Xbox Series X\|S, Elite Series 2 | Same devices as 20 and 21, kept for older saved configs |
 
-Modes 7, 8, 9, 13, 15 and 16 have no WebUSB connection. Use the configured
+Modes 7, 8, 9, 13, 15, 16, 20, 21, 23, 24 and 25 have no WebUSB connection. Use the configured
 shortcut modifier + A to return to Steam. Mode 16 also returns automatically
 after its hotkey sequence and does not overwrite the persisted mode.
 
@@ -213,11 +223,6 @@ You can copy configurations between OpenPucks using the export/import card in th
 - Another plain case for these pro micros can be found [here](https://www.printables.com/model/1285346-pro-micro-nicenano-nrf52840-dongle-case/collections).
 - Possibly [the cutest case](https://www.printables.com/model/1830063-openpuck-case-pro-micro-nrf52840) by TheMeanCanEHdian
 
-# ReversePuck
-This is a tool to emulate a Steam Controller 2 with almost all of its inputs (except grip) using a Steam Deck and allow it to connect over a low latency 2.4ghz connection to OpenPuck (this does not work with the official puck yet). Flash the firmware onto an NRF52840 Pro Micro and copy over the ReversePuck folder onto the Steam Deck (you might need to install UV). Then add the ReversePuck script as a non steam game. Attach both the dongle and OpenPuck to the same machine and do pairing through Steam (which will say pairing has failed but it's actually fine). Then connect the OpenPuck to whatever machine you want to use your controllers on and the dongle to the Steam Deck. Launch the ReversePuck app in gamemode and you'll see the serial number of the OpenPuck show up in green. Press it and it'll turn blue at which point the Deck will show up as a controller on the host device. See video below for a demonstration of this in action (yes, other Steam Controllers can be connected to the same OpenPuck at the same time).
-
-[![ReversePuck Demo](https://img.youtube.com/vi/q_AvvpFn4A8/0.jpg)](https://www.youtube.com/watch?v=q_AvvpFn4A8)
-
 # ColdBoot Functionality
 ColdBoot lets a paired Steam Controller turn the PC on from a fully off state: a short press of the Steam button makes the puck pulse a GPIO pin that closes the motherboard's power-switch circuit, exactly like pressing the case power button. It works because the USB port keeps standby power on the board while the PC is off, so the puck stays awake and keeps listening. It only fires when the host is genuinely off (USB not enumerated), so it can't send a stray power press during normal use.
 
@@ -232,7 +237,7 @@ back-channel are planned there and are not implemented. Mode 17 (Switch 2 Pro)
 is reserved, not an available USB mode.
 
 # Contributions
-The firmware is split into small, single-responsibility modules under `OpenPuck/` (one file per emulated controller, plus the RF, config, and host-interface layers). Start with [ARCHITECTURE.md](./ARCHITECTURE.md) for the map of how it all fits together and how to add a new USB personality.
+The firmware is split into small, single-responsibility modules under `OpenPuck/` (one file per emulated controller, plus the RF, config, and host-interface layers). Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the map of how it all fits together and how to add a new USB personality.
 
 Report the board, firmware version, mode and reproduction steps with an issue. Hardware coverage varies; a successful build or host test does not establish console compatibility.
 

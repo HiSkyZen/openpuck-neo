@@ -1,7 +1,8 @@
 # Valve firmware changes
 
 What changed in Valve's Steam Controller ("Ibex"/Triton) and Puck ("Proteus") firmware, and what it
-means for OpenPuck and ReversePuck. Newest release first.
+means for OpenPuck and ReversePuck. Newest release first. (ReversePuck itself moved off `main` to the
+`side/reversepuck` branch on 2026-12-06; its notes here are kept as protocol history.)
 
 Images come from the [Ibex-Firmware archive](https://github.com/OpenSteamController/Ibex-Firmware),
 which extracts them from the Steam client's `bins_hardware_all` zip. `tools/fw_inspect.py` dumps the

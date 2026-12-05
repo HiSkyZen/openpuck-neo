@@ -89,6 +89,9 @@ just points at the `OpenPuck` directory). Modules are layered low → high:
 | `mode_hidgyro.{h,cpp}` | **DS4-layout** generic HID gyro personality (normal and single-HID; motion-aware PC games). |
 | `mode_ps3.{h,cpp}` | **PS3 DualShock 3 / Sixaxis** personality, built to enumerate on a real PS3 (static mount, console handshake). |
 | `mode_xbox_og.{h,cpp}` | **Original Xbox Controller S** personality: XID class driver for a real Original Xbox. |
+| `mode_xbox_gip.{h,cpp}`, `gip_proto.h`, `gip_usb_desc.h`, `elite2_profile.h` | **Xbox Series X\|S / Elite Series 2** personality (modes 20/21, 24/25): one MS-GIPUSB device with the genuine pad's descriptors, the GIP handshake, the 0x06 security opt-out and the Elite 2 profile protocol. See [XBOX_GIP.md](XBOX_GIP.md). |
+| `usb_desc_check.h` | Pre-attach validation of the configuration descriptor each mode builds; a GIP mode that fails it falls back to Steam mode. |
+| `settings_journal.{h,cpp}`, `flash_yield.cpp` | Append-only settings journal and the flash write-back wrapper that keeps polling the controller during a save. See [SETTINGS_STORAGE.md](SETTINGS_STORAGE.md). |
 | `mode_dinput.{h,cpp}` | **DirectInput** personality: two joystick collections so every analog input (sticks, triggers, both trackpads, gyro) is bindable at once in flight/space sims. |
 | `mode_sinput.{h,cpp}` | **SInput** personality: the open SDL-native gamepad protocol (sticks, analog triggers, IMU, two touchpads, battery, rumble). |
 | `rf_link.{h,cpp}` | The operational puck protocol: host-frame beacons, connected-mode poll loop, `0xF1` decode + dispatch, chord detection, remote wakeup, QoS hopping, stats. |
@@ -100,7 +103,7 @@ just points at the `OpenPuck` directory). Modules are layered low → high:
 | `usb_app_drivers.{h,cpp}` | Registry for the custom TinyUSB class drivers (XInput, XID, UAC1). |
 | `fw_update.{h,cpp}` | Staged firmware update over WebUSB: stage, CRC-verify, apply on reboot. |
 | `wake_hid.{h,cpp}` | A boot-mouse HID interface added to the clean controller modes so the host honors USB remote-wakeup (see "Wake from sleep"). |
-| `status_led.{h,cpp}` | Status and wake LED indicator: solid ON when connected, fast blink (5 Hz) when scanning/connecting, slow blink (1 Hz) when idle, dark when host suspended with 500 ms wake flash. Drives Feather (P1.15), SuperMini (P0.15), and Raytac CX-40 (P0.08). |
+| `status_led.{h,cpp}` | Status and wake LED indicator: solid ON when connected, fast blink (5 Hz) when scanning/connecting, slow blink (1 Hz) when idle, dark when host suspended with 500 ms wake flash. Drives Feather (P1.15) and SuperMini (P0.15); a Raytac CX-40 pin (P0.08) remains behind `OPK_BOARD_MDBT50Q_CX_40`, built only on `side/raytac-mdbt50q`. |
 | `pwr_switch.{h,cpp}` | Optional (`-DOPK_PWR_SWITCH=1`): pulses a GPIO wired to the HOST motherboard's power-switch header on a Steam-button short press while the host is off. See "Host power-switch trigger" below. |
 
 ## The controller abstraction
@@ -211,6 +214,8 @@ replace):
 - The RF channel-history journal uses two CRC/commit-protected flash pages at `0x86000–0x87FFF`. Official
   application builds are link-guarded below that window and WebUSB update staging starts above it, so ordinary
   firmware updates preserve learned RF history. A full-board wipe intentionally clears the journal too.
+- The settings journal (`settings_journal.{h,cpp}`, journal v2, magic `SRJ2`) covers `cfg.bin`, `profset.bin`,
+  `btnmap.bin` and the three binds files. Details: [SETTINGS_STORAGE.md](SETTINGS_STORAGE.md).
 
 Mode switches (shortcut, WebUSB, or CDC) call `saveMode()` then reboot so the next boot enumerates the right
 interface set. By default every cold boot returns to Steam mode unless "persist last mode" is enabled.

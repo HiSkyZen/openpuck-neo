@@ -56,9 +56,16 @@ make format   # auto-format (kernel style)
 make check    # what CI gates on: clang-format check
 ```
 
-CI rejects a PR if `make check` fails: upstream's `format.yml`, and in this
-fork `pr-check.yml`, which also compiles the firmware. Both skip PRs that
-change only documentation.
+In this fork `fork-tests.yml` runs the same checks plus the host test suites
+on every PR and push to `main`; the firmware itself is built by
+`fork-release.yml` on pushes to `main` (docs/RELEASES.md).
+
+## Scope of `main`
+
+`main` is the mainline nRF52840 puck (`OpenPuck/`) and the WebUSB panel.
+ReversePuck, the Raytac MDBT50Q-CX-40 target and any other board belong on
+`side/*` branches (docs/BRANCHES.md). Docs live in `docs/` (index:
+docs/README.md); README.md and this file stay at the root.
 
 ## Build / compile-check (no hardware needed)
 

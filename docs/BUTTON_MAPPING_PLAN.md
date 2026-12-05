@@ -268,7 +268,7 @@ built; the design keeps room for it:
 
 - AGENTS.md: kernel-style clang-format 18, 80 cols, "why" comments only; `make check` is the CI gate.
 - Planned without hardware access: firmware changes can only be host-tested until flashed. `arduino-cli` is not in
-  the lbx-claude box, so `make build` only runs in CI (`pr-check.yml`).
+  the lbx-claude box, so `make build` only runs in CI (`fork-release.yml`).
 - `TB_VIEW` / `TB_MENU` are named backwards from the physical buttons (triton.h); keep source names and panel
   glyphs ("view" = Back/Minus/Create) consistent when building the source table.
 - cfg.bin changes tail-append only; flash writes loop-context only.

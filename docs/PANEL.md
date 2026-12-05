@@ -1,0 +1,48 @@
+# The configurator (WebUSB panel)
+
+The configurator is one self-contained page, `docs/index.html`, published at
+https://hiskyzen.github.io/openpuck-neo/ by `.github/workflows/fork-pages.yml`. It talks to the puck over
+WebUSB (Chrome or Edge). Protocol: [PROTOCOL.md](PROTOCOL.md) section 10.
+
+## Source and build
+
+- Source: `panel/*.js` (ES modules). `python tools/build_panel.py` inlines them into `docs/index.html`;
+  `--check` fails when the page is stale. CI checks this in `fork-tests.yml` and again before Pages publishes.
+- Installable app: `docs/pwa/` (icons, per-language manifests) and `docs/sw.js`, which the Pages workflow stamps
+  with the commit so every deploy gets a fresh cache.
+- `docs/sniffer.html` is the RF sniffer's page ([puck_sniffer](../puck_sniffer/README.md)); it is published
+  next to the panel.
+- Run it locally: [BUILD_AND_DEPLOY.md](BUILD_AND_DEPLOY.md) section 8.
+
+## Languages
+
+English, Korean, Japanese, Simplified Chinese, Spanish, German, French and Brazilian Portuguese
+(`panel/i18n-<lang>.js`, English text is the key). `python tools/i18n_check.py --report` must pass. How to add a
+string or a language: [BUILD_AND_DEPLOY.md](BUILD_AND_DEPLOY.md) section 11.
+
+## Log levels
+
+Every panel message goes through `log()` in `panel/util.js` and shows on the Log page, filterable by level
+(error, warning, info) and kind (connection, mode, profiles, RF, firmware, backup, device, other).
+
+- A call can set the level and kind explicitly: `log(msg, {level, kind})`. Without them the level is guessed from
+  the wording; messages whose wording would mislead the guess pass their level.
+- **info:** expected events, including a loop stall during a settings save (the "save" stage) and the `0xA9`
+  wedge report, which are by design ([SETTINGS_STORAGE.md](SETTINGS_STORAGE.md)).
+- **warn:** an oddity the puck recovered from, such as a loop stall in any other stage.
+- **error:** only after a real fault reset or a lost heartbeat (no status blob, a hard wedge).
+
+## Firmware update page
+
+The release list comes from `releases.json` on this repository's `firmware` branch, fetched from
+`raw.githubusercontent.com` (no GitHub REST API call, so no 60-per-hour limit); the API is only a fallback when a
+repository has no `releases.json`. The panel uses the repository whose Pages site serves it, or
+`HiSkyZen/openpuck-neo` elsewhere. Details: [RELEASES.md](RELEASES.md).
+
+Modes without WebUSB (7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25) cannot reach the panel; return to Steam mode with
+the shortcut modifier + A first.
+
+## Tests
+
+`tests/*/panel.cjs` run the panel modules under jsdom (Node). They need a Node version that exposes jsdom's
+`HTMLInputElement`; CI runs them on Linux.
