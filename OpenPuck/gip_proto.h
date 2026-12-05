@@ -1,6 +1,7 @@
 // gip_proto.h -- pure MS-GIPUSB framing, handshake, rumble envelope, and input
 // report helpers shared between mode_xbox_gip.cpp and host unit tests.
 #pragma once
+#include "elite2_profile.h"
 #include <stdint.h>
 #include <string.h>
 
@@ -15,6 +16,13 @@ enum GipCmd : uint8_t {
 	GIP_CMD_RUMBLE = 0x09,
 	GIP_CMD_LED = 0x0A,
 	GIP_CMD_UNMAPPED = 0x0C,
+	// Host clock probe (Windows sends it every ~5 s, system flag, no ACK):
+	// payload 00 + 4-byte host time. The device answers 00 + that time +
+	// its receive and send times, both on a microsecond clock (genuine
+	// Elite 2 captures: device - host deltas track at 1 us / us).
+	GIP_CMD_TIME_SYNC = 0x0D,
+	// Elite 2 live LED colour preview: 0E 00 seq 05 mode 00 R G B
+	GIP_CMD_ELITE_LED = 0x0E,
 	GIP_CMD_SERIAL = 0x1E,
 	GIP_CMD_INPUT = 0x20,
 	GIP_CMD_VENDOR = 0x4D
@@ -76,6 +84,13 @@ enum GipBtn1 : uint8_t {
 
 #define GIP_MAX_PACKET 64u
 #define GIP_CHUNK_PAYLOAD 58u
+// Elite 2 fw 5.17+ 0x20 payload (genuine captures; SDL hidapi_xboxone reads
+// paddles at [14], profile at [20]); the last 8 bytes are two device-clock
+// stamps (us).
+#define GIP_ELITE_INPUT_LEN 47u
+#define GIP_ELITE_PADDLES_AT 14u
+#define GIP_ELITE_PROFILE_AT 20u
+#define GIP_ELITE_STAMP_AT 39u
 #define GIP_ANNOUNCE_MS 500u
 // Status cadence after Start: every second for 10 s, then every 20 s
 #define GIP_STATUS_FAST_MS 1000u
@@ -243,7 +258,8 @@ static inline uint16_t gipBuildMetadataDesc(uint8_t *out, uint16_t cap,
 	// Client message descriptors (flags: 0x0010 = upstream, 0x0008 = downstream)
 	uint8_t *mp = dm + offMsgs;
 	*mp++ = msgCount;
-	gipPutMsgDesc(mp, GIP_CMD_INPUT, isElite2 ? 46u : 32u, 0x0010u);
+	gipPutMsgDesc(mp, GIP_CMD_INPUT, isElite2 ? GIP_ELITE_INPUT_LEN : 32u,
+		      0x0010u);
 	mp += 23u;
 	if (isElite2) {
 		gipPutMsgDesc(mp, GIP_CMD_UNMAPPED, 17u, 0x0010u);
@@ -425,12 +441,30 @@ struct GipProto {
 	bool extPending;
 	uint8_t extSub;
 	uint8_t extStatus;
+	// 0x4D reply, built when the request arrives: whole packet
 	bool vendorPending;
-	uint8_t vendorSeq;
-	uint8_t vendorSub;
-	uint8_t vendorArg;
 	uint8_t vendorLen;
+	uint8_t vendorBuf[GIP_MAX_PACKET];
 	bool guidePending;
+
+	// Elite 2 profile store (the mode owns it; null on Series X|S)
+	Elite2Store *e2;
+	// pages written since the last 0x4D sub 0x03: the next one commits
+	bool e2Dirty;
+	// a commit asked for: the mode persists e2 and clears this
+	bool e2PersistReq;
+	uint8_t e2LedMode;
+	uint8_t e2LedRgb[3];
+
+	// 0x0D reply: host time echoed, receive time
+	bool syncPending;
+	uint8_t syncEcho[4];
+	uint32_t syncRxUs;
+	// the device's microsecond clock, set by the caller before each
+	// gipProtoOnRx / gipProtoNextCtrlTx / input build
+	uint32_t nowUs;
+	// Elite 0x20: when the reported state last changed
+	uint32_t inputChangeUs;
 	bool neutralInputPending;
 
 	// Off (0x04) / Reset (0x07): a powering-off status goes out first; Reset
@@ -483,6 +517,7 @@ static inline void gipProtoRestart(GipProto *g)
 	g->statusPending = false;
 	g->extPending = false;
 	g->vendorPending = false;
+	g->syncPending = false;
 	g->guidePending = false;
 	g->neutralInputPending = false;
 	g->offStatusPending = false;
@@ -531,8 +566,9 @@ static inline uint8_t gipBuildStatus(GipProto *g, uint8_t out[GIP_MAX_PACKET],
 	// Wired, no battery: Full Power / not charging / battery absent /
 	// critically low = 0x80. Powering off clears the power level; zero is
 	// the one valid status for a battery-less USB device shutting down.
-	out[4] = poweringOff ? 0x00u : 0x80u;
-	out[5] = 0x00u;
+	// The Elite 2 (built-in rechargeable) reports 8B 01 00 00 on USB.
+	out[4] = poweringOff ? 0x00u : (g->isElite2 ? 0x8Bu : 0x80u);
+	out[5] = (!poweringOff && g->isElite2) ? 0x01u : 0x00u;
 	out[6] = 0x00u;
 	out[7] = 0x00u;
 	return 8u;
@@ -576,15 +612,120 @@ static inline uint8_t gipBuildExtReply(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 static inline uint8_t gipBuildVendorReply(GipProto *g,
 					  uint8_t out[GIP_MAX_PACKET])
 {
-	out[0] = GIP_CMD_VENDOR;
-	out[1] = 0x00u;
-	out[2] = g->vendorSeq ? g->vendorSeq : gipNextSeq(g->seqSys);
-	out[3] = g->vendorLen;
-	out[4] = g->vendorSub;
-	if (g->vendorLen >= 2u)
-		out[5] = g->vendorArg;
+	memcpy(out, g->vendorBuf, g->vendorLen);
 	g->vendorPending = false;
-	return (uint8_t)(4u + g->vendorLen);
+	return g->vendorLen;
+}
+
+// Stage a 0x4D reply: 4D flags seq len, then sub, status and data. A reply
+// that fills a whole 64-byte packet asks for an ACK, as the genuine Elite 2
+// does for its mapping-page reads (the curves pages, 51 bytes, do not).
+static inline void gipStageVendorReply(GipProto *g, uint8_t seq, uint8_t sub,
+				       uint8_t status, const uint8_t *data,
+				       uint8_t n)
+{
+	if (n > GIP_MAX_PACKET - 6u)
+		n = GIP_MAX_PACKET - 6u;
+	uint8_t *o = g->vendorBuf;
+	const uint8_t total = (uint8_t)(6u + n);
+	o[0] = GIP_CMD_VENDOR;
+	o[1] = total == GIP_MAX_PACKET ? (uint8_t)GIP_FLAG_NEEDS_ACK : 0x00u;
+	o[2] = seq ? seq : gipNextSeq(g->seqSys);
+	o[3] = (uint8_t)(2u + n);
+	o[4] = sub;
+	o[5] = status;
+	if (n)
+		memcpy(o + 6, data, n);
+	g->vendorLen = total;
+	g->vendorPending = true;
+}
+
+// Elite 2 0x4D sub-commands from the Accessories app (elite2_profile.h).
+// Replies as captured: 07 -> 07 <arg>, 03 -> 03 00, 02 page size -> 02 00
+// page size <data>, 01 page size <data> -> 01 00 page, 04 <name> -> 04 00,
+// 05 -> 05 00 <name>. Status 01 marks a page or length the controller does
+// not have (inferred: no capture shows a refusal).
+static inline void gipEliteVendor(GipProto *g, uint8_t seq, const uint8_t *pl,
+				  uint16_t plen)
+{
+	uint8_t tmp[E2_MAP_LEN + 2u];
+	const uint8_t sub = pl[0];
+	switch (sub) {
+	case 0x07:
+		g->eliteUnmapped = true;
+		tmp[0] = plen >= 2 ? pl[1] : 0x00u;
+		gipStageVendorReply(g, seq, sub, tmp[0], nullptr, 0);
+		break;
+	case 0x03:
+		// unlock before the writes and commit after them are the same
+		// command: whichever follows a write commits
+		if (g->e2Dirty) {
+			g->e2Dirty = false;
+			g->e2PersistReq = true;
+		}
+		gipStageVendorReply(g, seq, sub, 0x00u, nullptr, 0);
+		break;
+	case 0x02: {
+		const uint8_t page = plen >= 2 ? pl[1] : 0;
+		const uint8_t size = plen >= 3 ? pl[2] : 0;
+		tmp[0] = page;
+		tmp[1] = size;
+		if (g->e2 && e2ReadPage(g->e2, page, size, tmp + 2))
+			gipStageVendorReply(g, seq, sub, 0x00u, tmp,
+					    (uint8_t)(2u + size));
+		else
+			gipStageVendorReply(g, seq, sub, 0x01u, tmp, 2);
+		break;
+	}
+	case 0x01: {
+		const uint8_t page = plen >= 2 ? pl[1] : 0;
+		const uint8_t size = plen >= 3 ? pl[2] : 0;
+		const uint8_t avail = plen > 3 ? (uint8_t)(plen - 3u) : 0;
+		const bool ok = g->e2 &&
+				e2WritePage(g->e2, page, size, pl + 3, avail);
+		if (ok)
+			g->e2Dirty = true;
+		gipStageVendorReply(g, seq, sub, ok ? 0x00u : 0x01u, &page, 1);
+		break;
+	}
+	case 0x04: {
+		const bool ok = g->e2 && plen >= 1u + E2_NAME_LEN;
+		if (ok) {
+			memcpy(g->e2->name, pl + 1, E2_NAME_LEN);
+			g->e2Dirty = true;
+		}
+		gipStageVendorReply(g, seq, sub, ok ? 0x00u : 0x01u, nullptr,
+				    0);
+		break;
+	}
+	case 0x05:
+		if (g->e2)
+			gipStageVendorReply(g, seq, sub, 0x00u, g->e2->name,
+					    E2_NAME_LEN);
+		else
+			gipStageVendorReply(g, seq, sub, 0x01u, nullptr, 0);
+		break;
+	default:
+		// unknown sub-commands get only the ACK they ask for
+		break;
+	}
+}
+
+static inline uint8_t gipBuildTimeSync(GipProto *g, uint8_t out[GIP_MAX_PACKET])
+{
+	out[0] = GIP_CMD_TIME_SYNC;
+	out[1] = GIP_FLAG_SYSTEM;
+	out[2] = gipNextSeq(g->seqSys);
+	out[3] = 13u;
+	out[4] = 0x00u;
+	memcpy(out + 5, g->syncEcho, 4);
+	const uint32_t rx = g->syncRxUs, tx = g->nowUs;
+	for (uint8_t i = 0; i < 4; i++) {
+		out[9 + i] = (uint8_t)(rx >> (8u * i));
+		out[13 + i] = (uint8_t)(tx >> (8u * i));
+	}
+	g->syncPending = false;
+	return 17u;
 }
 
 static inline uint8_t gipBuildAck(const GipProto *g,
@@ -674,18 +815,39 @@ static inline uint8_t gipBuildGuide(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	return 6u;
 }
 
+static inline void gipPutLe32(uint8_t *p, uint32_t v)
+{
+	for (uint8_t i = 0; i < 4; i++)
+		p[i] = (uint8_t)(v >> (8u * i));
+}
+
+// Elite 2 0x20 stamps: [39..42] when the state last changed, [43..46] now.
+// Inferred from captures: the gap is a few hundred us right after a change
+// and grows while the state holds.
+static inline void gipStampEliteInput(const GipProto *g,
+				      uint8_t out[GIP_MAX_PACKET])
+{
+	gipPutLe32(out + 4 + GIP_ELITE_STAMP_AT, g->inputChangeUs);
+	gipPutLe32(out + 8 + GIP_ELITE_STAMP_AT, g->nowUs);
+}
+
+static inline uint8_t gipEliteProfile(const GipProto *g)
+{
+	return g->e2 ? g->e2->active : 0u;
+}
+
 // Build a GIP 0x20 gamepad input report.
 // Series X (0B12): 36 bytes (32B payload), Share at data[18] bit 0 (len - 18).
-// Elite 2 (0B00, fw 5.x): 50 bytes (46B payload), paddles at data[22]
-// (P1=0x01, P2=0x02, P3=0x04, P4=0x08), profile=0 at data[23]; SDL reads a
-// 46-byte payload this way (payload[18] paddles, payload[19] profile).
+// Elite 2 (0B00, fw 5.17): 51 bytes (47B payload), paddles at payload[14]
+// (P1=0x01, P2=0x02, P3=0x04, P4=0x08), profile at payload[20], clock
+// stamps at payload[39..46].
 static inline uint8_t
 gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 		    uint8_t btn1, uint16_t lt10, uint16_t rt10, int16_t lx,
 		    int16_t ly, int16_t rx, int16_t ry, bool share,
 		    uint8_t paddles)
 {
-	const uint8_t plen = g->isElite2 ? 46u : 32u;
+	const uint8_t plen = g->isElite2 ? GIP_ELITE_INPUT_LEN : 32u;
 	const uint8_t total = (uint8_t)(4u + plen);
 	memset(out, 0, total);
 	out[0] = GIP_CMD_INPUT;
@@ -707,8 +869,9 @@ gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 	if (!g->isElite2) {
 		out[18] = share ? 0x01u : 0x00u;
 	} else {
-		out[22] = (uint8_t)(paddles & 0x0Fu);
-		out[23] = 0x00; // profile 0 -> raw paddles exposed
+		out[4 + GIP_ELITE_PADDLES_AT] = (uint8_t)(paddles & 0x0Fu);
+		out[4 + GIP_ELITE_PROFILE_AT] = gipEliteProfile(g);
+		gipStampEliteInput(g, out);
 	}
 	g->firstInputSent = true;
 	g->inputResend = false;
@@ -740,7 +903,7 @@ gipBuildUnmappedReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 	gipPutLe16(out + 14, (uint16_t)rx);
 	gipPutLe16(out + 16, (uint16_t)ry);
 	out[18] = (uint8_t)(paddles & 0x0Fu);
-	out[19] = 0x00; // profile 0 = unmapped
+	out[19] = gipEliteProfile(g);
 	// trigger mode: a genuine 5.17 Elite 2 always sends 0x0A here
 	out[20] = 0x0Au;
 	return 21u;
@@ -897,24 +1060,21 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_RUMBLE) {
 		g->announced = true;
 		gipRumbleApply(&g->rumble, pl, (uint8_t)plen, nowMs);
+	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_TIME_SYNC &&
+		   plen >= 5) {
+		g->announced = true;
+		memcpy(g->syncEcho, pl + 1, 4);
+		g->syncRxUs = g->nowUs;
+		g->syncPending = true;
+	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_ELITE_LED &&
+		   g->isElite2 && plen >= 5) {
+		// recorded only: the puck has no RGB LED to preview it on
+		g->e2LedMode = pl[0];
+		memcpy(g->e2LedRgb, pl + 2, 3);
 	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_VENDOR &&
 		   g->isElite2 && plen >= 1) {
 		g->announced = true;
-		if (pl[0] == 0x07u) {
-			g->eliteUnmapped = true;
-			g->vendorPending = true;
-			g->vendorSeq = seq;
-			g->vendorSub = 0x07u;
-			g->vendorArg = plen >= 2 ? pl[1] : 0x00u;
-			g->vendorLen = 2u;
-		} else if (pl[0] == 0x03u) {
-			// Unlock/commit; a 5.17 Elite 2 answers 03 00 (status OK)
-			g->vendorPending = true;
-			g->vendorSeq = seq;
-			g->vendorSub = 0x03u;
-			g->vendorArg = 0x00u;
-			g->vendorLen = 2u;
-		}
+		gipEliteVendor(g, seq, pl, plen);
 	}
 	// Anything else, e.g. a system 0x0C (UFU firmware update), is never
 	// answered or acted on; it still gets the ACK it asks for below.
@@ -932,7 +1092,8 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 // draining more host packets then would overwrite it.
 static inline bool gipProtoReplyPending(const GipProto *g)
 {
-	return g->ackPending || g->extPending || g->vendorPending;
+	return g->ackPending || g->extPending || g->vendorPending ||
+	       g->syncPending;
 }
 
 static inline unsigned long gipStatusInterval(const GipProto *g,
@@ -989,6 +1150,8 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 		return gipBuildExtReply(g, out);
 	if (g->vendorPending)
 		return gipBuildVendorReply(g, out);
+	if (g->syncPending)
+		return gipBuildTimeSync(g, out);
 	if (g->statusPending) {
 		g->statusPending = false;
 		g->lastStatusMs = nowMs ? nowMs : 1u;

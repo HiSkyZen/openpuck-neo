@@ -14,8 +14,13 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
   - status cadence (1 s for the first 10 s after Start, then 20 s);
   - GIP 0x07 Guide button framing;
   - GIP 0x09 4-motor rumble mask isolation, duration expiry, delay + repeat;
-  - GIP 0x20 input report layout for Series X (36 B, Share) and Elite 2 (50 B,
-    Share + P1..P4 paddles + unmapped profile 0);
+  - GIP 0x20 input report layout for Series X (36 B, Share) and Elite 2 fw
+    5.17 (51 B: P1..P4 at payload[14], profile at [20], clock stamps);
+  - Elite 2 profile protocol (0x4D sub 01/02/03/04/05/07) replayed against a
+    genuine Elite 2 <-> Windows Accessories app capture (xbelite2 dumps,
+    "unmapped paddle"): every device packet matches byte for byte, the commit
+    after the writes requests a save, the read-back returns what was written;
+  - GIP 0x0D clock probe reply and 0x0E LED preview, Elite 2 status 8B 01;
   - Elite Series 2 extEvalButtons() native toggle, back button remapping, and
     trackpad click/touch/split modes with consumeBtn + suppressPad.
 
@@ -36,6 +41,70 @@ test = r'''
 #include "config.h"
 #include "triton.h"
 #include "gip_proto.h"
+
+// Genuine Elite 2 (fw 5.17) <-> Windows Xbox Accessories app, interrupt
+// endpoint traffic from lemonxah/xbelite2 dumps/"unmapped paddle.pcapng":
+// O = host -> device, I = device -> host. Input reports, rumble keepalives,
+// status and 0x0D clock probes are left out (their content is time-based).
+static const char *const E2_CAPTURE[] = {
+	"O 0520350105",
+	"O 4d102f020700",
+	"I 01202f09004d00020000000000",
+	"I 4d002f020700",
+	"O 4d1030020700",
+	"I 01203009004d00020000000000",
+	"I 4d0030020700",
+	"O 4d10310103",
+	"I 01203109004d00010000000000",
+	"I 4d0031020300",
+	"O 4d10320103",
+	"I 01203209004d00010000000000",
+	"I 4d0032020300",
+	"O 4d10333b01203811000606070405060408090a0b0c0d0e0f000000000000000000000064646464ff00ff000000ff00ff0000006400f5e20330300000000000",
+	"I 01203309004d003b0000000000",
+	"I 4d003303010020",
+	"O 4d10343b01263811000704060405060708090a0b0c0d0e0f000000000000000000000064646464ff00ff000000ff00ff0000006400f5e20330300000000000",
+	"I 01203409004d003b0000000000",
+	"I 4d003403010026",
+	"O 4d10352e01212b112b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf000000000000000000000000000000000000",
+	"I 01203509004d002e0000000000",
+	"I 4d003503010021",
+	"O 4d10362e01272b112b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf000000000000000000000000000000000000",
+	"I 01203609004d002e0000000000",
+	"I 4d003603010027",
+	"O 4d1037020700",
+	"I 01203709004d00020000000000",
+	"I 4d0037020700",
+	"O 4d10380103",
+	"I 01203809004d00010000000000",
+	"I 4d0038020300",
+	"O 4d103903022038",
+	"I 01203909004d00030000000000",
+	"I 4d10393c0200203811000606070405060408090a0b0c0d0e0f000000000000000000000064646464ff00ff000000ff00ff0000006400f5e20330300000000000",
+	"O 01203909004d003c0000000000",
+	"O 4d103a03022638",
+	"I 01203a09004d00030000000000",
+	"I 4d103a3c0200263811000704060405060708090a0b0c0d0e0f000000000000000000000064646464ff00ff000000ff00ff0000006400f5e20330300000000000",
+	"O 01203a09004d003c0000000000",
+	"O 4d103b0302212b",
+	"I 01203b09004d00030000000000",
+	"I 4d003b2f0200212b112b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf000000000000000000000000000000000000",
+	"O 4d103c0302272b",
+	"I 01203c09004d00030000000000",
+	"I 4d003c2f0200272b112b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf2b2b7f7fbfbf000000000000000000000000000000000000",
+	"O 05203c0105",
+};
+
+static int unhex(const char *h, uint8_t *out)
+{
+	int n = 0;
+	for (; h[0] && h[1]; h += 2) {
+		unsigned v;
+		sscanf(h, "%2x", &v);
+		out[n++] = (uint8_t)v;
+	}
+	return n;
+}
 
 int main()
 {
@@ -151,7 +220,7 @@ int main()
 		// First client message descriptor: 0x20 input
 		const uint8_t *m0 = dm + offMsgs + 1;
 		assert(gipGetLe16(m0 + 0) == 23u && m0[2] == GIP_CMD_INPUT);
-		assert(gipGetLe16(m0 + 3) == (elite2 ? 46u : 32u));
+		assert(gipGetLe16(m0 + 3) == (elite2 ? 47u : 32u));
 		assert(gipGetLe16(m0 + 7) == 0x0010u);
 	};
 	checkDesc(reasm, g.descLen, true);
@@ -163,9 +232,10 @@ int main()
 	n = gipProtoNextCtrlTx(&g, pkt, 801);
 	assert(n == 13 && pkt[0] == GIP_CMD_ACK && pkt[2] == 5 && pkt[5] == GIP_CMD_POWER);
 	n = gipProtoNextCtrlTx(&g, pkt, 802);
-	assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x80u);
+	// genuine Elite 2 on USB: 03 20 seq 04 8B 01 00 00
+	assert(n == 8 && pkt[0] == GIP_CMD_STATUS && pkt[4] == 0x8Bu && pkt[5] == 0x01u);
 	n = gipProtoNextCtrlTx(&g, pkt, 803);
-	assert(n == 50 && pkt[0] == GIP_CMD_INPUT);
+	assert(n == 51 && pkt[0] == GIP_CMD_INPUT);
 
 	// Power Mode reload (0x05) and BT->USB (0x0F 0x06) must NOT disable poweredOn!
 	const uint8_t pwrReload[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM, 6, 1, 0x05 };
@@ -300,14 +370,20 @@ int main()
 	gipProtoOnRx(&g, rumOther, sizeof(rumOther), 1340);
 	assert(!gipRumbleTick(&g.rumble, 1340, out));
 
-	// Input report 0x20: Elite 2 (50 B) with P1..P4 (no Share on 0B00)
+	// Input report 0x20: Elite 2 fw 5.17 (51 B) with P1..P4 (no Share on 0B00)
+	g.nowUs = 0x0C7FF08Au;
+	g.inputChangeUs = 0x0C7F16F4u;
 	n = gipBuildInputReport(&g, pkt, GIP_BTN_A | GIP_BTN_MENU, GIP_BTN_LB, 1023, 512, -1000, 2000, 3000, -4000, true, 0x05);
-	assert(n == 50 && pkt[0] == GIP_CMD_INPUT && pkt[3] == 46);
+	assert(n == 51 && pkt[0] == GIP_CMD_INPUT && pkt[3] == 47);
 	assert(pkt[4] == (GIP_BTN_A | GIP_BTN_MENU) && pkt[5] == GIP_BTN_LB);
 	assert(gipGetLe16(pkt + 6) == 1023 && gipGetLe16(pkt + 8) == 512);
-	assert(pkt[18] == 0x00); // Elite 2 has no Share button
-	assert(pkt[22] == 0x05); // P1 (0x01) | P3 (0x04)
-	assert(pkt[23] == 0x00); // profile 0 = unmapped
+	assert(pkt[4 + 14] == 0x05); // P1 (0x01) | P3 (0x04); no Share on 0B00
+	assert(pkt[4 + 20] == 0x00); // profile 0 = unmapped
+	for (int i = 15; i < 39; i++)
+		assert(i == 20 || pkt[4 + i] == 0);
+	// stamps as in the genuine report 20 00 0a 2f ... f4167f0c 8af07f0c
+	static const uint8_t stamps[8] = { 0xF4, 0x16, 0x7F, 0x0C, 0x8A, 0xF0, 0x7F, 0x0C };
+	assert(memcmp(pkt + 4 + 39, stamps, 8) == 0);
 
 	// Series X (36 B) with Share + 200-byte descriptor (4 GUIDs, 2 msgs)
 	GipProto gsx;
@@ -316,6 +392,98 @@ int main()
 	checkDesc(gsx.desc, gsx.descLen, false);
 	n = gipBuildInputReport(&gsx, pkt, GIP_BTN_B, 0, 2000, 0, 0, 0, 0, 0, true, 0x0F);
 	assert(n == 36 && pkt[3] == 32 && gipGetLe16(pkt + 6) == 1023 && pkt[18] == 0x01 && pkt[22] == 0x00);
+
+	// Elite 2 profile protocol replayed against the genuine capture
+	{
+		static Elite2Store st;
+		e2Defaults(&st);
+		GipProto ge;
+		gipProtoInit(&ge, addr, 0x045Eu, 0x0B00u, true);
+		ge.e2 = &st;
+		ge.announced = true;
+		bool sawCommit = false;
+		int checked = 0;
+		uint8_t buf[64], want[64];
+		for (const char *line : E2_CAPTURE) {
+			const int len = unhex(line + 2, buf);
+			if (line[0] == 'O') {
+				gipProtoOnRx(&ge, buf, (uint16_t)len, 2000);
+				if (ge.e2PersistReq) {
+					sawCommit = true;
+					ge.e2PersistReq = false;
+				}
+				continue;
+			}
+			memcpy(want, buf, len);
+			const uint8_t got = gipProtoNextCtrlTx(&ge, buf, 2000);
+			if (got != len || memcmp(buf, want, len) != 0) {
+				printf("capture mismatch at \"%s\": got", line);
+				for (int i = 0; i < got; i++)
+					printf(" %02x", buf[i]);
+				printf("\n");
+				assert(0);
+			}
+			checked++;
+		}
+		assert(checked == 28);
+		assert(sawCommit && !ge.e2Dirty);
+		// the paddles the app wrote: P1 unmapped on page 0x20 and 0x26
+		assert(st.map[0][1] == 0x00 && st.map[0][2] == 0x06 && st.map[3][2] == 0x07);
+		// a page that does not exist, a wrong size
+		const uint8_t badRead[7] = { 0x4D, 0x10, 0x40, 0x03, 0x02, 0x2C, 0x38 };
+		gipProtoOnRx(&ge, badRead, 7, 2100);
+		assert(gipProtoNextCtrlTx(&ge, buf, 2100) == 13);
+		n = gipProtoNextCtrlTx(&ge, buf, 2100);
+		assert(n == 8 && buf[3] == 4 && buf[4] == 0x02 && buf[5] == 0x01 && buf[6] == 0x2C);
+		const uint8_t badSize[7] = { 0x4D, 0x10, 0x41, 0x03, 0x02, 0x21, 0x38 };
+		gipProtoOnRx(&ge, badSize, 7, 2100);
+		gipProtoNextCtrlTx(&ge, buf, 2100);
+		n = gipProtoNextCtrlTx(&ge, buf, 2100);
+		assert(n == 8 && buf[5] == 0x01);
+		// name write then read: 4D 00 seq 22 05 00 <32 B>
+		uint8_t nameW[37] = { 0x4D, 0x10, 0x42, 0x21, 0x04 };
+		nameW[5] = 'P';
+		nameW[7] = 'k';
+		gipProtoOnRx(&ge, nameW, 37, 2200);
+		gipProtoNextCtrlTx(&ge, buf, 2200);
+		n = gipProtoNextCtrlTx(&ge, buf, 2200);
+		assert(n == 6 && buf[3] == 2 && buf[4] == 0x04 && buf[5] == 0x00);
+		const uint8_t nameR[5] = { 0x4D, 0x10, 0x43, 0x01, 0x05 };
+		gipProtoOnRx(&ge, nameR, 5, 2200);
+		gipProtoNextCtrlTx(&ge, buf, 2200);
+		n = gipProtoNextCtrlTx(&ge, buf, 2200);
+		assert(n == 38 && buf[1] == 0x00 && buf[2] == 0x43 && buf[3] == 0x22 && buf[4] == 0x05 && buf[5] == 0x00);
+		assert(buf[6] == 'P' && buf[8] == 'k' && buf[37] == 0);
+		// name written: the next 03 commits it
+		const uint8_t commit[5] = { 0x4D, 0x10, 0x44, 0x01, 0x03 };
+		gipProtoOnRx(&ge, commit, 5, 2300);
+		assert(ge.e2PersistReq);
+		// profile byte follows the store
+		st.active = 2;
+		n = gipBuildUnmappedReport(&ge, buf, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		assert(buf[19] == 2);
+		n = gipBuildInputReport(&ge, buf, 0, 0, 0, 0, 0, 0, 0, 0, false, 0);
+		assert(buf[4 + 20] == 2);
+
+		// 0x0E LED preview: recorded, no reply
+		gipProtoNextCtrlTx(&ge, buf, 2300);
+		gipProtoNextCtrlTx(&ge, buf, 2300);
+		const uint8_t led[9] = { 0x0E, 0x00, 0x07, 0x05, 0x00, 0x00, 0xFF, 0x6D, 0x20 };
+		gipProtoOnRx(&ge, led, 9, 2400);
+		assert(ge.e2LedMode == 0 && ge.e2LedRgb[0] == 0xFF && ge.e2LedRgb[2] == 0x20);
+		assert(!gipProtoReplyPending(&ge));
+
+		// 0x0D clock probe: 0d 20 36 05 00 7c023cbd -> 0d 20 <seq> 0d 00
+		// 7c023cbd <rx us> <tx us> (genuine reply 0d20680d007c023cbd2c1e230b4b1e230b)
+		const uint8_t probe[9] = { 0x0D, 0x20, 0x36, 0x05, 0x00, 0x7C, 0x02, 0x3C, 0xBD };
+		ge.nowUs = 0x0B231E2Cu;
+		gipProtoOnRx(&ge, probe, 9, 2500);
+		ge.nowUs = 0x0B231E4Bu;
+		n = gipProtoNextCtrlTx(&ge, buf, 2500);
+		static const uint8_t reply[13] = { 0x00, 0x7C, 0x02, 0x3C, 0xBD, 0x2C, 0x1E, 0x23, 0x0B, 0x4B, 0x1E, 0x23, 0x0B };
+		assert(n == 17 && buf[0] == 0x0D && buf[1] == 0x20 && buf[3] == 0x0D);
+		assert(memcmp(buf + 4, reply, 13) == 0);
+	}
 
 	// Status cadence: 1 s for the first 10 s after Start, then 20 s
 	{

@@ -12,6 +12,7 @@
 #include "host_detect.h"
 #include "usb_tx.h"
 #include "usb_app_drivers.h"
+#include "storage.h"
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
 #include <string.h>
@@ -101,6 +102,12 @@ struct GipUsbState {
 
 static GipUsbState g_gipUsb;
 static GipProto g_gipProto;
+// Elite 2 profiles as the Accessories app last committed them
+static Elite2Store s_e2;
+static bool s_e2Loaded;
+static unsigned long s_e2SaveAtMs;
+#define E2_FILE "/elite2.bin"
+#define E2_SAVE_DELAY_MS 2000u
 static volatile uint32_t g_gipGeneration;
 static volatile uint8_t g_gipStopBonds;
 
@@ -134,6 +141,7 @@ static void gipResetState(void)
 	g_gipUsb.bond = -1;
 	gipProtoInit(&g_gipProto, addr, 0x045Eu, elite2 ? 0x0B00u : 0x0B12u,
 		     elite2);
+	g_gipProto.e2 = elite2 ? &s_e2 : nullptr;
 	__set_PRIMASK(pm);
 }
 
@@ -458,8 +466,41 @@ bool xboxGipHostStarted(void)
 	return g_gipProto.poweredOn;
 }
 
+// Loop context only (setup): reads flash
+static void gipLoadElite2(void)
+{
+	if (s_e2Loaded)
+		return;
+	s_e2Loaded = true;
+	Elite2Store st;
+	if (storageReadFile(E2_FILE, (uint8_t *)&st, sizeof st) ==
+		    (int)sizeof st &&
+	    e2Valid(&st))
+		s_e2 = st;
+	else
+		e2Defaults(&s_e2);
+}
+
+// A commit (0x4D sub 0x03 after page writes) persists the store. The app
+// sends its reload (05 05) and four page reads right after the commit; the
+// flash write (CPU stopped ~0.7 s) waits until that burst is over.
+static void gipElite2SaveTask(unsigned long now)
+{
+	if (g_gipProto.e2PersistReq) {
+		g_gipProto.e2PersistReq = false;
+		s_e2SaveAtMs = now ? now : 1u;
+	}
+	if (!s_e2SaveAtMs || now - s_e2SaveAtMs < E2_SAVE_DELAY_MS ||
+	    storageBusy())
+		return;
+	s_e2SaveAtMs = 0;
+	storageWriteFile(E2_FILE, "/elite2.tmp", (const uint8_t *)&s_e2,
+			 sizeof s_e2);
+}
+
 void XboxGipController::begin()
 {
+	gipLoadElite2();
 	gipResetState();
 	usbIdentity();
 	g_xboxGipIf.begin();
@@ -553,12 +594,20 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 
 	const bool resend = g_gipProto.inputResend;
 	uint8_t pkt[GIP_MAX_PACKET];
+	g_gipProto.nowUs = micros();
 	uint8_t len = gipBuildInputReport(&g_gipProto, pkt, btn0, btn1, lt10,
 					  rt10, lx, ly, rx, ry, share, extMask);
 	// Byte 2 is the sequence number, which always differs
+	// the Elite clock stamps change every report and are not state
+	const uint8_t cmpLen =
+		g_gipProto.isElite2 ? (uint8_t)(4u + GIP_ELITE_STAMP_AT) : len;
 	const bool same = !resend && len == s_lastInputLen &&
 			  memcmp(pkt, s_lastInput, 2) == 0 &&
-			  memcmp(pkt + 3, s_lastInput + 3, len - 3u) == 0;
+			  memcmp(pkt + 3, s_lastInput + 3, cmpLen - 3u) == 0;
+	if (!same && g_gipProto.isElite2) {
+		g_gipProto.inputChangeUs = g_gipProto.nowUs;
+		gipStampEliteInput(&g_gipProto, pkt);
+	}
 	if (!same) {
 		memcpy(s_lastInput, pkt, len);
 		s_lastInputLen = len;
@@ -618,6 +667,7 @@ void XboxGipController::task()
 {
 	unsigned long now = millis();
 	gipDisconnect(now);
+	gipElite2SaveTask(now);
 
 	// Stop rumble on any bond that dropped out
 	uint32_t pm = __get_PRIMASK();
@@ -641,12 +691,14 @@ void XboxGipController::task()
 		uint8_t t = g_gipUsb.rxTail;
 		GipRxMsg msg = g_gipUsb.rxQ[t];
 		g_gipUsb.rxTail = (uint8_t)((t + 1u) % GIP_RX_QLEN);
+		g_gipProto.nowUs = micros();
 		gipProtoOnRx(&g_gipProto, msg.data, msg.len, now);
 	}
 
 	// Stage next pending control packet (ACK / Identify chunk / Guide / Arrival)
 	if (!g_gipUsb.ctrlTxPending) {
 		uint8_t pkt[GIP_MAX_PACKET];
+		g_gipProto.nowUs = micros();
 		uint8_t len = gipProtoNextCtrlTx(&g_gipProto, pkt, now);
 		if (len) {
 			pm = __get_PRIMASK();
