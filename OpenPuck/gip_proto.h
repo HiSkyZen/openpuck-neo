@@ -101,6 +101,47 @@ enum GipBtn1 : uint8_t {
 #define GIP_SERIES_EXT_CAPS0 0x17u
 #define GIP_SERIES_EXT_CAPS1 0x07u
 #define GIP_ANNOUNCE_MS 500u
+
+// ---- 0x06 Security ----
+// Layout from medusalix/xone auth/auth.c and the genuine Series X|S <->
+// Windows capture. A handshake payload starts context (00), options, error,
+// command, length (BE16); options 0x40 = from host, 0xC0 = from client,
+// 0x01 = acknowledge, 0x02 = request. Context 01 is control: 01 00 =
+// complete (the host's "auth done", 06 20 xx 02 01 00), 01 01 = reset.
+// The host sends Hello (v1 0x01 / v2 0x21), then requests the client hello,
+// certificate and public key (v1 RSA, v2 ECDH P-256), exchanges finished
+// transcripts (HMAC-SHA256 PRF) and sends complete. The certificate and the
+// signatures need the genuine controller's security chip: the puck cannot
+// produce them, so on its own it acknowledges the Hello and declines the
+// first request with an error, which ends the handshake at once instead of
+// leaving the host to time out.
+// MS-GIPUSB (rev. 2024-09-16) 5.1 and note <1>: Windows 10 21H2 / 11 no
+// longer require USB devices to authenticate; a device opts out of the USB
+// security exchange with this interface GUID in its metadata, and the host
+// then succeeds the exchange by default.
+#define GIP_AUTH_CTX_HANDSHAKE 0x00u
+#define GIP_AUTH_CTX_CONTROL 0x01u
+#define GIP_AUTH_OPT_ACK 0x01u
+#define GIP_AUTH_OPT_REQUEST 0x02u
+#define GIP_AUTH_OPT_FROM_CLIENT 0xC0u
+#define GIP_AUTH_CTRL_COMPLETE 0x00u
+#define GIP_AUTH_CTRL_RESET 0x01u
+// "declined": no capture shows a device-side refusal; any non-zero error
+// byte makes xone stop (auth.c: hdr->error -> -EPROTO)
+#define GIP_AUTH_ERR_DECLINED 0x01u
+#define GIP_AUTH_RX_MAX 320u
+enum GipAuthState : uint8_t {
+	GIP_AUTH_IDLE = 0,
+	GIP_AUTH_HELLO, // Hello acknowledged
+	GIP_AUTH_RELAYED, // handed to the relay hook
+	GIP_AUTH_DECLINED,
+	GIP_AUTH_DONE // the host sent complete
+};
+// {7A34CE77-7DE2-45C6-8CA4-0042C08BD94A}, little-endian as in metadata
+static const uint8_t GIP_AUTH_OPT_OUT_GUID[16] = { 0x77, 0xCE, 0x34, 0x7A,
+						   0xE2, 0x7D, 0xC6, 0x45,
+						   0x8C, 0xA4, 0x00, 0x42,
+						   0xC0, 0x8B, 0xD9, 0x4A };
 // Status cadence after Start: every second for 10 s, then every 20 s
 #define GIP_STATUS_FAST_MS 1000u
 #define GIP_STATUS_FAST_WINDOW_MS 10000u
@@ -463,7 +504,11 @@ struct GipProto {
 	// later one 01 (genuine capture)
 	bool statusSent;
 
-	// Chunked 0x04 Identify TX state
+	// Chunked device -> host TX (0x04 metadata, or a long 0x06 reply from
+	// the relay hook): the message, its command and sequence
+	const uint8_t *txBuf;
+	uint16_t txLen;
+	uint8_t txCmd;
 	bool idTxActive;
 	bool idTxReady;
 	uint16_t idTxOffset;
@@ -478,6 +523,25 @@ struct GipProto {
 	uint8_t ackFlags;
 	uint8_t ackSeq;
 	uint16_t ackLen;
+	// bytes still missing of the chunked message the ACK is for
+	uint16_t ackRemain;
+
+	// 0x06: host message reassembly, one pending single-packet reply
+	bool authOptOut;
+	uint8_t authState;
+	uint8_t authRx[GIP_AUTH_RX_MAX];
+	uint16_t authRxTotal;
+	uint16_t authRxHave;
+	bool authReplyPending;
+	uint8_t authSeq;
+	uint8_t authReplyLen;
+	uint8_t authReply[GIP_MAX_PACKET - 4u];
+	// Passthrough hook (a future relay to a genuine controller's security
+	// chip): gets every complete host 0x06 message; answers with
+	// gipAuthReply / gipAuthSendLong. Null: the puck declines by itself.
+	void (*authRelay)(struct GipProto *g, uint8_t seq, const uint8_t *msg,
+			  uint16_t len);
+	uint16_t authDeclines;
 
 	// Pending 0x03 Status / 0x1E Extended reply / 0x4D Vendor reply /
 	// 0x07 Guide / initial neutral 0x20 report
@@ -532,6 +596,31 @@ struct GipProto {
 	GipRumbleState rumble;
 };
 
+// Put the security opt-out GUID at the end of the metadata's interface
+// list (after the last GUID, before the message descriptors). False if
+// it is there already or does not fit.
+static inline bool gipMetaAddOptOut(uint8_t *d, uint16_t *len, uint16_t cap)
+{
+	uint8_t *dm = d + 16;
+	const uint16_t offMsgs = gipGetLe16(dm + 0);
+	const uint16_t offIfaces = gipGetLe16(dm + 12);
+	const uint8_t n = dm[offIfaces];
+	const uint16_t at = (uint16_t)(16u + offIfaces + 1u + n * 16u);
+	if (*len + 16u > cap || at != 16u + offMsgs)
+		return false;
+	for (uint8_t i = 0; i < n; i++)
+		if (!memcmp(dm + offIfaces + 1 + i * 16, GIP_AUTH_OPT_OUT_GUID,
+			    16))
+			return false;
+	memmove(d + at + 16, d + at, *len - at);
+	memcpy(d + at, GIP_AUTH_OPT_OUT_GUID, 16);
+	dm[offIfaces] = (uint8_t)(n + 1u);
+	gipPutLe16(dm + 0, (uint16_t)(offMsgs + 16u));
+	*len = (uint16_t)(*len + 16u);
+	gipPutLe16(d + 14, *len);
+	return true;
+}
+
 static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
 				uint16_t vid, uint16_t pid, bool isElite2)
 {
@@ -547,6 +636,15 @@ static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
 		memcpy(g->desc, GIP_SERIES_META, sizeof(GIP_SERIES_META));
 		g->descLen = (uint16_t)sizeof(GIP_SERIES_META);
 	}
+}
+
+// Opt out of the USB security exchange (metadata gets the opt-out GUID).
+// Off by default: the genuine metadata, which makes Windows run it.
+static inline void gipProtoSetAuthOptOut(GipProto *g, bool on)
+{
+	if (on && !g->authOptOut)
+		g->authOptOut =
+			gipMetaAddOptOut(g->desc, &g->descLen, sizeof(g->desc));
 }
 
 // Back to the Arrival state (Hello every 500 ms) with every session flag
@@ -566,6 +664,10 @@ static inline void gipProtoRestart(GipProto *g)
 	g->idTxActive = false;
 	g->idTxReady = false;
 	g->ackPending = false;
+	g->authState = GIP_AUTH_IDLE;
+	g->authRxTotal = 0;
+	g->authRxHave = 0;
+	g->authReplyPending = false;
 	g->statusPending = false;
 	g->extPending = false;
 	g->vendorPending = false;
@@ -822,7 +924,7 @@ static inline uint8_t gipBuildAck(const GipProto *g,
 	out[6] = (uint8_t)(g->ackFlags & GIP_FLAG_SYSTEM);
 	gipPutLe16(out + 7, g->ackLen);
 	gipPutLe16(out + 9, 0u);
-	gipPutLe16(out + 11, 0u);
+	gipPutLe16(out + 11, g->ackRemain);
 	return 13u;
 }
 
@@ -834,26 +936,29 @@ static inline uint8_t gipBuildIdentifyChunk(GipProto *g,
 		return 0;
 	out[0] = GIP_CMD_IDENTIFY;
 	const bool first = (g->idTxOffset == 0);
-	const uint16_t rem = (g->idTxOffset < g->descLen) ?
-				     (uint16_t)(g->descLen - g->idTxOffset) :
+	const uint16_t total = g->txLen;
+	out[0] = g->txCmd;
+	const uint16_t rem = (g->idTxOffset < total) ?
+				     (uint16_t)(total - g->idTxOffset) :
 				     0u;
 	if (rem == 0) {
 		// Metadata Complete: zero payload, TLO = total length, padded to
 		// an even 6-byte header (MS-GIPUSB Table 38).
 		out[1] = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_CHUNK);
 		out[2] = g->idTxSeq;
-		if (g->descLen < 0x80u) {
+		if (total < 0x80u) {
 			out[3] = 0x80u;
 			out[4] = 0x00u;
-			out[5] = (uint8_t)g->descLen;
+			out[5] = (uint8_t)total;
 		} else {
 			out[3] = 0x00u;
-			out[4] = (uint8_t)((g->descLen & 0x7Fu) | 0x80u);
-			out[5] = (uint8_t)(g->descLen >> 7);
+			out[4] = (uint8_t)((total & 0x7Fu) | 0x80u);
+			out[5] = (uint8_t)(total >> 7);
 		}
 		g->idTxActive = false;
 		g->idTxReady = false;
-		g->identified = true;
+		if (g->txCmd == GIP_CMD_IDENTIFY)
+			g->identified = true;
 		return 6u;
 	}
 	const uint8_t chunk = rem < GIP_CHUNK_PAYLOAD ? (uint8_t)rem :
@@ -868,7 +973,7 @@ static inline uint8_t gipBuildIdentifyChunk(GipProto *g,
 		flags |= GIP_FLAG_CHUNK_START;
 	out[1] = flags;
 	out[2] = g->idTxSeq;
-	const uint16_t vlqVal = first ? g->descLen : g->idTxOffset;
+	const uint16_t vlqVal = first ? total : g->idTxOffset;
 	// GIP chunk headers must be even-aligned (6 bytes): zero-extend length
 	// when TLO/offset fits in one byte so payload always starts at out[6].
 	if (vlqVal < 0x80u) {
@@ -880,7 +985,7 @@ static inline uint8_t gipBuildIdentifyChunk(GipProto *g,
 		out[4] = (uint8_t)((vlqVal & 0x7Fu) | 0x80u);
 		out[5] = (uint8_t)(vlqVal >> 7);
 	}
-	memcpy(out + 6, g->desc + g->idTxOffset, chunk);
+	memcpy(out + 6, g->txBuf + g->idTxOffset, chunk);
 	g->idTxOffset = (uint16_t)(g->idTxOffset + chunk);
 	if (waitAck) {
 		g->idTxReady = false;
@@ -1057,6 +1162,99 @@ static inline void gipProtoSetState(GipProto *g, const uint8_t *pl,
 	}
 }
 
+// One single-packet 0x06 reply: 06 30 <host seq> len payload, ACK asked,
+// as the genuine controller sends them.
+static inline void gipAuthReply(GipProto *g, uint8_t seq, const uint8_t *pl,
+				uint8_t n)
+{
+	if (n > sizeof(g->authReply))
+		n = sizeof(g->authReply);
+	memcpy(g->authReply, pl, n);
+	g->authReplyLen = n;
+	g->authSeq = seq;
+	g->authReplyPending = true;
+}
+
+// A 0x06 reply longer than one packet (a relayed certificate), chunked
+// like the metadata: f0, a0 ..., b0, then a0 complete. buf must stay valid
+// until it has gone out.
+static inline bool gipAuthSendLong(GipProto *g, uint8_t seq, const uint8_t *buf,
+				   uint16_t len)
+{
+	if (g->idTxActive)
+		return false;
+	g->txBuf = buf;
+	g->txLen = len;
+	g->txCmd = GIP_CMD_AUTH;
+	g->idTxSeq = seq;
+	g->idTxActive = true;
+	g->idTxReady = true;
+	g->idTxOffset = 0;
+	g->idTxAcked = 0;
+	g->idTxRetries = 0;
+	return true;
+}
+
+static inline uint8_t gipBuildAuthReply(GipProto *g,
+					uint8_t out[GIP_MAX_PACKET])
+{
+	out[0] = GIP_CMD_AUTH;
+	out[1] = (uint8_t)(GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK);
+	out[2] = g->authSeq;
+	out[3] = g->authReplyLen;
+	memcpy(out + 4, g->authReply, g->authReplyLen);
+	g->authReplyPending = false;
+	return (uint8_t)(4u + g->authReplyLen);
+}
+
+// A complete host 0x06 message
+static inline void gipAuthOnMessage(GipProto *g, uint8_t seq, const uint8_t *m,
+				    uint16_t n, unsigned long nowMs)
+{
+	if (n < 2)
+		return;
+	// Consoles run the handshake before input flows, and xpad's init
+	// sends the complete (06 20 00 02 01 00) unprompted: any 0x06 is
+	// taken as Start (the host's own Start may follow or not)
+	gipProtoStart(g, nowMs);
+	if (m[0] == GIP_AUTH_CTX_CONTROL) {
+		if (m[1] == GIP_AUTH_CTRL_COMPLETE)
+			g->authState = GIP_AUTH_DONE;
+		else if (m[1] == GIP_AUTH_CTRL_RESET)
+			g->authState = GIP_AUTH_IDLE;
+		return;
+	}
+	if (m[0] != GIP_AUTH_CTX_HANDSHAKE || n < 6)
+		return;
+	if (g->authRelay) {
+		g->authState = GIP_AUTH_RELAYED;
+		g->authRelay(g, seq, m, n);
+		return;
+	}
+	const uint8_t opt = m[1], cmd = m[3];
+	uint8_t r[6] = { GIP_AUTH_CTX_HANDSHAKE, 0, 0x00, 0x00, 0x00, 0x00 };
+	if ((opt & GIP_AUTH_OPT_ACK) && (cmd == 0x01u || cmd == 0x21u) &&
+	    g->authState != GIP_AUTH_DECLINED) {
+		// genuine: 00 c1 00 01 00 00 (acknowledged, command 01 = ok)
+		r[1] = (uint8_t)(GIP_AUTH_OPT_FROM_CLIENT | GIP_AUTH_OPT_ACK);
+		r[3] = 0x01u;
+		g->authState = GIP_AUTH_HELLO;
+	} else {
+		// a request (client hello / certificate / key / finished) or
+		// host data past Hello: the answer needs the security chip
+		r[1] = (uint8_t)(GIP_AUTH_OPT_FROM_CLIENT |
+				 ((opt & GIP_AUTH_OPT_REQUEST) ?
+					  GIP_AUTH_OPT_REQUEST :
+					  GIP_AUTH_OPT_ACK));
+		r[2] = GIP_AUTH_ERR_DECLINED;
+		r[3] = cmd;
+		if (g->authState != GIP_AUTH_DECLINED)
+			g->authDeclines++;
+		g->authState = GIP_AUTH_DECLINED;
+	}
+	gipAuthReply(g, seq, r, sizeof r);
+}
+
 // Handle one host->device GIP packet received on the interrupt OUT endpoint.
 static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 				unsigned long nowMs)
@@ -1073,8 +1271,8 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		return;
 	}
 	uint16_t off = (uint16_t)(3u + hdrLen);
+	uint16_t chunkOff = 0;
 	if (flags & GIP_FLAG_CHUNK) {
-		uint16_t chunkOff = 0;
 		uint8_t cl = gipDecodeVlq(buf + off, (uint8_t)(len - off),
 					  &chunkOff);
 		if (!cl) {
@@ -1090,14 +1288,15 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 	if (off + plen > len)
 		plen = (uint16_t)(len - off);
 	const uint8_t *pl = buf + off;
+	bool chunkAcked = false;
 
 	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_ACK && plen >= 5) {
 		const uint8_t ackedCmd = pl[1];
-		if (ackedCmd == GIP_CMD_IDENTIFY && g->idTxActive) {
+		if (ackedCmd == g->txCmd && g->idTxActive) {
 			// The host reports the contiguous bytes it holds; the next
 			// fragment resumes from there (a gap is resent).
 			uint16_t rcvd = gipGetLe16(pl + 3);
-			if (rcvd > 0 && rcvd <= g->descLen) {
+			if (rcvd > 0 && rcvd <= g->txLen) {
 				g->idTxOffset = rcvd;
 				g->idTxAcked = rcvd;
 			}
@@ -1111,6 +1310,9 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		// A repeated request restarts the transfer: the device must answer
 		// at least the most recent one.
 		g->announced = true;
+		g->txBuf = g->desc;
+		g->txLen = g->descLen;
+		g->txCmd = GIP_CMD_IDENTIFY;
 		g->idTxActive = true;
 		g->idTxReady = true;
 		g->idTxOffset = 0;
@@ -1127,10 +1329,30 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		g->announced = true;
 		gipProtoSetState(g, pl, plen, nowMs);
 	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_AUTH) {
-		// Consoles run the security handshake before input flows; there is
-		// no security chip to answer it, so its arrival is taken as Start.
 		g->announced = true;
-		gipProtoStart(g, nowMs);
+		if (!(flags & GIP_FLAG_CHUNK)) {
+			gipAuthOnMessage(g, seq, pl, plen, nowMs);
+		} else if (plen) {
+			// first fragment: the offset field is the total length
+			if (flags & GIP_FLAG_CHUNK_START) {
+				g->authRxTotal = chunkOff;
+				g->authRxHave = 0;
+				chunkOff = 0;
+			}
+			const uint16_t end = (uint16_t)(chunkOff + plen);
+			if (g->authRxTotal <= GIP_AUTH_RX_MAX &&
+			    end <= g->authRxTotal &&
+			    chunkOff <= g->authRxHave) {
+				memcpy(g->authRx + chunkOff, pl, plen);
+				if (end > g->authRxHave)
+					g->authRxHave = end;
+				if (g->authRxHave == g->authRxTotal)
+					gipAuthOnMessage(g, seq, g->authRx,
+							 g->authRxTotal, nowMs);
+			}
+			chunkAcked = true;
+		}
+		// the zero-length a0 "data complete" needs nothing
 	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_LED) {
 		g->announced = true;
 		if (plen >= 3 && pl[0] == 0x00u) {
@@ -1180,7 +1402,13 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		g->ackCmd = cmd;
 		g->ackFlags = flags;
 		g->ackSeq = seq;
-		g->ackLen = plen;
+		// a fragment is acknowledged with what has arrived so far and
+		// what is still missing (genuine: 01 20 07 09 00 06 20 3a 00
+		// 00 00 18 00 for 58 of 82 bytes)
+		g->ackLen = chunkAcked ? g->authRxHave : plen;
+		g->ackRemain = chunkAcked ? (uint16_t)(g->authRxTotal -
+						       g->authRxHave) :
+					    0u;
 	}
 }
 
@@ -1189,7 +1417,7 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 static inline bool gipProtoReplyPending(const GipProto *g)
 {
 	return g->ackPending || g->extPending || g->vendorPending ||
-	       g->syncPending;
+	       g->syncPending || g->authReplyPending;
 }
 
 static inline unsigned long gipStatusInterval(const GipProto *g,
@@ -1229,10 +1457,13 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 			    GIP_ID_ACK_TIMEOUT_MS) {
 			if (++g->idTxRetries > GIP_ID_MAX_RETRIES) {
 				// The host stopped acknowledging: back to Hello
-				// until it asks for metadata again.
+				// until it asks for metadata again (a long 0x06
+				// reply is just dropped).
 				g->idTxActive = false;
-				g->announced = false;
-				g->lastAnnounceMs = 0;
+				if (g->txCmd == GIP_CMD_IDENTIFY) {
+					g->announced = false;
+					g->lastAnnounceMs = 0;
+				}
 			} else {
 				g->idTxOffset = g->idTxAcked;
 				g->idTxResends++;
@@ -1246,6 +1477,8 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 		return gipBuildExtReply(g, out);
 	if (g->vendorPending)
 		return gipBuildVendorReply(g, out);
+	if (g->authReplyPending)
+		return gipBuildAuthReply(g, out);
 	if (g->syncPending)
 		return gipBuildTimeSync(g, out);
 	if (g->statusPending) {
