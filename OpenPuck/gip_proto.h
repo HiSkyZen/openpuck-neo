@@ -88,6 +88,9 @@ enum GipBtn1 : uint8_t {
 // paddles at [14], profile at [20]); the last 8 bytes are two device-clock
 // stamps (us).
 #define GIP_ELITE_INPUT_LEN 47u
+// Elite 2 firmware advertised in Hello and metadata: 5.23.6.0
+#define GIP_ELITE_FW_MINOR 23u
+#define GIP_ELITE_FW_BUILD 6u
 #define GIP_ELITE_PADDLES_AT 14u
 #define GIP_ELITE_PROFILE_AT 20u
 #define GIP_ELITE_STAMP_AT 39u
@@ -308,10 +311,10 @@ static inline uint16_t gipBuildMetadataDesc(uint8_t *out, uint16_t cap,
 	gipPutLe16(dm + 12, offIfaces);
 	gipPutLe16(dm + 14, 0u); // no HID descriptor
 
-	// Firmware versions: 1 entry (5.17, matches 0x02 Announce)
+	// Firmware versions: 1 entry (5.23, matches 0x02 Announce)
 	dm[offFw] = 1u;
 	gipPutLe16(dm + offFw + 1, 5u);
-	gipPutLe16(dm + offFw + 3, 17u);
+	gipPutLe16(dm + offFw + 3, GIP_ELITE_FW_MINOR);
 
 	// Audio formats: none
 	dm[offAudio] = 0u;
@@ -697,10 +700,13 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	gipPutLe16(p + 8, g->vid);
 	gipPutLe16(p + 10, g->pid);
 	// Firmware: the genuine Series X|S sends 5.9.2709.0 (capture); the
-	// Elite 2 5.17.3202.0, the firmware its profile protocol comes from.
+	// Elite 2 the latest public release, 5.23.6.0: the Accessories app
+	// marks an older one "update required". Its 0x20 / 0x4D formats are
+	// the 5.17 ones (SDL: the 5.17+ layout holds through 5.21; nothing
+	// public shows a later change).
 	gipPutLe16(p + 12, 5u);
-	gipPutLe16(p + 14, g->isElite2 ? 17u : 9u);
-	gipPutLe16(p + 16, g->isElite2 ? 3202u : 2709u);
+	gipPutLe16(p + 14, g->isElite2 ? GIP_ELITE_FW_MINOR : 9u);
+	gipPutLe16(p + 16, g->isElite2 ? GIP_ELITE_FW_BUILD : 2709u);
 	gipPutLe16(p + 18, 0u);
 	// Hardware, RF, security and GIP protocol versions, each one byte major
 	// then one byte minor. RF/security/GIP MUST be 1.0; the genuine Series

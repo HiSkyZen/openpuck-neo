@@ -78,8 +78,11 @@ static const uint8_t GIP_FUNC_DESC[GIP_FUNC_DESC_LEN] = {
 };
 // clang-format on
 
-// USB IDs and version of the genuine pads. 0x0509 is the Series X|S firmware
-// the reference dump came from.
+// USB IDs and version of the genuine pads. bcdDevice is major << 8 | minor
+// of the firmware: 0x0509 on the 5.9 Series X|S the reference dump came
+// from (SDL: 0x0505 on 5.5). The Elite 2 advertises 5.23 (0x0517), its
+// latest public firmware (5.23.6.0, 2025); its BCD reading (0x0523) is
+// not ruled out by any dump.
 static inline uint16_t gipUsbPid(bool elite2)
 {
 	return elite2 ? 0x0B00u : 0x0B12u;
@@ -87,7 +90,7 @@ static inline uint16_t gipUsbPid(bool elite2)
 
 static inline uint16_t gipUsbBcdDevice(bool elite2)
 {
-	return elite2 ? 0x0511u : 0x0509u;
+	return elite2 ? 0x0517u : 0x0509u;
 }
 
 // Genuine iSerialNumber: 14 decimal digits written as their ASCII hex, 28
