@@ -15,7 +15,7 @@ CLANG_FORMAT ?= $(shell command -v clang-format-18 \
 # sources (libxsm3, libjoycon2) are pruned too -- upstream code, kept verbatim.
 # (Prune on the bare directory path: a quoted '.../*' glob gets shell-expanded
 # before find sees it on some make/shell combos.)
-FORMAT_FILES := $(shell find OpenPuck puck_sniffer pairtui \
+FORMAT_FILES := $(shell find OpenPuck tools/puck_sniffer tools/pairtui \
 	\( -path OpenPuck/src/libxsm3 -o -path OpenPuck/src/libjoycon2 \) -prune -o \
 	\( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name '*.ino' \) \
 	-not -name 'git_version.h' -print)
@@ -78,7 +78,7 @@ USB_EXTRA_FLAGS = -DNRF52840_XXAA {build.flags.usb} -DCFG_TUD_HID=$(CFG_TUD_HID)
 _PATH_FLAGS = $(if $(BUILD_PATH),--clean --build-path $(BUILD_PATH) --output-dir $(OUTPUT_DIR))
 
 # `uf2` needs a KNOWN output location (unlike plain `build`, which is free to use arduino-cli's own internal
-# cache) so gen_uf2.sh can find the .hex afterward. Same convention CI uses. Override on the command line if
+# cache) so tools/gen_uf2.sh can find the .hex afterward. Same convention CI uses. Override on the command line if
 # you want the .uf2 somewhere else: make uf2 UF2_OUTPUT_DIR=somewhere/else
 UF2_BUILD_PATH ?= build/cache/openpuck
 UF2_OUTPUT_DIR ?= build/openpuck
@@ -115,7 +115,7 @@ build-debug:
 ##   make uf2 EXTRA_FLAGS="-DOPK_FACTORY_RESET=1"
 uf2:
 	$(MAKE) build BUILD_PATH=$(UF2_BUILD_PATH) OUTPUT_DIR=$(UF2_OUTPUT_DIR) EXTRA_FLAGS="$(EXTRA_FLAGS)"
-	./gen_uf2.sh $(UF2_OUTPUT_DIR)/OpenPuck.ino.hex $(UF2_OUTPUT_DIR)/OpenPuck.ino.uf2
+	tools/gen_uf2.sh $(UF2_OUTPUT_DIR)/OpenPuck.ino.hex $(UF2_OUTPUT_DIR)/OpenPuck.ino.uf2
 
 ## Upload the most recent build. Usage: make flash <port>   e.g.  make flash /dev/cu.usbmodem1101
 ## The board may need DFU/bootloader mode first (double-tap RST): puck (Steam/Lizard) mode drops the CDC port
@@ -147,7 +147,7 @@ format-check:
 ## Everything CI gates on.
 check: format-check panel-check
 
-## Rebuild the config panel's inline script in docs/index.html from panel/*.js.
+## Rebuild the config panel's inline script in panel/index.html from panel/*.js.
 panel:
 	python3 tools/build_panel.py
 
@@ -155,7 +155,7 @@ panel:
 glyphs:
 	node tools/export_glyphs.mjs
 
-## Fail if docs/index.html is out of date with panel/*.js.
+## Fail if panel/index.html is out of date with panel/*.js.
 panel-check:
 	python3 tools/build_panel.py --check
 

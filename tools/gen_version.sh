@@ -4,7 +4,7 @@
 # Run this BEFORE `arduino-cli compile`. The generated header is git-ignored, so generating it never itself
 # marks the tree dirty.
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 HASH=$(git rev-parse --short=8 HEAD 2>/dev/null || echo unknown)
 VERSION="${OPK_BUILD_VERSION:-}"

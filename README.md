@@ -18,6 +18,14 @@ keeps credit with those contributors.
 ReversePuck and the Raytac MDBT50Q-CX-40 build moved to the `side/reversepuck`
 and `side/raytac-mdbt50q` branches ([branches](docs/BRANCHES.md)).
 
+| Path | Contents |
+|---|---|
+| `OpenPuck/` | The puck firmware (Arduino sketch, Adafruit nRF52 core) |
+| `panel/` | The configurator: JS modules, the built `index.html`, `sw.js` and `pwa/` ([docs/PANEL.md](docs/PANEL.md)) |
+| `tests/` | Host test suites (`tests/*/run.py`) |
+| `tools/` | Build and CI scripts, the RF sniffer, pairtui and other side tools ([tools/README.md](tools/README.md)) |
+| `docs/` | All documentation ([index](docs/README.md)) |
+
 ## Install a release
 
 Choose an image for your board from Releases. The `nightly` pre-release is
@@ -126,7 +134,7 @@ after its hotkey sequence and does not overwrite the persisted mode.
 The **Advanced** page (firmware with WebUSB v31 advanced settings) sets: grip-sense gyro activation per controller type, gyro dampening, the Lizard gyro mouse, hitch-aware RF channel moves (off by default), the keyboard/mouse host, analog pressure for PS3 / Original Xbox, per-button binds (combos, macros, keyboard keys, mouse) with 8 macros of up to 16 steps, Joy-Con 2 pairing, and the wake hotkey (fields 185/186). Paddle profiles stay on the Button mapping page. Protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md) section 10.3.
 
 ### Hosting the configurator from your fork
-`.github/workflows/fork-pages.yml` publishes `docs/index.html` to GitHub Pages on every push to `main` that changes the panel. On a fork, first enable workflows in the **Actions** tab (GitHub disables them on new forks), then set **Settings → Pages → Source: GitHub Actions** once; the panel then opens at `https://<owner>.github.io/<repo>/` in Chrome or Edge, and its firmware-update page reads releases from that same repository.
+`.github/workflows/fork-pages.yml` publishes the configurator (`panel/index.html`) to GitHub Pages on every push to `main` that changes the panel. On a fork, first enable workflows in the **Actions** tab (GitHub disables them on new forks), then set **Settings → Pages → Source: GitHub Actions** once; the panel then opens at `https://<owner>.github.io/<repo>/` in Chrome or Edge, and its firmware-update page reads releases from that same repository.
 
 **DirectInput mode** exists because Steam Input funnels everything through XInput, so only a handful of the
 controller's analog inputs can be live at once — a problem for flight and space sims, which bind axes through

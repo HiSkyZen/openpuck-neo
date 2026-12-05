@@ -1,16 +1,18 @@
 # The configurator (WebUSB panel)
 
-The configurator is one self-contained page, `docs/index.html`, published at
+The configurator is one self-contained page, `panel/index.html`, published at
 https://hiskyzen.github.io/openpuck-neo/ by `.github/workflows/fork-pages.yml`. It talks to the puck over
 WebUSB (Chrome or Edge). Protocol: [PROTOCOL.md](PROTOCOL.md) section 10.
 
 ## Source and build
 
-- Source: `panel/*.js` (ES modules). `python tools/build_panel.py` inlines them into `docs/index.html`;
+- Source: `panel/*.js` (ES modules). `python tools/build_panel.py` inlines them into `panel/index.html`;
   `--check` fails when the page is stale. CI checks this in `fork-tests.yml` and again before Pages publishes.
-- Installable app: `docs/pwa/` (icons, per-language manifests) and `docs/sw.js`, which the Pages workflow stamps
-  with the commit so every deploy gets a fresh cache.
-- `docs/sniffer.html` is the RF sniffer's page ([puck_sniffer](../puck_sniffer/README.md)); it is published
+- Installable app: `panel/pwa/` (icons, per-language manifests, written by `build_panel.py` and
+  `tools/build_pwa_icons.py`) and `panel/sw.js`, which the Pages workflow stamps with the commit so every deploy gets
+  a fresh cache. The workflow copies `index.html`, `sw.js` and `pwa/` to the site root unchanged, so the public URL,
+  the service worker's scope and the manifests' `start_url` (`../` from `pwa/`) stay what they were.
+- `tools/puck_sniffer/sniffer.html` is the RF sniffer's page ([puck_sniffer](../tools/puck_sniffer/README.md)); it is published
   next to the panel.
 - Run it locally: [BUILD_AND_DEPLOY.md](BUILD_AND_DEPLOY.md) section 8.
 

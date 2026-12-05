@@ -1,6 +1,6 @@
 import { $ } from './util.js';
 
-// Installable app (PWA). The service worker (docs/sw.js) only registers over HTTPS or on localhost: from disk the
+// Installable app (PWA). The service worker (panel/sw.js) only registers over HTTPS or on localhost: from disk the
 // page stays a plain page. The install offer only appears where the panel works, i.e. where the browser has WebUSB
 // (Chromium on desktop and Android); those are also the browsers that fire beforeinstallprompt. Safari and Firefox
 // have no WebUSB, so an installed panel there could not reach the puck and is not offered.

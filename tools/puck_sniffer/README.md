@@ -16,15 +16,15 @@ the relevant frames, and export them.
 ```
 arduino-cli compile -b adafruit:nrf52:feather52840 \
   --build-property "build.extra_flags=-DNRF52840_XXAA {build.flags.usb}" \
-  --upload -p <PORT> puck_sniffer
+  --upload -p <PORT> tools/puck_sniffer
 ```
 (Same manual-DFU/double-tap-reset dance as OpenPuck if the port won't auto-reset.) It enumerates as
 `28DE:534E "OpenPuck Sniffer"`.
 
 ## 2. Open the app
 WebUSB needs a secure context, so **not** a `file://` path. Either:
-- **Hosted:** https://safijari.github.io/OpenPuck/sniffer.html (once `docs/` is pushed to gh-pages), or
-- **Local:** `cd docs && python3 -m http.server` → open http://localhost:8000/sniffer.html
+- **Hosted:** https://hiskyzen.github.io/openpuck-neo/sniffer.html (published with the configurator), or
+- **Local:** `cd tools/puck_sniffer && python3 -m http.server` → open http://localhost:8000/sniffer.html
 
 Click **Connect sniffer**, pick *OpenPuck Sniffer*.
 
@@ -43,7 +43,7 @@ manual pinning**.
 2. With `pairtui` (see `../pairtui/`), note the connected slot's **ibex_uuid** (e.g. `EF7171B4`).
 
 ### First run — teach it the bond (one time per controller)
-3. Flash the sniffer, open the app (`docs/sniffer.html` over localhost/https — not `file://`), **Connect** →
+3. Flash the sniffer, open the app (`sniffer.html` over localhost/https — not `file://`), **Connect** →
    *OpenPuck Sniffer*. Confirm **rx** is climbing.
 4. In **lock ibex**, type the uuid (`EF7171B4`), click **Lock**.
    - If **bond** shows `… camped`, it already knows this controller → skip to step 6.

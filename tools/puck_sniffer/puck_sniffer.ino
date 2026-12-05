@@ -32,7 +32,7 @@
 //
 // Build (Adafruit nRF52 core, same flags as OpenPuck):
 //   arduino-cli compile -b adafruit:nrf52:feather52840 \
-//     --build-property "build.extra_flags=-DNRF52840_XXAA {build.flags.usb}" puck_sniffer
+//     --build-property "build.extra_flags=-DNRF52840_XXAA {build.flags.usb}" tools/puck_sniffer
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
 #include <Adafruit_LittleFS.h>
