@@ -2,7 +2,7 @@
 
 Compiles the real gip_proto.h and config.h on the host and verifies:
   - reserved mode IDs 17..19 are rejected while 20..25 are valid;
-  - GIP 0x02 Arrival framing (32 B, VID/PID, Elite fw 5.17.3202.0) and 500 ms
+  - GIP 0x02 Arrival framing (32 B, VID/PID, Elite fw 5.23.6.0) and 500 ms
     retry;
   - GIP 0x04 Identify chunked descriptor TX with VLQ lengths/offsets and ACK
     reassembly back into the exact binary metadata descriptor, ACKs asked on
@@ -148,7 +148,7 @@ int main()
 	assert(pkt[0] == GIP_CMD_ANNOUNCE && pkt[1] == GIP_FLAG_SYSTEM && pkt[3] == 28);
 	assert(gipGetLe16(pkt + 12) == 0x045Eu);
 	assert(gipGetLe16(pkt + 14) == 0x0B00u);
-	assert(gipGetLe16(pkt + 16) == 5u && gipGetLe16(pkt + 18) == 17u);
+	assert(gipGetLe16(pkt + 16) == 5u && gipGetLe16(pkt + 18) == 23u && gipGetLe16(pkt + 20) == 6u);
 	// HW, RF, Security, and GIP protocol versions must all be 1
 	assert(gipGetLe16(pkt + 24) == 1u && gipGetLe16(pkt + 26) == 1u);
 	assert(gipGetLe16(pkt + 28) == 1u && gipGetLe16(pkt + 30) == 1u);
@@ -229,6 +229,7 @@ int main()
 		uint16_t offIfaces = gipGetLe16(dm + 12);
 		assert(gipGetLe16(dm + 14) == 0u);
 		assert(offFw == 22u && dm[offFw] == 1u);
+		assert(gipGetLe16(dm + offFw + 1) == 5u && gipGetLe16(dm + offFw + 3) == 23u);
 		assert(dm[offAudio] == 0u);
 		assert(dm[offCapOut] == 7u && dm[offCapIn] == 6u);
 		assert(dm[offClasses] == 1u);
