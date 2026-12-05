@@ -1,3 +1,19 @@
+# Testing guide
+
+## Host tests (no hardware)
+
+`fork-tests.yml` runs these on every pull request and push to `main`; run them locally before pushing:
+
+```sh
+make format-check                     # clang-format 18 exactly (AGENTS.md)
+python3 tools/build_panel.py --check  # docs/index.html matches panel/*.js
+python3 tools/i18n_check.py --report  # translation catalogs
+for t in tests/*/run.py; do python3 "$t"; done   # g++ with ASan/UBSan
+```
+
+On Windows there is no suitable g++: run the suites in WSL on an LF copy of the tree (`git archive HEAD`), since a
+CRLF checkout breaks the tests that slice source text. `make build` compiles the firmware without hardware.
+
 ## What to test before merging a change
 
 - Can you pair a controller?

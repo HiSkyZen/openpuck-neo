@@ -687,4 +687,4 @@ the persisted mode. It has no wake mouse, WebUSB or CDC interface.
 `config.h` owns the hotkey defaults and validation; `webusb_config.cpp` owns
 fields 185/186 and the appended bytes 16/17 of the 18-byte `0xBC` payload.
 The setup and RF chord paths allow entering/leaving this mode while USB is
-suspended. User guide and hardware-validation limitation: [WAKE_MODE.md](docs/WAKE_MODE.md).
+suspended. User guide and hardware-validation limitation: [WAKE_MODE.md](WAKE_MODE.md).

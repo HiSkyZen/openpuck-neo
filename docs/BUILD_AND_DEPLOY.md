@@ -71,85 +71,6 @@ optimization flags and linker wrappers as the Makefile. Use `make build` to
 keep those settings together; a command containing only the USB defines is
 not equivalent to the supported build.
 
-### 4a. Raytac MDBT50Q-CX-40
-
-Retail listings may shorten MDBT50Q-CX-40 to `MDBT50Q-CX`. This target is only
-for the nRF52840 model with 1 MB flash and 256 KB RAM, not the CX-33.
-
-The build borrows Adafruit's `adafruit:nrf52:mdbt50qrx` profile for its
-nRF52840, S140, and linker settings; it does not modify that installed profile.
-CX-40 GPIO differences remain in OpenPuck.
-
-#### Prerequisites
-
-Download [nRF Util](https://www.nordicsemi.com/Products/Development-tools/nRF-Util)
-and put it in your path.
-
-```bash
-mkdir -p ~/.local/bin
-install -m 755 ~/Downloads/nrfutil ~/.local/bin/nrfutil
-export PATH="$HOME/.local/bin:$PATH"
-
-# Install the DFU packaging and flashing commands.
-nrfutil --version
-nrfutil install nrf5sdk-tools
-nrfutil install device
-```
-
-#### First-time S140 provisioning
-
-OpenPuck requires S140 6.1.1 (`0xB6`). Download and extract Nordic's
-[nRF5 SDK](https://www.nordicsemi.com/Products/Development-software/nRF5-SDK) v15.3.0,
-then provision its SoftDevice before installing OpenPuck for the first time:
-
-```bash
-# Hold the dongle button while inserting it; release when the LED fades.
-SDK=/path/to/nRF5_SDK
-make provision-raytac-softdevice \
-  SOFTDEVICE_HEX="$SDK/components/softdevice/s140/hex/\
-s140_nrf52_6.1.1_softdevice.hex"
-
-# Unplug the dongle and re-enter Open DFU before installing the application.
-```
-
-Provisioning is separate from routine builds and updates.
-
-#### Build and flash
-
-```bash
-# Build and create a Nordic Secure DFU application package.
-./gen_version.sh   # recommended: embeds version (when tagged) + git hash provenance
-make build-raytac
-make package-raytac
-
-# Enter physical Open DFU mode, then flash the package.
-make flash-raytac
-
-# For later updates, this runs all three commands above.
-make deploy-raytac
-```
-
-The Adafruit compile recipe also emits `build/raytac/OpenPuck.ino.zip` in its
-older DFU v0.5 format; ignore that automatic output. `make package-raytac`
-creates `OpenPuck-mdbt50q-cx-40.zip`, the Secure DFU package used by the
-factory Open DFU bootloader. These targets do not replace that bootloader or
-use `arduino-cli upload`.
-
-The relevant flash layout is:
-
-- S140 and the MBR occupy the region below the application.
-- OpenPuck starts at `0x26000` and must end before `0xED000`.
-- InternalFS occupies `0xED000` through `0xF3FFF`.
-- The factory bootloader occupies `0xF4000` through `0xFFFFF`.
-
-The populated active-low blue LED is P0.08. OpenPuck reserves it for the
-existing remote-wake diagnostic rather than connection or pairing state.
-The WebUSB firmware updater (§5b), its serial/UF2 DFU buttons, and the debug
-full-board wipe all target the Adafruit bootloader and are rejected by this
-build; use the physical Open DFU workflow above instead. The panel's factory
-erase (§6, filesystem-only) and the serial `ERASE-ALL` console command work
-normally.
-
 ## 5. Upload the firmware
 
 The quickest path is `make`. The serial port is a **required argument** (find it with `arduino-cli board list`):
@@ -350,43 +271,25 @@ http://localhost:8008
 
 ## 10. OpenPuck-Neo CI and publishing
 
-These workflows belong to this fork. The inherited `release.yml`, `build.yml`,
-`nightly.yml`, `promote-nightly.yml` and `pages.yml` are guarded to their own
-repositories; Neo does not use them for publishing.
+The fork has three workflows; upstream's workflows were removed from this
+repository (they only ever ran in safijari/openpuck and ripps818/openpuck).
 
 | Workflow | Purpose |
 |---|---|
-| `fork-tests.yml` | Host suites (`tests/*/run.py`), generated panel bundle check and translation catalog check on PRs, pushes to `main`, or manual runs |
-| `fork-pages.yml` | Publish `docs/index.html` when the panel changes on `main`, or on a manual run |
-| `fork-release.yml` | Build and publish firmware using `tools/ci_build_firmware.sh` |
+| `fork-tests.yml` | clang-format 18 check, panel bundle check, translation catalog check and host suites (`tests/*/run.py`) on PRs, pushes to `main`, or manual runs |
+| `fork-pages.yml` | Publish the configurator (`docs/index.html`, PWA files, `sniffer.html`) when the panel changes on `main`, or on a manual run |
+| `fork-release.yml` | Build the mainline puck images with `tools/ci_build_firmware.sh`, publish the `nightly` pre-release or an `x.y.z` release, and update the `firmware` branch |
 
 Enable Actions on a new fork. For Pages, set **Settings > Pages > Source >
 GitHub Actions** once. Neo's configurator is at
-https://hiskyzen.github.io/openpuck-neo/. It reads releases from the repository
-whose GitHub Pages site serves it; local and other hosting use
-`HiSkyZen/openpuck-neo`.
+https://hiskyzen.github.io/openpuck-neo/. Release channels, asset names, the
+`firmware` branch and its `releases.json` are described in
+[RELEASES.md](RELEASES.md).
 
-A push to `main` that touches firmware or its build inputs replaces the
-experimental pre-release tagged `nightly`, with version `neo-<8hex>`.
-Documentation-only changes do not trigger a nightly firmware build. A nightly
-is not a claim of hardware validation.
-
-To cut a versioned release, push a tag in the form `x.y.z`, or run **Firmware
-releases (this fork)** manually with `channel=release` and `version=x.y.z`
-(optional notes). The workflow validates the version, refuses an existing
-release, builds the selected commit and publishes the assets. This is a new
-build, not a promotion of a previously tested nightly image.
-
-Each publish contains Feather nRF52840 standard, factory-reset and debug
-UF2/HEX images; a Raytac MDBT50Q-CX-40 application HEX; and ReversePuck Feather
-UF2/HEX images. `SHA256SUMS.txt` records asset hashes. `BUILDINFO.txt` records
-the commit, upstream base (best effort), dirty state, toolchain and board/image
-mapping. CI uses `arduino-cli` and Adafruit nRF52 core **1.7.0**.
-
-The workflow mirrors puck UF2s from the newest 15 releases to the orphan
-`firmware` branch. The browser updater downloads these through
-`raw.githubusercontent.com` because GitHub's release-asset CDN lacks the CORS
-headers it needs. ReversePuck and Raytac images are not puck updater images.
+Only the mainline nRF52840 puck is built. ReversePuck and the Raytac
+MDBT50Q-CX-40 target live on the `side/reversepuck` and `side/raytac-mdbt50q`
+branches ([BRANCHES.md](BRANCHES.md)); their build instructions are in this
+file on those branches.
 
 For local firmware work, run `make build`. Formatting requires **clang-format
 18 exactly**: `make format` applies it and `make format-check` checks it.

@@ -1,0 +1,68 @@
+# Xbox Series X|S and Elite Series 2 modes (GIP)
+
+Modes 20 (Xbox Series X|S, `045E:0B12`) and 21 (Xbox Elite Wireless Controller Series 2, `045E:0B00`) present
+the Steam Controller as a wired Xbox pad speaking MS-GIPUSB, the Gaming Input Protocol over USB. Modes 24 and 25
+are the same devices under their old "clean" numbers, kept so saved configs and older panels keep working; only the
+USB serial differs. Source: `OpenPuck/mode_xbox_gip.cpp`, `gip_proto.h`, `gip_usb_desc.h`, `elite2_profile.h`.
+Host tests: `tests/xbox_gip`, `tests/usb_desc`, `tests/odr_classes`.
+
+Status: host-tested. The enumeration and the Series X|S handshake were checked byte for byte against a USB
+capture of a genuine pad; the full sequence on real hardware still needs confirmation.
+
+## One device, genuine descriptors
+
+Every GIP mode is a single USB device that serves the genuine wired pad's configuration byte for byte:
+
+- USB 2.00, class `FF/47/D0` on three interfaces with two alternate settings each: IF0 interrupt `0x02`/`0x82`
+  (GIP), IF1 isochronous audio (228/64 B), IF2 bulk `0x04`/`0x84`. The one deviation: the IF1 isochronous
+  endpoint is EP8, the only isochronous endpoint the nRF52840 has.
+- iProduct "Controller", a 28-hex-digit serial, the MS OS 1.0 Extended Compat ID `XGIP10`, and no BOS / MS OS 2.0
+  descriptor (a genuine pad has none).
+- No wake mouse, no WebUSB, no CDC. The configurator cannot reach the puck in these modes; use the mode shortcut
+  (modifier + A) to return to Steam mode first.
+
+Why no composite: an earlier build (`1209:4F58`, GIP plus WebUSB, `XGIP10` in an MS OS 2.0 function subset) let
+Windows' `usbccgp` split the GIP interface into a child device. Steam's `steamxbox` filter and Windows'
+`dc1-controller` / `xboxgip` stack on that child bugchecked Windows (0x7E). Rule: never put `XGIP10` on a
+`usbccgp` function. The GIP + WebUSB composite is kept, unmerged, on branch `neo/gip-webusb-composite` for
+reference.
+
+Two guards back this up. `usb_desc_check.h` validates the configuration descriptor before the USB stack
+attaches (`usbDescGuardBeforeAttach`); a GIP mode that fails falls back to Steam mode. The boot guard
+(`usb_safety.cpp`, the `bootGuard` byte at the end of `cfg.bin`) counts GIP boots the host never confirmed
+(and fault resets in other modes) and boots Steam mode after too many in a row.
+
+## Handshake
+
+The Series X|S personality reproduces the genuine pad's start-up exchange as captured from a real controller:
+Hello (firmware 5.9.2709, hardware 08 04), the genuine 236-byte metadata, chunk ACKs on the first and last chunk
+only, the device sequence number on the `0x04` reply, status `83 00` then `83 01`, a 44-byte `0x20` input
+report, and the `0x1E` serial exchange. The Elite Series 2 personality reports firmware 5.17 with its 47-byte
+`0x20` input report (paddles and active profile included) and answers the `0x0D` clock probe.
+
+## Security (0x06) and the USB opt-out
+
+Windows runs a full `0x06` cryptographic authentication with genuine pads, which a third-party device cannot
+complete. MS-GIPUSB (2024-09-16), section 5.1 and its note 1, says Windows 10 21H2 and Windows 11 no longer
+require a USB device to authenticate: a device opts out by listing
+`{7A34CE77-7DE2-45C6-8CA4-0042C08BD94A}` in its metadata's supported interfaces, and the host then treats
+authentication as successful. Every GIP mode adds that GUID.
+
+The device side of `0x06` is still framed correctly for hosts that start it anyway: it acknowledges the Hello,
+declines at the first request (error `0x01`, which stops Linux's `xone` driver cleanly), ACKs chunks with
+received/remaining counts, and has a relay hook (`authRelay`) for a future pass-through.
+
+## Elite Series 2 profiles
+
+Mode 21 implements the Xbox Accessories app's profile protocol (command `0x4D`, sub-commands 01/02/03/04/05/07):
+the app writes pages `0x20..0x2B` (three profiles, mapping and curves) and the puck stores them in `/elite2.bin`.
+As on the genuine controller, the puck applies the active profile's mapping itself (slot B shift, keyboard
+codes and rumble scaling are not applied). The Steam Controller has no profile button, so **Quick Access +
+Start** steps the profile 0 → 1 → 2 → 3 → 0, pulses the profile number and saves it (Quick Access + Select
+stays the Share chord). Standard Series X|S remaps happen on the host;
+no traffic reaches the pad for them.
+
+## 3.5 mm audio
+
+A genuine pad carries headset audio as GIP audio on IF1's isochronous alternate setting, not as a USB Audio
+Class function; the headset is a separate GIP client. OpenPuck serves the descriptors but does not route audio.
