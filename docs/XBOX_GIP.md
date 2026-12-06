@@ -37,8 +37,13 @@ attaches (`usbDescGuardBeforeAttach`); a GIP mode that fails falls back to Steam
 The Series X|S personality reproduces the genuine pad's start-up exchange as captured from a real controller:
 Hello (firmware 5.9.2709, hardware 08 04), the genuine 236-byte metadata, chunk ACKs on the first and last chunk
 only, the device sequence number on the `0x04` reply, status `83 00` then `83 01`, a 44-byte `0x20` input
-report, and the `0x1E` serial exchange. The Elite Series 2 personality reports firmware 5.17 with its 47-byte
-`0x20` input report (paddles and active profile included) and answers the `0x0D` clock probe.
+report, and the `0x1E` serial exchange. The Elite Series 2 personality announces firmware 5.23.6.0 and sends
+the genuine 468-byte metadata of that firmware byte for byte (offset `0xD4744` of the official update image,
+SHA-256 `14430bf9…dfab66d`, checked by `tests/xbox_gip`): two classes (`Windows.Xbox.Input.Gamepad`,
+`Microsoft.Xbox.Input.ProgrammableGamepad`), twelve interface GUIDs, six client messages (`0x20` 47, `0x0C`
+17, `0x09` 60, `0x4D` 64, `0x1E` 64, `0x0E` 9). Its 47-byte `0x20` input report carries paddles and the
+active profile, and it answers the `0x0D` clock probe. Host messages split into fragments (any command) are
+put back together and handled once, whole.
 
 ## Security (0x06) and the USB opt-out
 
@@ -46,7 +51,8 @@ Windows runs a full `0x06` cryptographic authentication with genuine pads, which
 complete. MS-GIPUSB (2024-09-16), section 5.1 and its note 1, says Windows 10 21H2 and Windows 11 no longer
 require a USB device to authenticate: a device opts out by listing
 `{7A34CE77-7DE2-45C6-8CA4-0042C08BD94A}` in its metadata's supported interfaces, and the host then treats
-authentication as successful. Every GIP mode adds that GUID.
+authentication as successful. The genuine Elite Series 2 metadata already lists it; the Series X|S
+metadata gets it appended.
 
 The device side of `0x06` is still framed correctly for hosts that start it anyway: it acknowledges the Hello,
 declines at the first request (error `0x01`, which stops Linux's `xone` driver cleanly), ACKs chunks with
@@ -56,8 +62,18 @@ received/remaining counts, and has a relay hook (`authRelay`) for a future pass-
 
 Mode 21 implements the Xbox Accessories app's profile protocol (command `0x4D`, sub-commands 01/02/03/04/05/07):
 the app writes pages `0x20..0x2B` (three profiles, mapping and curves) and the puck stores them in `/elite2.bin`.
-As on the genuine controller, the puck applies the active profile's mapping itself (slot B shift, keyboard
-codes and rumble scaling are not applied). The Steam Controller has no profile button, so **Quick Access +
+Only page format `0x11` (mapping 56 B, curves 43 B) is taken. Writes are staged: reads see them, the running
+profile and flash change at the commit (`0x4D 03` after the writes), and a restart drops an unfinished save.
+With a profile running, its unshifted pages answer status `0x80` and `03` answers `80 <page>`, as captured.
+
+As on the genuine controller, the puck applies the active profile itself: button and paddle codes, a shift
+input (code `01`) switching to slot B, LT/RT mapped to a button, the trigger and stick range pairs and the
+curve points through the app's own codecs, stick inversion, and the rumble scale per motor. Not applied
+(kept byte for byte): keyboard keys (the puck has no keyboard to send them on, so a keyboard-mapped input
+sends nothing), the curve modes in curves byte 27 bits 2..7, the paired-nibble data in mapping bytes 19..27
+and curves bytes 28..30, and the stored LED colour (the `0x0E` preview is tracked apart from it). What each
+of these is inferred from, and what still needs a capture of a genuine 5.23.6.0 controller, is listed in
+`OpenPuck/elite2_profile.h`. The Steam Controller has no profile button, so **Quick Access +
 Start** steps the profile 0 → 1 → 2 → 3 → 0, pulses the profile number and saves it (Quick Access + Select
 stays the Share chord). Standard Series X|S remaps happen on the host;
 no traffic reaches the pad for them.

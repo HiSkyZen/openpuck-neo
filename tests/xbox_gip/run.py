@@ -6,7 +6,9 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
     retry;
   - GIP 0x04 Identify chunked descriptor TX with VLQ lengths/offsets and ACK
     reassembly back into the exact binary metadata descriptor, ACKs asked on
-    the first and last fragment only;
+    the first and last fragment only; the Elite 2 metadata is the genuine
+    468-byte 5.23.6.0 block (SHA-256 checked below), resent across the
+    256-byte mark;
   - Series X|S replayed against a genuine 1914 (fw 5.9.2709) <-> Windows USB
     capture: Hello, the 236-byte metadata fragment by fragment, Status 83 00
     then 83 01, 0x0D, 0x1E capabilities and serial byte for byte;
@@ -33,6 +35,12 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
     and chunked replies);
   - Elite 2 active profile applied on the puck: button / paddle codes, an
     unmapped paddle, trigger range, stick inversion and curves;
+  - Elite 2 5.23.6.0 conformance T01..T11: the opt-out GUID already in the
+    metadata, fragmented host 0x4D messages handled once and whole, format
+    0x11 page gate, all twelve pages round-tripped through staging and the
+    commit, the app's range / curve codecs, shift and trigger-as-button,
+    the name, keyboard-masked codes, LED preview vs stored, rumble scale,
+    the 80 status of the running profile's pages, serial / clock wrap;
   - Elite Series 2 extEvalButtons() native toggle, back button remapping, and
     trackpad click/touch/split modes with consumeBtn + suppressPad.
 
@@ -140,7 +148,7 @@ int main()
 	const uint8_t addr[6] = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 };
 	GipProto g;
 	gipProtoInit(&g, addr, 0x045Eu, 0x0B00u, true);
-	assert(g.descLen == 207 && g.descLen < sizeof(g.desc));
+	assert(g.descLen == GIP_ELITE_META_LEN && g.descLen < sizeof(g.desc));
 
 	uint8_t pkt[GIP_MAX_PACKET];
 	uint8_t n = gipProtoNextCtrlTx(&g, pkt, 100);
@@ -164,7 +172,7 @@ int main()
 	const uint8_t idSeq = 3;
 
 	// Reassemble chunked descriptor using host 0x01 ACKs; verify 6-byte even headers
-	uint8_t reasm[256] = {};
+	uint8_t reasm[512] = {};
 	uint16_t totalExpected = 0, received = 0;
 	int chunks = 0;
 	while (g.idTxActive) {
@@ -214,37 +222,52 @@ int main()
 	assert(received == g.descLen);
 	assert(memcmp(reasm, g.desc, g.descLen) == 0);
 
-	// Verify metadata descriptor using xone_protocol.c's exact offset table
-	auto checkDesc = [](const uint8_t *d, uint16_t len, bool elite2) {
-		assert(gipGetLe16(d + 0) == 16u);
-		assert(gipGetLe16(d + 2) == 1u);
+	// The Elite 2 metadata is the genuine 5.23.6.0 block: its offset table
+	// chains firmware, commands, classes -> interfaces -> messages -> end
+	auto checkDesc = [](const uint8_t *d, uint16_t len) {
+		assert(len == GIP_ELITE_META_LEN && memcmp(d, GIP_ELITE_META, len) == 0);
+		assert(gipGetLe16(d + 0) == 16u && gipGetLe16(d + 2) == 1u);
 		assert(gipGetLe16(d + 14) == len);
 		const uint8_t *dm = d + 16;
-		uint16_t offMsgs = gipGetLe16(dm + 0);
-		uint16_t offFw = gipGetLe16(dm + 2);
-		uint16_t offAudio = gipGetLe16(dm + 4);
-		uint16_t offCapOut = gipGetLe16(dm + 6);
-		uint16_t offCapIn = gipGetLe16(dm + 8);
-		uint16_t offClasses = gipGetLe16(dm + 10);
-		uint16_t offIfaces = gipGetLe16(dm + 12);
+		const uint16_t offMsgs = gipGetLe16(dm + 0);
+		const uint16_t offFw = gipGetLe16(dm + 2);
+		const uint16_t offAudio = gipGetLe16(dm + 4);
+		const uint16_t offCapOut = gipGetLe16(dm + 6);
+		const uint16_t offCapIn = gipGetLe16(dm + 8);
+		const uint16_t offClasses = gipGetLe16(dm + 10);
+		const uint16_t offIfaces = gipGetLe16(dm + 12);
 		assert(gipGetLe16(dm + 14) == 0u);
-		assert(offFw == 22u && dm[offFw] == 1u);
+		assert(offFw == 0x16 && dm[offFw] == 1u);
 		assert(gipGetLe16(dm + offFw + 1) == 5u && gipGetLe16(dm + offFw + 3) == 23u);
 		assert(dm[offAudio] == 0u);
-		assert(dm[offCapOut] == 7u && dm[offCapIn] == 6u);
-		assert(dm[offClasses] == 1u);
-		uint16_t clen = gipGetLe16(dm + offClasses + 1);
-		assert(clen == 26u);
-		assert(memcmp(dm + offClasses + 3, "Windows.Xbox.Input.Gamepad", 26) == 0);
-		assert(dm[offIfaces] == (elite2 ? 3u : 4u));
-		assert(dm[offMsgs] == (elite2 ? 3u : 2u));
-		// First client message descriptor: 0x20 input
-		const uint8_t *m0 = dm + offMsgs + 1;
-		assert(gipGetLe16(m0 + 0) == 23u && m0[2] == GIP_CMD_INPUT);
-		assert(gipGetLe16(m0 + 3) == (elite2 ? 47u : 32u));
-		assert(gipGetLe16(m0 + 7) == 0x0010u);
+		static const uint8_t outCmds[10] = { 1, 2, 3, 4, 6, 7, 0x0C, 0x0D, 0x1C, 0x1E };
+		static const uint8_t inCmds[9] = { 1, 4, 5, 6, 0x0A, 0x0C, 0x0D, 0x1C, 0x1E };
+		assert(dm[offCapOut] == 10u && !memcmp(dm + offCapOut + 1, outCmds, 10));
+		assert(dm[offCapIn] == 9u && !memcmp(dm + offCapIn + 1, inCmds, 9));
+		assert(dm[offClasses] == 2u);
+		uint16_t at = (uint16_t)(offClasses + 1u);
+		static const char *const names[2] = { "Windows.Xbox.Input.Gamepad",
+						      "Microsoft.Xbox.Input.ProgrammableGamepad" };
+		for (int i = 0; i < 2; i++) {
+			const uint16_t cl = gipGetLe16(dm + at);
+			assert(cl == strlen(names[i]) && !memcmp(dm + at + 2, names[i], cl));
+			at = (uint16_t)(at + 2u + cl);
+		}
+		assert(at == offIfaces && dm[offIfaces] == 12u);
+		assert(offIfaces + 1u + 12u * 16u == offMsgs);
+		assert(!memcmp(dm + offIfaces + 1 + 10 * 16, GIP_AUTH_OPT_OUT_GUID, 16));
+		assert(dm[offMsgs] == 6u && 16u + offMsgs + 1u + 6u * 23u == len);
+		static const uint16_t msg[6][3] = { { 0x20, 47, 0x10 }, { 0x0C, 17, 0x10 },
+						    { 0x09, 60, 0x08 }, { 0x4D, 64, 0x1A },
+						    { 0x1E, 64, 0x22 }, { 0x0E, 9, 0x08 } };
+		for (int i = 0; i < 6; i++) {
+			const uint8_t *m = dm + offMsgs + 1 + i * 23;
+			assert(gipGetLe16(m) == 23u && m[2] == msg[i][0]);
+			assert(gipGetLe16(m + 3) == msg[i][1] && gipGetLe16(m + 5) == 1u);
+			assert(gipGetLe16(m + 7) == msg[i][2]);
+		}
 	};
-	checkDesc(reasm, g.descLen, true);
+	checkDesc(reasm, g.descLen);
 
 	// Host sends Power Mode ON (with NEEDS_ACK) -> ACK, Status(0x03), neutral Input(0x20)
 	const uint8_t pwrOn[5] = { GIP_CMD_POWER, GIP_FLAG_SYSTEM | GIP_FLAG_NEEDS_ACK, 5, 1, GIP_POWER_ON };
@@ -507,12 +530,9 @@ int main()
 		GipProto gea;
 		gipProtoInit(&gea, addr, 0x045Eu, 0x0B00u, true);
 		gipProtoSetAuthOptOut(&gea, true);
-		assert(gea.authOptOut && gea.descLen == 207 + 16);
-		{
-			const uint8_t *dm = gea.desc + 16;
-			assert(dm[gipGetLe16(dm + 12)] == 4);
-			assert(dm[gipGetLe16(dm + 0)] == 3); // still three messages
-		}
+		// the genuine Elite 2 block names the opt-out GUID already
+		assert(gea.authOptOut && gea.descLen == GIP_ELITE_META_LEN);
+		assert(!memcmp(gea.desc, GIP_ELITE_META, GIP_ELITE_META_LEN));
 
 		uint8_t b[64], w[64];
 		auto rx = [&](GipProto *gp, const char *hex) {
@@ -551,7 +571,7 @@ int main()
 		assert(!gd.authReplyPending);
 		rx(&gd, "06b00798003a2c81459f78fc53910804240c7a9bbb330000000000000000");
 		tx(&gd, "01200709000620520000000000");
-		assert(gd.authReplyPending && gd.authRxHave == 82);
+		assert(gd.authReplyPending && gd.rxAsmHave == 82);
 		rx(&gd, "06a007800052"); // data complete: nothing more
 		tx(&gd, "0630070600c101250000");
 		assert(gipProtoNextCtrlTx(&gd, b, 3000) == 0 || b[0] != GIP_CMD_AUTH);
@@ -819,12 +839,15 @@ int main()
 		e2Apply(&st, 2, &p);
 		assert(p.btn0 == (GIP_BTN_B | GIP_BTN_MENU) && p.btn1 == GIP_BTN_RB);
 		assert(p.paddles == 0x01);
-		assert(p.lt == 1022 && p.rt == 1023);
+		// 0xAB widens to 687 of 1023 (the app's range codec)
+		assert(p.lt == 1021 && p.rt == 1023);
 		assert(p.ry == -16384 && p.rx == -16384 && p.ly == 1000);
 		p = in;
 		p.lx = 16384;
 		e2Apply(&st, 2, &p);
-		assert(p.lx == 8256);
+		// (127, 64) and (191, 128) are (16383, 8256), (24511, 16384) in the
+		// app's 15-bit curve model
+		assert(p.lx == 8257);
 		p.lx = 0;
 		e2Apply(&st, 2, &p);
 		assert(p.lx == 0);
@@ -870,10 +893,350 @@ int main()
 	extEvalButtons(TB_LPADT, -12000, 0, 0, backDef, padSplit, eliteSplit, &ext, &consume, &sup);
 	assert(ext == 0x08u); // L bot=P4
 
+	// ---- Elite Series 2 5.23.6.0 conformance (T01..T11) ----
+	{
+		// T01: the metadata is the genuine block; the opt-out GUID is in
+		// it, so opting out changes nothing and reports success
+		GipProto g1;
+		gipProtoInit(&g1, addr, 0x045Eu, 0x0B00u, true);
+		assert(!g1.authOptOut);
+		gipProtoSetAuthOptOut(&g1, true);
+		assert(g1.authOptOut && g1.descLen == 468);
+		assert(memcmp(g1.desc, GIP_ELITE_META, 468) == 0);
+		assert(gipMetaHasGuid(g1.desc, g1.descLen, GIP_AUTH_OPT_OUT_GUID));
+
+		// T02: 468 B Identify; host ACK on the last fragment reports a
+		// gap at 232: the device resends from 232 (two-byte offset VLQ)
+		// and the reassembled bytes still match
+		uint8_t b[64], re[512] = {};
+		const uint8_t req[4] = { GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM, 1, 0 };
+		gipProtoOnRx(&g1, req, 4, 100);
+		uint8_t n1 = gipProtoNextCtrlTx(&g1, b, 100);
+		assert(n1 == 64 && b[1] == 0xF0 && b[3] == 58 && b[4] == 0xD4 && b[5] == 0x03);
+		memcpy(re, b + 6, 58);
+		uint8_t ack[13] = { GIP_CMD_ACK, GIP_FLAG_SYSTEM, b[2], 9, 0, GIP_CMD_IDENTIFY, GIP_FLAG_SYSTEM };
+		gipPutLe16(ack + 7, 58);
+		gipPutLe16(ack + 11, 410);
+		gipProtoOnRx(&g1, ack, 13, 101);
+		uint16_t last = 0;
+		bool saw290 = false;
+		for (int i = 0; i < 12 && g1.idTxReady; i++) {
+			n1 = gipProtoNextCtrlTx(&g1, b, 102);
+			uint16_t cl = 0, off = 0;
+			const uint8_t v1 = gipDecodeVlq(b + 3, 2, &cl);
+			assert(v1 && gipDecodeVlq(b + 3 + v1, 2, &off));
+			if (off == 290)
+				saw290 = true;
+			memcpy(re + off, b + 6, n1 - 6u);
+			last = (uint16_t)(off + n1 - 6u);
+		}
+		assert(saw290 && last == 468 && !g1.idTxReady);
+		gipPutLe16(ack + 7, 232);
+		gipPutLe16(ack + 11, 468 - 232);
+		gipProtoOnRx(&g1, ack, 13, 110);
+		n1 = gipProtoNextCtrlTx(&g1, b, 111);
+		uint16_t off = 0;
+		assert(gipDecodeVlq(b + 4, 2, &off) == 2 && off == 232);
+		assert(b[4] == 0xE8 && b[5] == 0x01);
+		assert(memcmp(b + 6, GIP_ELITE_META + 232, 58) == 0);
+		assert(memcmp(re, GIP_ELITE_META, 468) == 0);
+
+		// T03: the same 59-byte page write in one packet and split 3 + 56
+		static Elite2Store sa, sb;
+		e2Defaults(&sa);
+		e2Defaults(&sb);
+		uint8_t want[E2_MAP_LEN];
+		memcpy(want, E2_DEFAULT_MAP, sizeof want);
+		want[1] = 0x00;
+		GipProto ga, gb;
+		gipProtoInit(&ga, addr, 0x045Eu, 0x0B00u, true);
+		gipProtoInit(&gb, addr, 0x045Eu, 0x0B00u, true);
+		ga.e2 = &sa;
+		gb.e2 = &sb;
+		uint8_t single[63] = { 0x4D, 0x10, 7, 59, 1, 0x20, 56 };
+		memcpy(single + 7, want, sizeof want);
+		gipProtoOnRx(&ga, single, 63, 1);
+		const uint8_t first[9] = { 0x4D, 0xD0, 7, 0x83, 0, 59, 1, 0x20, 56 };
+		uint8_t rest[62] = { 0x4D, 0x90, 7, 0xB8, 0, 3 };
+		memcpy(rest + 6, want, sizeof want);
+		gipProtoOnRx(&gb, first, 9, 2);
+		assert(!gb.vendorPending && !gb.e2Dirty);
+		n1 = gipProtoNextCtrlTx(&gb, b, 2);
+		// the first fragment's ACK: 3 held, 56 to come
+		assert(n1 == 13 && b[5] == 0x4D && gipGetLe16(b + 7) == 3 && gipGetLe16(b + 11) == 56);
+		// a fragment past a gap is dropped and changes nothing
+		uint8_t gap[10] = { 0x4D, 0x90, 7, 0x84, 0, 10, 1, 2, 3, 4 };
+		gipProtoOnRx(&gb, gap, 10, 2);
+		assert(gb.rxAsmDrops == 1 && !gb.vendorPending);
+		n1 = gipProtoNextCtrlTx(&gb, b, 2);
+		assert(gipGetLe16(b + 7) == 3 && gipGetLe16(b + 11) == 56);
+		gipProtoOnRx(&gb, rest, 62, 3);
+		assert(gb.vendorPending && gb.e2Dirty);
+		uint8_t ra[64], rb[64];
+		gipProtoNextCtrlTx(&ga, ra, 4); // ACK
+		gipProtoNextCtrlTx(&gb, rb, 4);
+		assert(gipGetLe16(rb + 7) == 59 && gipGetLe16(rb + 11) == 0);
+		const uint8_t la = gipProtoNextCtrlTx(&ga, ra, 4);
+		const uint8_t lb = gipProtoNextCtrlTx(&gb, rb, 4);
+		assert(la == 7 && la == lb && memcmp(ra, rb, la) == 0);
+		assert(ra[4] == 0x01 && ra[5] == 0x00 && ra[6] == 0x20);
+		assert(!memcmp(ga.e2Stage.map[0], want, 56) && !memcmp(gb.e2Stage.map[0], want, 56));
+		// staged only: the running store changes at the commit
+		assert(sb.map[0][1] == E2_DEFAULT_MAP[1]);
+		// the first fragment resent after completion runs nothing again
+		gipProtoOnRx(&gb, first, 9, 5);
+		assert(!gb.vendorPending);
+		const uint8_t commit[5] = { 0x4D, 0x10, 8, 1, 0x03 };
+		gipProtoOnRx(&gb, commit, 5, 6);
+		assert(gb.e2PersistReq && sb.map[0][1] == 0x00 && !gb.e2StageValid);
+
+		// T04: only format 0x11 pages of their full length are taken
+		GipProto gf;
+		static Elite2Store sf;
+		e2Defaults(&sf);
+		gipProtoInit(&gf, addr, 0x045Eu, 0x0B00u, true);
+		gf.e2 = &sf;
+		auto vend = [&](GipProto *gp, const uint8_t *m, uint16_t len) {
+			gipProtoOnRx(gp, m, len, 10);
+			gipProtoNextCtrlTx(gp, b, 10); // ACK
+			return gipProtoNextCtrlTx(gp, b, 10);
+		};
+		uint8_t w10[63] = { 0x4D, 0x10, 9, 59, 1, 0x20, 56 };
+		memcpy(w10 + 7, E2_DEFAULT_MAP, 56);
+		w10[7] = 0x10;
+		assert(vend(&gf, w10, 63) == 7 && b[5] == 0x01 && !gf.e2Dirty && !gf.e2StageValid);
+		uint8_t c28[35] = { 0x4D, 0x10, 10, 31, 1, 0x21, 28, 0x10 };
+		assert(vend(&gf, c28, 35) == 7 && b[5] == 0x01 && !gf.e2Dirty);
+		uint8_t c43[50] = { 0x4D, 0x10, 11, 46, 1, 0x21, 43 };
+		memcpy(c43 + 7, E2_DEFAULT_CURVE, 43);
+		assert(vend(&gf, c43, 50) == 7 && b[5] == 0x00 && gf.e2Dirty);
+
+		// T05: all twelve pages, every byte (reserved ones too), written,
+		// read back staged, committed, read back again; an abort before
+		// the commit changes nothing
+		GipProto gp5;
+		static Elite2Store s5;
+		e2Defaults(&s5);
+		gipProtoInit(&gp5, addr, 0x045Eu, 0x0B00u, true);
+		gp5.e2 = &s5;
+		uint8_t pages[12][56];
+		for (uint8_t pg = 0; pg < 12; pg++) {
+			const uint8_t len = e2PageLen((uint8_t)(0x20 + pg));
+			for (uint8_t i = 0; i < len; i++)
+				pages[pg][i] = (uint8_t)(pg * 37u + i * 11u + 1u);
+			pages[pg][0] = E2_FORMAT;
+			uint8_t m[63] = { 0x4D, 0x10, (uint8_t)(20 + pg), (uint8_t)(3 + len), 1, (uint8_t)(0x20 + pg), len };
+			memcpy(m + 7, pages[pg], len);
+			assert(vend(&gp5, m, (uint16_t)(7 + len)) == 7 && b[5] == 0x00);
+		}
+		auto readBack = [&](GipProto *gp) {
+			for (uint8_t pg = 0; pg < 12; pg++) {
+				const uint8_t len = e2PageLen((uint8_t)(0x20 + pg));
+				const uint8_t r[7] = { 0x4D, 0x10, (uint8_t)(40 + pg), 3, 2, (uint8_t)(0x20 + pg), len };
+				const uint8_t got = vend(gp, r, 7);
+				assert(got == 8 + len && b[5] == 0x00 && memcmp(b + 8, pages[pg], len) == 0);
+			}
+		};
+		readBack(&gp5);
+		assert(s5.map[0][0] == E2_FORMAT && s5.map[0][1] == E2_DEFAULT_MAP[1]);
+		Elite2Store before = s5;
+		gipProtoRestart(&gp5); // abort: no commit
+		assert(!gp5.e2StageValid && memcmp(&before, &s5, sizeof s5) == 0);
+		for (uint8_t pg = 0; pg < 12; pg++) {
+			const uint8_t len = e2PageLen((uint8_t)(0x20 + pg));
+			uint8_t m[63] = { 0x4D, 0x10, (uint8_t)(60 + pg), (uint8_t)(3 + len), 1, (uint8_t)(0x20 + pg), len };
+			memcpy(m + 7, pages[pg], len);
+			vend(&gp5, m, (uint16_t)(7 + len));
+		}
+		vend(&gp5, commit, 5);
+		assert(gp5.e2PersistReq);
+		readBack(&gp5);
+		for (uint8_t pg = 0; pg < 12; pg++)
+			assert(memcmp(e2Page(&s5, (uint8_t)(0x20 + pg)), pages[pg], e2PageLen((uint8_t)(0x20 + pg))) == 0);
+
+		// T06: the app's codecs and the range-pair rule
+		assert(e2CurveToModel(0) == 0 && e2CurveToModel(127) == 16383);
+		assert(e2CurveToModel(128) == 16384 && e2CurveToModel(255) == 32767);
+		for (unsigned w = 0; w < 256; w++) {
+			assert(e2CurveFromModel(e2CurveToModel((uint8_t)w)) == w);
+			assert(e2RangeFromModel(e2RangeToModel((uint8_t)w)) == w);
+		}
+		assert(e2RangeToModel(0xFF) == 1023 && e2RangeToModel(0xAB) == 687 && e2RangeToModel(0) == 0);
+		uint8_t rm[56];
+		memcpy(rm, E2_DEFAULT_MAP, 56);
+		assert(e2RangesValid(rm));
+		rm[32] = rm[33] = 0x80; // min == max: valid, a binary trigger
+		assert(e2RangesValid(rm));
+		assert(e2Range(512, 1023, 0x80, 0x80) == 0);
+		assert(e2Range(513, 1023, 0x80, 0x80) == 1023);
+		rm[33] = 0x81; // inverted
+		assert(!e2RangesValid(rm));
+		static Elite2Store s6;
+		e2Defaults(&s6);
+		s6.map[0][32] = 0x40;
+		s6.map[0][37] = 0x01; // one pair inverted: no range applies
+		E2Pad p6 = { 0, 0, 0, 500, 0, 0, 0, 0, 0 };
+		e2Apply(&s6, 1, &p6);
+		assert(p6.lt == 500);
+		s6.map[0][37] = 0x00;
+		p6.lt = 500;
+		e2Apply(&s6, 1, &p6);
+		assert(p6.lt == 1023); // past max (0x40 -> 256)
+
+		// T07: shift and trigger-as-button, rebuilt every report
+		static Elite2Store s7;
+		e2Defaults(&s7);
+		s7.map[0][1] = E2_CODE_SHIFT; // P1 = shift on slot A
+		s7.map[3][1] = E2_CODE_SHIFT;
+		s7.map[3][5] = 0x07; // shifted A sends Y
+		s7.curve[3][27] = E2_INVERT_RY; // shifted right stick Y inverted
+		s7.map[0][18] = 0x04; // RT sends A
+		E2Pad base = { 0, 0, 0, 0, 0, 0, 0, 0, 1000 };
+		E2Pad q = base;
+		q.btn0 = GIP_BTN_A;
+		e2Apply(&s7, 1, &q);
+		assert(q.btn0 == GIP_BTN_A && q.ry == 1000);
+		q = base;
+		q.btn0 = GIP_BTN_A;
+		q.paddles = 0x01;
+		e2Apply(&s7, 1, &q);
+		assert(q.btn0 == GIP_BTN_Y && q.paddles == 0 && q.ry == -1000);
+		q = base;
+		q.paddles = 0x01; // shift alone sends nothing
+		e2Apply(&s7, 1, &q);
+		assert(q.btn0 == 0 && q.btn1 == 0 && q.paddles == 0);
+		q = base;
+		q.btn0 = GIP_BTN_A; // shift let go: A again, nothing held over
+		e2Apply(&s7, 1, &q);
+		assert(q.btn0 == GIP_BTN_A && q.ry == 1000);
+		q = base;
+		q.rt = 1023;
+		e2Apply(&s7, 1, &q);
+		assert(q.btn0 == GIP_BTN_A && q.rt == 0);
+		q = base;
+		q.rt = 100; // under the press point: neither button nor analog
+		e2Apply(&s7, 1, &q);
+		assert(q.btn0 == 0 && q.rt == 0);
+
+		// T08: name (32 B UTF-16LE) staged, read back, dropped on abort,
+		// kept on commit
+		GipProto g8;
+		static Elite2Store s8;
+		e2Defaults(&s8);
+		gipProtoInit(&g8, addr, 0x045Eu, 0x0B00u, true);
+		g8.e2 = &s8;
+		uint8_t nm[37] = { 0x4D, 0x10, 1, 0x21, 0x04 };
+		const char *txt = "Elite Neo 1234!";
+		for (int i = 0; txt[i]; i++)
+			nm[5 + 2 * i] = (uint8_t)txt[i];
+		vend(&g8, nm, 37);
+		const uint8_t rdn[5] = { 0x4D, 0x10, 2, 1, 0x05 };
+		assert(vend(&g8, rdn, 5) == 38 && memcmp(b + 6, nm + 5, 32) == 0);
+		assert(s8.name[0] == 0);
+		gipProtoRestart(&g8);
+		assert(vend(&g8, rdn, 5) == 38 && b[6] == 0);
+		vend(&g8, nm, 37);
+		vend(&g8, commit, 5);
+		assert(memcmp(s8.name, nm + 5, 32) == 0);
+
+		// T09: a keyboard key (mask bit set) sends no gamepad output; the
+		// same code without the mask is the D-pad
+		static Elite2Store s9;
+		e2Defaults(&s9);
+		s9.map[0][18] = 0x09;
+		s9.map[0][55] = 0x80; // captured: RT -> F
+		E2Pad k = base;
+		k.rt = 1023;
+		e2Apply(&s9, 1, &k);
+		assert(k.btn1 == 0 && k.btn0 == 0 && k.rt == 0);
+		s9.map[0][55] = 0x00;
+		k = base;
+		k.rt = 1023;
+		e2Apply(&s9, 1, &k);
+		assert(k.btn1 == GIP_BTN_DDOWN && k.rt == 0);
+
+		// T10: LED preview ends at the commit; rumble scale; with
+		// profile 3 running, its unshifted pages answer 80 (captured)
+		GipProto g10;
+		static Elite2Store s10;
+		e2Defaults(&s10);
+		gipProtoInit(&g10, addr, 0x045Eu, 0x0B00u, true);
+		g10.e2 = &s10;
+		const uint8_t led[9] = { 0x0E, 0x00, 1, 0x05, 0x00, 0x00, 0xFF, 0x6D, 0x20 };
+		gipProtoOnRx(&g10, led, 9, 1);
+		assert(g10.e2LedPreview && g10.e2LedFlag == 0 && g10.e2LedRgb[1] == 0x6D);
+		s10.active = 3;
+		const uint8_t unlock[5] = { 0x4D, 0x10, 0x35, 1, 0x03 };
+		assert(vend(&g10, unlock, 5) == 7);
+		static const uint8_t r03[7] = { 0x4D, 0x00, 0x35, 0x03, 0x03, 0x80, 0x24 };
+		assert(memcmp(b, r03, 7) == 0);
+		uint8_t w24[63] = { 0x4D, 0x10, 0x39, 59, 1, 0x24, 56 };
+		memcpy(w24 + 7, E2_DEFAULT_MAP, 56);
+		assert(vend(&g10, w24, 63) == 7 && b[5] == 0x80 && b[6] == 0x24);
+		w24[5] = 0x2A;
+		assert(vend(&g10, w24, 63) == 7 && b[5] == 0x00 && b[6] == 0x2A);
+		assert(g10.e2UnmappedKick);
+		uint8_t c25[50] = { 0x4D, 0x10, 0x3B, 46, 1, 0x25, 43 };
+		memcpy(c25 + 7, E2_DEFAULT_CURVE, 43);
+		assert(vend(&g10, c25, 50) == 7 && b[5] == 0x80 && b[6] == 0x25);
+		vend(&g10, commit, 5);
+		assert(!g10.e2LedPreview && g10.e2PersistReq);
+		s10.map[2][28] = 50;
+		s10.map[2][29] = 100;
+		s10.map[2][30] = 0;
+		s10.map[2][31] = 100;
+		uint8_t mot[4] = { 80, 80, 80, 80 };
+		e2ScaleRumble(&s10, 3, mot);
+		assert(mot[0] == 80 && mot[1] == 40 && mot[2] == 80 && mot[3] == 0);
+		uint8_t mot0[4] = { 80, 80, 80, 80 };
+		e2ScaleRumble(&s10, 0, mot0);
+		assert(mot0[1] == 80);
+
+		// T11: serial stays the same across a restart; 0x0D wraps the
+		// microsecond clock as a 32-bit value
+		GipProto g11;
+		gipProtoInit(&g11, addr, 0x045Eu, 0x0B00u, true);
+		memcpy(g11.serial, "01234567890123", 14);
+		uint8_t s1[64], s2[64];
+		const uint8_t gs[5] = { GIP_CMD_SERIAL, 0x30, 4, 1, GIP_EXT_GET_SERIAL };
+		gipProtoOnRx(&g11, gs, 5, 1);
+		gipProtoNextCtrlTx(&g11, s1, 1);
+		const uint8_t l1 = gipProtoNextCtrlTx(&g11, s1, 1);
+		gipProtoRestart(&g11);
+		gipProtoOnRx(&g11, gs, 5, 2);
+		gipProtoNextCtrlTx(&g11, s2, 2);
+		const uint8_t l2 = gipProtoNextCtrlTx(&g11, s2, 2);
+		assert(l1 == 20 && l1 == l2 && memcmp(s1 + 4, s2 + 4, 16) == 0);
+		assert(memcmp(s1 + 6, "01234567890123", 14) == 0);
+		g11.nowUs = 0xFFFFFFF0u;
+		const uint8_t pr[9] = { 0x0D, 0x20, 9, 0x05, 0x00, 1, 2, 3, 4 };
+		gipProtoOnRx(&g11, pr, 9, 3);
+		g11.nowUs = 0x00000010u;
+		gipProtoNextCtrlTx(&g11, b, 3);
+		assert(b[0] == 0x0D && gipGetLe16(b + 9) == 0xFFF0 && gipGetLe16(b + 11) == 0xFFFF);
+		assert(gipGetLe16(b + 13) == 0x0010 && gipGetLe16(b + 15) == 0);
+		// an unknown system command (0x1C) gets its ACK and nothing else
+		const uint8_t u1c[6] = { 0x1C, 0x30, 5, 2, 0, 0 };
+		gipProtoOnRx(&g11, u1c, 6, 4);
+		assert(g11.rxUnhandled == 1 && g11.ackPending && !g11.extPending);
+	}
+
 	puts("xbox_gip: all tests passed");
 	return 0;
 }
 '''
+
+import hashlib
+import re
+
+# T01: the embedded Elite 2 metadata is byte for byte the 468-byte block of
+# the official 5.23.6.0 firmware image (offset 0xD4744)
+_src = (r / 'OpenPuck' / 'gip_proto.h').read_text(encoding='utf-8')
+_m = re.search(r'GIP_ELITE_META\[GIP_ELITE_META_LEN\] = \{(.*?)\};', _src, re.S)
+_meta = bytes(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})', _m.group(1)))
+assert len(_meta) == 468
+assert hashlib.sha256(_meta).hexdigest() == \
+    '14430bf92b6213dec1dbc03f6c273965fa6d8009f9255d7e404177801dfab66d'
 
 with tempfile.TemporaryDirectory() as td:
     src = Path(td) / 'test.cpp'
