@@ -546,7 +546,7 @@
 
     <div class="card">
       <h2>Mode shortcuts</h2>
-      <div class="note" style="margin-top:0"><span class="note-lead">Hold the modifier plus a face button or D-pad direction to switch modes from the controller.</span><ul class="note-list"><li>A always switches back to Steam mode.</li><li>Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).</li><li>Modifier + trackpad click toggles the touchpad.</li></ul></div>
+      <div class="note" style="margin-top:0"><span class="note-lead">Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.</span><ul class="note-list"><li>A always switches back to Steam mode.</li></ul></div>
       <div id="shortcutToggles" class="toggle-grid hide">
         <div class="row"><label>Shortcuts enabled</label><button id="scEnabled"></button></div>
         <div class="row"><label>Shortcut modifier</label><button id="scQam"><span class="ic-mod" data-ic="back4"></span></button></div>
@@ -630,9 +630,10 @@
       <div class="row"><label for="trigOuter">Full press at</label><input id="trigOuter"></div>
       <div class="note"><span class="note-lead">Sets the start and full-pull range of the analog triggers in emulated modes.</span><ul class="note-list"><li>Travel below Deadzone reads as 0%; travel at or past "Full press at" reads as 100%.</li><li>Lower "Full press at" if a game does not register a full pull (e.g. firing while aiming).</li><li>Does not affect Steam mode, which sends raw trigger data to Steam Input.</li></ul></div>
       <div id="swDigTrigBlock" class="hide trig-dig">
+        <div class="row hide" id="digTrigOnRow"><label for="digTrigOn">Digital triggers</label><select id="digTrigOn"><option value="0">Off (default)</option><option value="1">On</option></select></div>
         <div class="row"><label for="swDigTrigClick">Trigger click</label><select id="swDigTrigClick"><option value="1">On (default)</option><option value="0">Off</option></select></div>
-        <div class="row"><label for="swDigTrigPct">ZL/ZR press at</label><input id="swDigTrigPct"></div>
-        <div class="note"><span class="note-lead">Sets how far you must pull the analog triggers to press digital ZL and ZR.</span><ul class="note-list"><li>Release happens slightly before the press threshold.</li><li>Trigger click adds a short haptic click on the matching trackpad on press and release.</li></ul></div>
+        <div class="row"><label for="swDigTrigPct">Digital press at</label><input id="swDigTrigPct"></div>
+        <div class="note"><span class="note-lead">Sets how far you must pull the analog triggers to press digital ZL and ZR.</span><ul class="note-list"><li>On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.</li><li>Release happens slightly before the press threshold.</li><li>Trigger click adds a short haptic click on the matching trackpad on press and release.</li></ul></div>
       </div>
     </div>
     <div class="card hide" id="advGyroCard" data-cat="gyro">
@@ -822,7 +823,9 @@
     <div class="card" id="devSlotsCard">
       <div class="card-head"><h2>Controller slots</h2><span class="note" id="devSlotsSum" style="margin:0" data-i18n-skip></span></div>
       <div class="dslots" id="devSlots"></div>
-      <p class="note">The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.</p>
+      <div class="row" id="devPairBlock"><label for="devPairSlot">Pair over USB into</label><select id="devPairSlot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devPair" type="button">Pair a controller</button></div>
+      <div class="row"><label for="devSwapA">Move pairing</label><select id="devSwapA"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><select id="devSwapB" aria-label="Swap with"><option value="0">Slot 1</option><option value="1" selected>Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devSwap" type="button">Swap</button></div>
+      <div class="note"><span class="note-lead">The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.</span><ul class="note-list"><li>Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.</li><li>The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.</li><li>Pairing over USB needs a browser with WebHID (Chrome or Edge).</li></ul></div>
     </div>
 
     <div class="card" id="ledCard">
@@ -2460,8 +2463,6 @@ const i18nEn = {
   "Takes effect after the next reboot.": "Takes effect after the next reboot.",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.",
   "A always switches back to Steam mode.": "A always switches back to Steam mode.",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).",
-  "Modifier + trackpad click toggles the touchpad.": "Modifier + trackpad click toggles the touchpad.",
   "A dot marks the active profile (1 to 3).": "A dot marks the active profile (1 to 3).",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "The controller buzzes once, twice, or three times to confirm the profile number.",
@@ -2867,7 +2868,32 @@ const i18nEn = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode)."
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).",
+  "Xbox Series X (single interface)": "Xbox Series X (single interface)",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2 (single interface)",
+  "Single interface": "Single interface",
+  "Elite Series 2 (single interface)": "Elite Series 2 (single interface)",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "Enumerates like a genuine wired pad, with three GIP interfaces.",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.",
+  "No headset audio interface.": "No headset audio interface.",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.",
+  "Touchpad, whole": "Touchpad, whole",
+  "Digital triggers": "Digital triggers",
+  "Digital press at": "Digital press at",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.",
+  "Pair over USB into": "Pair over USB into",
+  "Pair a controller": "Pair a controller",
+  "Move pairing": "Move pairing",
+  "Swap with": "Swap with",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Pairing over USB needs a browser with WebHID (Chrome or Edge).",
+  "Pair controller {0} into slot {1} of this puck?": "Pair controller {0} into slot {1} of this puck?",
+  "The controller in that slot now loses its pairing.": "The controller in that slot now loses its pairing.",
+  "The controller restarts wireless and the puck reboots.": "The controller restarts wireless and the puck reboots.",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -4291,8 +4317,6 @@ const i18nKo = {
   "Takes effect after the next reboot.": "다음 재부팅 후 적용됩니다.",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "컨트롤러에서 모드를 전환하려면 보조 버튼을 누른 상태에서 전면 버튼이나 D-패드를 누르세요.",
   "A always switches back to Steam mode.": "A는 항상 Steam 모드로 돌아갑니다.",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "기본값: B = Lizard, X = Xbox, Y = Switch Pro(아래에서 변경 가능).",
-  "Modifier + trackpad click toggles the touchpad.": "보조 버튼 + 트랙패드 클릭으로 터치패드를 켜거나 끕니다.",
   "A dot marks the active profile (1 to 3).": "점이 활성 프로필(1~3)을 표시합니다.",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "단축키 보조 버튼을 누른 상태에서 프로필 전환 버튼을 누르면 프로필이 순환됩니다.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "컨트롤러가 한 번, 두 번 또는 세 번 진동하여 프로필 번호를 알려 줍니다.",
@@ -4698,7 +4722,32 @@ const i18nKo = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "트랙패드 분할: 왼쪽 트랙패드 상단 = 왼쪽 패들, 하단 = 왼쪽 Fn / 오른쪽 트랙패드 상단 = 오른쪽 패들, 하단 = 오른쪽 Fn.",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "터치 매핑 사용 시 같은 엄지가 커서를 끌지 않도록 해당 반쪽의 DualSense 터치패드 접촉 입력을 차단합니다.",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "참고: 단일 HID, 콘솔, Wake 모드는 WebUSB와 호스트 깨우기를 비활성화하므로 이 패널의 연결이 끊어지고 해당 모드에서는 장치에 접근할 수 없습니다. 돌아오려면 컨트롤러에서 {0} + A 단축키를 눌러 Steam 모드로 복귀하세요.",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "경고: 모드 단축키가 꺼져 있고 \"마지막 모드 기억\"이 켜져 있습니다. 이 상태에서 WebUSB가 없는 모드로 전환하면 패널로 돌아올 수 없게 되므로, \"마지막 모드 기억\"이 자동으로 꺼집니다(수신기를 다시 꽂으면 Steam 모드로 돌아옵니다)."
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "경고: 모드 단축키가 꺼져 있고 \"마지막 모드 기억\"이 켜져 있습니다. 이 상태에서 WebUSB가 없는 모드로 전환하면 패널로 돌아올 수 없게 되므로, \"마지막 모드 기억\"이 자동으로 꺼집니다(수신기를 다시 꽂으면 Steam 모드로 돌아옵니다).",
+  "Xbox Series X (single interface)": "Xbox Series X (단일 인터페이스)",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2 (단일 인터페이스)",
+  "Single interface": "단일 인터페이스",
+  "Elite Series 2 (single interface)": "Elite Series 2 (단일 인터페이스)",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "정품 유선 패드처럼 GIP 인터페이스 3개로 인식됩니다.",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "WebUSB가 꺼지므로 이 모드에서는 패널에 연결할 수 없습니다. 보조 버튼 + A 단축키로 Steam 모드로 돌아갑니다.",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "GIP 데이터 인터페이스만 있는 Xbox Series X입니다. 인터페이스가 여러 개인 장치를 거부하는 호스트나 게임용입니다.",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "GIP 데이터 인터페이스만 있는 Xbox Elite Series 2입니다. 인터페이스가 여러 개인 장치를 거부하는 호스트나 게임용입니다.",
+  "No headset audio interface.": "헤드셋 오디오 인터페이스가 없습니다.",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "보조 버튼과 페이스 버튼 또는 D-패드 방향을 함께 누르면 컨트롤러에서 모드를 바꾸고, 보조 버튼과 트랙패드 클릭을 함께 누르면 터치패드를 켜거나 끕니다.",
+  "Touchpad, whole": "터치패드 전체",
+  "Digital triggers": "디지털 트리거",
+  "Digital press at": "디지털 눌림 지점",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Xbox와 PlayStation 유형에서는 디지털 트리거를 켜면 각 트리거가 이 지점을 기준으로 완전히 놓임 또는 끝까지 당김으로만 읽힙니다.",
+  "Pair over USB into": "USB로 페어링할 슬롯",
+  "Pair a controller": "컨트롤러 페어링",
+  "Move pairing": "페어링 이동",
+  "Swap with": "교환할 슬롯",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "컨트롤러 페어링은 USB 케이블로 이 컴퓨터에 연결된 컨트롤러를 Steam 없이 페어링합니다. Steam이 컨트롤러를 잡고 있지 않도록 먼저 Steam을 종료하세요. 이후 컨트롤러는 무선으로 다시 시작하고 수신기는 재부팅됩니다.",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "슬롯이 플레이어 번호를 정합니다. 교환은 두 슬롯의 페어링을 맞바꾸거나 빈 슬롯으로 옮기고 수신기를 재부팅하며, 컨트롤러의 페어링은 유지됩니다.",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "USB 페어링에는 WebHID를 지원하는 브라우저(Chrome 또는 Edge)가 필요합니다.",
+  "Pair controller {0} into slot {1} of this puck?": "컨트롤러 {0}을(를) 이 수신기의 슬롯 {1}에 페어링하시겠습니까?",
+  "The controller in that slot now loses its pairing.": "그 슬롯에 있던 컨트롤러는 페어링이 해제됩니다.",
+  "The controller restarts wireless and the puck reboots.": "컨트롤러는 무선으로 다시 시작하고 수신기는 재부팅됩니다.",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "슬롯 {0}과 슬롯 {1}의 페어링을 교환하시겠습니까? 완료 후 수신기가 재부팅됩니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -6122,8 +6171,6 @@ const i18nJa = {
   "Takes effect after the next reboot.": "次回の再起動後から有効になります。",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "修飾ボタンを押しながらフェイスボタンまたは方向パッドを押すと、コントローラーからモードを切り替えられます。",
   "A always switches back to Steam mode.": "Aは常にSteamモードに戻ります。",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "既定: B = Lizard、X = Xbox、Y = Switch Pro（下で変更可能）。",
-  "Modifier + trackpad click toggles the touchpad.": "修飾キー + トラックパッドクリックでタッチパッドを切り替えます。",
   "A dot marks the active profile (1 to 3).": "点（・）が有効なプロファイル（1〜3）を示します。",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "ショートカット修飾キーを押しながらプロファイル切替ボタンを押すと、プロファイルを順番に切り替えられます。",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "コントローラーが1回、2回、または3回振動してプロファイル番号を通知します。",
@@ -6529,7 +6576,32 @@ const i18nJa = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "トラックパッド分割：左トラックパッド上＝左パドル、下＝左Fn／右トラックパッド上＝右パドル、下＝右Fn。",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "タッチ割り当て使用時は、同じ親指でカーソルが動かないよう該当側のDualSenseタッチパッド接触入力を抑制します。",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "注意：単一HID・ゲーム機・WakeモードではWebUSBとスリープ解除が無効になるため、このパネルは切断されデバイスに接続できなくなります。戻るにはコントローラーで {0} + A を押してSteamモードに戻してください。",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "警告：モードショートカットがオフで「最後のモードを記憶」がオンになっています。WebUSBのないモードに切り替えるとパネルに戻れなくなるため、「最後のモードを記憶」は自動的にオフになります（レシーバーを挿し直すとSteamモードに戻ります）。"
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "警告：モードショートカットがオフで「最後のモードを記憶」がオンになっています。WebUSBのないモードに切り替えるとパネルに戻れなくなるため、「最後のモードを記憶」は自動的にオフになります（レシーバーを挿し直すとSteamモードに戻ります）。",
+  "Xbox Series X (single interface)": "Xbox Series X（単一インターフェイス）",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2（単一インターフェイス）",
+  "Single interface": "単一インターフェイス",
+  "Elite Series 2 (single interface)": "Elite Series 2（単一インターフェイス）",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "純正の有線パッドと同じく、GIP インターフェイス 3 つで認識されます。",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "WebUSB が無効になるため、このモードではこのパネルに接続できません。修飾キー + A のショートカットで Steam モードに戻ります。",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "GIP データインターフェイスのみの Xbox Series X です。複数のインターフェイスを持つデバイスを受け付けないホストやゲーム向けです。",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "GIP データインターフェイスのみの Xbox Elite Series 2 です。複数のインターフェイスを持つデバイスを受け付けないホストやゲーム向けです。",
+  "No headset audio interface.": "ヘッドセット用オーディオインターフェイスはありません。",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "修飾キーとフェイスボタンまたは十字キーの方向を同時に押すとコントローラーからモードを切り替え、修飾キーとトラックパッドクリックでタッチパッドをオン/オフします。",
+  "Touchpad, whole": "タッチパッド全体",
+  "Digital triggers": "デジタルトリガー",
+  "Digital press at": "デジタル押下位置",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Xbox と PlayStation のタイプでは、デジタルトリガーをオンにすると各トリガーはこの位置を境に「離した」か「最後まで引いた」のどちらかになります。",
+  "Pair over USB into": "USB でペアリングする先",
+  "Pair a controller": "コントローラーをペアリング",
+  "Move pairing": "ペアリングの移動",
+  "Swap with": "入れ替え先",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "「コントローラーをペアリング」は、USB ケーブルでこのコンピューターに接続したコントローラーを Steam なしでペアリングします。Steam がコントローラーをつかまないよう、先に Steam を終了してください。その後コントローラーはワイヤレスで再起動し、レシーバーは再起動します。",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "スロットがプレイヤー番号を決めます。「入れ替え」は 2 つのスロットのペアリングを交換（または空きスロットへ移動）してレシーバーを再起動します。コントローラーのペアリングはそのままです。",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "USB でのペアリングには WebHID 対応ブラウザー（Chrome または Edge）が必要です。",
+  "Pair controller {0} into slot {1} of this puck?": "コントローラー {0} をこのレシーバーのスロット {1} にペアリングしますか？",
+  "The controller in that slot now loses its pairing.": "そのスロットのコントローラーはペアリングが外れます。",
+  "The controller restarts wireless and the puck reboots.": "コントローラーはワイヤレスで再起動し、レシーバーは再起動します。",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "スロット {0} とスロット {1} のペアリングを入れ替えますか？その後レシーバーは再起動します。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -7953,8 +8025,6 @@ const i18nZhHans = {
   "Takes effect after the next reboot.": "下次重启后生效。",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "按住组合键再按面板按键或方向键，即可直接通过控制器切换模式。",
   "A always switches back to Steam mode.": "按 A 始终切回 Steam 模式。",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "默认：B = Lizard，X = Xbox，Y = Switch Pro（可在下方配置）。",
-  "Modifier + trackpad click toggles the touchpad.": "按住修饰键并点击触控板可切换触摸板开关。",
   "A dot marks the active profile (1 to 3).": "圆点标记当前激活的配置文件（1 到 3）。",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "按住快捷键修饰键并按下配置文件切换按钮即可循环切换配置文件。",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "手柄会震动一次、两次或三次，以确认配置文件编号。",
@@ -8360,7 +8430,32 @@ const i18nZhHans = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "触控板分割：左触控板上 = 左背键、下 = 左 Fn；右触控板上 = 右背键、下 = 右 Fn。",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "使用触摸映射时会屏蔽该半侧的 DualSense 触摸板接触输入，避免同一拇指拖动光标。",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "注意：单 HID、主机和唤醒模式会禁用 WebUSB 和主机唤醒，因此此面板将断开连接且在该模式下无法访问设备。要返回，请在控制器上按住 {0} + A 切回 Steam 模式。",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "警告：模式快捷键已关闭且“记住上次模式”已开启。切换到无 WebUSB 的模式将导致无法返回此面板，因此将自动关闭“记住上次模式”（重新插拔接收器即可返回 Steam 模式）。"
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "警告：模式快捷键已关闭且“记住上次模式”已开启。切换到无 WebUSB 的模式将导致无法返回此面板，因此将自动关闭“记住上次模式”（重新插拔接收器即可返回 Steam 模式）。",
+  "Xbox Series X (single interface)": "Xbox Series X（单接口）",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2（单接口）",
+  "Single interface": "单接口",
+  "Elite Series 2 (single interface)": "Elite Series 2（单接口）",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "像原装有线手柄一样以三个 GIP 接口枚举。",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "WebUSB 已禁用，因此此模式下面板无法连接；修饰键 + A 快捷键可返回 Steam 模式。",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "仅含 GIP 数据接口的 Xbox Series X，适用于拒绝多接口设备的主机或游戏。",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "仅含 GIP 数据接口的 Xbox Elite Series 2，适用于拒绝多接口设备的主机或游戏。",
+  "No headset audio interface.": "没有耳机音频接口。",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "按住修饰键再按一个面键或方向键即可在手柄上切换模式；按住修饰键再点击触控板可开关触摸板。",
+  "Touchpad, whole": "整个触摸板",
+  "Digital triggers": "数字扳机",
+  "Digital press at": "数字按下位置",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "在 Xbox 和 PlayStation 类型上，数字扳机会让每个扳机以此位置为界只读作松开或完全按下。",
+  "Pair over USB into": "通过 USB 配对到",
+  "Pair a controller": "配对手柄",
+  "Move pairing": "移动配对",
+  "Swap with": "交换对象",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "“配对手柄”会在不使用 Steam 的情况下配对一个用 USB 线连接到本电脑的手柄：请先关闭 Steam，以免它占用手柄。随后手柄会以无线方式重启，接收器也会重启。",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "槽位决定玩家编号。“交换”会互换两个槽位的配对（或移到空槽位）并重启接收器；手柄仍保持配对。",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "通过 USB 配对需要支持 WebHID 的浏览器（Chrome 或 Edge）。",
+  "Pair controller {0} into slot {1} of this puck?": "将手柄 {0} 配对到此接收器的槽位 {1}？",
+  "The controller in that slot now loses its pairing.": "该槽位原有的手柄将失去配对。",
+  "The controller restarts wireless and the puck reboots.": "手柄将以无线方式重启，接收器也会重启。",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "交换槽位 {0} 和槽位 {1} 的配对？之后接收器会重启。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -9784,8 +9879,6 @@ const i18nEs = {
   "Takes effect after the next reboot.": "Surte efecto tras el próximo reinicio.",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "Mantenga pulsado el modificador junto con un botón frontal o una dirección de la cruceta para cambiar de modo desde el mando.",
   "A always switches back to Steam mode.": "A siempre vuelve al modo Steam.",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "Por defecto: B = Lizard, X = Xbox, Y = Switch Pro (configurable abajo).",
-  "Modifier + trackpad click toggles the touchpad.": "Modificador + clic en el trackpad activa o desactiva el panel táctil.",
   "A dot marks the active profile (1 to 3).": "Un punto marca el perfil activo (del 1 al 3).",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Mantenga pulsado el modificador de atajo y pulse los botones de cambio de perfil para alternar entre perfiles.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "El mando vibra una, dos o tres veces para confirmar el número de perfil.",
@@ -10191,7 +10284,32 @@ const i18nEs = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "División de panel táctil: panel izquierdo arriba = Palanca izquierda, abajo = Fn izquierdo; panel derecho arriba = Palanca derecha, abajo = Fn derecho.",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Las asignaciones táctiles suprimen el contacto del panel táctil de DualSense en esa mitad para que el mismo pulgar no arrastre un cursor.",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Nota: Los modos HID único, consola y Wake desactivan WebUSB y la activación del host, por lo que este panel se desconectará y no podrá comunicarse con el dispositivo en este modo. Para volver, mantén {0} + A en el mando para regresar al modo Steam.",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Advertencia: Los atajos de modo están desactivados y \"Recordar último modo\" está activado. Cambiar a un modo sin WebUSB impediría volver a este panel, así que \"Recordar último modo\" se desactivará automáticamente (desconecta y vuelve a conectar el receptor para volver al modo Steam)."
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Advertencia: Los atajos de modo están desactivados y \"Recordar último modo\" está activado. Cambiar a un modo sin WebUSB impediría volver a este panel, así que \"Recordar último modo\" se desactivará automáticamente (desconecta y vuelve a conectar el receptor para volver al modo Steam).",
+  "Xbox Series X (single interface)": "Xbox Series X (interfaz única)",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2 (interfaz única)",
+  "Single interface": "Interfaz única",
+  "Elite Series 2 (single interface)": "Elite Series 2 (interfaz única)",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "Se enumera como un mando con cable original, con tres interfaces GIP.",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "WebUSB está desactivado, así que este panel no puede conectarse en este modo; el atajo modificador + A vuelve al modo Steam.",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Series X solo con la interfaz de datos GIP, para equipos o juegos que rechazan un dispositivo con varias interfaces.",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Elite Series 2 solo con la interfaz de datos GIP, para equipos o juegos que rechazan un dispositivo con varias interfaces.",
+  "No headset audio interface.": "Sin interfaz de audio para auriculares.",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "Mantén el modificador y pulsa un botón frontal o una dirección de la cruceta para cambiar de modo desde el mando, o el modificador y un clic del trackpad para activar o desactivar el panel táctil.",
+  "Touchpad, whole": "Panel táctil completo",
+  "Digital triggers": "Gatillos digitales",
+  "Digital press at": "Pulsación digital al",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "En los tipos Xbox y PlayStation, Gatillos digitales hace que cada gatillo se lea como suelto o pulsado a fondo a partir de este punto.",
+  "Pair over USB into": "Emparejar por USB en",
+  "Pair a controller": "Emparejar un mando",
+  "Move pairing": "Mover emparejamiento",
+  "Swap with": "Intercambiar con",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "Emparejar un mando empareja uno conectado a este ordenador con un cable USB, sin Steam: cierra Steam antes para que no retenga el mando. Después el mando se reinicia en modo inalámbrico y el receptor se reinicia.",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "La ranura fija el número de jugador. Intercambiar cambia los emparejamientos de dos ranuras (o mueve uno a una ranura vacía) y reinicia el receptor; los mandos siguen emparejados.",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Emparejar por USB requiere un navegador con WebHID (Chrome o Edge).",
+  "Pair controller {0} into slot {1} of this puck?": "¿Emparejar el mando {0} en la ranura {1} de este receptor?",
+  "The controller in that slot now loses its pairing.": "El mando de esa ranura pierde su emparejamiento.",
+  "The controller restarts wireless and the puck reboots.": "El mando se reinicia en modo inalámbrico y el receptor se reinicia.",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "¿Intercambiar los emparejamientos de la ranura {0} y la ranura {1}? Después el receptor se reinicia."
 };
 
 // ---- panel/i18n-de.js ----
@@ -11615,8 +11733,6 @@ const i18nDe = {
   "Takes effect after the next reboot.": "Wird nach dem nächsten Neustart wirksam.",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "Halten Sie die Modifikatortaste zusammen mit einer Aktionstaste oder einer Steuerkreuzrichtung gedrückt, um den Modus am Controller zu wechseln.",
   "A always switches back to Steam mode.": "A wechselt immer zurück in den Steam-Modus.",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "Standard: B = Lizard, X = Xbox, Y = Switch Pro (unten konfigurierbar).",
-  "Modifier + trackpad click toggles the touchpad.": "Modifikator + Trackpad-Klick schaltet das Touchpad um.",
   "A dot marks the active profile (1 to 3).": "Ein Punkt markiert das aktive Profil (1 bis 3).",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Halten Sie den Kurzbefehl-Modifikator gedrückt und drücken Sie die Profilwechsel-Tasten, um durch die Profile zu wechseln.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "Der Controller vibriert ein-, zwei- oder dreimal, um die Profilnummer zu bestätigen.",
@@ -12022,7 +12138,32 @@ const i18nDe = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Trackpad-Teilung: Linkes Trackpad oben = Linkes Paddle, unten = Linkes Fn; Rechtes Trackpad oben = Rechtes Paddle, unten = Rechtes Fn.",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Berührungszuordnungen unterdrücken die DualSense-Touchpad-Berührung auf dieser Hälfte, damit derselbe Daumen keinen Cursor zieht.",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Hinweis: Single-HID-, Konsolen- und Wake-Modi deaktivieren WebUSB und Host-Wake, sodass dieses Panel getrennt wird und das Gerät in diesem Modus nicht erreichen kann. Halte auf dem Controller {0} + A, um zum Steam-Modus zurückzukehren.",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Warnung: Modus-Kurzbefehle sind aus und „Letzten Modus merken“ ist an. Ein Wechsel in einen Modus ohne WebUSB würde den Rückweg zu diesem Panel versperren; daher wird „Letzten Modus merken“ automatisch ausgeschaltet (Empfänger neu einstecken, um zum Steam-Modus zurückzukehren)."
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Warnung: Modus-Kurzbefehle sind aus und „Letzten Modus merken“ ist an. Ein Wechsel in einen Modus ohne WebUSB würde den Rückweg zu diesem Panel versperren; daher wird „Letzten Modus merken“ automatisch ausgeschaltet (Empfänger neu einstecken, um zum Steam-Modus zurückzukehren).",
+  "Xbox Series X (single interface)": "Xbox Series X (einzelne Schnittstelle)",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2 (einzelne Schnittstelle)",
+  "Single interface": "Einzelne Schnittstelle",
+  "Elite Series 2 (single interface)": "Elite Series 2 (einzelne Schnittstelle)",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "Meldet sich wie ein originales kabelgebundenes Pad an, mit drei GIP-Schnittstellen.",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "WebUSB ist deaktiviert, daher kann sich dieses Panel in diesem Modus nicht verbinden; die Tastenkombination Modifikator + A kehrt in den Steam-Modus zurück.",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Series X nur mit der GIP-Datenschnittstelle, für Hosts oder Spiele, die ein Gerät mit mehreren Schnittstellen ablehnen.",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Elite Series 2 nur mit der GIP-Datenschnittstelle, für Hosts oder Spiele, die ein Gerät mit mehreren Schnittstellen ablehnen.",
+  "No headset audio interface.": "Keine Headset-Audioschnittstelle.",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "Halte den Modifikator und drücke eine Aktionstaste oder D-Pad-Richtung, um am Controller den Modus zu wechseln, oder den Modifikator mit einem Trackpad-Klick, um das Touchpad ein- oder auszuschalten.",
+  "Touchpad, whole": "Ganzes Touchpad",
+  "Digital triggers": "Digitale Trigger",
+  "Digital press at": "Digital gedrückt bei",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Bei den Typen Xbox und PlayStation lässt Digitale Trigger jeden Trigger ab diesem Punkt nur als losgelassen oder voll durchgezogen gelten.",
+  "Pair over USB into": "Per USB koppeln in",
+  "Pair a controller": "Controller koppeln",
+  "Move pairing": "Kopplung verschieben",
+  "Swap with": "Tauschen mit",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "Controller koppeln koppelt einen per USB-Kabel an diesen Computer angeschlossenen Controller ohne Steam: Beende Steam vorher, damit es den Controller nicht belegt. Danach startet der Controller kabellos neu und der Puck startet neu.",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "Der Steckplatz bestimmt die Spielernummer. Tauschen vertauscht die Kopplungen zweier Steckplätze (oder verschiebt eine in einen leeren) und startet den Puck neu; die Controller bleiben gekoppelt.",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Koppeln per USB braucht einen Browser mit WebHID (Chrome oder Edge).",
+  "Pair controller {0} into slot {1} of this puck?": "Controller {0} in Steckplatz {1} dieses Pucks koppeln?",
+  "The controller in that slot now loses its pairing.": "Der Controller in diesem Steckplatz verliert seine Kopplung.",
+  "The controller restarts wireless and the puck reboots.": "Der Controller startet kabellos neu und der Puck startet neu.",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Kopplungen von Steckplatz {0} und Steckplatz {1} tauschen? Der Puck startet danach neu."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -13446,8 +13587,6 @@ const i18nFr = {
   "Takes effect after the next reboot.": "Prend effet après le prochain redémarrage.",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "Maintenez la touche modificatrice avec un bouton principal ou une direction de la croix directionnelle pour changer de mode depuis la manette.",
   "A always switches back to Steam mode.": "A revient toujours au mode Steam.",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "Par défaut : B = Lizard, X = Xbox, Y = Switch Pro (configurable ci-dessous).",
-  "Modifier + trackpad click toggles the touchpad.": "Modificateur + clic sur le trackpad active ou désactive le pavé tactile.",
   "A dot marks the active profile (1 to 3).": "Un point indique le profil actif (1 à 3).",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Maintenez le modificateur de raccourci et appuyez sur les boutons de changement de profil pour faire défiler les profils.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "La manette vibre une, deux ou trois fois pour confirmer le numéro du profil.",
@@ -13853,7 +13992,32 @@ const i18nFr = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Division du pavé tactile : pavé gauche haut = Palette gauche, bas = Fn gauche ; pavé droit haut = Palette droite, bas = Fn droit.",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Les mappages tactiles suppriment le contact du pavé tactile DualSense sur cette moitié afin que le même pouce ne déplace pas un curseur.",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Remarque : Les modes HID unique, console et Wake désactivent WebUSB et le réveil de l'hôte ; ce panneau se déconnectera donc et ne pourra plus joindre l'appareil dans ce mode. Pour revenir, maintenez {0} + A sur la manette pour revenir en mode Steam.",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Avertissement : Les raccourcis de mode sont désactivés et « Mémoriser le dernier mode » est activé. Passer à un mode sans WebUSB empêcherait de revenir à ce panneau ; « Mémoriser le dernier mode » sera donc désactivé automatiquement (rebranchez le récepteur pour revenir en mode Steam)."
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Avertissement : Les raccourcis de mode sont désactivés et « Mémoriser le dernier mode » est activé. Passer à un mode sans WebUSB empêcherait de revenir à ce panneau ; « Mémoriser le dernier mode » sera donc désactivé automatiquement (rebranchez le récepteur pour revenir en mode Steam).",
+  "Xbox Series X (single interface)": "Xbox Series X (interface unique)",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2 (interface unique)",
+  "Single interface": "Interface unique",
+  "Elite Series 2 (single interface)": "Elite Series 2 (interface unique)",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "S'énumère comme une manette filaire d'origine, avec trois interfaces GIP.",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "WebUSB est désactivé : ce panneau ne peut pas se connecter dans ce mode ; le raccourci modificateur + A revient au mode Steam.",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Series X avec la seule interface de données GIP, pour les hôtes ou jeux qui refusent un périphérique à plusieurs interfaces.",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Elite Series 2 avec la seule interface de données GIP, pour les hôtes ou jeux qui refusent un périphérique à plusieurs interfaces.",
+  "No headset audio interface.": "Pas d'interface audio pour casque.",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "Maintenez le modificateur et appuyez sur un bouton de façade ou une direction de la croix pour changer de mode depuis la manette, ou le modificateur et un clic du trackpad pour activer ou désactiver le pavé tactile.",
+  "Touchpad, whole": "Pavé tactile entier",
+  "Digital triggers": "Gâchettes numériques",
+  "Digital press at": "Appui numérique à",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Sur les types Xbox et PlayStation, Gâchettes numériques fait lire chaque gâchette soit relâchée, soit enfoncée à fond à partir de ce point.",
+  "Pair over USB into": "Appairer en USB dans",
+  "Pair a controller": "Appairer une manette",
+  "Move pairing": "Déplacer l'appairage",
+  "Swap with": "Échanger avec",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "Appairer une manette appaire une manette branchée à cet ordinateur par câble USB, sans Steam : fermez d'abord Steam pour qu'il ne retienne pas la manette. La manette redémarre ensuite en sans-fil et le récepteur redémarre.",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "L'emplacement fixe le numéro de joueur. Échanger permute les appairages de deux emplacements (ou en déplace un vers un emplacement vide) et redémarre le récepteur ; les manettes restent appairées.",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "L'appairage en USB nécessite un navigateur avec WebHID (Chrome ou Edge).",
+  "Pair controller {0} into slot {1} of this puck?": "Appairer la manette {0} dans l'emplacement {1} de ce récepteur ?",
+  "The controller in that slot now loses its pairing.": "La manette de cet emplacement perd son appairage.",
+  "The controller restarts wireless and the puck reboots.": "La manette redémarre en sans-fil et le récepteur redémarre.",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Échanger les appairages des emplacements {0} et {1} ? Le récepteur redémarre ensuite."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -15277,8 +15441,6 @@ const i18nPtBR = {
   "Takes effect after the next reboot.": "Entra em vigor após a próxima reinicialização.",
   "Hold the modifier plus a face button or D-pad direction to switch modes from the controller.": "Segure o modificador junto com um botão frontal ou direção do direcional para trocar de modo pelo controle.",
   "A always switches back to Steam mode.": "A sempre volta para o modo Steam.",
-  "Defaults: B = Lizard, X = Xbox, Y = Switch Pro (configurable below).": "Padrão: B = Lizard, X = Xbox, Y = Switch Pro (configurável abaixo).",
-  "Modifier + trackpad click toggles the touchpad.": "Modificador + clique no trackpad alterna o touchpad.",
   "A dot marks the active profile (1 to 3).": "Um ponto indica o perfil ativo (1 a 3).",
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Segure o modificador de atalho e pressione os botões de troca de perfil para alternar entre os perfis.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "O controle vibra uma, duas ou três vezes para confirmar o número do perfil.",
@@ -15684,7 +15846,32 @@ const i18nPtBR = {
   "Trackpad split: Left trackpad top = Left Paddle, bottom = Left Fn; Right trackpad top = Right Paddle, bottom = Right Fn.": "Divisão do trackpad: trackpad esquerdo cima = Paddle esquerdo, baixo = Fn esquerdo; trackpad direito cima = Paddle direito, baixo = Fn direito.",
   "Touch mappings suppress DualSense touchpad contact on that half so the same thumb does not drag a cursor.": "Mapeamentos por toque suprimem o contato do touchpad do DualSense nessa metade para que o mesmo polegar não arraste um cursor.",
   "Note: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold {0} + A to return to Steam mode.": "Nota: Os modos HID único, console e Wake desativam o WebUSB e a ativação do host, então este painel será desconectado e não poderá acessar o dispositivo nesse modo. Para voltar, segure {0} + A no controle para retornar ao modo Steam.",
-  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Aviso: Os atalhos de modo estão desativados e \"Lembrar último modo\" está ativado. Mudar para um modo sem WebUSB impediria o retorno a este painel, portanto \"Lembrar último modo\" será desativado automaticamente (reconecte o receptor para voltar ao modo Steam)."
+  "Warning: Mode shortcuts are off and \"Remember last mode\" is on. Switching to a mode without WebUSB would leave no way back to this panel, so \"Remember last mode\" will be turned off automatically (replug the puck to return to Steam mode).": "Aviso: Os atalhos de modo estão desativados e \"Lembrar último modo\" está ativado. Mudar para um modo sem WebUSB impediria o retorno a este painel, portanto \"Lembrar último modo\" será desativado automaticamente (reconecte o receptor para voltar ao modo Steam).",
+  "Xbox Series X (single interface)": "Xbox Series X (interface única)",
+  "Xbox Elite Series 2 (single interface)": "Xbox Elite Series 2 (interface única)",
+  "Single interface": "Interface única",
+  "Elite Series 2 (single interface)": "Elite Series 2 (interface única)",
+  "Enumerates like a genuine wired pad, with three GIP interfaces.": "É enumerado como um controle com fio original, com três interfaces GIP.",
+  "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.": "O WebUSB fica desativado, então este painel não consegue se conectar neste modo; o atalho modificador + A volta ao modo Steam.",
+  "Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Series X só com a interface de dados GIP, para hosts ou jogos que rejeitam um dispositivo com várias interfaces.",
+  "Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.": "Xbox Elite Series 2 só com a interface de dados GIP, para hosts ou jogos que rejeitam um dispositivo com várias interfaces.",
+  "No headset audio interface.": "Sem interface de áudio para headset.",
+  "Hold the modifier plus a face button or D-pad direction to switch modes from the controller, or the modifier plus a trackpad click to turn the touchpad on or off.": "Segure o modificador e aperte um botão frontal ou uma direção do direcional para trocar de modo pelo controle, ou o modificador e um clique no trackpad para ligar ou desligar o touchpad.",
+  "Touchpad, whole": "Touchpad inteiro",
+  "Digital triggers": "Gatilhos digitais",
+  "Digital press at": "Pressão digital em",
+  "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Nos tipos Xbox e PlayStation, Gatilhos digitais faz cada gatilho ser lido como solto ou totalmente puxado a partir deste ponto.",
+  "Pair over USB into": "Parear por USB em",
+  "Pair a controller": "Parear um controle",
+  "Move pairing": "Mover pareamento",
+  "Swap with": "Trocar com",
+  "Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.": "Parear um controle pareia um controle ligado a este computador por cabo USB, sem o Steam: feche o Steam antes para que ele não segure o controle. Em seguida o controle reinicia no modo sem fio e o receptor reinicia.",
+  "The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.": "O slot define o número do jogador. Trocar troca os pareamentos de dois slots (ou move um para um slot vazio) e reinicia o receptor; os controles continuam pareados.",
+  "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Parear por USB exige um navegador com WebHID (Chrome ou Edge).",
+  "Pair controller {0} into slot {1} of this puck?": "Parear o controle {0} no slot {1} deste receptor?",
+  "The controller in that slot now loses its pairing.": "O controle desse slot perde o pareamento.",
+  "The controller restarts wireless and the puck reboots.": "O controle reinicia no modo sem fio e o receptor reinicia.",
+  "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Trocar os pareamentos do slot {0} e do slot {1}? O receptor reinicia em seguida."
 };
 
 // ---- panel/i18n.js ----
@@ -16006,12 +16193,15 @@ const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP_HOLD:5
   PAD_HAP:21, LED:22, RUMBLE:23, RUMBLE2:24, HAP:25, AUD_HAP:33, AUD_GAIN:34, SPK2:35, SPK_OUT:36, SW_GYRO:37, HD_PAD2:38,
   M_DIV:39, M_FRIC:40,
   // Elite Series 2 / DualSense Edge extension block (firmware with 48 fields, WB_CAP3 bit 6)
-  EXT_NATIVE:41, EXT_BACK_L4:42, EXT_BACK_R4:43, EXT_BACK_L5:44, EXT_BACK_R5:45, EXT_PAD_L:46, EXT_PAD_R:47};
+  EXT_NATIVE:41, EXT_BACK_L4:42, EXT_BACK_R4:43, EXT_BACK_L5:44, EXT_BACK_R5:45, EXT_PAD_L:46, EXT_PAD_R:47,
+  // the Xbox and PlayStation kinds' digital triggers (49 fields, WB_CAP3 bit 7)
+  DT_ON:48};
 // HAP_* (config.h): the order of the per-type haptic settings inside PSF.HAP
 const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
 // the records carry the feedback block: read from any kind's frame (the field count is the firmware's)
 const psFeedback = () => psCapable() && !!S.profset && S.profset.some(k => k && k.recs[0] && k.recs[0].length > PSF.M_FRIC);
 const psExtCapable = () => psCapable() && !!(S.cap3 & 0x40);
+const psDigTrigCapable = () => psCapable() && !!(S.cap3 & 0x80);
 const PS_KINDS = 7, PS_LIZARD = 4, PS_JC2 = 5, PS_XBSX = 6;
 // the pressure mode a kind's pressure fields drive: PS3 mode is the DS4 type, Original Xbox the Xbox type
 const pressModeOf = kind => kind === 2 ? 0 : kind === 0 ? 1 : -1;
@@ -16128,6 +16318,8 @@ async function psOp(bytes, raw){
   }catch(e){ log("profile settings err: " + e.message); return false; }
   finally{ S.fieldBusy = false; }
 }
+// the shown profile's own digital trigger switch (Xbox and PlayStation kinds)
+const psSetDigTrig = v => { const c = psCtx(); return psSet(c.kind, c.prof, PSF.DT_ON, v ? 1 : 0); };
 const psLoad = async kind => { const ok = await psOp([0x48, kind]); if(ok) notify(); return ok; };
 async function psSet(kind, prof, id, v){
   const ok = await psOp([0x49, kind, prof, id, v & 0xff]);
@@ -16170,16 +16362,20 @@ async function psRestore(all, onStep){
 
 // ---- the Triggers card: deadzone / full press, and the Switch and Joy-Con 2 digital ZL/ZR ----
 function psRenderTrig(){
-  const c = psCtx(), dig = c.kind === 1 || c.kind === PS_JC2;
+  const c = psCtx(), sw = c.kind === 1 || c.kind === PS_JC2;
   const r = psCapable() ? psRec(c.kind, c.prof) : null;
+  // the Xbox and PlayStation kinds turn their analog triggers digital with the same press point and click
+  const opt = !sw && c.kind !== PS_LIZARD && psDigTrigCapable() && !!r && r.length > PSF.DT_ON, dig = sw || opt;
   if(psCapable()){
     $("#trigCard").classList.toggle("hide", c.kind === PS_LIZARD);
     $("#swDigTrigBlock").classList.toggle("hide", !dig);
+    $("#digTrigOnRow").classList.toggle("hide", !opt);
   }
   if(!r) return;
   const set = (id, v) => { const el = $("#" + id); if(!held(el)) el.value = v; };
   set("trigInner", r[PSF.TRIG_IN]); set("trigOuter", r[PSF.TRIG_OUT]);
   if(dig){ set("swDigTrigClick", r[PSF.DT_CLICK]); set("swDigTrigPct", r[PSF.DT_PCT]); }
+  if(opt) set("digTrigOn", r[PSF.DT_ON]);
 }
 
 let loading = null, failedAt = 0;
@@ -17593,8 +17789,9 @@ function profNavApply(){
   const sec = lizard ? null : visibleSec();
   if(lizard){ if(lzBar.nextSibling !== bar) lzBar.after(bar); }
   else if(sec){ const pb = sec.querySelector('[data-cat="bar"]'); if(pb){ if(pb.nextSibling !== bar) pb.after(bar); } else if(sec.firstChild !== bar) sec.prepend(bar); }
-  // the Switch digital ZL/ZR: Joy-Con 2's too when its record carries them
-  const dig = $("#swDigTrigBlock"); if(dig) dig.dataset.kinds = psCapable() ? "1,5" : "1";
+  // the Switch digital ZL/ZR: Joy-Con 2's too when its record carries them, and the Xbox and PlayStation
+  // types' digital triggers on firmware that has them
+  const dig = $("#swDigTrigBlock"); if(dig) dig.dataset.kinds = !psCapable() ? "1" : psDigTrigCapable() ? "0,1,2,3,5,6" : "1,5";
   const per = psCapable();
   for(const host of [sec, lizard ? $("#mapLizardPane") : null, $("#profShared")]){
     if(!host) continue;
@@ -18057,13 +18254,14 @@ function buildProfileCards(sec, et, def){
     return true;
   });
   rec.ps = ps;
-  // PlayStation types: the preset that replaced the Create = touchpad click switch. Like the layout above it
-  // writes one entry of this profile and reverts with the same button.
+  // PlayStation types: Create pressing the touchpad, an on/off row of the Trackpads card (types.js places it).
+  // It writes the Create entry of this profile: the touchpad click, or Create itself.
   if(def.labels[CODE_TOUCHPAD]){
-    rec.create = btn("Create = touchpad click", "", () => {
+    rec.create = document.createElement("button");
+    rec.create.onclick = () => {
       const st = S.profiles[et], on = st && st.maps[sel0(et)][SRC_SELECT] === CODE_TOUCHPAD;
       return profileOp([0x2D, et, sel0(et), SRC_SELECT, on ? 9 : CODE_TOUCHPAD]);
-    });
+    };
   }
   rec.reset = btn("Reset this profile", "Put this profile's mapping back to the factory one", () => {
     if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory settings?\n\nIts button map and every setting on these tabs go back to their factory values. The other profiles stay as they are."))) return;
@@ -18236,11 +18434,9 @@ function renderProfiles(et){
     "Put the four face buttons back as themselves. Only their four entries in this profile change.") :
     "Swap " + faces + ", as on a Nintendo controller. Only the four face-button entries of this profile change; press it again to revert.";
   if(rec.create){
-    const on = map[SRC_SELECT] === CODE_TOUCHPAD, name = rec.def.labels[9];
-    rec.create.textContent = on ? "Revert " + name + " button" : name + " = touchpad click";
-    rec.create.title = on ?
-      "Put the " + name + " button back as itself. Only its entry in this profile changes." :
-      "Make the " + name + " button press the touchpad. Only its entry in this profile changes; press it again to revert.";
+    const on = map[SRC_SELECT] === CODE_TOUCHPAD;
+    rec.create.textContent = on ? "On" : "Off";
+    rec.create.classList.toggle("active", on);
   }
   rec.title.textContent = "Button map · profile " + (sel + 1) + (sel === st.active ? " (in use)" : "");
   rec.sources.forEach((s, i) => {
@@ -18447,9 +18643,12 @@ const PAD_STICK_FIELD0 = 80;
 // PlayStation types, the mouse on the Xbox right pad, nothing on the rest. 5 ignores the touch; it is offered
 // only where 0 does something, as "Off" already is nothing. The D-pad modes read the pad in Switch Pro mode only.
 const PAD_DISABLED = 5;
+// a PlayStation trackpad reporting across the whole touchpad instead of its own half (firmware cap3 bit 7)
+const PAD_FULL = 7;
 function padTouchOptions(def, pad){
   const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : (def.key==="SWITCH" || def.key==="XBSX") ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
   const o = [[0,off]];
+  if(def.labels[16]) o.push([PAD_FULL,"Touchpad, whole","padClick"]);
   if(off !== "Off") o.push([PAD_DISABLED,"Disabled"]);
   o.push([1,"Left stick","stickL"],[2,"Right stick","stickR"]);
   o.push([3,"D-pad on touch"],[4,"D-pad on click"]);
@@ -18696,6 +18895,12 @@ function initTypes(){
         sel.addEventListener("change",()=>{ padClickLock(et); setPadStick(et,pad,+sel.value,PAD_STICK_FIELD0+et*2+pad); });
         rec.padStick.push(sel);
         buildPadClick(et,pad,col);
+      }
+      // PlayStation types with profiles: Create presses the touchpad (the profile's Create entry, profiles.js)
+      if(rec.prof && rec.prof.create){
+        const r=row(gPad,"",rec.prof.create); r.classList.add("hide");
+        r.querySelector("label").append(iconEl("view")," Create = ",iconEl("padClick")," touchpad click");
+        rec.prof.cards.push(r);
       }
       { const note=document.createElement("p"); note.className="note";
         setNote(note, {
@@ -19026,7 +19231,7 @@ function initTypes(){
   makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
   makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});
   makeStepper($("#hdPadScale"),{...HD_PAD_RANGE,label:"HD trackpad strength",dflt:100});
-  makeStepper($("#swDigTrigPct"),{...DIG_TRIG_RANGE,label:"ZL/ZR press at",dflt:DIG_TRIG_DEFAULT});
+  makeStepper($("#swDigTrigPct"),{...DIG_TRIG_RANGE,label:"Digital press at",dflt:DIG_TRIG_DEFAULT});
 }
 
 // ---- panel/rf.js ----
@@ -20701,7 +20906,7 @@ function initAdvanced() {
 // another profile on screen, or its record changed: the feedback cards redraw from the last blobs
 onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
-const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)"];
+const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single interface)","Xbox Elite Series 2 (single interface)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes that drop WebUSB so the panel disconnects while active.
@@ -20711,7 +20916,7 @@ const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 23, 24, 25]);
 const MODE_MAINLINES = [
   { id: "steam", family: "Steam", name: "Steam", modes: [0] },
   { id: "lizard", family: "Steam", name: "Lizard", modes: [3] },
-  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 21], variantLabels: { 20: "Standard", 21: "Elite Series 2" } },
+  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Single interface", 21: "Elite Series 2", 25: "Elite Series 2 (single interface)" } },
   { id: "xbox360", family: "Xbox", name: "Xbox 360", modes: [1, 15], variantLabels: { 1: "Standard (PC)", 15: "Console (xSM3)" } },
   { id: "xboxog", family: "Xbox", name: "Original Xbox", modes: [10] },
   { id: "swpro", family: "Nintendo Switch", name: "Switch Pro", modes: [4, 2], variantLabels: { 4: "Standard", 2: "HORIPAD" } },
@@ -20756,12 +20961,12 @@ const MODE_DESC = [
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
   "", "", "",
-  N("Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode.", "Configure Share and impulse trigger actuators on the Xbox Series X profile tab."]),
-  N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode.", "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
+  N("Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.", ["Enumerates like a genuine wired pad, with three GIP interfaces.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Configure Share and impulse trigger actuators on the Xbox Series X profile tab."]),
+  N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.", ["Enumerates like a genuine wired pad, with three GIP interfaces.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
   N("DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).", ["Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab."]),
   N("Single-HID DualSense Edge mode for games that reject composite USB devices.", ["Supports one controller at a time.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
-  N("Single-HID Xbox Series X (MS-GIPUSB) for strict Windows xboxgip.sys / GameInput compatibility.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
-  N("Single-HID Xbox Elite Series 2 (MS-GIPUSB) with 4 native back paddles and 4-motor impulse trigger haptics.", ["Drops Wake HID and WebUSB, so this panel cannot connect in this mode."]),
+  N("Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
+  N("Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
 ];
 function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }
@@ -20829,7 +21034,7 @@ function fakeBlob(p){
 function applyBlob(p, again){
   if(!again) S.realP = p;
   if (S.fake.controllers || S.fake.reset) p = fakeBlob(p);
-  for(const rec of typeEls) for(const sel of rec.padStick) for(const o of sel.options) if(+o.value>=3) o.disabled=p[0]<(+o.value===5?30:23);
+  for(const rec of typeEls) for(const sel of rec.padStick) for(const o of sel.options) if(+o.value>=3) o.disabled=+o.value===PAD_FULL?!(p.length>258 && (p[258]&0x80)):p[0]<(+o.value===5?30:23);
   S.lastP=p; // remember for Export (carries every config field the panel shows)
   if(!again){
     S.blobSeen=true; // the puck answers: it is done booting and takes commands
@@ -22413,8 +22618,111 @@ function drawSlots(){
   $("#devSlotsSum").textContent = n === null ? "" : n + " / 4";
 }
 
+// ---- pairing without Steam: a controller plugged in over USB, and moving pairings between slots ----
+// What Steam does when a docked controller is paired, done from the page (tools/pairtui pair_full): a fresh
+// 8-byte UUID pair goes into the puck slot ([uuids][controller serial], op 0x0D) and into the controller's
+// "esb/bond" setting ([uuids][puck serial], feature report 2 cmd 0xEE, then 0xEF to commit), and 0x95 restarts
+// the controller wireless. The controller connects to any puck beaconing its bonded UUIDs, so the slot it sits in
+// only picks the player number: a move is the records rewritten in another order. Both end with the 0x0E commit,
+// which saves the slots and restarts the puck so its radio addresses follow the new bonds.
+const STEAM_CTRL_HID = [0x1301, 0x1302, 0x1303, 0x1205].map(productId => ({vendorId:0x28DE, productId, usagePage:0xFF00}));
+const BOND_KEY = [..."esb/bond"].map(c => c.charCodeAt(0)).concat(0);
+const ser16 = s => { const b = [...s].slice(0, 16).map(c => c.charCodeAt(0) & 0x7f); while(b.length < 16) b.push(0); return b; };
+// feature report 2: [cmd][len][payload], 63 bytes after the report id
+async function ctrlCmd(d, cmd, payload, answer){
+  const q = new Uint8Array(63);
+  q[0] = cmd; q[1] = payload.length; q.set(payload, 2);
+  await d.sendFeatureReport(2, q);
+  if(!answer) return null;
+  const v = await d.receiveFeatureReport(2);
+  const b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+  // Chrome may or may not keep the report-id byte at the front
+  const o = b[0] === cmd ? 0 : (b[1] === cmd ? 1 : -1);
+  return o < 0 ? null : b.slice(o);
+}
+// the controller's unit serial (setting 0xAE index 1), "FX..." like the one the puck keeps per slot
+async function ctrlSerial(d){
+  const b = await ctrlCmd(d, 0xAE, [1], true);
+  const m = b && String.fromCharCode(...b.slice(2).map(x => x >= 0x20 && x < 0x7f ? x : 0x20)).match(/FX[A-Z0-9]{6,}/);
+  return m ? m[0] : "";
+}
+// the puck's own unit serial: the USB serial outside Steam mode carries a one-letter suffix
+const puckSerial = () => ((S.dev && S.dev.serialNumber) || "").slice(0, 13);
+async function puckSlots(){
+  await send([0x09]);
+  let p = null;
+  for(let t = 0; t < 8 && !p; t++) p = await readFrame(0xA7, 2 + 4 * 24);
+  if(!p || p[0] !== 1) return null;
+  return [0, 1, 2, 3].map(s => ((p[1] >> s) & 1) ? Array.from(p.slice(2 + s * 24, 2 + s * 24 + 24)) : null);
+}
+async function holdPipe(fn){
+  if(!S.dev || S.isDongle || S.backupBusy) return;
+  S.backupBusy = true; await waitIdle();
+  try{ await fn(); }
+  catch(e){ log("pairing: " + e.message, {level:"error"}); }
+  finally{ window._lastBlobTs = Date.now(); S.backupBusy = false; }
+}
+
+async function pairOverUsb(){
+  if(!navigator.hid){ log("pairing: this browser has no WebHID — use Chrome or Edge", {level:"error"}); return; }
+  const slot = +$("#devPairSlot").value, ps = puckSerial();
+  if(!/^FX[A-Z0-9]{8,}$/.test(ps)){ log("pairing: this puck reports no unit serial, so a controller cannot be bonded to it", {level:"error"}); return; }
+  let picked;
+  try{ picked = await navigator.hid.requestDevice({filters: STEAM_CTRL_HID}); }
+  catch(e){ if(e.name !== "NotFoundError") log("pairing: " + e.message, {level:"error"}); return; }
+  if(!picked.length) return;
+  await holdPipe(async () => {
+    const slots = await puckSlots();
+    if(!slots){ log("pairing: this puck's firmware cannot write pairings; update it first", {level:"error"}); return; }
+    let dev = null, cs = "";
+    for(const d of picked){
+      if(!d.collections.some(c => c.usagePage === 0xFF00)) continue;
+      try{
+        if(!d.opened) await d.open();
+        cs = await ctrlSerial(d);
+        if(cs){ dev = d; break; }
+      }catch(e){ /* an interface without the settings commands */ }
+      try{ if(d.opened) await d.close(); }catch(e){}
+    }
+    if(!dev){ log("pairing: the controller did not answer — plug it in with a USB cable and close Steam", {level:"error"}); return; }
+    try{
+      if(!confirm(i18nDialog("Pair controller " + cs + " into slot " + (slot + 1) + " of this puck?"
+        + (slots[slot] ? "\n\nThe controller in that slot now loses its pairing." : "")
+        + "\n\nThe controller restarts wireless and the puck reboots."))) return;
+      const uuids = Array.from(crypto.getRandomValues(new Uint8Array(8)));
+      // the puck side first: a controller bonded to a slot the puck never saved would beacon for nothing
+      await send([0x0D, slot, 1, ...uuids, ...ser16(cs)]); await readBlob();
+      await ctrlCmd(dev, 0xEE, [...BOND_KEY, ...uuids, ...ser16(ps)]);
+      await ctrlCmd(dev, 0xEF, BOND_KEY);
+      // 52 AF 27 A4: the restart-to-wireless key; the controller drops off USB, so no answer
+      try{ await ctrlCmd(dev, 0x95, [0x52, 0xAF, 0x27, 0xA4]); }catch(e){ /* it already went */ }
+      log("paired " + cs + " into slot " + (slot + 1) + " — the puck is rebooting. Unplug the controller and it connects here.");
+      await send([0x0E, 0xFF]);
+    } finally { try{ if(dev.opened) await dev.close(); }catch(e){} }
+  });
+}
+
+async function swapSlots(){
+  const a = +$("#devSwapA").value, b = +$("#devSwapB").value;
+  if(a === b) return;
+  await holdPipe(async () => {
+    const slots = await puckSlots();
+    if(!slots){ log("pairing: this puck's firmware cannot write pairings; update it first", {level:"error"}); return; }
+    if(!slots[a] && !slots[b]){ log("pairing: both slots are empty — nothing to move"); return; }
+    if(!confirm(i18nDialog("Swap the pairings of slot " + (a + 1) + " and slot " + (b + 1) + "? The puck reboots afterwards."))) return;
+    const put = (s, rec) => send([0x0D, s, rec ? 1 : 0, ...(rec || new Array(24).fill(0))]).then(readBlob);
+    await put(a, slots[b]);
+    await put(b, slots[a]);
+    log("swapped slot " + (a + 1) + " and slot " + (b + 1) + " — the puck is rebooting");
+    await send([0x0E, 0xFF]);
+  });
+}
+
 function initDevSlots(){
   drawSlots();
+  $("#devPair").onclick = pairOverUsb;
+  $("#devSwap").onclick = swapSlots;
+  $("#devPairBlock").classList.toggle("hide", !navigator.hid);
   document.addEventListener("pagechange", ev => {
     devShown = ev.detail === "pgDevice";
     clearInterval(devTimer);
@@ -22535,6 +22843,7 @@ $("#hdPadScale").addEventListener("change",()=>psWriteField(231,+$("#hdPadScale"
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
 $("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
+$("#digTrigOn").addEventListener("change",()=>psSetDigTrig(+$("#digTrigOn").value));
 $("#trigInner").addEventListener("change", ()=>psWriteField(102, +$("#trigInner").value, setField));
 $("#trigOuter").addEventListener("change", ()=>psWriteField(103, +$("#trigOuter").value, setField));
 $("#swGyroMap").addEventListener("change", ()=>psWriteField(38, +$("#swGyroMap").value, setField));

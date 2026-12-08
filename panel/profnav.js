@@ -1,6 +1,6 @@
 import { S } from './state.js';
 import { $ } from './util.js';
-import { onProfset, psCapable, psExtCapable } from './profset.js';
+import { onProfset, psCapable, psDigTrigCapable, psExtCapable } from './profset.js';
 
 // ---- Profiles page, third level: category tabs ----
 // Type tabs (#mapTabs) pick the kind, the profile bar the profile, and these the part of it on screen. Every card
@@ -64,8 +64,9 @@ export function profNavApply(){
   const sec = lizard ? null : visibleSec();
   if(lizard){ if(lzBar.nextSibling !== bar) lzBar.after(bar); }
   else if(sec){ const pb = sec.querySelector('[data-cat="bar"]'); if(pb){ if(pb.nextSibling !== bar) pb.after(bar); } else if(sec.firstChild !== bar) sec.prepend(bar); }
-  // the Switch digital ZL/ZR: Joy-Con 2's too when its record carries them
-  const dig = $("#swDigTrigBlock"); if(dig) dig.dataset.kinds = psCapable() ? "1,5" : "1";
+  // the Switch digital ZL/ZR: Joy-Con 2's too when its record carries them, and the Xbox and PlayStation
+  // types' digital triggers on firmware that has them
+  const dig = $("#swDigTrigBlock"); if(dig) dig.dataset.kinds = !psCapable() ? "1" : psDigTrigCapable() ? "0,1,2,3,5,6" : "1,5";
   const per = psCapable();
   for(const host of [sec, lizard ? $("#mapLizardPane") : null, $("#profShared")]){
     if(!host) continue;

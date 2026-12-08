@@ -164,9 +164,12 @@ export const PAD_STICK_FIELD0 = 80;
 // PlayStation types, the mouse on the Xbox right pad, nothing on the rest. 5 ignores the touch; it is offered
 // only where 0 does something, as "Off" already is nothing. The D-pad modes read the pad in Switch Pro mode only.
 export const PAD_DISABLED = 5;
+// a PlayStation trackpad reporting across the whole touchpad instead of its own half (firmware cap3 bit 7)
+export const PAD_FULL = 7;
 function padTouchOptions(def, pad){
   const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : (def.key==="SWITCH" || def.key==="XBSX") ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
   const o = [[0,off]];
+  if(def.labels[16]) o.push([PAD_FULL,"Touchpad, whole","padClick"]);
   if(off !== "Off") o.push([PAD_DISABLED,"Disabled"]);
   o.push([1,"Left stick","stickL"],[2,"Right stick","stickR"]);
   o.push([3,"D-pad on touch"],[4,"D-pad on click"]);
@@ -413,6 +416,12 @@ export function initTypes(){
         sel.addEventListener("change",()=>{ padClickLock(et); setPadStick(et,pad,+sel.value,PAD_STICK_FIELD0+et*2+pad); });
         rec.padStick.push(sel);
         buildPadClick(et,pad,col);
+      }
+      // PlayStation types with profiles: Create presses the touchpad (the profile's Create entry, profiles.js)
+      if(rec.prof && rec.prof.create){
+        const r=row(gPad,"",rec.prof.create); r.classList.add("hide");
+        r.querySelector("label").append(iconEl("view")," Create = ",iconEl("padClick")," touchpad click");
+        rec.prof.cards.push(r);
       }
       { const note=document.createElement("p"); note.className="note";
         setNote(note, {
@@ -743,5 +752,5 @@ export function initTypes(){
   makeStepper($("#trigInner"),{min:0,max:50,step:2,label:"Deadzone",dflt:0});
   makeStepper($("#trigOuter"),{min:50,max:100,step:2,label:"Full press at",dflt:100});
   makeStepper($("#hdPadScale"),{...HD_PAD_RANGE,label:"HD trackpad strength",dflt:100});
-  makeStepper($("#swDigTrigPct"),{...DIG_TRIG_RANGE,label:"ZL/ZR press at",dflt:DIG_TRIG_DEFAULT});
+  makeStepper($("#swDigTrigPct"),{...DIG_TRIG_RANGE,label:"Digital press at",dflt:DIG_TRIG_DEFAULT});
 }

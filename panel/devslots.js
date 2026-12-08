@@ -1,6 +1,7 @@
+import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
-import { $ } from './util.js';
-import { readFrame, send } from './protocol.js';
+import { $, log } from './util.js';
+import { readBlob, readFrame, send, waitIdle } from './protocol.js';
 import { slotName } from './slots.js';
 
 // ---- Device page: the puck's four controller slots, which hold a pairing and which is connected now ----
@@ -52,8 +53,111 @@ function drawSlots(){
   $("#devSlotsSum").textContent = n === null ? "" : n + " / 4";
 }
 
+// ---- pairing without Steam: a controller plugged in over USB, and moving pairings between slots ----
+// What Steam does when a docked controller is paired, done from the page (tools/pairtui pair_full): a fresh
+// 8-byte UUID pair goes into the puck slot ([uuids][controller serial], op 0x0D) and into the controller's
+// "esb/bond" setting ([uuids][puck serial], feature report 2 cmd 0xEE, then 0xEF to commit), and 0x95 restarts
+// the controller wireless. The controller connects to any puck beaconing its bonded UUIDs, so the slot it sits in
+// only picks the player number: a move is the records rewritten in another order. Both end with the 0x0E commit,
+// which saves the slots and restarts the puck so its radio addresses follow the new bonds.
+const STEAM_CTRL_HID = [0x1301, 0x1302, 0x1303, 0x1205].map(productId => ({vendorId:0x28DE, productId, usagePage:0xFF00}));
+const BOND_KEY = [..."esb/bond"].map(c => c.charCodeAt(0)).concat(0);
+const ser16 = s => { const b = [...s].slice(0, 16).map(c => c.charCodeAt(0) & 0x7f); while(b.length < 16) b.push(0); return b; };
+// feature report 2: [cmd][len][payload], 63 bytes after the report id
+async function ctrlCmd(d, cmd, payload, answer){
+  const q = new Uint8Array(63);
+  q[0] = cmd; q[1] = payload.length; q.set(payload, 2);
+  await d.sendFeatureReport(2, q);
+  if(!answer) return null;
+  const v = await d.receiveFeatureReport(2);
+  const b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+  // Chrome may or may not keep the report-id byte at the front
+  const o = b[0] === cmd ? 0 : (b[1] === cmd ? 1 : -1);
+  return o < 0 ? null : b.slice(o);
+}
+// the controller's unit serial (setting 0xAE index 1), "FX..." like the one the puck keeps per slot
+async function ctrlSerial(d){
+  const b = await ctrlCmd(d, 0xAE, [1], true);
+  const m = b && String.fromCharCode(...b.slice(2).map(x => x >= 0x20 && x < 0x7f ? x : 0x20)).match(/FX[A-Z0-9]{6,}/);
+  return m ? m[0] : "";
+}
+// the puck's own unit serial: the USB serial outside Steam mode carries a one-letter suffix
+const puckSerial = () => ((S.dev && S.dev.serialNumber) || "").slice(0, 13);
+async function puckSlots(){
+  await send([0x09]);
+  let p = null;
+  for(let t = 0; t < 8 && !p; t++) p = await readFrame(0xA7, 2 + 4 * 24);
+  if(!p || p[0] !== 1) return null;
+  return [0, 1, 2, 3].map(s => ((p[1] >> s) & 1) ? Array.from(p.slice(2 + s * 24, 2 + s * 24 + 24)) : null);
+}
+async function holdPipe(fn){
+  if(!S.dev || S.isDongle || S.backupBusy) return;
+  S.backupBusy = true; await waitIdle();
+  try{ await fn(); }
+  catch(e){ log("pairing: " + e.message, {level:"error"}); }
+  finally{ window._lastBlobTs = Date.now(); S.backupBusy = false; }
+}
+
+export async function pairOverUsb(){
+  if(!navigator.hid){ log("pairing: this browser has no WebHID — use Chrome or Edge", {level:"error"}); return; }
+  const slot = +$("#devPairSlot").value, ps = puckSerial();
+  if(!/^FX[A-Z0-9]{8,}$/.test(ps)){ log("pairing: this puck reports no unit serial, so a controller cannot be bonded to it", {level:"error"}); return; }
+  let picked;
+  try{ picked = await navigator.hid.requestDevice({filters: STEAM_CTRL_HID}); }
+  catch(e){ if(e.name !== "NotFoundError") log("pairing: " + e.message, {level:"error"}); return; }
+  if(!picked.length) return;
+  await holdPipe(async () => {
+    const slots = await puckSlots();
+    if(!slots){ log("pairing: this puck's firmware cannot write pairings; update it first", {level:"error"}); return; }
+    let dev = null, cs = "";
+    for(const d of picked){
+      if(!d.collections.some(c => c.usagePage === 0xFF00)) continue;
+      try{
+        if(!d.opened) await d.open();
+        cs = await ctrlSerial(d);
+        if(cs){ dev = d; break; }
+      }catch(e){ /* an interface without the settings commands */ }
+      try{ if(d.opened) await d.close(); }catch(e){}
+    }
+    if(!dev){ log("pairing: the controller did not answer — plug it in with a USB cable and close Steam", {level:"error"}); return; }
+    try{
+      if(!confirm(i18nDialog("Pair controller " + cs + " into slot " + (slot + 1) + " of this puck?"
+        + (slots[slot] ? "\n\nThe controller in that slot now loses its pairing." : "")
+        + "\n\nThe controller restarts wireless and the puck reboots."))) return;
+      const uuids = Array.from(crypto.getRandomValues(new Uint8Array(8)));
+      // the puck side first: a controller bonded to a slot the puck never saved would beacon for nothing
+      await send([0x0D, slot, 1, ...uuids, ...ser16(cs)]); await readBlob();
+      await ctrlCmd(dev, 0xEE, [...BOND_KEY, ...uuids, ...ser16(ps)]);
+      await ctrlCmd(dev, 0xEF, BOND_KEY);
+      // 52 AF 27 A4: the restart-to-wireless key; the controller drops off USB, so no answer
+      try{ await ctrlCmd(dev, 0x95, [0x52, 0xAF, 0x27, 0xA4]); }catch(e){ /* it already went */ }
+      log("paired " + cs + " into slot " + (slot + 1) + " — the puck is rebooting. Unplug the controller and it connects here.");
+      await send([0x0E, 0xFF]);
+    } finally { try{ if(dev.opened) await dev.close(); }catch(e){} }
+  });
+}
+
+export async function swapSlots(){
+  const a = +$("#devSwapA").value, b = +$("#devSwapB").value;
+  if(a === b) return;
+  await holdPipe(async () => {
+    const slots = await puckSlots();
+    if(!slots){ log("pairing: this puck's firmware cannot write pairings; update it first", {level:"error"}); return; }
+    if(!slots[a] && !slots[b]){ log("pairing: both slots are empty — nothing to move"); return; }
+    if(!confirm(i18nDialog("Swap the pairings of slot " + (a + 1) + " and slot " + (b + 1) + "? The puck reboots afterwards."))) return;
+    const put = (s, rec) => send([0x0D, s, rec ? 1 : 0, ...(rec || new Array(24).fill(0))]).then(readBlob);
+    await put(a, slots[b]);
+    await put(b, slots[a]);
+    log("swapped slot " + (a + 1) + " and slot " + (b + 1) + " — the puck is rebooting");
+    await send([0x0E, 0xFF]);
+  });
+}
+
 export function initDevSlots(){
   drawSlots();
+  $("#devPair").onclick = pairOverUsb;
+  $("#devSwap").onclick = swapSlots;
+  $("#devPairBlock").classList.toggle("hide", !navigator.hid);
   document.addEventListener("pagechange", ev => {
     devShown = ev.detail === "pgDevice";
     clearInterval(devTimer);

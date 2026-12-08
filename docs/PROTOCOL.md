@@ -867,7 +867,8 @@ the per-emulated-type trackpad-to-stick mapping at payload bytes 187..194 — tw
 (`{left pad, right pad}`), each `0` off / `1` left stick / `2` right stick (`3` / `4` the D-pad on touch / on
 click, from version 23 for the Switch Pro and in every emulated mode since; `5` disabled, from version 30;
 `6` pad-mouse, v31: only accepted for the Switch etype — the Joy-Con 2 mode is its only consumer, on the
-other types every gate refuses it and it reads back as `0`). A pad on
+other types every gate refuses it and it reads back as `0`; `7` the whole touchpad, `WB_CAP3` bit 7: only
+for DS4 and DS5, that pad's contact spans the full touchpad width instead of its own half). A pad on
 D-pad on click spends its click on the D-pad, so the click's own mapping doesn't fire with it. Set with
 `0x02 <80 + type*2 + pad> <value>`. Fields 40..75 are the per-type config block, so the mapping starts at 80.
 **Downgrade warning (v31):** a profile file or cfg.bin written with `6` fails ripps v30's whole-file
@@ -950,7 +951,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | `p[257]` | reserved | mode LED field (field 163) — written 0 |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | DualSense speaker output + 1 (field `189`): 1 off, 2 trackpads, 3 grips, 4 trackpads + grips | 0 = firmware without the setting |
-| `p[260]` | `WB_CAP3` | bit0 = mode 20 (`MODE_XBOX_SX`), bit1 = mode 21 (`MODE_XBOX_ELITE2`), bit2 = mode 22 (`MODE_PS5_EDGE`), bit3 = mode 23 (`MODE_PS5_EDGE_GAME`), bit4 = mode 24 (`MODE_XBOX_SX_CLEAN`), bit5 = mode 25 (`MODE_XBOX_ELITE2_CLEAN`), bit6 = Xbox Series X profile kind (`BM_XBSX` = 6, `PS_XBSX` = 6) and Elite 2 / DualSense Edge extension fields (`PSF_EXT_*`); modes 17..19 are reserved for Switch 2 BLE/USB / Joy-Con 2 USB |
+| `p[260]` | `WB_CAP3` | bit0 = mode 20 (`MODE_XBOX_SX`), bit1 = mode 21 (`MODE_XBOX_ELITE2`), bit2 = mode 22 (`MODE_PS5_EDGE`), bit3 = mode 23 (`MODE_PS5_EDGE_GAME`), bit4 = mode 24 (`MODE_XBOX_SX_CLEAN`), bit5 = mode 25 (`MODE_XBOX_ELITE2_CLEAN`), bit6 = Xbox Series X profile kind (`BM_XBSX` = 6, `PS_XBSX` = 6) and Elite 2 / DualSense Edge extension fields (`PSF_EXT_*`), bit7 = modes 24/25 enumerate the GIP data interface alone, pad value `7` (`PS_TOUCH_FULL`) and the Xbox / PlayStation digital triggers (`PSF_DT_ON`); modes 17..19 are reserved for Switch 2 BLE/USB / Joy-Con 2 USB |
 
 The v31 payload is 260 bytes (frame `p[2..261]`); `p[261]` stays 0 (reserved).
 
@@ -1151,7 +1152,7 @@ Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older
 | 3, 4, 5 | gyro dampening groups, strength %, hold ×10 ms (`174..176`) | all |
 | 6, 7 | left / right stick deadzone, % (`187`/`188`) | all |
 | 8, 9 | left / right outer stick deadzone, % (`232`/`233`) | all |
-| 10, 11 | digital trigger click, point % (`190`/`191`) | Switch, Joy-Con 2 |
+| 10, 11 | digital trigger click, point % (`190`/`191`) | all but Lizard |
 | 12..17 | Lizard gyro mouse: flags, dots, sensitivity, mixer, deadzone, precision (`177..182`) | Lizard |
 | 18, 19, 20 | analog pressure on, source, target (`164..169`) | Xbox (Original Xbox mode), DS4 (PS3 mode) |
 | 21 | trackpad haptics, `PAD_HAPTICS_*` (`40 + type × 9 + 6`; Lizard `156`) | all |
@@ -1167,10 +1168,11 @@ Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older
 | 41 | native extension buttons on/off (`PSF_EXT_NATIVE`: Elite 2 paddles / DualSense Edge paddles + Fn, default 1) | DS5, Xbox Series X (`PS_XBSX` = 6) |
 | 42..45 | native extension assignment for `L4`, `R4`, `L5`, `R5` (`0` = use Button map, `1..4` = native button 1..4) | DS5, Xbox Series X |
 | 46, 47 | left / right trackpad extension mapping (`EXT_PAD_*`: `0` off, `1..4` click, `5..8` touch, `9` click split, `10` touch split) | DS5, Xbox Series X |
+| 48 | digital triggers on (`PSF_DT_ON`: each analog trigger reads 0 or full at field 11, clicking with field 10) | Xbox, DS4, DS5, Xbox Series X |
 
 `0xBE` frame: `[0xBE][len][ver=1][kind][profiles=3][fields][active profile][3 × fields record bytes]`, with
 `fields` 21 on the first per-profile builds, 41 with the feedback block (fields 21..40), and 48 with the
-Elite 2 / DualSense Edge extension block (fields 41..47); read the count from the frame. A field that does
+Elite 2 / DualSense Edge extension block (fields 41..47), 49 with the digital triggers (field 48); read the count from the frame. A field that does
 nothing for the kind is refused and reads as its default.
 
 Profile reset (`0x2F`) and copy (`0x32`) also reset / copy the record and the kind's binds rules.
