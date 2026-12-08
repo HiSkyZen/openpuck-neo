@@ -12,6 +12,7 @@
 #include "host_detect.h"
 #include "usb_tx.h"
 #include "usb_app_drivers.h"
+#include "settings_journal.h"
 #include "storage.h"
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
@@ -104,6 +105,8 @@ static GipUsbState g_gipUsb;
 static GipProto g_gipProto;
 // Elite 2 profiles as the Accessories app last committed them
 static Elite2Store s_e2;
+static_assert(sizeof(Elite2Store) <= SJ_CAP_ELITE2,
+	      "elite2.bin outgrew its journal slot");
 static bool s_e2Loaded;
 static unsigned long s_e2SaveAtMs;
 #define E2_FILE "/elite2.bin"

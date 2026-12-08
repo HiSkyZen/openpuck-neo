@@ -1,4 +1,5 @@
 #include "lizard_map.h"
+#include "settings_journal.h"
 #include "storage.h"
 #include <Adafruit_LittleFS.h>
 #include <InternalFileSystem.h>
@@ -154,6 +155,7 @@ void saveLizardProfile(uint8_t profile, const LizardMap &m)
 	if (profile >= LZ_PROFILES)
 		return;
 	uint8_t data[3 + LZ_MAX_BINDINGS * sizeof(LizardBinding)];
+	static_assert(sizeof data <= SJ_CAP_LIZARD, "a Lizard map outgrew its journal slot");
 	data[0] = LZ_MAGIC;
 	data[1] = LZ_VERSION;
 	data[2] = m.count;
@@ -184,23 +186,23 @@ bool lizardMapHasGyro(const LizardMap &m)
 static bool lzRead(const char *path, LizardMap &m, bool *migrated)
 {
 	m.count = 0;
-	File f(InternalFS);
-	if (!f.open(path, FILE_O_READ))
+	// through storageReadFile: a map edited while a controller was linked may still be in the settings journal
+	static uint8_t buf[3 + LZ_MAX_BINDINGS * sizeof(LizardBinding)];
+	const int n = storageReadFile(path, buf, sizeof buf);
+	if (n < 0)
 		return false;
-	uint8_t hdr[3] = { 0, 0, 0 };
-	if (f.read(hdr, 3) == 3 && hdr[0] == LZ_MAGIC &&
-	    hdr[2] <= LZ_MAX_BINDINGS) {
+	const uint8_t *hdr = buf;
+	if (n >= 3 && hdr[0] == LZ_MAGIC && hdr[2] <= LZ_MAX_BINDINGS) {
 		uint8_t cnt = hdr[2];
 		if (hdr[1] == LZ_VERSION) {
-			int got = f.read((uint8_t *)m.bindings,
-					 cnt * sizeof(LizardBinding));
-			if (got == (int)(cnt * sizeof(LizardBinding)))
+			if (n >= (int)(3 + cnt * sizeof(LizardBinding))) {
+				memcpy(m.bindings, buf + 3, cnt * sizeof(LizardBinding));
 				m.count = cnt;
+			}
 		} else if (hdr[1] == 1u) {
 			static LizardBindingV1 old[LZ_MAX_BINDINGS];
-			int got = f.read((uint8_t *)old,
-					 cnt * sizeof(LizardBindingV1));
-			if (got == (int)(cnt * sizeof(LizardBindingV1))) {
+			if (n >= (int)(3 + cnt * sizeof(LizardBindingV1))) {
+				memcpy(old, buf + 3, cnt * sizeof(LizardBindingV1));
 				for (uint8_t i = 0; i < cnt; i++) {
 					LizardBinding &b = m.bindings[i];
 					b.outType = old[i].outType;
@@ -216,7 +218,6 @@ static bool lzRead(const char *path, LizardMap &m, bool *migrated)
 			}
 		}
 	}
-	f.close();
 	return m.count != 0;
 }
 
@@ -252,11 +253,8 @@ void seedLizardProfiles(LizardMap &m)
 	if (g_storageState == 0)
 		return;
 	for (uint8_t p = 1; p < LZ_PROFILES; p++) {
-		File f(InternalFS);
-		const bool have = f.open(LZ_FILES[p], FILE_O_READ);
-		if (have)
-			f.close();
-		else
+		uint8_t b;
+		if (storageReadFile(LZ_FILES[p], &b, 1) < 0)
 			loadLizardProfile(p, m);
 	}
 }

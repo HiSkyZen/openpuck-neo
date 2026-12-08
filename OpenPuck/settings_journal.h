@@ -1,5 +1,7 @@
-// settings_journal.h -- append-only journal for the settings files a panel edit rewrites (cfg.bin, profset.bin,
-// btnmap.bin and the three binds files).
+// settings_journal.h -- append-only journal for every file the puck rewrites while a controller is in use: the
+// panel settings (cfg.bin, profset.bin, btnmap.bin, the three binds files, the Lizard maps, swprocfg.bin), the
+// pairings (bonds.bin), the detected host (host.bin), and what a console writes (the Switch's motion calibration
+// swimucal0..3.bin, the Elite 2 on-controller profiles elite2.bin, the PS5 auth capture p5cap.bin).
 //
 // Why: a LittleFS save writes the core's 4 KB flash cache page back about six times (each an ~85 ms page erase +
 // program with the CPU stopped), so changing one setting froze loop() -- and with it the controller poll -- for
@@ -8,16 +10,15 @@
 // does that: a save diffs the new file against the last saved one and appends only the changed bytes as a record
 // (a few words, ~40 us each to program, no erase), so a setting change costs well under a millisecond.
 //
-// Layout: two banks of two 4 KB pages each at SJ_BASE (inside the gap the WebUSB updater leaves free between the
+// Layout: two banks of four 4 KB pages each at SJ_BASE (inside the gap the WebUSB updater leaves free between the
 // RF journal and the staged image, fw_update.cpp). One bank is active: [magic][generation] then records. A record is
 //   [0x5A | type | file | 0] [offset u16 | length u16] [data, padded to words] [crc32]
 // and the crc word is programmed last, so a record torn by power loss is simply where the log ends. Types:
 // FULL (the whole file), PATCH (bytes at an offset), BASE (forget the journal copy: LittleFS holds the file).
 // When the active bank fills, the current images are written as FULL records into the other bank, its header goes
 // in last, and the old bank is invalidated and then erased in the background with partial erases (2 ms each,
-// loop-paced), so no step ever stops the CPU for a whole page erase. A bank is 8 KB so that a snapshot of every
-// file (~6.5 KB at most)
-// still leaves room for about a hundred edits between compactions.
+// loop-paced), so no step ever stops the CPU for a whole page erase. A bank is 16 KB so that a snapshot of every
+// file (~11.5 KB at most) still leaves room for a few hundred edits between compactions.
 //
 // LittleFS keeps the files as the base: a file with no journal record reads from LittleFS, so settings from older
 // firmware load unchanged. When the puck is idle (no controller linked for a while) the journaled files are
@@ -31,13 +32,23 @@
 #define SJ_BASE 0x88000UL
 #endif
 #define SJ_PAGE_BYTES 4096u
-#define SJ_PAGES 4u
-#define SJ_BANK_PAGES 2u
+#define SJ_PAGES 8u
+#define SJ_BANK_PAGES 4u
 // the largest content each journaled file may have (a bigger one is written to LittleFS instead)
 #define SJ_CAP_CFG 320u
 #define SJ_CAP_PROFSET 1440u
 #define SJ_CAP_BTNMAP 512u
 #define SJ_CAP_BINDS 1568u
+// bonds.bin: NSLOT x [used][24-byte record]
+#define SJ_CAP_BONDS 100u
+#define SJ_CAP_HOST 4u
+// a Lizard map: [magic][version][count] + 32 bindings of 24 bytes
+#define SJ_CAP_LIZARD 772u
+#define SJ_CAP_SWPRO 4u
+// one Switch Pro slot's SPI user-calibration mirror
+#define SJ_CAP_SWCAL 256u
+#define SJ_CAP_ELITE2 640u
+#define SJ_CAP_P5CAP 432u
 
 // Scan the journal. Call once after storageBegin(), before any settings file is read.
 void sjBegin();

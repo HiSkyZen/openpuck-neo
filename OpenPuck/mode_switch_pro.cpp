@@ -6,6 +6,7 @@
 #include "gamepad_util.h"
 #include "remap.h"
 #include "config.h"
+#include "settings_journal.h"
 #include "storage.h"
 #include "haptics.h"
 #include "bonds.h"
@@ -45,13 +46,9 @@ static void swProLoadCfg()
 {
 	if (g_storageState == 0)
 		return;
-	File f(InternalFS);
 	uint8_t b[2];
-	if (f.open(SWPRO_CFG_FILE, FILE_O_READ)) {
-		if (f.read(b, 2) == 2 && b[0] == 0x02)
-			g_swGyroLegacy = b[1] ? 1 : 0;
-		f.close();
-	}
+	if (storageReadFile(SWPRO_CFG_FILE, b, 2) == 2 && b[0] == 0x02)
+		g_swGyroLegacy = b[1] ? 1 : 0;
 }
 
 static const uint8_t SWPRO_HID_DESC[] = {
@@ -621,6 +618,7 @@ static const uint8_t BT_PAIR_3[31] = {
 // gets its own persisted file (NSLOT files; the same 0x100 bytes as before, partitioned by slot index).
 #define SWCAL_FILE_BASE "/swimucal"
 static uint8_t g_userCal[NSLOT][0x100];
+static_assert(sizeof g_userCal[0] <= SJ_CAP_SWCAL, "swimucal outgrew its journal slot");
 static bool g_userCalLoaded[NSLOT] = { false, false, false, false };
 static void swCalFileName(uint8_t slot, char *out)
 {
@@ -648,11 +646,9 @@ static void loadUserCal()
 		}
 		char fn[16];
 		swCalFileName((uint8_t)s, fn);
-		File f(InternalFS);
-		if (f.open(fn, FILE_O_READ)) {
-			f.read(g_userCal[s], sizeof g_userCal[s]);
-			f.close();
-		}
+		// a calibration the Switch wrote mid-game may still be in the settings journal
+		if (storageReadFile(fn, g_userCal[s], sizeof g_userCal[s]) < 0)
+			memset(g_userCal[s], 0xFF, sizeof g_userCal[s]);
 		g_userCalLoaded[s] = true;
 	}
 }
