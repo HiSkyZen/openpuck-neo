@@ -20,7 +20,14 @@ export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch 
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes that drop WebUSB so the panel disconnects while active.
+// Modes without the WebUSB interface. Mirrors firmware config.h modeHasWebUsb(), the source of truth; tests/mode_lockout
+// fails if the two lists differ.
 export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25]);
+// The firmware's reasons for turning "Remember last mode" off by itself (config.h PERSIST_GUARD_*)
+const PERSIST_GUARD_WHY = ["",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel."];
 // Mainline -> variant hierarchy for the Mode page and shortcut dropdowns.
 // Flat firmware mode IDs stay unchanged in cfg.bin and mode shortcuts so any variant can still be targeted directly.
 export const MODE_MAINLINES = [
@@ -450,6 +457,13 @@ export function applyBlob(p, again){
   checkUpdateNotice(); // needs BOTH the installed version (this blob) and relCache (fetched on connect)
   setSlider("mDiv",mDiv); setSlider("mFric",mFric);
   $("#persistMode").textContent = persistMode? "on":"off"; $("#persistMode").classList.toggle("active",!!persistMode);
+  // why the firmware turned it off by itself (blob p[254], JS [252]: bit 7 = guard present, bits 0..1 = reason)
+  const pg=$("#persistGuardNote");
+  if(pg){
+    const why=(p.length>252 && (p[252]&0x80) && !persistMode) ? (p[252]&3) : 0;
+    pg.textContent=PERSIST_GUARD_WHY[why]||"";
+    pg.classList.toggle("hide",!why);
+  }
   { const la=((p.length>179 && p[179] === 0xEE) || (p.length>197 && p[197] === 0xEE)); $("#isMachineInternal").textContent = la?"on":"off"; $("#isMachineInternal").classList.toggle("active",!!la); }
   // per-type button config (blob v10/v17): 4 types x 9 bytes. readBlob() strips the 2-byte [0xA5][len] header, so
   // the firmware's buffer index 75 lands at JS index 73 here.

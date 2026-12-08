@@ -1850,5 +1850,8 @@ export const i18nEn = {
   "{0}% (default)": "{0}% (default)",
   "Delete the pairing in slot {0}?": "Delete the pairing in slot {0}?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel."
 };

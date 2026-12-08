@@ -267,7 +267,8 @@ void setup()
 		// Dynamic mount: present only ACTIVELY-CONNECTED controllers; usbReenumerate re-attaches (no reboot)
 		// as the set changes. Emulated modes are never puck; clean-PS drops WebUSB; all PS modes drop the wake mouse.
 		s_dynWantWakeMouse = !psClean && !modeIsPS(g_usbMode);
-		s_dynWantWebusb = !psClean;
+		s_dynWantWebusb = modeHasWebUsb(
+			g_usbMode); // == !psClean for every dynamic mode
 		USBDevice.detach();
 		delay(30);
 		USBDevice.clearConfiguration();
@@ -345,9 +346,9 @@ void setup()
 		    !xboxClean && !gip && !wakeKbd)
 			wakeHidBegin();
 
-		// WebUSB config panel -- every mode EXCEPT the PlayStation modes. Puck: registered above (IF 0) before wake +
-		// slots; other clean modes after controller. PS modes omit it to present a genuine single-HID PS controller.
-		if (!puckMode && !psClean && !xboxClean && !gip && !wakeKbd)
+		// WebUSB config panel -- every mode modeHasWebUsb() names (config.h, the list the lockout guard and the panel
+		// share). Puck: registered above (IF 0) before wake + slots; other modes after the controller.
+		if (!puckMode && modeHasWebUsb(g_usbMode))
 			usb_web.begin();
 		// bmAttributes: required(0x80) | remote_wakeup(0x20). Remote Wakeup lets us signal wake-from-sleep.
 		// The PS3/Sixaxis (the only clean-PS mode on this static path) advertises 0x80 only -- match it so a

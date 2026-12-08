@@ -1850,5 +1850,8 @@ export const i18nJa = {
   "{0}% (default)": "{0}%（デフォルト）",
   "Delete the pairing in slot {0}?": "スロット {0} のペアリングを削除しますか？",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "そのコントローラーは再度ペアリングするまでこのレシーバーに接続できなくなります。完了後、レシーバーが再起動します。",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "強さは両方のアクチュエーターでトリガーモーターの出力を調整します。100% を超えるとトラックパッドの振動も大きくなります。"
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "強さは両方のアクチュエーターでトリガーモーターの出力を調整します。100% を超えるとトラックパッドの振動も大きくなります。",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "モードショートカットがオフのまま WebUSB のないモードに切り替えたため、レシーバーがこの設定をオフにしました。挿し直すと Steam モードに戻るので、レシーバーには引き続きアクセスできます。",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "起動時にレシーバーがこの設定をオフにしました。保存されたモードに WebUSB がなく、モードショートカットもオフだったため、このパネルに戻る手段がなくなるところでした。",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "保存されたモードに WebUSB がなく、モードショートカットがオフのため、レシーバーがこの設定をオフにしました。このままではこのパネルに戻る手段がなくなります。"
 };

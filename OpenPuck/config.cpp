@@ -216,6 +216,7 @@ void rumbleStoreActive()
 
 uint8_t g_swDigTrig[2] = { 1, DTRIG_PCT_DEFAULT };
 uint8_t g_bootGuard = 0;
+uint8_t g_persistGuard = PERSIST_GUARD_NONE;
 uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT;
 uint8_t g_digTrigOn = 0;
 
@@ -545,6 +546,9 @@ struct Cfg {
 	uint8_t swDigTrig[2];
 	// boot guard (usb_safety.h): consecutive unconfirmed boots; 0xFF (older file) -> 0
 	uint8_t bootGuard;
+	// g_persistGuard (PERSIST_GUARD_*): why the lockout guard last turned "remember last mode" off; 0xFF (older
+	// file) or out of range -> none
+	uint8_t persistGuard;
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 static_assert(sizeof(Cfg) <= SJ_CAP_CFG, "cfg.bin outgrew its journal slot");
 
@@ -608,6 +612,8 @@ void saveCfg()
 		return;
 	}
 	g_cfgSavePending = false;
+	// every settings write lands here: never persist a lockout state, whoever asked for it
+	persistModeGuard(persistedModeNow(), PERSIST_GUARD_SAVE);
 	profsetCapture();
 	// ext byte 3 held the gain on the old 10-500% scale; 0 leaves an older build on Auto
 	cfgExtWrite(3u, 0);
@@ -625,7 +631,7 @@ void saveCfg()
 	cfgExtWrite(9u, g_ledModeB);
 	cfgExtWrite(10u, g_ledActiveLevelB);
 	Cfg c = { CFG_MAGIC,
-		  modeIsWake(g_usbMode) ? g_modePersist : g_usbMode,
+		  persistedModeNow(),
 		  (uint8_t)g_mDiv,
 		  (uint8_t)g_mFric,
 		  g_debugCdc,
@@ -694,6 +700,7 @@ void saveCfg()
 	c.swDigTrig[0] = g_swDigTrig[0];
 	c.swDigTrig[1] = g_swDigTrig[1];
 	c.bootGuard = g_bootGuard;
+	c.persistGuard = g_persistGuard;
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -968,6 +975,16 @@ void loadCfg()
 	if (c.swDigTrig[1] >= DTRIG_PCT_MIN && c.swDigTrig[1] <= DTRIG_PCT_MAX)
 		g_swDigTrig[1] = c.swDigTrig[1];
 	g_bootGuard = c.bootGuard == 0xFF ? 0 : (uint8_t)(c.bootGuard & 0x0F);
+	g_persistGuard = c.persistGuard <= PERSIST_GUARD_SAVE ?
+				 c.persistGuard :
+				 PERSIST_GUARD_NONE;
+	// Lockout guard at boot: a stored state that would boot a no-WebUSB mode with the mode shortcuts off (written
+	// by a build without the guard, or a restore) boots Steam instead and saves remember-last-mode off.
+	if (persistModeGuard(persistedModeNow(), PERSIST_GUARD_BOOT)) {
+		if (c.bootMode == 0xFF && !modeHasWebUsb(g_usbMode))
+			g_usbMode = MODE_STEAM;
+		consume = true;
+	}
 	// after every Switch setting it may copy
 	memcpy(g_jc2Set, c.jc2Set, sizeof g_jc2Set);
 	jc2SetSeed();
@@ -982,8 +999,25 @@ void loadCfg()
 	}
 }
 
+uint8_t persistedModeNow(void)
+{
+	return modeIsWake(g_usbMode) ? g_modePersist : g_usbMode;
+}
+
+bool persistModeGuard(uint8_t mode, uint8_t why)
+{
+	if (!persistLocksOut(g_persistMode,
+			     (g_shortcutFlags & SHORTCUT_ENABLED) != 0, mode))
+		return false;
+	g_persistMode = false;
+	g_persistGuard = why;
+	return true;
+}
+
 void saveMode(uint8_t m)
 {
+	// the lockout guard first: a switch it refuses to remember becomes a one-shot below (the next replug is Steam)
+	persistModeGuard(m, PERSIST_GUARD_SWITCH);
 	// MODE_WAKE is transient (one wake, then back): always a one-shot bootMode, even with persist-last-mode,
 	// so a wake trip never overwrites the persisted personality and the return reboot lands in the user's mode.
 	if (g_persistMode && !modeIsWake(m)) {

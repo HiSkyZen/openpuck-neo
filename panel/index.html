@@ -119,6 +119,7 @@
   .lz-idx{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;min-width:22px}
   .lz-sum{flex:1;font-weight:600}
   .lz-sum.warn{color:var(--warn)}
+  #persistGuardNote{color:var(--warn);margin:6px 0 0}
   .lz-head button{padding:4px 10px;font-size:12px}
   .lz-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 12px;margin-top:8px}
   .lz-f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
@@ -535,7 +536,7 @@
       <h2>Startup &amp; identity</h2>
       <div class="row"><label>Remember last mode</label>
         <button id="persistMode">off</button>
-        <div class="note" style="flex:1"><span class="note-lead">Controls which USB mode the puck starts in after a reboot or replug.</span><ul class="note-list"><li>Off (default): always starts in Steam mode.</li><li>On: starts in the last mode you selected.</li></ul></div>
+        <div class="note" style="flex:1"><span class="note-lead">Controls which USB mode the puck starts in after a reboot or replug.</span><ul class="note-list"><li>Off (default): always starts in Steam mode.</li><li>On: starts in the last mode you selected.</li></ul><p class="note warn hide" id="persistGuardNote"></p></div>
       </div>
       <div class="row"><label>Emulate Steam Machine</label>
         <button id="isMachineInternal">off</button>
@@ -824,7 +825,7 @@
       <div class="dslots" id="devSlots"></div>
       <div class="row" id="devPairBlock"><label for="devPairSlot">Pair over USB into</label><select id="devPairSlot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devPair" type="button">Pair a controller</button></div>
       <div class="row"><label for="devSwapA">Move pairing</label><select id="devSwapA"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><select id="devSwapB" aria-label="Swap with"><option value="0">Slot 1</option><option value="1" selected>Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devSwap" type="button">Swap</button></div>
-      <div class="row"><label for="devDelSlot">Delete pairing</label><select id="devDelSlot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devDel" type="button" class="danger">Delete</button></div>
+      <div class="row"><label for="devDelSlot">Delete pairing</label><select id="devDelSlot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devDel" type="button" class="danger">Remove</button></div>
       <div class="note"><span class="note-lead">The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.</span><ul class="note-list"><li>Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.</li><li>The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.</li><li>Pairing over USB needs a browser with WebHID (Chrome or Edge).</li></ul></div>
     </div>
 
@@ -2895,7 +2896,10 @@ const i18nEn = {
   "{0}% (default)": "{0}% (default)",
   "Delete the pairing in slot {0}?": "Delete the pairing in slot {0}?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -4751,7 +4755,10 @@ const i18nKo = {
   "{0}% (default)": "{0}% (기본값)",
   "Delete the pairing in slot {0}?": "슬롯 {0}의 페어링을 삭제하시겠습니까?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "해당 컨트롤러는 다시 페어링할 때까지 이 수신기에 연결할 수 없습니다. 완료 후 수신기가 재부팅됩니다.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "강도는 두 액추에이터 모두에서 트리거 모터 세기를 조절합니다. 100%를 넘기면 트랙패드 진동도 더 크게 재생됩니다."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "강도는 두 액추에이터 모두에서 트리거 모터 세기를 조절합니다. 100%를 넘기면 트랙패드 진동도 더 크게 재생됩니다.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "모드 단축키가 꺼진 상태에서 WebUSB가 없는 모드로 전환해서 수신기가 이 설정을 껐습니다. 다시 꽂으면 Steam 모드로 돌아가므로 수신기에 계속 접근할 수 있습니다.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "시작할 때 수신기가 이 설정을 껐습니다. 저장된 모드에 WebUSB가 없고 모드 단축키가 꺼져 있어서, 이 패널로 돌아올 방법이 없어질 뻔했습니다.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "저장된 모드에 WebUSB가 없고 모드 단축키가 꺼져 있어서 수신기가 이 설정을 껐습니다. 그대로 두면 이 패널로 돌아올 방법이 없어집니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -6607,7 +6614,10 @@ const i18nJa = {
   "{0}% (default)": "{0}%（デフォルト）",
   "Delete the pairing in slot {0}?": "スロット {0} のペアリングを削除しますか？",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "そのコントローラーは再度ペアリングするまでこのレシーバーに接続できなくなります。完了後、レシーバーが再起動します。",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "強さは両方のアクチュエーターでトリガーモーターの出力を調整します。100% を超えるとトラックパッドの振動も大きくなります。"
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "強さは両方のアクチュエーターでトリガーモーターの出力を調整します。100% を超えるとトラックパッドの振動も大きくなります。",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "モードショートカットがオフのまま WebUSB のないモードに切り替えたため、レシーバーがこの設定をオフにしました。挿し直すと Steam モードに戻るので、レシーバーには引き続きアクセスできます。",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "起動時にレシーバーがこの設定をオフにしました。保存されたモードに WebUSB がなく、モードショートカットもオフだったため、このパネルに戻る手段がなくなるところでした。",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "保存されたモードに WebUSB がなく、モードショートカットがオフのため、レシーバーがこの設定をオフにしました。このままではこのパネルに戻る手段がなくなります。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -8463,7 +8473,10 @@ const i18nZhHans = {
   "{0}% (default)": "{0}%（默认）",
   "Delete the pairing in slot {0}?": "删除插槽 {0} 中的配对？",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "在重新配对之前，该控制器将无法连接到此接收器。完成后接收器会重启。",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "强度会同时缩放两种致动器上的扳机马达；超过 100% 时触控板振动也会更强。"
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "强度会同时缩放两种致动器上的扳机马达；超过 100% 时触控板振动也会更强。",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "你在模式快捷键关闭时切换到了没有 WebUSB 的模式，因此接收器关闭了此设置。重新插拔会回到 Steam 模式，接收器仍可访问。",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "接收器在启动时关闭了此设置：保存的模式没有 WebUSB，且模式快捷键已关闭，否则将无法回到此面板。",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "保存的模式没有 WebUSB，且模式快捷键已关闭，因此接收器关闭了此设置，否则将无法回到此面板。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -10319,7 +10332,10 @@ const i18nEs = {
   "{0}% (default)": "{0}% (predeterminado)",
   "Delete the pairing in slot {0}?": "¿Eliminar el emparejamiento de la ranura {0}?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Ese mando no podrá conectarse a este receptor hasta que se vuelva a emparejar. Después, el receptor se reinicia.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "La intensidad escala los motores de gatillo en ambos actuadores; por encima del 100% los tonos de los trackpads también suenan más fuertes."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "La intensidad escala los motores de gatillo en ambos actuadores; por encima del 100% los tonos de los trackpads también suenan más fuertes.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "El receptor lo desactivó porque cambiaste a un modo sin WebUSB con los atajos de modo desactivados. Al reconectarlo vuelve al modo Steam, así que el receptor sigue accesible.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "El receptor lo desactivó al arrancar: el modo guardado no tiene WebUSB y los atajos de modo estaban desactivados, lo que habría impedido volver a este panel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "El receptor lo desactivó porque el modo guardado no tiene WebUSB y los atajos de modo están desactivados, lo que impediría volver a este panel."
 };
 
 // ---- panel/i18n-de.js ----
@@ -12175,7 +12191,10 @@ const i18nDe = {
   "{0}% (default)": "{0}% (Standard)",
   "Delete the pairing in slot {0}?": "Kopplung in Steckplatz {0} löschen?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Dieser Controller kann sich erst nach einer erneuten Kopplung wieder mit diesem Empfänger verbinden. Danach startet der Empfänger neu.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Die Stärke skaliert die Triggermotoren auf beiden Aktoren; über 100% spielen auch die Trackpad-Töne lauter."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Die Stärke skaliert die Triggermotoren auf beiden Aktoren; über 100% spielen auch die Trackpad-Töne lauter.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "Der Empfänger hat dies ausgeschaltet, weil du bei ausgeschalteten Modus-Kurzbefehlen in einen Modus ohne WebUSB gewechselt hast. Nach dem erneuten Einstecken startet er im Steam-Modus und bleibt erreichbar.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "Der Empfänger hat dies beim Start ausgeschaltet: Der gespeicherte Modus hat kein WebUSB und die Modus-Kurzbefehle waren aus, sodass es keinen Weg zurück zu diesem Panel gegeben hätte.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "Der Empfänger hat dies ausgeschaltet, weil der gespeicherte Modus kein WebUSB hat und die Modus-Kurzbefehle aus sind. Sonst gäbe es keinen Weg zurück zu diesem Panel."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -14031,7 +14050,10 @@ const i18nFr = {
   "{0}% (default)": "{0}% (par défaut)",
   "Delete the pairing in slot {0}?": "Supprimer l'appairage de l'emplacement {0} ?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Cette manette ne pourra plus se connecter à ce récepteur tant qu'elle n'aura pas été réappairée. Le récepteur redémarre ensuite.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "L'intensité ajuste les moteurs de gâchette sur les deux actionneurs ; au-delà de 100% les tonalités des pavés tactiles sont aussi plus fortes."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "L'intensité ajuste les moteurs de gâchette sur les deux actionneurs ; au-delà de 100% les tonalités des pavés tactiles sont aussi plus fortes.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "Le récepteur l'a désactivé, car vous êtes passé à un mode sans WebUSB alors que les raccourcis de mode étaient désactivés. Au rebranchement, il revient en mode Steam et reste accessible.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "Le récepteur l'a désactivé au démarrage : le mode enregistré n'a pas de WebUSB et les raccourcis de mode étaient désactivés, ce qui aurait empêché tout retour à ce panneau.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "Le récepteur l'a désactivé, car le mode enregistré n'a pas de WebUSB et les raccourcis de mode sont désactivés, ce qui empêcherait tout retour à ce panneau."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -15887,7 +15909,10 @@ const i18nPtBR = {
   "{0}% (default)": "{0}% (padrão)",
   "Delete the pairing in slot {0}?": "Excluir o pareamento do slot {0}?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Esse controle não poderá se conectar a este receptor até ser pareado novamente. Depois, o receptor reinicia.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "A intensidade ajusta os motores dos gatilhos nos dois atuadores; acima de 100% os tons dos trackpads também ficam mais fortes."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "A intensidade ajusta os motores dos gatilhos nos dois atuadores; acima de 100% os tons dos trackpads também ficam mais fortes.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "O receptor desativou isto porque você mudou para um modo sem WebUSB com os atalhos de modo desativados. Ao reconectar, ele volta ao modo Steam e continua acessível.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "O receptor desativou isto na inicialização: o modo salvo não tem WebUSB e os atalhos de modo estavam desativados, o que deixaria sem caminho de volta a este painel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "O receptor desativou isto porque o modo salvo não tem WebUSB e os atalhos de modo estão desativados, o que deixaria sem caminho de volta a este painel."
 };
 
 // ---- panel/i18n.js ----
@@ -20953,7 +20978,14 @@ const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","D
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes that drop WebUSB so the panel disconnects while active.
+// Modes without the WebUSB interface. Mirrors firmware config.h modeHasWebUsb(), the source of truth; tests/mode_lockout
+// fails if the two lists differ.
 const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25]);
+// The firmware's reasons for turning "Remember last mode" off by itself (config.h PERSIST_GUARD_*)
+const PERSIST_GUARD_WHY = ["",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel."];
 // Mainline -> variant hierarchy for the Mode page and shortcut dropdowns.
 // Flat firmware mode IDs stay unchanged in cfg.bin and mode shortcuts so any variant can still be targeted directly.
 const MODE_MAINLINES = [
@@ -21383,6 +21415,13 @@ function applyBlob(p, again){
   checkUpdateNotice(); // needs BOTH the installed version (this blob) and relCache (fetched on connect)
   setSlider("mDiv",mDiv); setSlider("mFric",mFric);
   $("#persistMode").textContent = persistMode? "on":"off"; $("#persistMode").classList.toggle("active",!!persistMode);
+  // why the firmware turned it off by itself (blob p[254], JS [252]: bit 7 = guard present, bits 0..1 = reason)
+  const pg=$("#persistGuardNote");
+  if(pg){
+    const why=(p.length>252 && (p[252]&0x80) && !persistMode) ? (p[252]&3) : 0;
+    pg.textContent=PERSIST_GUARD_WHY[why]||"";
+    pg.classList.toggle("hide",!why);
+  }
   { const la=((p.length>179 && p[179] === 0xEE) || (p.length>197 && p[197] === 0xEE)); $("#isMachineInternal").textContent = la?"on":"off"; $("#isMachineInternal").classList.toggle("active",!!la); }
   // per-type button config (blob v10/v17): 4 types x 9 bytes. readBlob() strips the 2-byte [0xA5][len] header, so
   // the firmware's buffer index 75 lands at JS index 73 here.
@@ -23028,6 +23067,9 @@ async function requestModeSwitch(m){
   const persistOn=!!(S.lastP && S.lastP.length>22 && S.lastP[22]);
   const shortcutsOff=!!(S.lastSw && S.lastSw.length>46 && !(S.lastSw[46]&32));
   const lockoutRisk=clean && persistOn && shortcutsOff;
+  // Firmware with blob p[254] bit 7 (JS [252]) runs the same lockout rule itself at every write path and at boot
+  // (config.h persistLocksOut), so the panel only warns and reads the result back; older firmware gets field 16 here.
+  const fwGuard=!!(S.lastP && S.lastP.length>252 && (S.lastP[252]&0x80));
   const modName=S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles";
   let msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot.";
   if(clean){
@@ -23041,7 +23083,7 @@ async function requestModeSwitch(m){
   // second, so a link still up after a few seconds means it did not.
   if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
   if(!confirm(i18nDialog(msg))) return;
-  if(lockoutRisk){
+  if(lockoutRisk && !fwGuard){
     await setField(16, 0);
     log("Remember last mode disabled automatically before switching to a no-WebUSB mode");
   }
