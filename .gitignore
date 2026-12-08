@@ -23,4 +23,4 @@ valve-fw/
 tools/ds_verbose_test
 
 # OpenPuck-Neo: tracked JSON outside tests/ that the *.json rule above would otherwise drop from a commit
-!docs/audit/sources.lock.json
+!docs/archive/audit/sources.lock.json

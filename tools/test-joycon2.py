@@ -25,7 +25,7 @@ CC = shutil.which("cc") or shutil.which("clang") or "cc"
 CXX = shutil.which("c++") or shutil.which("clang++") or "c++"
 # The VS-bundled clang ships no x64 sanitizer runtime, so -fsanitize=* is
 # dropped on Windows -- the same local policy as the g++ shim
-# (docs/audit/BASELINE.md); CI stays the UBSan authority.
+# (docs/archive/audit/BASELINE.md); CI stays the UBSan authority.
 DROP_SANITIZER = os.name == "nt"
 LIB_DIR = ROOT / "OpenPuck" / "src" / "libjoycon2"
 OPENPUCK_DIR = ROOT / "OpenPuck"

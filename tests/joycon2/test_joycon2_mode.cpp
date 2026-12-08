@@ -128,7 +128,7 @@ static void test_mode_constants(void)
 	assert(MODE_MAX >= MODE_SW_JC2);
 	assert(etypeForMode(MODE_SW_JC2) == ET_SWITCH);
 	// PS_MOUSE is 6 on the consolidated table (#343 numbered it 3, which is
-	// PS_DPAD_TOUCH here) -- see config.h and docs/analysis/0002 §3.1.
+	// PS_DPAD_TOUCH here) -- see config.h and docs/archive/analysis/0002 §3.1.
 	assert(PS_MOUSE == 6);
 	assert(PS_MAX == 7);
 }

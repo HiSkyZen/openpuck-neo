@@ -56,7 +56,7 @@ static uint16_t s_rumble_last[2];
 // Bond persistence. jc2_types.h's callback contract: save_bond runs inside an
 // acquired radio coexistence gap (>= 1500 us while a Joy-Con 2 link is up), and
 // a full 4 KB LittleFS page erase (~85 ms) must NOT run there -- it would blow
-// past the BLE supervision window and drop the link (docs/audit/joycon2-ble.md
+// past the BLE supervision window and drop the link (docs/archive/audit/joycon2-ble.md
 // risk 1). So while any link is connected we only stash the bond in RAM and
 // report success; the flash write happens in a safe window (no link connected):
 // on disconnect (on_jc2_disconnected) or from task()'s 1 ms tick. The bond stays
@@ -226,7 +226,7 @@ static void ensure_ble_started(unsigned long now_ms)
 	// priority 2 cannot preempt priority 0. upstream/ble-test 5681908 solves
 	// this with bleShutdownForUpdate(); libjoycon2 v0.1.0 exposes no full
 	// radio shutdown and the vendor copy must stay unmodified, so no clean
-	// interlock exists in this port yet (docs/audit/joycon2-ble.md risk 2).
+	// interlock exists in this port yet (docs/archive/audit/joycon2-ble.md risk 2).
 	// Do NOT fake one here.
 	jc2EsbCoexOnBleStart(was_link_up);
 }
