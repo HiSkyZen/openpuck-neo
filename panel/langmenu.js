@@ -10,6 +10,18 @@ export function initLangMenu(){
   btn.insertAdjacentHTML("afterbegin", LANG_ICON);
   const label = btn.querySelector(".lang-cur");
   const close = () => { list.classList.add("hide"); btn.setAttribute("aria-expanded", "false"); };
+  // keep the open list inside the viewport: on a narrow phone the button can sit left of the list's width, and
+  // the right-aligned list then ran off the left edge
+  const place = () => {
+    if(list.classList.contains("hide")) return;
+    list.style.position = "fixed"; list.style.right = "auto";
+    const b = btn.getBoundingClientRect(), w = list.offsetWidth, vw = document.documentElement.clientWidth;
+    list.style.left = Math.max(8, Math.min(b.right - w, vw - w - 8)) + "px";
+    list.style.top = (b.bottom + 6) + "px";
+    list.style.maxHeight = Math.max(120, window.innerHeight - b.bottom - 14) + "px";
+  };
+  window.addEventListener("resize", place);
+  window.addEventListener("scroll", place, {passive:true});
   const render = () => {
     list.textContent = "";
     for(const o of sel.options){
@@ -26,7 +38,7 @@ export function initLangMenu(){
   btn.onclick = e => {
     e.stopPropagation();
     if(!list.classList.contains("hide")) return close();
-    render(); list.classList.remove("hide"); btn.setAttribute("aria-expanded", "true");
+    render(); list.classList.remove("hide"); btn.setAttribute("aria-expanded", "true"); place();
     const on = list.querySelector('[aria-checked="true"]') || list.firstChild; if(on) on.focus();
   };
   list.addEventListener("keydown", e => {

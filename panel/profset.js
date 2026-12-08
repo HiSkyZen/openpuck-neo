@@ -17,7 +17,9 @@ export const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP
   // Elite Series 2 / DualSense Edge extension block (firmware with 48 fields, WB_CAP3 bit 6)
   EXT_NATIVE:41, EXT_BACK_L4:42, EXT_BACK_R4:43, EXT_BACK_L5:44, EXT_BACK_R5:45, EXT_PAD_L:46, EXT_PAD_R:47,
   // the Xbox and PlayStation kinds' digital triggers (49 fields, WB_CAP3 bit 7)
-  DT_ON:48};
+  DT_ON:48,
+  // the Xbox Series X / Elite 2 impulse trigger strength, 25 % steps (50 fields)
+  IMP_GAIN:49};
 // HAP_* (config.h): the order of the per-type haptic settings inside PSF.HAP
 const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
 // the records carry the feedback block: read from any kind's frame (the field count is the firmware's)
@@ -198,6 +200,16 @@ export function psRenderTrig(){
   set("trigInner", r[PSF.TRIG_IN]); set("trigOuter", r[PSF.TRIG_OUT]);
   if(dig){ set("swDigTrigClick", r[PSF.DT_CLICK]); set("swDigTrigPct", r[PSF.DT_PCT]); }
   if(opt) set("digTrigOn", r[PSF.DT_ON]);
+  psDimDigTrig(opt && !+$("#digTrigOn").value);
+}
+// the trigger click and press point do nothing while the Xbox / PlayStation digital triggers are off: grey them out
+export function psDimDigTrig(off){
+  for(const id of ["swDigTrigClick", "swDigTrigPct"]){
+    const el = $("#" + id), row = el && el.closest(".row");
+    if(!row) continue;
+    row.classList.toggle("off", !!off);
+    for(const c of row.querySelectorAll("select,input,button")) c.disabled = !!off;
+  }
 }
 
 let loading = null, failedAt = 0;
