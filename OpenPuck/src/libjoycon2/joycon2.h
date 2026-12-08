@@ -46,6 +46,9 @@ typedef struct {
 	jc2_input_t input;
 	int32_t accum_mouse_dx;
 	int32_t accum_mouse_dy;
+	/* OpenPuck-Neo local patch: the left Joy-Con's own mouse accumulates too */
+	int32_t accum_mouse_l_dx;
+	int32_t accum_mouse_l_dy;
 	bool started;
 	bool game_ready;
 	bool both_ready_fired;

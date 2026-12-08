@@ -20,6 +20,7 @@
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_crypto.h"
 #include "src/libjoycon2/jc2_proto.h"
+#include "src/libjoycon2/joycon2.h"
 #include "triton.h"
 
 // Minimal OpenPuck global stubs for host-only execution.
@@ -799,6 +800,33 @@ static void test_motion_mouse_pose_lock(void)
 	assert(aR[0] > 0.95f && aL[0] < -0.95f);
 }
 
+// Input updates run faster than the BLE notifications, so each side gathers its
+// mouse motion until its next report. The left side used to keep only the last
+// update's delta (0 on most notifications): Joy-Con 2 L's mouse barely moved.
+static void test_mouse_accumulates_per_side(void)
+{
+	static jc2_device_t dev;
+	memset(&dev, 0, sizeof(dev));
+	jc2_input_t in;
+	memset(&in, 0, sizeof(in));
+	in.mouse_l_on_surface = true;
+	in.mouse_on_surface = true;
+	for (int i = 0; i < 4; i++) {
+		in.mouse_l_dx = (int16_t)(i == 3 ? 0 : 5);
+		in.mouse_l_dy = -2;
+		in.mouse_dx = 7;
+		in.mouse_dy = 1;
+		jc2_set_input(&dev, &in);
+	}
+	assert(dev.accum_mouse_l_dx == 15 && dev.accum_mouse_l_dy == -8);
+	assert(dev.accum_mouse_dx == 28 && dev.accum_mouse_dy == 4);
+	// lifting one side drops only that side's motion
+	in.mouse_l_on_surface = false;
+	jc2_set_input(&dev, &in);
+	assert(dev.accum_mouse_l_dx == 0 && dev.accum_mouse_l_dy == 0);
+	assert(dev.accum_mouse_dx == 35);
+}
+
 // Right trackpad -> Joy-Con 2 R's optical mouse fields, left trackpad ->
 // Joy-Con 2 L's, in both report 0x07/0x08 and report 0x05.
 static void test_mouse_routed_per_side(void)
@@ -1035,6 +1063,7 @@ int main(void)
 	test_motion_integration_and_sides();
 	test_motion_mouse_pose_lock();
 	test_mouse_routed_per_side();
+	test_mouse_accumulates_per_side();
 	test_report0708_carries_live_motion();
 	test_rumble_decode();
 	test_stick_calibrated_range();
