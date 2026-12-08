@@ -632,6 +632,31 @@ static inline bool gipIdLooksGenuine(const uint8_t addr[6])
 	return (lo & GIP_MS_ID_MASK) == GIP_MS_ID_MASK;
 }
 
+// The Hello device ID, derived from the unit serial. The Elite 2 takes the genuine prefix above: without it the
+// Accessories app reports "update required". The Series X modes keep the ID they always had (a locally
+// administered, hashed one): they never showed that error, and moving them to the Microsoft prefix made Steam
+// list the puck as an Xbox One controller. The same bytes also keep Windows on the device instance it already has.
+static inline void gipDeriveId(const char *unit, bool elite2, uint8_t addr[6])
+{
+	uint32_t h1 = 0x811C9DC5u, h2 = 0x045E0B12u;
+	for (const char *p = unit; *p; p++) {
+		h1 = (h1 ^ (uint8_t)*p) * 16777619u;
+		h2 = (h2 * 33u) ^ (uint8_t)*p;
+	}
+	addr[3] = (uint8_t)(h1 >> 24);
+	addr[4] = (uint8_t)(h2 & 0xFFu);
+	addr[5] = (uint8_t)((h2 >> 8) & 0xFFu);
+	if (elite2) {
+		addr[2] = (uint8_t)(h1 ^ (h1 >> 16));
+		gipApplyMsIdPattern(addr);
+	} else {
+		addr[0] =
+			(uint8_t)((h1 & 0xFEu) | 0x02u); // locally administered
+		addr[1] = (uint8_t)(h1 >> 8);
+		addr[2] = (uint8_t)(h1 >> 16);
+	}
+}
+
 static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
 				uint16_t vid, uint16_t pid, bool isElite2)
 {
@@ -710,8 +735,8 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	out[3] = 28u;
 	uint8_t *p = out + 4;
 	// Device ID: 6 bytes + 00 00, the layout genuine Microsoft controllers
-	// use (a MAC-style ID; see MS-GIPUSB Table 1), with the 7E ED 8x prefix
-	// of gipApplyMsIdPattern. The spec's random 0000FFFB form is for
+	// use (a MAC-style ID; see MS-GIPUSB Table 1); the Elite 2's carries the
+	// 7E ED 8x prefix (gipDeriveId). The spec's random 0000FFFB form is for
 	// third-party IDs; a stable ID keeps Windows from creating a new device
 	// instance on every boot.
 	memcpy(p + 0, g->addr, 6);

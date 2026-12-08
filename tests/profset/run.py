@@ -76,6 +76,10 @@ int main()
 	assert(!profsetFieldApplies(ET_SWITCH, PSF_DT_ON) &&
 	       !profsetFieldApplies(PS_JC2, PSF_DT_ON) &&
 	       !profsetFieldApplies(PS_LIZARD, PSF_DT_ON));
+	// impulse triggers: the GIP kind only
+	assert(profsetFieldApplies(PS_XBSX, PSF_IMP_GAIN) &&
+	       !profsetFieldApplies(ET_XBOX, PSF_IMP_GAIN) &&
+	       !profsetFieldApplies(ET_DS5, PSF_IMP_GAIN));
 	assert(!profsetFieldApplies(PS_LIZARD, PSF_GATE));
 	assert(profsetFieldApplies(PS_JC2, PSF_GATE));
 	for (uint8_t k = 0; k < PS_KINDS; k++)
@@ -148,6 +152,15 @@ int main()
 	assert(!profsetFieldValid(ET_SWITCH, PSF_DT_CLICK, 2, r));
 	assert(profsetFieldValid(ET_DS5, PSF_DT_ON, 1, r) &&
 	       !profsetFieldValid(ET_DS5, PSF_DT_ON, 2, r));
+	assert(profsetFieldValid(PS_XBSX, PSF_IMP_GAIN, 1, r) &&
+	       profsetFieldValid(PS_XBSX, PSF_IMP_GAIN, IMP_GAIN_MAX, r) &&
+	       !profsetFieldValid(PS_XBSX, PSF_IMP_GAIN, 0, r) &&
+	       !profsetFieldValid(PS_XBSX, PSF_IMP_GAIN, IMP_GAIN_MAX + 1, r));
+	{
+		ProfSetRec d;
+		profsetDefaults(PS_XBSX, &d);
+		assert(d.v[PSF_IMP_GAIN] == IMP_GAIN_DEFAULT);
+	}
 	assert(profsetFieldValid(PS_LIZARD, PSF_LZ_FLAGS,
 				 LZG_STYLE_PLAYER | LZG_INVERT_Y, r));
 	assert(!profsetFieldValid(PS_LIZARD, PSF_LZ_FLAGS, 3, r));

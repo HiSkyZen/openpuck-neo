@@ -61,6 +61,7 @@ void profsetDefaults(uint8_t kind, ProfSetRec *r)
 	r->v[PSF_M_DIV] = 64;
 	r->v[PSF_M_FRIC] = 94;
 	r->v[PSF_EXT_NATIVE] = 1;
+	r->v[PSF_IMP_GAIN] = IMP_GAIN_DEFAULT;
 	if (kind == PS_XBSX) {
 		// Elite 2 default: L4=P3(UL), R4=P1(UR), L5=P4(LL), R5=P2(LR)
 		r->v[PSF_EXT_BACK_L4] = 3;
@@ -122,6 +123,9 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 	// the Switch kinds' ZL/ZR are digital already
 	if (id == PSF_DT_ON)
 		return kind != PS_LIZARD && kind != ET_SWITCH && kind != PS_JC2;
+	// impulse triggers exist in the GIP modes only
+	if (id == PSF_IMP_GAIN)
+		return kind == PS_XBSX;
 	if (id >= PSF_FEEDBACK)
 		return psFeedbackApplies(kind, id);
 	if (id >= PSF_PRESS_ON)
@@ -208,6 +212,8 @@ bool profsetFieldValid(uint8_t kind, uint8_t id, uint8_t v, const ProfSetRec &r)
 	case PSF_EXT_PAD_L:
 	case PSF_EXT_PAD_R:
 		return v <= EXT_PAD_MAX;
+	case PSF_IMP_GAIN:
+		return v >= 1 && v <= IMP_GAIN_MAX;
 	default:
 		if (id >= PSF_HAP && id < PSF_HAP + HAP_COUNT)
 			return typeHapticInRange((uint8_t)(id - PSF_HAP), v);

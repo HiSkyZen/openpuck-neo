@@ -170,7 +170,7 @@ static uint8_t webusbCap2Bits(void)
 
 // WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /
 // Elite 2 GIP + DualSense Edge + clean GIP variants); bit 6 = BM_XBSX / PS_XBSX
-// / PSF_EXT_* profile tabs; bit 7 = modes 24 / 25 are the single-interface GIP
+// / PSF_EXT_* profile tabs; bit 7 = modes 24 / 25 are the single-HID GIP
 // device, trackpad value PS_TOUCH_FULL, and the digital triggers of the Xbox and
 // PlayStation kinds (PSF_DT_ON).
 static uint8_t webusbCap3Bits(void)
@@ -544,7 +544,15 @@ static void webusbSendBlob()
 	p[259] = (uint8_t)(1u + g_audioSpeakerOut);
 	// WB_CAP3: modes 20..25 + BM_XBSX/ext profiles
 	p[260] = webusbCap3Bits();
-	p[261] = 0;
+	// p[261] (JS p[259]): bit 7 = valid, bits 0..3 = the bond slots in use, so the panel never has to guess the
+	// paired slots from battery / RSSI leftovers (a moved or deleted pairing left them on its old slot)
+	{
+		uint8_t m = 0x80u;
+		for (int s = 0; s < NSLOT; s++)
+			if (g_slot[s].used)
+				m |= (uint8_t)(1u << s);
+		p[261] = m;
+	}
 	for (uint8_t et = 0; et < ET_COUNT; et++) {
 		p[212 + et] = (uint8_t)(g_typeRumbleScale[et] / 2);
 		for (uint8_t k = 0; k < HAP_COUNT; k++)
@@ -607,10 +615,10 @@ static void webusbSendSwitchFrame()
 // reconnect (rf_link.cpp) -- so the 24-byte record is the whole portable identity. 98+2 < transferIn(128) and
 // < CFG_TUD_VENDOR_TX_BUFSIZE (256), so it sends whole in one drop-on-full write like the status blob.
 #define WB_BOND_PAYLEN (2 + NSLOT * 24)
-static void webusbSendBondExport()
+static bool webusbSendBondExport()
 {
 	if (!usb_web.connected())
-		return;
+		return true; // nobody to send it to: forget the request
 	// static for the same reason as the status blob: keep the 100B frame off the 800B usbd-task stack.
 	static uint8_t p[2 + WB_BOND_PAYLEN];
 	p[0] = 0xA7;
@@ -623,11 +631,13 @@ static void webusbSendBondExport()
 		memcpy(&p[4 + s * 24], g_slot[s].rec, 24);
 	}
 	p[3] = mask;
-	// Same anti-hang rule as the status blob: drop the frame if the FIFO can't take it whole, never spin.
-	if (tud_vendor_write_available() >= sizeof p) {
-		usb_web.write(p, sizeof p);
-		usb_web.flush();
-	}
+	// Same anti-hang rule as the status blob: never spin on a full FIFO. Unlike the blob, though, this frame is
+	// asked for once, so the caller keeps the request pending and tries again next SOF instead of dropping it.
+	if (tud_vendor_write_available() < sizeof p)
+		return false;
+	usb_web.write(p, sizeof p);
+	usb_web.flush();
+	return true;
 }
 
 // Stream the saved (pre-reset) flight-recorder trail to the panel as 0xA8 frames. Always compiled -- the
@@ -1174,10 +1184,8 @@ static void webusbSofDrain(void)
 		g_blobRequest = false;
 		webusbSendBlob();
 	}
-	if (g_bondExportRequest) {
+	if (g_bondExportRequest && webusbSendBondExport())
 		g_bondExportRequest = false;
-		webusbSendBondExport();
-	}
 	if (g_swFrameRequest) {
 		g_swFrameRequest = false;
 		webusbSendSwitchFrame();
@@ -1873,6 +1881,10 @@ void webusbPoll()
 					} else {
 						memset(g_slot[slot].rec, 0, 24);
 						g_slot[slot].used = false;
+						// an emptied slot keeps no battery or signal reading of the controller
+						// that left it
+						g_battery[slot] = 0;
+						g_linkRssi[slot] = 0;
 					}
 				}
 				g_blobRequest = true; // ack

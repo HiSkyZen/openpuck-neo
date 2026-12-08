@@ -55,6 +55,21 @@
 #define RUMBLE_STYLE_HD 8
 #define RUMBLE_STYLE_MAX 8
 extern uint16_t g_rumbleScale; // percent, RUMBLE_SCALE_MIN..RUMBLE_SCALE_MAX
+// Xbox impulse trigger strength in 25 % steps (profset.h PSF_IMP_GAIN: 4 = 100 %), the GIP profile's live copy
+extern uint8_t g_impulseGain;
+// one impulse motor (0..100) at strength `gain` (25 % steps), clamped to 100
+static inline uint8_t impulseScale(uint8_t amp, uint8_t gain)
+{
+	const uint32_t v = (uint32_t)amp * gain / 4u;
+	return (uint8_t)(v > 100u ? 100u : v);
+}
+// the ceiling of an impulse tone on a trackpad, dB: -3 at 100 %, rising with the strength up to +6 at 300 %
+static inline int impulseToneCeilDb(uint8_t gain)
+{
+	static const int8_t kCeil[13] = { -3, -15, -9, -6, -3, -1, 0,
+					  2,  3,   4,  5,  6,  6 };
+	return kCeil[gain > 12u ? 12u : gain];
+}
 extern uint16_t g_hdPadScale;
 extern uint8_t g_rumbleStyle; // RUMBLE_STYLE_*
 // Test buzz for the panel/console: a fixed mid-scale amplitude pushed through the SAME shaping path host

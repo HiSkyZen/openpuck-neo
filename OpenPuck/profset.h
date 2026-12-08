@@ -69,8 +69,12 @@ enum {
 	// the Xbox and PlayStation kinds' digital triggers (0/1): each trigger reads 0 or full, pressed at
 	// PSF_DT_PCT, clicking with PSF_DT_CLICK like the Switch ZL/ZR
 	PSF_DT_ON,
+	// the Xbox Series X / Elite 2 impulse trigger strength, % / 25 (1..IMP_GAIN_MAX = 25..300 %, 4 = 100 %)
+	PSF_IMP_GAIN,
 	PSF_COUNT
 };
+#define IMP_GAIN_DEFAULT 4
+#define IMP_GAIN_MAX 12
 // the first field of the feedback block: a file written before it fills these from the settings in force
 #define PSF_FEEDBACK PSF_PAD_HAP
 
