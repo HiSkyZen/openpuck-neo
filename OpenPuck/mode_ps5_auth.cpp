@@ -6,6 +6,8 @@
 #include "status_led.h"
 #include "haptics.h"
 #include "usb_tx.h"
+#include "settings_journal.h"
+#include "storage.h"
 #include <Adafruit_TinyUSB.h>
 #include <Adafruit_LittleFS.h>
 #include <InternalFileSystem.h>
@@ -188,6 +190,7 @@ struct P5Cap {
 	P5CapEnt e[P5_CAP_N];
 };
 static P5Cap s_cap, s_capSaved;
+static_assert(sizeof(P5Cap) <= SJ_CAP_P5CAP, "p5cap.bin outgrew its journal slot");
 static volatile bool s_capDirty, s_sawChallenge;
 static unsigned long s_capSaveMs;
 
@@ -231,12 +234,9 @@ static void p5Capture(uint8_t rid, hid_report_type_t type, uint8_t const *b,
 
 static void p5CapLoad()
 {
-	File f(InternalFS);
-	if (f.open(P5_CAP_FILE, FILE_O_READ)) {
-		if (f.read(&s_capSaved, sizeof s_capSaved) != sizeof s_capSaved)
-			memset(&s_capSaved, 0, sizeof s_capSaved);
-		f.close();
-	}
+	if (storageReadFile(P5_CAP_FILE, (uint8_t *)&s_capSaved,
+			    sizeof s_capSaved) != (int)sizeof s_capSaved)
+		memset(&s_capSaved, 0, sizeof s_capSaved);
 }
 
 static void p5CapSave()
@@ -250,12 +250,9 @@ static void p5CapSave()
 	s_capDirty = false;
 	taskEXIT_CRITICAL();
 	s_capSaveMs = millis();
-	InternalFS.remove(P5_CAP_FILE);
-	File f(InternalFS);
-	if (f.open(P5_CAP_FILE, FILE_O_WRITE)) {
-		f.write((const uint8_t *)&snap, sizeof snap);
-		f.close();
-	}
+	// mid-game (the console is talking to us): the settings journal takes it without a flash erase
+	storageWriteFile(P5_CAP_FILE, "/p5cap.tmp", (const uint8_t *)&snap,
+			 sizeof snap);
 }
 
 static uint16_t p5CapRead(uint8_t rid, uint8_t *buf, uint16_t reqlen)

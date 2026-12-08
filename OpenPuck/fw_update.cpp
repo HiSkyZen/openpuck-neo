@@ -3,6 +3,7 @@
 // corruption-safety invariant every step here preserves.
 #include "fw_update.h"
 #include "rf_journal_layout.h"
+#include "settings_journal.h"
 #include "fault_diag.h"
 #include <Arduino.h>
 #include <string.h>
@@ -20,13 +21,15 @@
 #define FWUP_FS_END 0xF4000UL
 #define FWUP_BL_SETTINGS 0xFF000UL
 #define FWUP_PAGE 4096UL
-// The normal application ends immediately before the fixed RF-journal window.
-// The largest staged image starts at 0x8C000, leaving 16 KiB between the
-// journal end (0x88000) and staging. This keeps both update source and target
-// disjoint from learned RF history.
-#define FWUP_MAX_IMG (RF_CHANNEL_JOURNAL_BASE - FWUP_APP_BASE)
-static_assert(FWUP_MAX_IMG == 0x60000UL,
-	      "RF journal layout changed the WebUSB application cap");
+// The application stays below the RF channel journal (0x86000..0x88000); the settings journal follows it
+// (0x88000..0x90000), and the largest staged image starts right above that, at 0x90000. Neither the update
+// source nor its target ever touches learned RF history or a journaled setting.
+#define FWUP_MAX_IMG 0x5C000UL
+static_assert(FWUP_APP_BASE + FWUP_MAX_IMG <= RF_CHANNEL_JOURNAL_BASE,
+	      "an image at the cap would run into the RF journal");
+static_assert(SJ_BASE + SJ_PAGES * SJ_PAGE_BYTES <=
+		      ((FWUP_META - FWUP_MAX_IMG) & ~(FWUP_PAGE - 1UL)),
+	      "settings journal overlaps staged WebUSB firmware storage");
 static_assert(RF_CHANNEL_JOURNAL_END <=
 		      ((FWUP_META - FWUP_MAX_IMG) & ~(FWUP_PAGE - 1UL)),
 	      "RF journal overlaps staged WebUSB firmware storage");

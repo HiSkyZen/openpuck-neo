@@ -1008,9 +1008,11 @@ void armDebugCdcNextBoot()
 void factoryErase()
 {
 	// ensure mounted before we reformat (no-op if already up)
+	// the journal first: power lost before the format then leaves the old files, never old journal records
+	// waiting to be replayed over a fresh filesystem
+	sjErase();
 	InternalFS.begin();
 	InternalFS.format();
-	sjErase(); // the settings journal would otherwise bring the old settings back over the fresh files
 }
 
 // One-time factory reset for the -DOPK_FACTORY_RESET recovery build: clear a bad config/bond ONCE (first boot

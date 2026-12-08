@@ -31,7 +31,7 @@ export function updateUf2UI(){
 //   - the boot-time apply orders its writes so an interruption leaves the board app-less (UF2 bootloader
 //     mass-storage recovery), never a crash-looping half image.
 const UF2_MAGIC0=0x0A324655, UF2_MAGIC1=0x9E5D5157, UF2_MAGIC_END=0x0AB16F30, UF2_FAMILY=0xADA52840;
-const APP_BASE=0x26000, FWUP_MAX_IMG=0x60000; // nRF52840 app base; staging cap (fw_update.h FWUP_MAX_IMG)
+const APP_BASE=0x26000, FWUP_MAX_IMG=0x5C000; // nRF52840 app base; staging cap (fw_update.h FWUP_MAX_IMG)
 // Extract the contiguous application image from a .uf2 (gaps filled with 0xFF, length padded to a word).
 // Throws on anything that is not an nRF52840 app-region UF2 — the firmware re-checks everything, but a bad
 // file should fail at pick time, not after a reboot.
@@ -50,7 +50,7 @@ function uf2ToImage(buf){
   }
   if(!blocks.length) throw new Error("UF2 contains no flash data");
   if(lo!==APP_BASE) throw new Error("image base 0x"+lo.toString(16)+" is not the app region (0x26000) — not an OpenPuck app UF2");
-  if(hi-lo>FWUP_MAX_IMG) throw new Error("image is "+Math.round((hi-lo)/1024)+" KiB — over the 384 KiB staged-update cap; flash it via UF2 DFU + drag-and-drop");
+  if(hi-lo>FWUP_MAX_IMG) throw new Error("image is "+Math.round((hi-lo)/1024)+" KiB — over the 368 KiB staged-update cap; flash it via UF2 DFU + drag-and-drop");
   const img=new Uint8Array((hi-lo+3)&~3).fill(0xFF); // firmware stages whole words
   for(const b of blocks) img.set(new Uint8Array(buf,b.off+32,b.len), b.addr-lo);
   return img;

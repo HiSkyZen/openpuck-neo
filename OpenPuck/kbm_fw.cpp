@@ -57,12 +57,8 @@ static void save()
 void kbmFwInit()
 {
 	uint8_t b[4] = { 0 };
-	File f(InternalFS);
-	if (f.open(HOST_FILE, FILE_O_READ)) {
-		if (f.read(b, sizeof b) != (int)sizeof b)
-			b[0] = 0;
-		f.close();
-	}
+	if (storageReadFile(HOST_FILE, b, sizeof b) != (int)sizeof b)
+		b[0] = 0;
 	const bool ok = b[0] == HOST_MAGIC &&
 			b[3] == (uint8_t)(b[1] ^ b[2] ^ 0xA5) &&
 			b[1] <= HOSTSET_MAX;

@@ -7,7 +7,10 @@
 // words per bank: header and record offsets are bank words, and a record may run on into the bank's next page
 #define SJ_WORDS (SJ_BANK_PAGES * SJ_PAGE_WORDS)
 #define SJ_HDR_WORDS 2u
-#define SJ_MAGIC 0x324A5253u // "SRJ2": the banked layout
+#define SJ_MAGIC 0x334A5253u // "SRJ3": two banks of four pages
+// "SRJ2": the first banked layout, two banks of two pages (pages 0-1 and 2-3), the first six files
+#define SJ_MAGIC_V2 0x324A5253u
+#define SJ_V2_BANK_PAGES 2u
 // "SJRN": the first journal build's layout, one 4 KB page per log (pages 0 and 1), same record format
 #define SJ_MAGIC_V1 0x4E524A53u
 #define SJ_TAG 0x5Au
@@ -26,26 +29,47 @@ struct SjFile {
 	const char *path;
 	uint16_t cap;
 };
-// each file's whole content is kept in RAM, so a save can be diffed against it
-static const SjFile kFiles[] = {
-	{ "/cfg.bin", SJ_CAP_CFG },	  { "/profset.bin", SJ_CAP_PROFSET },
-	{ "/btnmap.bin", SJ_CAP_BTNMAP }, { "/binds.bin", SJ_CAP_BINDS },
-	{ "/binds1.bin", SJ_CAP_BINDS },  { "/binds2.bin", SJ_CAP_BINDS },
+// Each file's whole content is kept in RAM, so a save can be diffed against it. A record names its file by the
+// index here: files are only ever appended (the first six are the v2 layout's, which its migration relies on).
+static constexpr SjFile kFiles[] = {
+	{ "/cfg.bin", SJ_CAP_CFG },
+	{ "/profset.bin", SJ_CAP_PROFSET },
+	{ "/btnmap.bin", SJ_CAP_BTNMAP },
+	{ "/binds.bin", SJ_CAP_BINDS },
+	{ "/binds1.bin", SJ_CAP_BINDS },
+	{ "/binds2.bin", SJ_CAP_BINDS },
+	{ "/bonds.bin", SJ_CAP_BONDS },
+	{ "/host.bin", SJ_CAP_HOST },
+	{ "/lizard_map.bin", SJ_CAP_LIZARD },
+	{ "/lizard_map2.bin", SJ_CAP_LIZARD },
+	{ "/lizard_map3.bin", SJ_CAP_LIZARD },
+	{ "/swprocfg.bin", SJ_CAP_SWPRO },
+	{ "/swimucal0.bin", SJ_CAP_SWCAL },
+	{ "/swimucal1.bin", SJ_CAP_SWCAL },
+	{ "/swimucal2.bin", SJ_CAP_SWCAL },
+	{ "/swimucal3.bin", SJ_CAP_SWCAL },
+	{ "/elite2.bin", SJ_CAP_ELITE2 },
+	{ "/p5cap.bin", SJ_CAP_P5CAP },
 };
 #define SJ_FILES ((uint8_t)(sizeof kFiles / sizeof kFiles[0]))
-static uint8_t s_imgCfg[SJ_CAP_CFG], s_imgPs[SJ_CAP_PROFSET],
-	s_imgBm[SJ_CAP_BTNMAP], s_imgB0[SJ_CAP_BINDS], s_imgB1[SJ_CAP_BINDS],
-	s_imgB2[SJ_CAP_BINDS];
-static uint8_t *const kImg[SJ_FILES] = { s_imgCfg, s_imgPs, s_imgBm,
-					 s_imgB0,  s_imgB1, s_imgB2 };
+#define SJ_V2_FILES 6u
 #define SJ_REC_WORDS(len) (3u + ((len) + 3u) / 4u)
+static constexpr uint32_t sjSnapshotWords(uint8_t i)
+{
+	return i >= SJ_FILES ? 0u :
+			       SJ_REC_WORDS(kFiles[i].cap) + sjSnapshotWords(i + 1);
+}
+static constexpr uint32_t sjImageBytes(uint8_t i)
+{
+	return i >= SJ_FILES ? 0u : ((kFiles[i].cap + 3u) & ~3u) + sjImageBytes(i + 1);
+}
 // a compaction writes every file as a FULL record; it must fit a bank with room left for the patches after it
-static_assert(SJ_HDR_WORDS + SJ_REC_WORDS(SJ_CAP_CFG) +
-			      SJ_REC_WORDS(SJ_CAP_PROFSET) +
-			      SJ_REC_WORDS(SJ_CAP_BTNMAP) +
-			      3u * SJ_REC_WORDS(SJ_CAP_BINDS) <=
-		      SJ_WORDS - 256u,
+static_assert(SJ_HDR_WORDS + sjSnapshotWords(0) <= SJ_WORDS - 512u,
 	      "settings journal snapshot does not fit a bank");
+static uint32_t s_imgPool[sjImageBytes(0) / 4u];
+static uint8_t *kImg[SJ_FILES];
+// the bank geometry sjRd / sjProg use: SJ_BANK_PAGES, or the v2 layout's while it is migrated
+static uint8_t s_bankPages = SJ_BANK_PAGES;
 
 static bool s_usable;
 static uint8_t s_active = SJ_NONE;
@@ -99,7 +123,7 @@ static uint32_t sjCrcWord(uint32_t w0, uint32_t w1, const uint8_t *data,
 
 static uint8_t sjPageOf(uint8_t bank, uint16_t w)
 {
-	return (uint8_t)(bank * SJ_BANK_PAGES + w / SJ_PAGE_WORDS);
+	return (uint8_t)(bank * s_bankPages + w / SJ_PAGE_WORDS);
 }
 
 static uint32_t sjRd(uint8_t bank, uint16_t w)
@@ -361,8 +385,43 @@ static void sjMigrateV1()
 	sjErase();
 }
 
+// A journal left by the first banked layout ("SRJ2", two banks of two pages): replay its newest bank, write the
+// files to LittleFS and wipe the window, so this layout starts empty. Power lost midway redoes it next boot.
+static bool sjMigrateV2()
+{
+	uint32_t g[2] = { 0, 0 };
+	bool v[2];
+	for (uint8_t b = 0; b < 2; b++) {
+		const volatile uint32_t *w = sjHwPage((uint8_t)(b * SJ_V2_BANK_PAGES));
+		v[b] = w[0] == SJ_MAGIC_V2 && w[1] != 0xFFFFFFFFu;
+		g[b] = w[1];
+	}
+	if (!v[0] && !v[1])
+		return false;
+	const uint8_t b = v[0] && (!v[1] || (int32_t)(g[0] - g[1]) > 0) ? 0 : 1;
+	s_bankPages = SJ_V2_BANK_PAGES;
+	sjScan(b, SJ_HDR_WORDS, (uint16_t)(SJ_V2_BANK_PAGES * SJ_PAGE_WORDS));
+	s_bankPages = SJ_BANK_PAGES;
+	for (uint8_t f = 0; f < SJ_V2_FILES; f++)
+		if (s_have[f] &&
+		    !sjHwBaseWrite(kFiles[f].path, kImg[f], s_len[f])) {
+			s_usable = false;
+			return true;
+		}
+	sjErase();
+	return true;
+}
+
 void sjBegin()
 {
+	if (!kImg[0]) {
+		uint8_t *p = (uint8_t *)s_imgPool;
+		for (uint8_t f = 0; f < SJ_FILES; f++) {
+			kImg[f] = p;
+			p += (kFiles[f].cap + 3u) & ~3u;
+		}
+	}
+	s_bankPages = SJ_BANK_PAGES;
 	s_usable = sjHwUsable();
 	s_active = SJ_NONE;
 	s_gen = 0;
@@ -382,7 +441,7 @@ void sjBegin()
 	}
 	if (s_active != SJ_NONE)
 		sjScan(s_active, SJ_HDR_WORDS, SJ_WORDS);
-	else if (s_usable)
+	else if (s_usable && !sjMigrateV2())
 		sjMigrateV1();
 	for (uint8_t b = 0; b < SJ_BANKS; b++) {
 		s_eraseDue[b] = b != s_active && !sjBlank(b);
@@ -558,9 +617,10 @@ void sjStats(SjStats *out)
 static_assert((SJ_BASE & (SJ_PAGE_BYTES - 1u)) == 0, "journal page aligned");
 static_assert(SJ_BASE >= RF_CHANNEL_JOURNAL_END,
 	      "settings journal overlaps the RF journal / application");
-// fw_update.cpp stages an image downward from its meta page at 0xEC000, at most 0x60000 long: its lowest page
-// is 0x8C000, so the journal window sits between both and no update path ever erases or writes it
-static_assert(SJ_BASE + SJ_PAGES * SJ_PAGE_BYTES <= 0x8C000UL,
+// fw_update.cpp stages an image downward from its meta page at 0xEC000, at most FWUP_MAX_IMG (0x5C000) long:
+// its lowest page is 0x90000, so the journal window sits between both and no update path ever erases or
+// writes it (fw_update.cpp asserts the same from its side)
+static_assert(SJ_BASE + SJ_PAGES * SJ_PAGE_BYTES <= 0x90000UL,
 	      "settings journal overlaps the WebUSB update staging area");
 
 const volatile uint32_t *sjHwPage(uint8_t page)

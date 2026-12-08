@@ -1,4 +1,5 @@
 #include "bonds.h"
+#include "settings_journal.h"
 #include "storage.h"
 #include <string.h>
 #include <Adafruit_LittleFS.h>
@@ -23,6 +24,7 @@ bool recEmpty(const uint8_t *r)
 void saveBonds()
 {
 	uint8_t data[NSLOT * 25];
+	static_assert(sizeof data <= SJ_CAP_BONDS, "bonds.bin outgrew its journal slot");
 	for (int i = 0; i < NSLOT; i++) {
 		data[i * 25] = g_slot[i].used ? 1 : 0;
 		memcpy(data + i * 25 + 1, g_slot[i].rec, 24);
@@ -34,16 +36,13 @@ void loadBonds()
 {
 	if (g_storageState == 0)
 		return;
-	File f(InternalFS);
-	if (f.open(BOND_FILE, FILE_O_READ))
-		for (int i = 0; i < NSLOT; i++) {
-			uint8_t u = 0;
-			if (f.read(&u, 1) == 1) {
-				g_slot[i].used = u;
-				f.read(g_slot[i].rec, 24);
-			}
-		}
-	f.close();
+	// through storageReadFile: a pairing made while a controller was linked may still be in the settings journal
+	uint8_t data[NSLOT * 25];
+	const int n = storageReadFile(BOND_FILE, data, sizeof data);
+	for (int i = 0; i < NSLOT && (i + 1) * 25 <= n; i++) {
+		g_slot[i].used = data[i * 25];
+		memcpy(g_slot[i].rec, data + i * 25 + 1, 24);
+	}
 }
 
 int bondedSlotCount()
