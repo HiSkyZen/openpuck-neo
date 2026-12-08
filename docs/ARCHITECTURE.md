@@ -203,8 +203,9 @@ Full details are in `docs/PROTOCOL.md`; the register-level constants and their p
 Files in the nRF52 internal LittleFS, all written through `storageWriteFile()` (temporary file, verify,
 replace):
 
-- `cfg.bin` (`config.cpp`) — USB mode, tunables, mode shortcuts, per-type button and rumble settings, haptics
-  settings, persistence policy. A magic byte versions the layout; a mismatch falls back to clean defaults.
+- `cfg.bin` (`config.cpp`): USB mode, tunables, mode shortcuts, per-type button and rumble settings, haptics
+  settings, persistence policy, and tail bytes including `bootGuard` and `persistGuard` (reason the lockout guard
+  last turned "Remember last mode" off). A magic byte versions the layout; a mismatch falls back to clean defaults.
   New settings are appended to the end, and a file that is short only in that appended part is accepted, so
   an upgrade keeps existing settings and the new ones start at their defaults.
 - `bonds.bin` (`bonds.cpp`) — the four bond records.
@@ -214,8 +215,8 @@ replace):
 - The RF channel-history journal uses two CRC/commit-protected flash pages at `0x86000–0x87FFF`. Official
   application builds are link-guarded below that window and WebUSB update staging starts above it, so ordinary
   firmware updates preserve learned RF history. A full-board wipe intentionally clears the journal too.
-- The settings journal (`settings_journal.{h,cpp}`, journal v2, magic `SRJ2`) covers `cfg.bin`, `profset.bin`,
-  `btnmap.bin` and the three binds files. Details: [SETTINGS_STORAGE.md](SETTINGS_STORAGE.md).
+- The settings journal (`settings_journal.{h,cpp}`, journal v3, magic `SRJ3`) covers `cfg.bin`, `profset.bin`,
+  `btnmap.bin`, the binds files, Lizard maps, `bonds.bin`, and console-written files. Details: [SETTINGS_STORAGE.md](SETTINGS_STORAGE.md).
 
 Mode switches (shortcut, WebUSB, or CDC) call `saveMode()` then reboot so the next boot enumerates the right
 interface set. By default every cold boot returns to Steam mode unless "persist last mode" is enabled.

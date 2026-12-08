@@ -1,11 +1,15 @@
-# Mode 14 (MODE_SW_JC2) — Joy-Con 2 BLE: port notes, Neo additions and gaps
+# Mode 14 (MODE_SW_JC2): Joy-Con 2 BLE
 
 Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
 = libjoycon2 v0.1.0) onto the consolidated mode table
-(`docs/analysis/0002-mode-consolidation-design.md`, C3). Audit:
-`docs/audit/joycon2-ble.md`.
+([archive/analysis/0002-mode-consolidation-design.md](archive/analysis/0002-mode-consolidation-design.md), C3).
+Audit: [archive/audit/joycon2-ble.md](archive/audit/joycon2-ble.md).
 
-## HD Rumble 2, gyro and the mouse pose (added in Neo, unverified on hardware)
+**Hardware status:** Joy-Con 2 BLE mode (mode 14) is verified on real hardware.
+HD Rumble 2 and the newer motion/left-mouse additions below remain unverified on
+hardware. See [VERIFICATION.md](VERIFICATION.md).
+
+## HD Rumble 2, gyro and the mouse pose (added in OpenPuck-Neo; HD Rumble 2 unverified on hardware)
 
 - **HD Rumble 2 (Switch 2 → Joy-Con 2 → SC2 haptics).** `on_rumble` is
   registered (task context). `jc2_rumble.cpp` decodes each write (0x0012, or
@@ -137,12 +141,10 @@ Port of upstream PR #343 (commit `c341e20` on `512a406`, vendor commit `d306df0`
   shutdown and the vendor copy must stay unmodified. TODO is left in
   `mode_joycon2_ble.cpp` at the priority-demotion site (audit risk 2).
 
-## Unverified on hardware (no bench time in this port)
+## Remaining unverified items
 
-All items in `docs/audit/joycon2-ble.md` §1 Acceptance 1–7 remain
-unverified: on-device L+R pairing, the 200 Hz notification rate at the 5.0 ms
-connection interval (ci=4), BLE/ESB coexistence behavior (gap grants/skips,
-SC2 poll rate ~200–270 Hz), supervision-timer survival, bond auto-reconnect
-across reboot. Also unverified: HD Rumble 2 playback and its amplitude scale,
-live gyro/accel acceptance and axis signs, the mouse pose lock, and the left
-Joy-Con's mouse (its report fields and its pose).
+The core Joy-Con 2 BLE mode is verified on real hardware. Still unverified on
+hardware (reference: [archive/audit/joycon2-ble.md](archive/audit/joycon2-ble.md)):
+HD Rumble 2 playback and its amplitude scale (`JC2_RUMBLE_AMP_FULL`), live
+gyro/accel acceptance and axis signs, the mouse pose lock, and the left
+Joy-Con's mouse fields and pose.

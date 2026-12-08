@@ -8,8 +8,8 @@ it requires host firmware that accepts a keyboard hotkey while powered off.
 
 This is a port of Saffsanity's
 [upstream PR #235](https://github.com/safijari/openpuck/pull/235), where it was
-mode 10. Neo uses **16** because 10 is Original Xbox; mode numbers are not
-reused. **The port has not yet been verified on hardware in this fork.**
+mode 10. OpenPuck-Neo uses **16** because 10 is Original Xbox; mode numbers are
+not reused. **The port has not yet been verified on hardware in OpenPuck-Neo.**
 Upstream's ThinkCentre M90q Gen 6 results describe upstream testing.
 
 ## Requirements

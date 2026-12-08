@@ -18,7 +18,7 @@ CRLF checkout breaks the tests that slice source text. `make build` compiles the
 
 - Can you pair a controller?
 - Does the controller connect?
-- Does the controlelr work normally in Steam Controller mode, do the haptics work, is the gyro working?
+- Does the controller work normally in Steam Controller mode, do the haptics work, is the gyro working?
 - Can you shut the controller off using Steam + Y?
 - Does the controller reconnect?
 - Can you change modes via the shortcuts? (modifier + A/B/X/Y **and** modifier + each D-pad direction, with

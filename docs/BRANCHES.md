@@ -4,7 +4,7 @@
 
 | Branch | Purpose |
 |---|---|
-| `main` | Mainline nRF52840 puck firmware (`OpenPuck/`), the WebUSB configurator (`panel/`, `docs/index.html`), host tests, docs. The only branch CI builds and publishes from. |
+| `main` | Mainline nRF52840 puck firmware (`OpenPuck/`), the WebUSB configurator (`panel/`), host tests, docs. The only branch CI builds and publishes from. |
 | `firmware` | Release/nightly `.uf2` mirror with `releases.json`, written only by `firmware-release.yml` ([RELEASES.md](RELEASES.md)). Never delete or edit by hand. |
 | `side/reversepuck` | ReversePuck: the controller-side dongle firmware (`ReversePuckFirmware/`, 28DE:1302) and the Steam Deck app (`ReversePuck/`), as they were on `main` before the 2026-12-06 reorganization. |
 | `side/raytac-mdbt50q` | The Raytac MDBT50Q-CX-40 build (`make build-raytac` / `package-raytac` / `flash-raytac`, Nordic Open DFU), same snapshot. |
@@ -28,9 +28,9 @@ git push origin <sha>:refs/heads/<branch>
 
 ### On GitHub (`origin`)
 
-All but `xbox_gip_dualsense_architecture` (merged into `main`) were inherited from upstream when the fork was made. "In main" = its tip is an ancestor of
+All but `xbox_gip_dualsense_architecture` (merged into `main`) were inherited from upstream. "In main" = its tip is an ancestor of
 `main`. The last column names a repository that still has the commit (checked 2026-12-06 by fetching those
-remotes and testing containment), so nothing here exists only in this fork.
+remotes and testing containment), so nothing here exists only in OpenPuck-Neo.
 
 | branch | sha | in main | also reachable from |
 |---|---|---|---|

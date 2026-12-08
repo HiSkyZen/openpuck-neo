@@ -9,7 +9,7 @@ each an ~85 ms erase + program with the CPU stopped. A ~700 ms stop during play 
 
 Every file the puck rewrites during play is journaled:
 
-- the panel settings: `cfg.bin`, `profset.bin`, `btnmap.bin`, `binds.bin`, `binds1.bin`, `binds2.bin`, the
+- the panel settings: `cfg.bin` (its append-only tail includes `persistGuard`, recording why the lockout guard last turned "Remember last mode" off), `profset.bin`, `btnmap.bin`, `binds.bin`, `binds1.bin`, `binds2.bin`, the
   Lizard maps `lizard_map.bin`, `lizard_map2.bin`, `lizard_map3.bin`, and `swprocfg.bin`;
 - the pairings `bonds.bin` (Steam's pairing, the panel's USB pairing and slot moves) and the detected host
   `host.bin`;
