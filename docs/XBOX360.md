@@ -1,11 +1,10 @@
-# Xbox 360 mode (experimental)
+# Xbox 360 console mode (mode 15)
 
-**Stock-console support is awaiting physical validation, not verified
-compatibility.** The default `adafruit:nrf52:feather52840` build passed with
-Adafruit nRF52 core **1.7.0**. The updated firmware has been flashed and passed
-physical PC USB authentication tests; console acceptance remains unverified
-after a reported failure with the earlier build. Native regressions and the PC
-probe use synthetic challenges, not real-console captures.
+**Hardware status:** verified on a PC only; acceptance by a real Xbox 360 console
+is NOT verified. The default `adafruit:nrf52:feather52840` build passes with
+Adafruit nRF52 core **1.7.0**, and the firmware has passed physical PC USB
+authentication tests, but stock-console compatibility remains unverified. Native
+regressions and the PC probe use synthetic challenges, not real-console captures.
 
 `MODE_XBOX360` (`15`) implements a wired Xbox 360 USB personality and libxsm3
 retail authentication in software on the **existing nRF52840 OpenPuck**. No
@@ -95,11 +94,9 @@ The Makefile wraps `tud_descriptor_string_cb` for the full security string and
 `usbd_control_xfer_cb` for actual EP0 received lengths (both used by this mode's
 files). Vendor-request routing (`tud_vendor_control_xfer_cb`, which this Adafruit
 core aims at *every* vendor control request) is centralized in
-`webusb_config.cpp`: in this fork that file must dispatch `MODE_XBOX360` to
-`xinputAuthControl()` exactly the way it dispatches `MODE_XBOX_OG` to
-`xboxOgVendorControlXfer()` — it is owned by the V31 integration wave, so the
-routing line is not part of this port (see the port report). Use `make build` or
-the complete direct Arduino command in [BUILD_AND_DEPLOY.md](BUILD_AND_DEPLOY.md).
+`webusb_config.cpp`, which dispatches `MODE_XBOX360` to `xinputAuthControl()`.
+Use `make build` or the complete direct Arduino command in
+[BUILD_AND_DEPLOY.md](BUILD_AND_DEPLOY.md).
 
 ## Validation
 

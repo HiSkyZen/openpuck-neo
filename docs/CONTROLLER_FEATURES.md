@@ -4,7 +4,7 @@
 
 Every emulated mode can use a trackpad as a D-pad, on touch or while clicked, including diagonals. On click, the click presses the D-pad instead of its own mapping (touchpad click, mouse button). Each type's **D-pad feedback** pulses the pad each time its direction changes, even without lifting your finger, so sliding from down to down-right is felt, and on each D-pad click while Trackpad haptics is Off (with it on, every click already pulses). A pad on a D-pad mode has its Click setting greyed out. The Switch Pro-only settings (Quick Access + Minus target, gyro mapping) are on the Switch tab of Button mapping in the configurator.
 
-The Switch Pro back-button profiles from the upstream PR were removed from this fork. Every emulated type now has mapping profiles of its own (below).
+The Switch Pro back-button profiles from the upstream PR were removed in OpenPuck-Neo. Every emulated type now has mapping profiles of its own (below).
 
 ### Pressure-sensitive buttons from the trackpads (PS3, Original Xbox)
 
@@ -46,7 +46,7 @@ Quick Access + Minus/Select/Menu has a target of its own for each controller typ
 
 Quick Access retains its normal per-type mapping when it is not reserved as the enabled modifier. Selecting the four-back modifier suppresses the four paddles while held together; otherwise normal paddle mappings apply.
 
-The upstream PR's D-pad haptic shortcuts (cycling rumble styles and strength steps) were removed from this fork, along with its rumble presets and strength steps.
+The upstream PR's D-pad haptic shortcuts (cycling rumble styles and strength steps) were removed in OpenPuck-Neo, along with its rumble presets and strength steps.
 
 ## Mapping profiles
 
@@ -70,16 +70,58 @@ The profiles build on Froggerdog's Switch Pro back-button profiles ([pull reques
 
 The binds card on the Advanced page lists only the binds you add, per controller type, plus one table for Joy-Con 2 mode. Each bind is one button, or two buttons held together, and what it does: a button combo, a macro, a keyboard key or a mouse button / wheel notch (keyboard and mouse need a PC host). A one-button bind takes the button over in every mode of that type. A two-button bind takes both buttons only while both are held: each button still works alone (it passes through until the second arrives), and a one-button bind on either waits while the pair is held. Up to 16 binds per type. Binds saved by older firmware load as one-button binds. Untested on hardware: two-button binds and the Joy-Con 2 table.
 
+## Mode notes
+
+### DirectInput
+
+DirectInput mode exists because Steam Input funnels everything through XInput, limiting how many analog inputs can be live at once. Flight and space sims bind axes through DirectInput, which caps a single device at 8 axes, so this mode presents the controller as two joysticks (two HID collections on one USB interface):
+
+| Device | Axes | Buttons |
+|---|---|---|
+| #1 | X/Y = left stick, Rx/Ry = right stick, Z/Rz = left/right trigger, hat = D-pad | 1-26: A B X Y, LB RB, LT RT, Start, Select, L3 R3, D-pad U D L R, L4 R4 L5 R5, pad clicks, pad touches, Steam, QAM |
+| #2 | X/Y = left trackpad, Rx/Ry = right trackpad, Z/Rz/Slider = gyro X/Y/Z | 1-4: left/right pad click, left/right pad touch |
+
+Trackpad axes latch: they hold the last touched position (so a pad works as a throttle or trim slider) and re-center when you click that pad. No remapping is applied in this mode; every physical button, paddles included, is its own bindable button for the sim to bind. The mode is input-only: DirectInput force feedback uses a separate HID class, so rumble is not wired up (use another mode for rumble). DirectInput is a Windows API; on Linux and SteamOS, use SInput mode to expose all inputs.
+
+### SInput
+
+SInput mode speaks [SInput](https://docs.handheldlegend.com/s/sinput), Hand Held Legend's open gamepad protocol that SDL3 and Steam Input bind with a dedicated driver. It does not impersonate another controller: sticks, both analog triggers, gyro and accelerometer, both trackpads (as two touchpads), and battery level are reported natively and simultaneously, with rumble returned from the host. It requires an SDL build that ships the SInput driver (SDL 3.4+ or a current Steam client); older hosts fall back to seeing a plain HID gamepad.
+
+### Lizard
+
+Lizard mode behaves similarly to how the controller works when Steam is closed, except it stays active even while Steam is running. This allows controller input when a high-privilege application (such as Task Manager) is in the foreground without running Steam as administrator.
+
+Built-in shortcuts:
+
+- **Steam + L5 / R5**: volume control
+- **RB**: Alt (for example, **RB + Select** moves through windows)
+- **LB**: Ctrl
+- **Steam + L4**: Ctrl + Alt + Delete
+
+### Switch on a console
+
+To use Switch mode on a real Nintendo Switch, enable [Pro Controller Wired Communication](https://www.nintendo.com/en-gb/Support/Troubleshooting/How-to-Enable-Disable-Pro-Controller-Wired-Communication-1516284.html) in the console settings.
+
+### Rumble and haptics settings
+
+In the translated modes (Xbox, Switch, PlayStation), the puck decodes the host's rumble packets itself. Each mode's tab under **Button mapping** has its own rumble on/off switch and **Grip rumble strength** (200% by default, 100% on the Switch tab). The rumble style follows the mode: Switch Pro plays HD rumble, and the other translated modes play normal rumble.
+
+The Switch and DS5 tabs also include **Haptics style** (Wave, Tone, Split, or Rumble; both start on Wave), **Soft boost** (raises quiet haptics such as footsteps; up to 1.5x by default), and **Grip limiter** (85% by default: strong grip vibration above that level is rounded off instead of clipping into a pop; raise it for more punch on the strongest hits, lower it for smoother output). These settings are stored separately for Switch HD rumble and DualSense audio haptics.
+
+The DS5 tab also has **Trigger haptics**: because the Steam Controller has no trigger motors, a game's adaptive-trigger effects play on the trackpads, the grips, or both as ticks into the resistance zone and a click when a weapon trigger breaks. The puck reports the trigger state a real DualSense would, so games that fire on it (such as *Stellar Blade*'s gun) work with adaptive triggers on.
+
+**Test rumble** buzzes the controller at the current mode's strength, and **Test haptic rumble** pans a tone across the grips from left to right and back. Steam mode relays Steam's own haptics untouched, so these settings do not apply there.
+
 ## Upgrade and legacy behavior
 
 The first boot with profiles builds `btnmap.bin` from the existing settings: all three profiles of a type start as copies of its back-button, Quick Access, swap and trackpad-to-stick settings. An A/B swap that was on carries over as swapped face-button entries. Older configurators, backups and the serial console keep working through those older settings, which now read and edit the profile in use. Backups from this configurator carry every profile, the three Lizard binding maps and the profile-switch buttons (backup version 3). Restoring one sends only the entries that differ, and firmware without profiles restores its single mapping from the older settings.
 
 
-Configuration fields are appended after the fork's extension bytes, so an existing cfg.bin keeps every setting and the new fields start at their defaults. Bytes of removed settings (profiles, rumble presets, strength steps, per-type rumble style) stay in the layout as reserved space.
+Configuration fields are appended after the extension bytes, so an existing cfg.bin keeps every setting and the new fields start at their defaults. Bytes of removed settings (profiles, rumble presets, strength steps, per-type rumble style) stay in the layout as reserved space.
 
 Settings, bonds and lizard maps use verified temporary-file writes before replacement. Nonblank storage is not automatically formatted after a failed mount. The configurator reports unavailable storage and failed saves.
 
-These settings ride a separate `0xAE` frame requested with op `0x27`, and their WebUSB fields are 230-240 (the upstream PR's numbers plus 90, because the fork already uses 97-101). Fields of removed settings (190-229 profiles, 241-252 shortcut presets and steps, 39 and 104-107 rumble style) are ignored but still answered. See PROTOCOL.md section 10. Backups no longer include those settings, and an older backup's copies are skipped on import. A backup carrying shortcut settings is rejected on firmware without the `0xAE` frame before any write.
+These settings ride a separate `0xAE` frame requested with op `0x27`, and their WebUSB fields are 230-240 (the upstream PR's numbers plus 90, because fields 97-101 were already in use). Fields of removed settings (190-229 profiles, 241-252 shortcut presets and steps, 39 and 104-107 rumble style) are ignored but still answered. See PROTOCOL.md section 10. Backups no longer include those settings, and an older backup's copies are skipped on import. A backup carrying shortcut settings is rejected on firmware without the `0xAE` frame before any write.
 
 ## Host verification
 

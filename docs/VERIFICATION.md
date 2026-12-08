@@ -1,74 +1,58 @@
-# Unverified items in the 2026-12 integration wave
+# Hardware verification status and known limits
 
-Everything in this integration wave is validated by host-side gates only
-(`make build`, the host logic suites, `make check`, the hitch simulator).
-No item below has been touched by real hardware. This file is the honest
-ledger: each entry names what is unproven and how to prove it. When an
-item is verified on hardware, move it to the "verified" table at the
-bottom with the date, firmware commit and procedure used.
+Host test suites (`tests/*/run.py`) and firmware builds run in CI, but host tests do not replace physical hardware testing. This page records which modes have been verified on real hardware, known limits, and features that still await hardware confirmation. For sealed-puck recovery paths, see [RECOVERY.md](RECOVERY.md).
 
-## 1. Mode ID table (C1, fbba213 / d019c48)
+## Per-mode verification status
 
-| # | Unverified item | How to verify |
-|---|---|---|
-| 1.1 | Modes 13..15 have landed controller ports; mode 16 (wake) is allocated but unported -- the switch is refused (modeSwitchable, 29c4667) while stored chord targets keep loading. Chord entries stored with 13..16 surviving save/load round-trips on flash is host-tested only | Boot the device, set chord targets to modes 13..16 via the panel, power-cycle, confirm persistence and boot mode; try switching to 16 and confirm the refusal |
-| 1.2 | `PS_MOUSE 6` is per-type validated (Switch etype only, padStickAllowed); its runtime consumer is mode 14's pad-mouse. A cfg.bin with a Switch-etype mouse value reading back intact is host-tested only | Save a pad->mouse profile on the Switch type, dump cfg.bin, reload |
-| 1.3 | Panel status blob v30 parsing is byte-identical to before for an old panel build | Load the shipped docs/index.html (pre-v31) against this firmware over WebUSB |
+Mode IDs match `OpenPuck/config.h`. IDs 17 to 19 are reserved and never reused.
 
-## 2. silevence gyro port (53fb165 / 3aa52b5)
-
-| # | Unverified item | How to verify |
-|---|---|---|
-| 2.1 | Grip-gate zeroes gyro rates when the chosen grip condition is not met, per emulated type | Enter DS4/DS5/Switch emulation with grip gating set to each of ALWAYS/EITHER/BOTH/LEFT/RIGHT; check gyro readout in a host gyro viewer |
-| 2.2 | Dampening feel: trigger/bumper/face/back/stick/dpad/pad groups scale rates to pct% while held and for hold x 10 ms after release | Same setup; hold each group; observe rate scaling and release-hold timing |
-| 2.3 | Lizard gyro mouse aim feel per steering style (yaw/roll/player-space), invert flags, deadzone, precision mode, mixer, dots/360 | Lizard mode with a gyro binding; aim in a desktop/mouse test; check each style, invert, precision toggle |
-| 2.4 | IMU power-on landing only when the active Lizard map has a gyro binding | Scope the IMU power rail or read the IMU ID over time with/without gyro bindings |
-| 2.5 | Player-space steering direction with a tilted grip | Aim test holding the controller tilted ~45 degrees; player-space should stay screen-upright |
-
-## 3. RF hitch layer (#332 port, 859cd7c / accfa01)
-
-| # | Unverified item | How to verify |
-|---|---|---|
-| 3.1 | Hitch moves under real Wi-Fi congestion: policy moves only when another channel is better beyond bounds, respects the mask and journal | Play next to active Wi-Fi traffic; capture channel moves via the quality log (once the v31 readout lands) and the RF journal |
-| 3.2 | Mode 14 (BLE) with `pollRadioCoex()` skipping `rfLinkTask()`: hitch stats are not collected during BLE sessions (acceptance gap, not a bug) — confirm the gap is benign | Enter mode 14, connect a Joy-Con 2, return to a radio mode, confirm stats resume and no stale-channel move fires on resume |
-| 3.3 | Two-controller cohort: per-slot stats and the sole-controller gate behave with both slots active | Pair two pucks; check per-slot quality numbers against single-controller baselines |
-| 3.4 | hitch-sim numbers (README CSV) reflect the model, not real RF; treat them as sanity, not evidence | On-device 3.1 covers this |
-| 3.5 | WebUSB readout wired (8bd1bb4: ops 0x43/0x44, frame 0xBB, blob p[258], WB_CAP2 bit 3) but never exercised against hardware; consumed by the panel's Advanced page (Read connection quality / Reset counters), mock-tested only | Panel/protocol-level test against this firmware; then the quality page iteration |
-
-## 4. Wave B ports (in flight while this file was written; update rows when merged)
-
-| # | Unverified item | How to verify |
-|---|---|---|
-| 4.1 | Mode 13 PS5 auth (landed efdc74b/e3727f3): P5General handshake over MAX3421E with a real PS5 | docs/PS5_AUTH.md procedure on hardware |
-| 4.2 | Mode 14 Joy-Con 2 BLE (landed 0ca388e): pairing, 200 Hz notification rate (5.0 ms connection interval), BLE/ESB coexistence, supervision-timer survival with the bond-erase deferral | docs/audit/joycon2-ble.md acceptance procedures |
-| 4.3 | Mode 15 Xbox 360: xSM3 auth and console input | docs/XBOX360.md procedure |
-| 4.4 | WebUSB v31 (landed e13f505): v30 panel + v31 firmware and v31 panel + v30 firmware both degrade one-way-safely | Cross-matrix in the design's section 4.3 |
-| 4.5 | v31 TX buffer 512: RAM ceiling checked per build (95,892 B / 40% at the final tip, 141,676 B free) | Keep watching .map RAM as features land |
-| 4.6 | caden paddle port (caae0a0/2dfcd51): on-controller paddle learn flow (modifier+Start-side entry, tap paddle then target, 30 s timeout, input blocked while learning), paddle report behavior on a real controller, 0xB6 panel round-trip | Learn + use a paddle profile on hardware; dump/replace/activate from the panel |
-| 4.7 | Koutasora binds port (da6873a/56ee10e): on-device bind execution (KEY/MOUSE over a real host), macro timing on the wire, host_detect switching + keyboard re-enumeration, pressure behavior on PS3/OG-Xbox, 0xB2/0xB3/0xB8/0xB9 panel round-trip | Bind a paddle to a key and a macro on hardware; check /binds.bin and /host.bin round-trips |
-| 4.8 | The composed host path (binds-filtered word + paddle parking mask, rf_link) behaves correctly when a bound source is held across a profile switch | Hold a bound paddle, switch profiles on-device; no re-emit until release |
-
-## 5. Standing project-level items
-
-- All `tests/*/run.py` suites pass with g++ (ASan/UBSan enabled in the suites that request it), including
-  `hd_rumble` and `pad_ticks`; `.github/workflows/tests.yml` runs them on pushes to main and on pull requests once the fork is on
-  GitHub. Host results are not hardware evidence.
-- The firmware image is built locally only (no CI build job); `make build` on the real-use fixes: flash 268,840 B (32%), RAM 95,892 B.
-
-## 6. Real-use fixes (2026-12-02, after the independent audit)
-
-| # | Change | Host evidence | Unverified on hardware / how to verify |
-|---|---|---|---|
-| 6.1 | `cfgSaveTask()` was merged into a `//` comment in both loop paths of `OpenPuck.ino`, so no panel setting ever reached flash; restored | `tests/loop_tasks` fails on the old file, passes now | Change a setting in the panel, wait 2 s, power-cycle, confirm it stuck. Also in mode 14 |
-| 6.2 | Gyro/Lizard-gyro cfg tail is loaded before `applyActiveType()`, so the stored grip gate is live from boot | `tests/storage` order check + golden fixtures | Set a grip gate, reboot, confirm gyro gating without touching the panel |
-| 6.3 | Hitch-aware moves are opt-in (`g_hitchEnable`, field 183, default off); stats/readout keep running | build + `tests/rf_hitch`, `tests/advanced_fields` | 3.1 with the option on; with it off confirm `0xBB` shows "automatic moves off" and no `LS_CAUSE_HITCH` moves are logged |
-| 6.4 | Fields 170..184 + op `0x45`/frame `0xBC` (gyro gate, dampening, Lizard gyro, hitch, host setting) | `tests/advanced_fields`; panel exercised against a scripted mock WebUSB device in headless Chromium | Each control on the Advanced page against a real puck, then power-cycle and re-read |
-| 6.5 | Pressure fields 164..169: flash write deferred (`bindsFwSaveSoon`), blob copy updated at once | `tests/type_haptics` | PS3 / OG Xbox: set pressure, reboot within 1 s of the change (flush path) and after 2 s |
-| 6.6 | Panel binds/macro editor (ops `0x3B/0x3D/0x3E`) | mock-device round trip (key+modifier, combo, macro, pressure tail) | Bind a key in mode 5 on a PC, a combo and a macro in any emulated mode; confirm `/binds.bin` survives a reboot |
-| 6.7 | Panel Joy-Con 2 card (ops `0x40/0x41`) | mock only | Mode 14: Pair, pair both Joy-Con 2, Read status, grip pulse on a Switch 2 |
-
-## Verified on hardware
-
-| Date | Firmware commit | Item | Procedure | Result |
+| ID | Mode | WebUSB | Hardware status | Notes / limits |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 0 | Steam | yes | Verified | Puck protocol for Steam Input; keyboard/mouse fallback without Steam. Only mode supporting in-panel firmware updates. |
+| 1 | Xbox 360 (PC) | yes | Verified | PC XInput controller with right-trackpad mouse. |
+| 2 | Switch HORIPAD | yes | Unverified | Basic Switch buttons and sticks; no gyro or rumble. |
+| 3 | Lizard | yes | Unverified | Keyboard and mouse even while Steam runs. |
+| 4 | Switch Pro | yes | Unverified | Gyro and HD rumble. |
+| 5 | DualSense | yes | Unverified | Gyro, touchpad, 4-channel USB audio haptics, controller speaker. |
+| 6 | DualShock 4 | yes | Unverified | Gyro and touchpad. |
+| 7 | DualSense (single HID) | no | Unverified | Single-HID PC personality; one controller; disconnects panel. |
+| 8 | DualShock 4 (single HID) | no | Unverified | Single-HID PC personality; one controller; disconnects panel. |
+| 9 | DualShock 3 / PS3 | no | Unverified | Motion and rumble for PS3; disconnects panel. |
+| 10 | Original Xbox | yes | Unverified | Controller S for Original Xbox. |
+| 11 | DirectInput | yes | Unverified | Two joysticks exposing all analog axes; input only. |
+| 12 | SInput | yes | Unverified | Open SDL-native protocol (requires SDL 3.4+ / current Steam). |
+| 13 | DualSense console (PS5) | no | Unverified | Requires MAX3421E adapter and P5General auth adapter ([PS5_AUTH.md](PS5_AUTH.md)); disconnects panel. |
+| 14 | Joy-Con 2 (BLE) | yes | Verified | Core BLE mode verified on hardware; HD Rumble 2 remains unverified ([JOYCON2_BLE_MODE.md](JOYCON2_BLE_MODE.md)). |
+| 15 | Xbox 360 console | no | Verified (PC only) | Verified on a PC only; acceptance by a real Xbox 360 console is NOT verified ([XBOX360.md](XBOX360.md)); disconnects panel. |
+| 16 | Wake Keyboard | no | Unverified | One-shot BIOS power-on keyboard; returns to previous mode after typing hotkey ([WAKE_MODE.md](WAKE_MODE.md)); disconnects panel. |
+| 20 | Xbox Series X\|S (GIP) | no | Verified | Genuine wired pad over GIP with impulse triggers; listed by Steam as "Xbox One" (see Known limits); disconnects panel ([XBOX_GIP.md](XBOX_GIP.md)). |
+| 21 | Xbox Elite Series 2 (GIP) | no | Partially verified | Works on hardware; not every Elite feature confirmed ([XBOX_GIP.md](XBOX_GIP.md)); disconnects panel. |
+| 22 | DualSense Edge | yes | Unverified | Gyro, split trackpad, Fn buttons, paddles, and USB audio. |
+| 23 | DualSense Edge (single HID) | no | Unverified | Single-HID Edge with USB audio; one controller; disconnects panel. |
+| 24 | Xbox Series X\|S (single HID) | no | Unverified | GIP data interface alone (one interface instead of three); disconnects panel. |
+| 25 | Xbox Elite Series 2 (single HID) | no | Unverified | GIP data interface alone (one interface instead of three); disconnects panel. |
+
+## Known limits
+
+- **Steam lists Xbox Series X|S modes (20, 24) as an "Xbox One" controller:** every GIP mode sends a Hello device ID with the `7E ED 8x` prefix, which the Xbox Accessories app requires; without it, the app reports the pad as needing an update ("firmware corrupt"). This is an accepted trade-off.
+- **In-panel firmware updates require Steam mode:** a transfer in PS5 mode stalled, so the panel asks you to switch to Steam mode first.
+- **Modes without WebUSB disconnect the panel:** modes 7, 8, 9, 13, 15, 16, 20, 21, 23, 24, and 25 do not expose the WebUSB interface. Return to Steam mode with the shortcut modifier + A.
+- **Single-HID PlayStation and GIP modes present one controller:** the single-HID PlayStation modes (7, 8, 23) and the GIP modes (20, 21, 24, 25) present one controller rather than multi-slot dynamic mounting.
+- **Console hardware requirements and limits:** Xbox 360 console acceptance (mode 15) is unverified on a real console. PS5 console mode (13) requires an external MAX3421E USB host shield and a P5General auth adapter ([PS5_AUTH.md](PS5_AUTH.md)).
+- **Mode 16 is one-shot:** Wake Keyboard returns to the previous mode automatically after typing its hotkey sequence.
+
+## Features still unverified on hardware
+
+The following subsystems pass host tests (`tests/*/run.py`) and firmware compilation (`make build`), but still need confirmation on physical hardware:
+
+| Area | Unverified items | How to verify |
+|---|---|---|
+| Joy-Con 2 additions (mode 14) | HD Rumble 2 playback and amplitude scale (`JC2_RUMBLE_AMP_FULL`), live gyro/accel axis signs, mouse pose lock, left Joy-Con mouse fields and pose | Test on a Switch 2 with rumble, gyro aiming, and both trackpads as mice ([JOYCON2_BLE_MODE.md](JOYCON2_BLE_MODE.md)) |
+| Elite Series 2 features (mode 21) | Full Xbox Accessories app profile write/commit round-trips, shift slot B, stick/trigger curves, and Quick Access + Start profile stepping | Edit profiles in the Xbox Accessories app, commit, power-cycle, and step profiles with Quick Access + Start |
+| Gyro gates, dampening, and Lizard gyro mouse | Grip-sense gyro gating (ALWAYS/EITHER/BOTH/LEFT/RIGHT), button-group dampening and release-hold timing, Lizard gyro mouse steering styles (yaw/roll/player-space) and tilted-grip player-space | Test in DS4/DS5/Switch modes with a host gyro viewer, and in Lizard mode on a desktop aim test |
+| RF hitch-aware channel moves | Hitch moves under real Wi-Fi congestion (opt-in, default off), two-controller cohort stats, `0x43`/`0x44` (`0xBB`) quality readout on the Advanced page | Enable hitch moves next to active Wi-Fi traffic; check `0xBB` readout and move log in the panel |
+| Console modes (13, 15, 16) | PS5 P5General auth on a real PS5 (mode 13), Xbox 360 xSM3 auth on a real Xbox 360 (mode 15), BIOS power-on hotkey and optional `WAKE_AUTO_REARM` (mode 16) | Follow [PS5_AUTH.md](PS5_AUTH.md), [XBOX360.md](XBOX360.md), and [WAKE_MODE.md](WAKE_MODE.md) |
+| Button binds, macros, and paddle profiles | On-device KEY/MOUSE bind execution, two-button binds, macro timing, Joy-Con 2 binds table, host detection (`/host.bin`), on-controller paddle learn flow, and `/binds.bin` persistence | Bind keys, combos, two-button binds, and macros on the Advanced page; test across reboot and profile switches |
+| Analog pressure and trackpad haptics | Trackpad pressure scale for PS3/Original Xbox analog pressure (fields 164..169); puck-generated trackpad tick spacing and tick strength | Test analog pressure on PS3 / Original Xbox; test non-default tick spacing and click/tick strength sliders |
+| WebUSB v30/v31 cross-version | Older v30 panel against v31 firmware and v31 panel against v30 firmware degrading safely | Connect a v30 panel build to current firmware and current panel to a v30 firmware build |
+| Advanced settings round-trip | Fields 170..188 and op `0x45` (`0xBC`) persistence across reboot on real hardware | Change settings on the Advanced page, wait 2 seconds, power-cycle, and confirm readback |

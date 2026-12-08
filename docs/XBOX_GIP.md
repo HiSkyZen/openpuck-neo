@@ -2,12 +2,16 @@
 
 Modes 20 (Xbox Series X|S, `045E:0B12`) and 21 (Xbox Elite Wireless Controller Series 2, `045E:0B00`) present
 the Steam Controller as a wired Xbox pad speaking MS-GIPUSB, the Gaming Input Protocol over USB. Modes 24 and 25
-are the same devices under their old "clean" numbers, kept so saved configs and older panels keep working; only the
-USB serial differs. Source: `OpenPuck/mode_xbox_gip.cpp`, `gip_proto.h`, `gip_usb_desc.h`, `elite2_profile.h`.
+are single-HID variants of 20 and 21 that expose the GIP data interface alone (one interface instead of the
+genuine pad's three). Source: `OpenPuck/mode_xbox_gip.cpp`, `gip_proto.h`, `gip_usb_desc.h`, `elite2_profile.h`.
 Host tests: `tests/xbox_gip`, `tests/usb_desc`, `tests/odr_classes`.
 
-Status: host-tested. The enumeration and the Series X|S handshake were checked byte for byte against a USB
-capture of a genuine pad; the full sequence on real hardware still needs confirmation.
+**Hardware status:** mode 20 (Xbox Series X|S) is verified on real hardware; mode 21 (Elite Series 2) is partially
+verified (works; not every Elite feature confirmed); modes 24 and 25 are unverified on hardware.
+
+**Known limit:** Steam lists the Xbox Series X|S modes (20 and 24) as an "Xbox One" controller. Every GIP mode
+sends a Hello device ID with the `7E ED 8x` prefix, which the Xbox Accessories app requires (without it, the app
+reports the pad as needing an update / "firmware corrupt"). This is an accepted trade-off.
 
 ## One device, genuine descriptors
 

@@ -189,14 +189,14 @@ Re-flashing firmware does **not** erase the board's internal LittleFS. The paire
   (`make build-recovery` is just `make build` plus `-DOPK_FACTORY_RESET=1`; the usual USB flags are still baked in.)
 
   It is **not** a wipe-every-boot image: after the one-time reset it stamps a tag file with the build's git hash, so subsequent boots skip the wipe and persist normally. Flashing this same image again won't re-wipe (the tag matches); flashing a **different** build (different git hash) re-triggers the one-time reset. For an on-demand wipe at any time, use the WebUSB button or serial `ERASE-ALL` below. Re-pair the controller after a reset.
-- **WebUSB panel (a mode exposing WebUSB):** open the panel (§8), and on the **Device** page's Maintenance card click **⚠ Factory erase**. Confirm the two warning dialogs and type `ERASE` when prompted. The board reformats its filesystem and reboots to factory defaults. Modes 7, 8, 9, 13, 15 and 16 have no WebUSB; return to Steam with the shortcut modifier + A first.
+- **WebUSB panel (a mode exposing WebUSB):** open the panel (§8), and on the **Device** page's Maintenance card click **Factory erase**. Confirm the two warning dialogs and type `ERASE` when prompted. The board reformats its filesystem and reboots to factory defaults. Modes 7, 8, 9, 13, 15, 16, 20, 21, 23, 24, and 25 have no WebUSB; return to Steam with the shortcut modifier + A first.
 - **Serial console (CDC):** connect to the board's serial port at 115200 baud and send the line `ERASE-ALL` (exact, all caps). Same effect: reformat + reboot.
 
 Both reformat the entire internal filesystem (`cfg.bin` + `bonds.bin` and anything else), so the action is irreversible and the controller must be **re-paired afterwards** (see §7).
 
 A factory reset reformats the filesystem but doesn't erase it raw, and it leaves the RF channel journal (raw flash at
 `0x86000`) and the firmware-update staging area alone. If pairings or settings still won't stay saved after one,
-use **☢ Wipe board** on the same Maintenance card (confirm twice and type `WIPE`). It erases the firmware, the whole
+use **Wipe board** on the same Maintenance card (confirm twice and type `WIPE`). It erases the firmware, the whole
 filesystem region, the RF journal and the staging area, then the board mounts as a blank `UF2BOOT` drive on every
 boot until you drop an OpenPuck `.uf2` on it. Re-pair afterwards. It needs the Adafruit UF2 bootloader; other
 boards refuse it.
@@ -270,21 +270,20 @@ http://localhost:8008
 - Poll interval tuning in the WebUSB app is session-only by design.
 - Bonds persist in the board's internal filesystem.
 
-## 10. OpenPuck-Neo CI and publishing
+## 10. CI and publishing
 
-The fork has three workflows; upstream's workflows were removed from this
-repository (they only ever ran in safijari/openpuck and ripps818/openpuck).
+OpenPuck-Neo uses three GitHub Actions workflows:
 
 | Workflow | Purpose |
 |---|---|
-| `tests.yml` | clang-format 18 check, panel bundle check, translation catalog check and host suites (`tests/*/run.py`) on PRs, pushes to `main`, or manual runs |
-| `pages-deploy.yml` | Publish the configurator (`panel/index.html`, `panel/sw.js`, `panel/pwa/`, and `tools/puck_sniffer/sniffer.html`) when the panel changes on `main`, or on a manual run |
-| `firmware-release.yml` | Build the mainline puck images with `tools/ci_build_firmware.sh`, publish the `nightly` pre-release or an `x.y.z` release, and update the `firmware` branch |
+| `.github/workflows/tests.yml` | clang-format 18 check, panel bundle check, translation catalog check, and host suites (`tests/*/run.py`) on PRs, pushes to `main`, or manual runs |
+| `.github/workflows/pages-deploy.yml` | Publish the configurator (`panel/index.html`, `panel/sw.js`, `panel/pwa/`, and `tools/puck_sniffer/sniffer.html`) when the panel changes on `main`, or on a manual run |
+| `.github/workflows/firmware-release.yml` | Build the mainline puck images with `tools/ci_build_firmware.sh`, publish the `nightly` pre-release or a CalVer `YY.M.N` release, and update the `firmware` branch |
 
-Enable Actions on a new fork. For Pages, set **Settings > Pages > Source >
-GitHub Actions** once. Neo's configurator is at
-https://hiskyzen.github.io/openpuck-neo/. Release channels, asset names, the
-`firmware` branch and its `releases.json` are described in
+If deploying from your own copy of the repository, enable Actions and set **Settings > Pages > Source >
+GitHub Actions** once. OpenPuck-Neo's published configurator is at
+https://hiskyzen.github.io/openpuck-neo/. Release channels, CalVer versioning, asset names, the
+`firmware` branch, and `releases.json` are described in
 [RELEASES.md](RELEASES.md).
 
 Only the mainline nRF52840 puck is built. ReversePuck and the Raytac

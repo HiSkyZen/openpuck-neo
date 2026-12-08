@@ -515,8 +515,8 @@ PCM streaming, measured with the controller's IMU over USB (2026-10-03):
 
 ## 10. WebUSB control channel
 
-The WebUSB vendor interface is present in every mode except the single-HID PlayStation modes and PS3
-(§9). From those, use the mode shortcut (modifier + A) to get back to Steam mode and the panel.
+The WebUSB vendor interface is present in every mode except modes 7, 8, 9, 13, 15, 16, 20, 21, 23, 24, and 25
+(`modeHasWebUsb()` in `config.h`). From those, use the mode shortcut (modifier + A) to get back to Steam mode and the panel.
 
 Messages:
 
@@ -951,9 +951,9 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
 | `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (mode 14 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); bit6 = per-profile settings and binds (ops `0x48`/`0x49`, frame `0xBE`, op `0x4A`, section 10.5); bit7 = the profile switch's own modifier and pulse (op `0x4B`, frame `0xB0` gesture bytes 4/5) |
-| `p[254]` | reserved | wake hotkey modifier (field 161) — written 0 |
-| `p[255]` | reserved | wake hotkey HID usage (field 162) — written 0 |
-| `p[256]` | reserved | JC2 status nibble (bit0 connL, bit1 connR, bit2 pairing, bit3 secured) — written 0 |
+| `p[254]` | mode lockout guard | JS `p[252]`: bit 7 = guard present in firmware (`persistLocksOut()` in `config.h`), bits 0..1 = `g_persistGuard` reason it last turned "Remember last mode" off (`0` none, `1` mode switch, `2` boot, `3` settings write). Previously reserved for wake hotkey modifier (now in `0xBC`); `0` on older firmware |
+| `p[255]` | reserved | wake hotkey HID usage (field 162), written 0 |
+| `p[256]` | JC2 status | `jc2UsbStatusNibble()`: bit0 connL, bit1 connR, bit2 pairing, bit3 secured (0 outside mode 14) |
 | `p[257]` | reserved | mode LED field (field 163) — written 0 |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | DualSense speaker output + 1 (field `189`): 1 off, 2 trackpads, 3 grips, 4 trackpads + grips | 0 = firmware without the setting |

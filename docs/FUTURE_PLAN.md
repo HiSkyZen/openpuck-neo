@@ -1,7 +1,7 @@
 # OpenPuck-Neo future plan
 
 This is the roadmap for things that are **not implemented**. Nothing on this page is in the firmware today
-unless a line says so. Status as of 2026-12-02 (Neo `main` after the mode 16 port and the fork CI).
+unless a line says so. Status as of December 2026 (OpenPuck-Neo `main`).
 
 Sources surveyed: safijari/openpuck `main` and its open pull requests, the `ps5-latency-dfu-chord` branch,
 ripps818/openpuck, Koutasora, silevence, cadenabelcannon-ctrl, bmmund, Canpake59, StonedModder, danielarlt,
@@ -81,8 +81,8 @@ key (B1, LTK = A1 ^ B1) as the espp `switch2_pro` example.
 
 Stages:
 
-1. **Verify mode 14 on a real Switch 2 first.** The libjoycon2 link layer has no hardware tests yet; mode 17
-   builds on it, so mode 14 must be proven on a console before any Pro 2 work.
+1. **Complete mode 14 hardware checks on a Switch 2.** Core Joy-Con 2 BLE mode (mode 14) is verified on hardware;
+   HD Rumble 2 and the newer live-gyro / mouse-pose additions still need confirmation before Pro 2 work builds on them.
 2. **Pro 2 profile in libjoycon2, then `MODE_SW_PRO2` = 17 in Neo.** Single link (not a left/right pair),
    PID 0x2069 in the advertising data, GATT services/characteristics
    `7492866c-ec3e-4619-8258-32755ffcc0f8`, `cc483f51-9258-427d-a939-630c31f72b05`,
