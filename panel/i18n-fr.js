@@ -1850,5 +1850,8 @@ export const i18nFr = {
   "{0}% (default)": "{0}% (par défaut)",
   "Delete the pairing in slot {0}?": "Supprimer l'appairage de l'emplacement {0} ?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Cette manette ne pourra plus se connecter à ce récepteur tant qu'elle n'aura pas été réappairée. Le récepteur redémarre ensuite.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "L'intensité ajuste les moteurs de gâchette sur les deux actionneurs ; au-delà de 100% les tonalités des pavés tactiles sont aussi plus fortes."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "L'intensité ajuste les moteurs de gâchette sur les deux actionneurs ; au-delà de 100% les tonalités des pavés tactiles sont aussi plus fortes.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "Le récepteur l'a désactivé, car vous êtes passé à un mode sans WebUSB alors que les raccourcis de mode étaient désactivés. Au rebranchement, il revient en mode Steam et reste accessible.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "Le récepteur l'a désactivé au démarrage : le mode enregistré n'a pas de WebUSB et les raccourcis de mode étaient désactivés, ce qui aurait empêché tout retour à ce panneau.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "Le récepteur l'a désactivé, car le mode enregistré n'a pas de WebUSB et les raccourcis de mode sont désactivés, ce qui empêcherait tout retour à ce panneau."
 };

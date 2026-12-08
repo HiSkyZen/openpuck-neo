@@ -1850,5 +1850,8 @@ export const i18nPtBR = {
   "{0}% (default)": "{0}% (padrão)",
   "Delete the pairing in slot {0}?": "Excluir o pareamento do slot {0}?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Esse controle não poderá se conectar a este receptor até ser pareado novamente. Depois, o receptor reinicia.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "A intensidade ajusta os motores dos gatilhos nos dois atuadores; acima de 100% os tons dos trackpads também ficam mais fortes."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "A intensidade ajusta os motores dos gatilhos nos dois atuadores; acima de 100% os tons dos trackpads também ficam mais fortes.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "O receptor desativou isto porque você mudou para um modo sem WebUSB com os atalhos de modo desativados. Ao reconectar, ele volta ao modo Steam e continua acessível.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "O receptor desativou isto na inicialização: o modo salvo não tem WebUSB e os atalhos de modo estavam desativados, o que deixaria sem caminho de volta a este painel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "O receptor desativou isto porque o modo salvo não tem WebUSB e os atalhos de modo estão desativados, o que deixaria sem caminho de volta a este painel."
 };

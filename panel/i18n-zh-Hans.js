@@ -1850,5 +1850,8 @@ export const i18nZhHans = {
   "{0}% (default)": "{0}%（默认）",
   "Delete the pairing in slot {0}?": "删除插槽 {0} 中的配对？",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "在重新配对之前，该控制器将无法连接到此接收器。完成后接收器会重启。",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "强度会同时缩放两种致动器上的扳机马达；超过 100% 时触控板振动也会更强。"
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "强度会同时缩放两种致动器上的扳机马达；超过 100% 时触控板振动也会更强。",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "你在模式快捷键关闭时切换到了没有 WebUSB 的模式，因此接收器关闭了此设置。重新插拔会回到 Steam 模式，接收器仍可访问。",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "接收器在启动时关闭了此设置：保存的模式没有 WebUSB，且模式快捷键已关闭，否则将无法回到此面板。",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "保存的模式没有 WebUSB，且模式快捷键已关闭，因此接收器关闭了此设置，否则将无法回到此面板。"
 };

@@ -1850,5 +1850,8 @@ export const i18nKo = {
   "{0}% (default)": "{0}% (기본값)",
   "Delete the pairing in slot {0}?": "슬롯 {0}의 페어링을 삭제하시겠습니까?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "해당 컨트롤러는 다시 페어링할 때까지 이 수신기에 연결할 수 없습니다. 완료 후 수신기가 재부팅됩니다.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "강도는 두 액추에이터 모두에서 트리거 모터 세기를 조절합니다. 100%를 넘기면 트랙패드 진동도 더 크게 재생됩니다."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "강도는 두 액추에이터 모두에서 트리거 모터 세기를 조절합니다. 100%를 넘기면 트랙패드 진동도 더 크게 재생됩니다.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "모드 단축키가 꺼진 상태에서 WebUSB가 없는 모드로 전환해서 수신기가 이 설정을 껐습니다. 다시 꽂으면 Steam 모드로 돌아가므로 수신기에 계속 접근할 수 있습니다.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "시작할 때 수신기가 이 설정을 껐습니다. 저장된 모드에 WebUSB가 없고 모드 단축키가 꺼져 있어서, 이 패널로 돌아올 방법이 없어질 뻔했습니다.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "저장된 모드에 WebUSB가 없고 모드 단축키가 꺼져 있어서 수신기가 이 설정을 껐습니다. 그대로 두면 이 패널로 돌아올 방법이 없어집니다."
 };

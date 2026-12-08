@@ -179,6 +179,39 @@ static inline bool modeSwitchable(uint8_t m)
 	return modeValid(m);
 }
 
+// The modes that enumerate WITHOUT the WebUSB panel interface: the clean PlayStation modes, the Xbox 360 console
+// mode, every Xbox GIP mode and wake mode. The one source of truth: setup() gates usb_web on it, the lockout guard
+// below reads it, and tests/mode_lockout checks that the panel's NO_WEBUSB fallback list (panel/status.js) matches.
+static inline bool modeHasWebUsb(uint8_t m)
+{
+	return !(modeIsCleanPS(m) || m == MODE_XBOX360 || modeIsXboxGip(m) ||
+		 modeIsWake(m));
+}
+
+// Lockout rule. A sealed puck is reachable over USB only, so it must never boot into a mode that has no WebUSB
+// while the mode shortcuts (the controller chord back to Steam) are off: with "remember last mode" on, a replug
+// would land there again and nothing could reach the puck. persistLocksOut() is true exactly in that state.
+static inline bool persistLocksOut(bool persist, bool modeShortcutsOn,
+				   uint8_t mode)
+{
+	return persist && !modeShortcutsOn && !modeHasWebUsb(mode);
+}
+// Why the firmware last turned "remember last mode" off on its own (g_persistGuard, cfg.bin tail, blob p[254]
+// bits 0..1). Sticky until the user writes field 16 or 240 again, so the panel can say why after the reboot.
+// PERSIST_GUARD_SWITCH: a mode switch into a no-WebUSB mode. PERSIST_GUARD_BOOT: a stored state that would have
+// locked the puck out at boot. PERSIST_GUARD_SAVE: a settings write (field 16 / 240, restore, console).
+#define PERSIST_GUARD_NONE 0u
+#define PERSIST_GUARD_SWITCH 1u
+#define PERSIST_GUARD_BOOT 2u
+#define PERSIST_GUARD_SAVE 3u
+extern uint8_t g_persistGuard;
+// Applies the lockout rule to `mode` (the mode a reboot would land in): clears g_persistMode and records `why`
+// when it locks out. Returns true when it did. Called at every write path (saveMode, saveCfg, the WebUSB setters
+// of fields 16 / 240) and at boot (loadCfg).
+bool persistModeGuard(uint8_t mode, uint8_t why);
+// The mode saveCfg persists (a wake trip keeps the real personality).
+uint8_t persistedModeNow(void);
+
 // ---- Emulated controller TYPES. Button-remap config (back paddles / QAM / A-B swap / trackpad haptics) is kept
 //      per-type, not per-mode: the right mapping depends on what controller we present, and the variant modes of
 //      one controller share it. Steam + Lizard are native puck presentations -- they forward raw input to Steam,

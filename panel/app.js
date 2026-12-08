@@ -211,6 +211,9 @@ async function requestModeSwitch(m){
   const persistOn=!!(S.lastP && S.lastP.length>22 && S.lastP[22]);
   const shortcutsOff=!!(S.lastSw && S.lastSw.length>46 && !(S.lastSw[46]&32));
   const lockoutRisk=clean && persistOn && shortcutsOff;
+  // Firmware with blob p[254] bit 7 (JS [252]) runs the same lockout rule itself at every write path and at boot
+  // (config.h persistLocksOut), so the panel only warns and reads the result back; older firmware gets field 16 here.
+  const fwGuard=!!(S.lastP && S.lastP.length>252 && (S.lastP[252]&0x80));
   const modName=S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles";
   let msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot.";
   if(clean){
@@ -224,7 +227,7 @@ async function requestModeSwitch(m){
   // second, so a link still up after a few seconds means it did not.
   if(!S.dev || !S.blobSeen){ alert(i18nDialog("The puck is still starting up. Try again once the panel shows its status.")); return; }
   if(!confirm(i18nDialog(msg))) return;
-  if(lockoutRisk){
+  if(lockoutRisk && !fwGuard){
     await setField(16, 0);
     log("Remember last mode disabled automatically before switching to a no-WebUSB mode");
   }

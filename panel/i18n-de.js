@@ -1850,5 +1850,8 @@ export const i18nDe = {
   "{0}% (default)": "{0}% (Standard)",
   "Delete the pairing in slot {0}?": "Kopplung in Steckplatz {0} löschen?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Dieser Controller kann sich erst nach einer erneuten Kopplung wieder mit diesem Empfänger verbinden. Danach startet der Empfänger neu.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Die Stärke skaliert die Triggermotoren auf beiden Aktoren; über 100% spielen auch die Trackpad-Töne lauter."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "Die Stärke skaliert die Triggermotoren auf beiden Aktoren; über 100% spielen auch die Trackpad-Töne lauter.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "Der Empfänger hat dies ausgeschaltet, weil du bei ausgeschalteten Modus-Kurzbefehlen in einen Modus ohne WebUSB gewechselt hast. Nach dem erneuten Einstecken startet er im Steam-Modus und bleibt erreichbar.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "Der Empfänger hat dies beim Start ausgeschaltet: Der gespeicherte Modus hat kein WebUSB und die Modus-Kurzbefehle waren aus, sodass es keinen Weg zurück zu diesem Panel gegeben hätte.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "Der Empfänger hat dies ausgeschaltet, weil der gespeicherte Modus kein WebUSB hat und die Modus-Kurzbefehle aus sind. Sonst gäbe es keinen Weg zurück zu diesem Panel."
 };

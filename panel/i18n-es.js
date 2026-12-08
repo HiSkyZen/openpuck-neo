@@ -1850,5 +1850,8 @@ export const i18nEs = {
   "{0}% (default)": "{0}% (predeterminado)",
   "Delete the pairing in slot {0}?": "¿Eliminar el emparejamiento de la ranura {0}?",
   "That controller can no longer connect to this puck until it is paired again. The puck reboots afterwards.": "Ese mando no podrá conectarse a este receptor hasta que se vuelva a emparejar. Después, el receptor se reinicia.",
-  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "La intensidad escala los motores de gatillo en ambos actuadores; por encima del 100% los tonos de los trackpads también suenan más fuertes."
+  "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.": "La intensidad escala los motores de gatillo en ambos actuadores; por encima del 100% los tonos de los trackpads también suenan más fuertes.",
+  "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.": "El receptor lo desactivó porque cambiaste a un modo sin WebUSB con los atajos de modo desactivados. Al reconectarlo vuelve al modo Steam, así que el receptor sigue accesible.",
+  "The puck turned this off at startup: the saved mode has no WebUSB and mode shortcuts were off, which would have left no way back to this panel.": "El receptor lo desactivó al arrancar: el modo guardado no tiene WebUSB y los atajos de modo estaban desactivados, lo que habría impedido volver a este panel.",
+  "The puck turned this off because the saved mode has no WebUSB and mode shortcuts are off, which would leave no way back to this panel.": "El receptor lo desactivó porque el modo guardado no tiene WebUSB y los atajos de modo están desactivados, lo que impediría volver a este panel."
 };

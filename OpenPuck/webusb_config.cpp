@@ -533,7 +533,10 @@ static void webusbSendBlob()
 	// flips one line in webusbCapBits()/webusbCap2Bits(); the reserved bytes stay 0 until their owner lands.
 	p[252] = webusbCapBits();
 	p[253] = webusbCap2Bits();
-	p[254] = 0; // reserved: wake hotkey modifier (field 161)
+	// p[254] (JS p[252]): bit 7 = this firmware enforces the mode lockout guard itself (config.h persistLocksOut), so
+	// the panel only reads it back; bits 0..1 = g_persistGuard, why it last turned "remember last mode" off. Was the
+	// reserved wake hotkey modifier, which moved to frame 0xBC; 0 on older firmware.
+	p[254] = (uint8_t)(0x80u | (g_persistGuard & 3u));
 	p[255] = 0; // reserved: wake hotkey HID usage (field 162)
 	p[256] =
 		jc2UsbStatusNibble(); // JC2 status: bit0 connL, bit1 connR, bit2 pairing, bit3 secured
@@ -2325,6 +2328,10 @@ void webusbPoll()
 				// persist last mode across reboots (else always boot Steam)
 				case 16:
 					g_persistMode = v ? true : false;
+					// the user's own choice clears the old reason; the lockout guard may still refuse it
+					g_persistGuard = PERSIST_GUARD_NONE;
+					persistModeGuard(persistedModeNow(),
+							 PERSIST_GUARD_SAVE);
 					break;
 
 				// back4+B/X/Y mode assignments (CHORD_NONE = "none" is valid too, binds.h)
@@ -2432,6 +2439,11 @@ void webusbPoll()
 						    SHORTCUT_NO_TOUCHPAD)
 							g_touchpadDisabled =
 								false;
+						g_persistGuard =
+							PERSIST_GUARD_NONE;
+						persistModeGuard(
+							persistedModeNow(),
+							PERSIST_GUARD_SAVE);
 					}
 					break;
 				// 241..252 were the removed D-pad haptic shortcut presets / steps / slots: ignored
