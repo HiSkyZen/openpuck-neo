@@ -16,17 +16,17 @@ import { onProfset, psCapable, psOverlay, psReset } from './profset.js';
 // another profile on screen, or its record changed: the feedback cards redraw from the last blobs
 onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
-export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single interface)","Xbox Elite Series 2 (single interface)"];
+export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes that drop WebUSB so the panel disconnects while active.
-export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 23, 24, 25]);
+export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25]);
 // Mainline -> variant hierarchy for the Mode page and shortcut dropdowns.
 // Flat firmware mode IDs stay unchanged in cfg.bin and mode shortcuts so any variant can still be targeted directly.
 export const MODE_MAINLINES = [
   { id: "steam", family: "Steam", name: "Steam", modes: [0] },
   { id: "lizard", family: "Steam", name: "Lizard", modes: [3] },
-  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Single interface", 21: "Elite Series 2", 25: "Elite Series 2 (single interface)" } },
+  { id: "xboxsx", family: "Xbox", name: "Xbox Series X", modes: [20, 24, 21, 25], variantLabels: { 20: "Standard", 24: "Single HID", 21: "Elite Series 2", 25: "Elite Series 2 (single HID)" } },
   { id: "xbox360", family: "Xbox", name: "Xbox 360", modes: [1, 15], variantLabels: { 1: "Standard (PC)", 15: "Console (xSM3)" } },
   { id: "xboxog", family: "Xbox", name: "Original Xbox", modes: [10] },
   { id: "swpro", family: "Nintendo Switch", name: "Switch Pro", modes: [4, 2], variantLabels: { 4: "Standard", 2: "HORIPAD" } },
@@ -75,8 +75,8 @@ const MODE_DESC = [
   N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.", ["Enumerates like a genuine wired pad, with three GIP interfaces.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
   N("DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).", ["Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab."]),
   N("Single-HID DualSense Edge mode for games that reject composite USB devices.", ["Supports one controller at a time.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
-  N("Xbox Series X with the GIP data interface alone, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
-  N("Xbox Elite Series 2 with the GIP data interface alone, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
+  N("Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
+  N("Single-HID Xbox Elite Series 2: only the GIP data interface, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
 ];
 export function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }
@@ -243,12 +243,16 @@ export function applyBlob(p, again){
     // that have g_slot[s].used — but we can't easily know which slots are used from the blob.
     // Best heuristic: show all 4 slots if bondedN==4, otherwise use slot indices where battery or rssi != 0 OR up==1,
     // OR fall back to showing slots 0..bondedN-1 if none have data yet (device just booted).
+    // firmware that sends the bond mask (blob p[259] bit 7) says exactly which slots are paired: the guess below
+    // kept a moved or deleted pairing on its old slot, from the battery reading left there
+    S.bondMask = (p.length > 259 && (p[259] & 0x80)) ? (p[259] & 0x0F) : null;
     let bondedSlots = [];
     for (let s=0; s<4; s++) {
-      if (S.g_slotData[s] && (S.g_slotData[s].up || S.g_slotData[s].battery || S.g_slotData[s].rssi)) bondedSlots.push(s);
+      if (S.bondMask !== null) { if (S.bondMask & (1 << s)) bondedSlots.push(s); }
+      else if (S.g_slotData[s] && (S.g_slotData[s].up || S.g_slotData[s].battery || S.g_slotData[s].rssi)) bondedSlots.push(s);
     }
     // fallback: if no data yet (all offline, just booted), show slots 0..bondedN-1
-    if (bondedSlots.length === 0 && bondedN > 0) {
+    if (S.bondMask === null && bondedSlots.length === 0 && bondedN > 0) {
       for (let s=0; s<bondedN; s++) bondedSlots.push(s);
     }
     // remove slotData for non-bonded slots so tabs don't appear for them

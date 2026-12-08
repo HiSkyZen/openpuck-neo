@@ -8,7 +8,11 @@ import { slotName } from './slots.js';
 // The bond frame (op 0x09 -> 0xA7: [ver][usedMask][4 x {8 uuid, 16 serial}]) says which slots are paired; the
 // status blob (S.g_slotData) says which are connected. Read when the page opens, then every few seconds.
 const waitMs = ms => new Promise(r => setTimeout(r, ms));
-let bondMask = null, bondSerials = [], devShown = false, devTimer = 0;
+// The paired slots come from the status blob's bond mask where the firmware sends it (S.bondMask), so they are
+// right from the first poll after a reconnect; the bond frame adds the serials. Both belong to one puck: a new
+// device (another puck, or this one back after its reboot) starts from nothing instead of the last one's slots.
+let bondMask = null, bondSerials = [], bondDev = null, devShown = false, devTimer = 0;
+const forgetBonds = () => { bondMask = null; bondSerials = []; };
 
 async function readBonds(){
   if(!S.dev || S.isDongle || S.backupBusy) return;
@@ -16,10 +20,14 @@ async function readBonds(){
   if(S.fieldBusy) return;
   S.fieldBusy = true;
   try{
-    await send([0x09]);
+    // older firmware dropped the reply when the status blob still filled the pipe: ask again rather than wait
     let p = null;
-    for(let t = 0; t < 6 && !p; t++) p = await readFrame(0xA7, 2 + 4 * 24);
+    for(let a = 0; a < 3 && !p; a++){
+      await send([0x09]);
+      for(let t = 0; t < 3 && !p; t++) p = await readFrame(0xA7, 2 + 4 * 24, 384, 600);
+    }
     if(p && p[0] === 1){
+      bondDev = S.dev;
       bondMask = p[1];
       bondSerials = [0, 1, 2, 3].map(s => {
         const b = p.slice(2 + s * 24 + 8, 2 + s * 24 + 24), n = b.indexOf(0);
@@ -35,9 +43,11 @@ export function renderDevSlots(){ drawSlots(); }
 function drawSlots(){
   const host = $("#devSlots");
   if(!host) return;
+  if(bondDev && bondDev !== S.dev){ forgetBonds(); bondDev = null; }
   host.textContent = "";
+  const mask = S.bondMask !== null && S.bondMask !== undefined ? S.bondMask : bondMask;
   for(let s = 0; s < 4; s++){
-    const d = S.g_slotData && S.g_slotData[s], paired = bondMask !== null ? !!(bondMask & (1 << s)) : !!d, up = !!(d && d.up);
+    const d = S.g_slotData && S.g_slotData[s], paired = mask !== null ? !!(mask & (1 << s)) : !!d, up = !!(d && d.up);
     const el = document.createElement("div");
     el.className = "dslot " + (up ? "up" : paired ? "paired" : "empty");
     const h = document.createElement("div"); h.className = "dslot-name"; h.textContent = slotName(s);
@@ -49,7 +59,7 @@ function drawSlots(){
     if(paired && d && d.battery){ const b = document.createElement("div"); b.className = "dslot-sn"; b.textContent = d.battery + "%" + (up ? "" : " (saved)"); el.appendChild(b); }
     host.appendChild(el);
   }
-  const n = bondMask === null ? null : [0, 1, 2, 3].filter(s => bondMask & (1 << s)).length;
+  const n = mask === null ? null : [0, 1, 2, 3].filter(s => mask & (1 << s)).length;
   $("#devSlotsSum").textContent = n === null ? "" : n + " / 4";
 }
 
@@ -132,6 +142,7 @@ export async function pairOverUsb(){
       // 52 AF 27 A4: the restart-to-wireless key; the controller drops off USB, so no answer
       try{ await ctrlCmd(dev, 0x95, [0x52, 0xAF, 0x27, 0xA4]); }catch(e){ /* it already went */ }
       log("paired " + cs + " into slot " + (slot + 1) + " — the puck is rebooting. Unplug the controller and it connects here.");
+      shownAfter(slots.map((r, s) => s === slot ? [...uuids, ...ser16(cs)] : r));
       await send([0x0E, 0xFF]);
     } finally { try{ if(dev.opened) await dev.close(); }catch(e){} }
   });
@@ -149,19 +160,57 @@ export async function swapSlots(){
     await put(a, slots[b]);
     await put(b, slots[a]);
     log("swapped slot " + (a + 1) + " and slot " + (b + 1) + " — the puck is rebooting");
+    shownAfter(slots.map((r, s) => s === a ? slots[b] : s === b ? slots[a] : r));
     await send([0x0E, 0xFF]);
   });
+}
+
+// Delete one pairing: the slot is emptied on the puck and saved, so it stops beaconing that controller's
+// addresses and the controller can no longer connect to it. The controller keeps its own copy until it is paired
+// again (to this puck or another one), which overwrites it.
+export async function deletePairing(){
+  const s = +$("#devDelSlot").value;
+  await holdPipe(async () => {
+    const slots = await puckSlots();
+    if(!slots){ log("pairing: this puck's firmware cannot write pairings; update it first", {level:"error"}); return; }
+    if(!slots[s]){ log("pairing: slot " + (s + 1) + " is already empty"); return; }
+    if(!confirm(i18nDialog("Delete the pairing in slot " + (s + 1) + "?"
+      + "\n\nThat controller can no longer connect to this puck until it is paired again. The puck reboots afterwards."))) return;
+    await send([0x0D, s, 0, ...new Array(24).fill(0)]); await readBlob();
+    log("deleted the pairing in slot " + (s + 1) + " — the puck is rebooting");
+    shownAfter(slots.map((r, i) => i === s ? null : r));
+    await send([0x0E, 0xFF]);
+  });
+}
+
+// what the slots hold once the commit reboots the puck, shown at once instead of the old layout until it is back
+function shownAfter(slots){
+  bondMask = slots.reduce((m, r, s) => r ? m | (1 << s) : m, 0);
+  bondSerials = slots.map(r => {
+    if(!r) return "";
+    const b = r.slice(8, 24), n = b.indexOf(0), t = String.fromCharCode(...(n < 0 ? b : b.slice(0, n)));
+    return /^[\x20-\x7e]{4,}$/.test(t) ? t.trim() : "";
+  });
+  bondDev = null; // the reboot brings a new device object: keep these until its first read replaces them
+  S.bondMask = null;
+  drawSlots();
 }
 
 export function initDevSlots(){
   drawSlots();
   $("#devPair").onclick = pairOverUsb;
   $("#devSwap").onclick = swapSlots;
+  $("#devDel").onclick = deletePairing;
   $("#devPairBlock").classList.toggle("hide", !navigator.hid);
   document.addEventListener("pagechange", ev => {
     devShown = ev.detail === "pgDevice";
     clearInterval(devTimer);
     // the link state comes with every status poll: redraw each second, re-read the pairings every 8 s
-    if(devShown){ readBonds(); let n = 0; devTimer = setInterval(() => { if(!devShown) return; if(++n % 8 === 0) readBonds(); else drawSlots(); }, 1000); }
+    // a puck that just came back (another device object) is read at once rather than at the next 8 s turn
+    if(devShown){ readBonds(); let n = 0, seen = S.dev; devTimer = setInterval(() => {
+      if(!devShown) return;
+      const fresh = S.dev && S.dev !== seen && !S.inflight; if(fresh) seen = S.dev;
+      if(fresh || ++n % 8 === 0) readBonds(); else drawSlots();
+    }, 1000); }
   });
 }

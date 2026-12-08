@@ -42,5 +42,6 @@ export const S = {
   rfSurveyRunning:false, rfSurveyPending:false,
   // per-slot tab state
   g_activeSlot:0,
+  bondMask:null, // the paired slots from the status blob (bits 0..3), null on firmware without it
   g_slotData:[], // [{up, battery, rssi}] indexed by slot 0..3, only set for bonded slots
 };

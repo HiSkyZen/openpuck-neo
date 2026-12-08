@@ -141,6 +141,12 @@ function renderExtAndXbsx(){
     xbsxEl.rumble.textContent = rum ? "on" : "off"; xbsxEl.rumble.classList.toggle("active", !!rum);
     if(!held(xbsxEl.rumbleScl)) xbsxEl.rumbleScl.value = r[PSF.RUMBLE2] * 2;
     if(!held(xbsxEl.trig)) xbsxEl.trig.value = r[PSF.HAP + HAP.TRIG];
+    const hasImp = r.length > PSF.IMP_GAIN;
+    xbsxEl.impRow.classList.toggle("hide", !hasImp);
+    if(hasImp){
+      if(!held(xbsxEl.imp)){ xbsxEl.imp.value = r[PSF.IMP_GAIN]; xbsxEl.impV.textContent = xbsxEl.impFmt(r[PSF.IMP_GAIN]); }
+      xbsxEl.imp.disabled = r[PSF.HAP + HAP.TRIG] === 0;
+    }
     if(!held(xbsxEl.led)){ xbsxEl.led.value = led; xbsxEl.ledV.textContent = led === 0 ? "Auto" : led + "%"; }
   }
 }
@@ -666,9 +672,17 @@ export function initTypes(){
       for(const [v,lbl] of [[0,"Off"],[1,"Trackpads (default)"],[2,"Grips"],[3,"Trackpads and grips"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; trigSel.appendChild(o); }
       mkRow(gTrig,"Trigger haptics",trigSel);
       trigSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.TRIG,+trigSel.value));
+      // strength, 25 % steps (firmware with PSF.IMP_GAIN: the row stays hidden on older records)
+      const impSl=document.createElement("input"); impSl.type="range"; impSl.min=1; impSl.max=12; impSl.step=1;
+      const impV=document.createElement("span"); impV.className="val";
+      const fmtImp=v=>(v*25)+"%"+(v===4?" (default)":"");
+      impSl.addEventListener("input",()=>{ impV.textContent=fmtImp(+impSl.value); });
+      impSl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.IMP_GAIN,+impSl.value));
+      const impRow=mkRow(gTrig,"Trigger haptics strength",impSl,impV); impRow.classList.add("hide");
       const trigNote=document.createElement("p"); trigNote.className="note";
       setNote(trigNote, N("Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.",
         ["Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.",
+          "Strength scales the trigger motors on both actuators; above 100% the trackpad tones also play louder.",
           "Grips: blends trigger motors into left/right grip rumble.",
           "Trackpads and grips: plays on both actuators at once."]));
       gTrig.appendChild(trigNote);
@@ -688,7 +702,7 @@ export function initTypes(){
       const rumBox=makeStepper(rumScl,{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
       mkRow(gRum,"Grip rumble strength",rumBox);
       rumScl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.RUMBLE2,(+rumScl.value)/2));
-      Object.assign(xbsxEl,{pad:padSel,dpad:dpadSel,padClick:click,padClickV:clickV,padClickFmt:fmtClick,padTick:tick,padTickV:tickV,padTickG:tickG,padTickGV:tickGV,trig:trigSel,led:ledSl,ledV:ledV,rumble:rumBtn,rumbleScl:rumScl});
+      Object.assign(xbsxEl,{pad:padSel,dpad:dpadSel,padClick:click,padClickV:clickV,padClickFmt:fmtClick,padTick:tick,padTickV:tickV,padTickG:tickG,padTickGV:tickGV,trig:trigSel,imp:impSl,impV,impFmt:fmtImp,impRow,led:ledSl,ledV:ledV,rumble:rumBtn,rumbleScl:rumScl});
       // Elite Series 2 tab card
       buildExtCard(sec, PS_XBSX, "Elite Series 2", "elite2");
       host.appendChild(sec); }
