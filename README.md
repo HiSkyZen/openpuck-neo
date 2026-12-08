@@ -1,4 +1,4 @@
 # firmware mirror
 
-OpenPuck .uf2 files from the newest releases, for the config panel to download in-page.
-Rewritten by .github/workflows/fork-release.yml on every build; do not edit by hand.
+OpenPuck .uf2 files of every release and the current nightly, for the config panel to list and download
+in-page (manifest.json, releases.json). Maintained by .github/workflows/firmware-release.yml; do not edit by hand.

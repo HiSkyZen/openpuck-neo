@@ -1,0 +1,32 @@
+{
+ "repo": "HiSkyZen/openpuck-neo",
+ "generated": "2026-12-08T15:59:33Z",
+ "releases": [
+  {
+   "id": 473978035,
+   "tag_name": "26.12.0",
+   "name": "OpenPuck-Neo 26.12.0",
+   "published_at": "2026-12-08T15:59:31Z",
+   "prerelease": false,
+   "body": "OpenPuck-Neo firmware 26.12.0, commit c584874bd8d249db4f47d8c2c6f10041aa98cba3.\n\nFiles: `OpenPuck-26.12.0-standard|factory-reset|debug.uf2/.hex` (Adafruit Feather nRF52840 class boards),\n`SHA256SUMS.txt`, `BUILDINFO.txt`.\n\n- docs: rewrite README and docs for the current state\n- docs: archive the integration records, drop obsolete plans; panel comment\n- ci: CalVer releases (YY.M.N) and plain workflow names\n- firmware: lockout guard forces \"remember last mode\" off; panel reads it back\n- Joy-Con 2 L mouse accumulates like R; 4-slot bond and Steam-order tests\n- GIP: every mode sends the 7E ED 8x Hello ID again\n- panel: single HID naming, delete pairing, impulse strength, layout fixes\n- firmware: Series X keeps its own GIP ID, impulse trigger strength, bond mask\n- format: clang-format 18 the journal v3 changes\n- settings journal v3: every in-play flash write goes through the journal\n- panel: mode labels, single-interface modes, USB pairing, digital triggers\n- firmware: single-interface GIP modes, whole-touchpad pad, Xbox/PS digital triggers\n- GIP: give the Hello device ID the genuine 7E ED 8x prefix\n- GIP Elite 2: genuine 5.23.6.0 metadata, whole-message dispatch, profile codec\n- GIP Elite 2: advertise firmware 5.23.6.0\n- Move the whole panel into panel/ and side tools into tools/\n- docs: one docs/ tree, updated to the current firmware and release model\n- Build only the mainline puck; drop upstream-only workflows\n- GIP: 0x06 security handshake, device side, and the USB opt-out\n- GIP Elite 2: Quick Access + Start picks the profile; the puck applies it\n- GIP Series X|S: match the genuine 1914's handshake byte for byte\n- GIP Elite 2: Accessories-app profile protocol, fw 5.17 input report, clock probe\n- GIP: enumerate with the genuine pad's descriptors; GIP modes drop WebUSB\n- GIP: no mode lets usbccgp split the GIP interface off; descriptor and boot guards\n- xbox_gip: complete MS-GIPUSB device behaviour and fix Composite enumeration\n- Fix Xbox GIP protocol, add XBSX binds & touchpad toggle, overhaul panel UX and i18n\n- fix(tests): fix button_map, hd_rumble, and xinput host test suites\n- feat: mainline/variant mode UX, Xbox Series X/Elite 2 GIP, and DualSense Edge\n- Log levels: a flash save or the journal write-back is info, not a wedge\n- tests/storage: include settings_journal.h for the cfg.bin slot assert\n",
+   "html_url": "https://github.com/HiSkyZen/openpuck-neo/releases/tag/26.12.0",
+   "assets": [
+    {
+     "name": "OpenPuck-26.12.0-debug.uf2",
+     "size": 618496,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/26.12.0/OpenPuck-26.12.0-debug.uf2"
+    },
+    {
+     "name": "OpenPuck-26.12.0-factory-reset.uf2",
+     "size": 612352,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/26.12.0/OpenPuck-26.12.0-factory-reset.uf2"
+    },
+    {
+     "name": "OpenPuck-26.12.0-standard.uf2",
+     "size": 611840,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/26.12.0/OpenPuck-26.12.0-standard.uf2"
+    }
+   ]
+  }
+ ]
+}
