@@ -104,6 +104,9 @@ enum GipBtn1 : uint8_t {
 #define GIP_SERIES_EXT_CAPS0 0x17u
 #define GIP_SERIES_EXT_CAPS1 0x07u
 #define GIP_ANNOUNCE_MS 500u
+// Longest fragmented host message accepted (a 0x06 certificate exchange
+// message; a 0x4D write is at most 3 + 56 bytes)
+#define GIP_RX_ASM_MAX 320u
 
 // ---- 0x06 Security ----
 // Layout from medusalix/xone auth/auth.c and the genuine Series X|S <->
@@ -132,7 +135,6 @@ enum GipBtn1 : uint8_t {
 // "declined": no capture shows a device-side refusal; any non-zero error
 // byte makes xone stop (auth.c: hdr->error -> -EPROTO)
 #define GIP_AUTH_ERR_DECLINED 0x01u
-#define GIP_AUTH_RX_MAX 320u
 enum GipAuthState : uint8_t {
 	GIP_AUTH_IDLE = 0,
 	GIP_AUTH_HELLO, // Hello acknowledged
@@ -207,18 +209,6 @@ static inline uint16_t gipGetLe16(const uint8_t *p)
 	return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
 }
 
-static inline void gipPutMsgDesc(uint8_t *p, uint8_t cmd, uint16_t maxLen,
-				 uint16_t flags)
-{
-	// 23-byte MS-GIPUSB client message descriptor (length=0x0017, dataType=1)
-	memset(p, 0, 23u);
-	gipPutLe16(p + 0, 23u);
-	p[2] = cmd;
-	gipPutLe16(p + 3, maxLen);
-	gipPutLe16(p + 5, 1u);
-	gipPutLe16(p + 7, flags);
-}
-
 // The 0x04 metadata a genuine Series X|S (1914, fw 5.9.2709) sends Windows,
 // reassembled from a USB capture of the user's controller: 0x20 input up to
 // 44 B, 0x09 rumble 60 B, nine device -> host and eight host -> device
@@ -247,109 +237,61 @@ static const uint8_t GIP_SERIES_META[236] = {
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 
-// Build a GIP 0x04 binary metadata descriptor into out[0..cap-1]. Returns total
-// byte length. Layout matches MS-GIPUSB / xone / GP2040-CE:
-//   [0..15]  header (offset=16, format 1.0, totalLen at bytes 14..15)
-//   [16..37] device metadata offset table (22 B, offsets relative to byte 16)
-//   payload sections: fw_versions, audio_formats, caps_out, caps_in, classes,
-//   interfaces (3 GUIDs for Elite 2, 4 incl. IConsoleFunctionMap for Series X),
-//   and client message descriptors (0x20 input, 0x0C unmapped for Elite 2, 0x09 rumble).
-static inline uint16_t gipBuildMetadataDesc(uint8_t *out, uint16_t cap,
-					    bool isElite2)
-{
-	static const uint8_t kOutCmds[] = { 0x01, 0x02, 0x03, 0x04,
-					    0x06, 0x07, 0x1E };
-	static const uint8_t kInCmds[] = { 0x01, 0x04, 0x05, 0x06, 0x0A, 0x1E };
-	static const char kPrefType[] = "Windows.Xbox.Input.Gamepad";
-	// Little-endian GUIDs per MS-GIPUSB
-	static const uint8_t kGuids[4][16] = {
-		// Windows.Xbox.Input.IController {9776FF56-9BFD-4581-AD45-B645BBA526D6}
-		{ 0x56, 0xFF, 0x76, 0x97, 0xFD, 0x9B, 0x81, 0x45, 0xAD, 0x45,
-		  0xB6, 0x45, 0xBB, 0xA5, 0x26, 0xD6 },
-		// Microsoft.Xbox.Input.IGamepad {082E402C-07DF-45E1-A5AB-A3127AF197B5}
-		{ 0x2C, 0x40, 0x2E, 0x08, 0xDF, 0x07, 0xE1, 0x45, 0xA5, 0xAB,
-		  0xA3, 0x12, 0x7A, 0xF1, 0x97, 0xB5 },
-		// Windows.Xbox.Input.INavigationController {B8F31FE7-7386-40E9-A9F8-2F21263ACFB7}
-		{ 0xE7, 0x1F, 0xF3, 0xB8, 0x86, 0x73, 0xE9, 0x40, 0xA9, 0xF8,
-		  0x2F, 0x21, 0x26, 0x3A, 0xCF, 0xB7 },
-		// Windows.Xbox.Input.IConsoleFunctionMap {ECDDD2FE-D387-4294-BD96-1A712E3DC77D}
-		{ 0xFE, 0xD2, 0xDD, 0xEC, 0x87, 0xD3, 0x94, 0x42, 0xBD, 0x96,
-		  0x1A, 0x71, 0x2E, 0x3D, 0xC7, 0x7D },
-	};
-	const uint8_t guidCount = isElite2 ? 3u : 4u;
-	const uint8_t msgCount = isElite2 ? 3u : 2u;
-	const uint16_t prefLen = (uint16_t)(sizeof(kPrefType) - 1u);
+// The 0x04 metadata of a genuine Elite Series 2 on firmware 5.23.6.0, byte
+// for byte: the 468-byte block the firmware hands its Identify sender
+// (update image offset 0xD4744, VA 0x1007D644; 5.22.16.0 differs only in
+// the firmware minor). Two classes (Windows.Xbox.Input.Gamepad and
+// Microsoft.Xbox.Input.ProgrammableGamepad), twelve interface GUIDs (the
+// USB security opt-out {7A34CE77-...} among them), ten device -> host and
+// nine host -> device system commands, six client messages: 0x20 input 47,
+// 0x0C unmapped input 17, 0x09 rumble 60, 0x4D profile 64 (flags 0x1A),
+// 0x1E 64 (flags 0x22), 0x0E LED 9. Offsets pass 255, so every length and
+// offset that walks it is 16-bit.
+#define GIP_ELITE_META_LEN 468u
+static const uint8_t GIP_ELITE_META[GIP_ELITE_META_LEN] = {
+	0x10, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0xD4, 0x01, 0x39, 0x01, 0x16, 0x00, 0x1B, 0x00, 0x1C, 0x00,
+	0x27, 0x00, 0x31, 0x00, 0x78, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x01, 0x05, 0x00, 0x17, 0x00, 0x00, 0x0A, 0x01, 0x02, 0x03,
+	0x04, 0x06, 0x07, 0x0C, 0x0D, 0x1C, 0x1E, 0x09, 0x01, 0x04, 0x05, 0x06,
+	0x0A, 0x0C, 0x0D, 0x1C, 0x1E, 0x02, 0x1A, 0x00, 0x57, 0x69, 0x6E, 0x64,
+	0x6F, 0x77, 0x73, 0x2E, 0x58, 0x62, 0x6F, 0x78, 0x2E, 0x49, 0x6E, 0x70,
+	0x75, 0x74, 0x2E, 0x47, 0x61, 0x6D, 0x65, 0x70, 0x61, 0x64, 0x28, 0x00,
+	0x4D, 0x69, 0x63, 0x72, 0x6F, 0x73, 0x6F, 0x66, 0x74, 0x2E, 0x58, 0x62,
+	0x6F, 0x78, 0x2E, 0x49, 0x6E, 0x70, 0x75, 0x74, 0x2E, 0x50, 0x72, 0x6F,
+	0x67, 0x72, 0x61, 0x6D, 0x6D, 0x61, 0x62, 0x6C, 0x65, 0x47, 0x61, 0x6D,
+	0x65, 0x70, 0x61, 0x64, 0x0C, 0x56, 0xFF, 0x76, 0x97, 0xFD, 0x9B, 0x81,
+	0x45, 0xAD, 0x45, 0xB6, 0x45, 0xBB, 0xA5, 0x26, 0xD6, 0x2C, 0x40, 0x2E,
+	0x08, 0xDF, 0x07, 0xE1, 0x45, 0xA5, 0xAB, 0xA3, 0x12, 0x7A, 0xF1, 0x97,
+	0xB5, 0xE7, 0x1F, 0xF3, 0xB8, 0x86, 0x73, 0xE9, 0x40, 0xA9, 0xF8, 0x2F,
+	0x21, 0x26, 0x3A, 0xCF, 0xB7, 0xFE, 0xD2, 0xDD, 0xEC, 0x87, 0xD3, 0x94,
+	0x42, 0xBD, 0x96, 0x1A, 0x71, 0x2E, 0x3D, 0xC7, 0x7D, 0x66, 0xDC, 0x58,
+	0xF7, 0x2C, 0x02, 0xB8, 0x48, 0xA4, 0xF6, 0x45, 0x7B, 0xA8, 0x0E, 0x2A,
+	0x5B, 0xF7, 0x9F, 0xD1, 0x37, 0xC6, 0xB5, 0xD1, 0x49, 0xA7, 0x5E, 0x03,
+	0xB2, 0x4B, 0xEF, 0x8C, 0x89, 0x4D, 0x03, 0xC1, 0x31, 0xB7, 0xB5, 0x51,
+	0x45, 0x98, 0x13, 0x87, 0x69, 0xD4, 0xA0, 0xE4, 0xF9, 0x6B, 0xE5, 0xF2,
+	0x87, 0xBB, 0xC3, 0xB1, 0x49, 0x82, 0x65, 0xFF, 0xFF, 0xF3, 0x77, 0x99,
+	0xEE, 0x1E, 0x9B, 0xAD, 0x34, 0xAD, 0x36, 0xB5, 0x4F, 0x8A, 0xC7, 0x17,
+	0x23, 0x4C, 0x9F, 0x54, 0x6F, 0x94, 0xB6, 0xE0, 0x88, 0xD9, 0x6B, 0x16,
+	0x44, 0xA5, 0x60, 0xE7, 0xFA, 0xFD, 0xFA, 0x52, 0x8F, 0x77, 0xCE, 0x34,
+	0x7A, 0xE2, 0x7D, 0xC6, 0x45, 0x8C, 0xA4, 0x00, 0x42, 0xC0, 0x8B, 0xD9,
+	0x4A, 0xC0, 0xC8, 0x96, 0xEA, 0x16, 0xB2, 0x8B, 0x44, 0xBE, 0x80, 0x7E,
+	0x5D, 0xEB, 0x06, 0x98, 0xE2, 0x06, 0x17, 0x00, 0x20, 0x2F, 0x00, 0x01,
+	0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x17, 0x00, 0x0C, 0x11, 0x00, 0x01, 0x00,
+	0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x17, 0x00, 0x09, 0x3C, 0x00, 0x01, 0x00, 0x08,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x17, 0x00, 0x4D, 0x40, 0x00, 0x01, 0x00, 0x1A, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x17, 0x00, 0x1E, 0x40, 0x00, 0x01, 0x00, 0x22, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x17, 0x00, 0x0E, 0x09, 0x00, 0x01, 0x00, 0x08, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
 
-	// Offsets inside the DeviceMetadata section (relative to out + 16)
-	const uint16_t offFw = 22u;
-	const uint16_t offAudio = (uint16_t)(offFw + 1u + 4u);
-	const uint16_t offCapOut = (uint16_t)(offAudio + 1u);
-	const uint16_t offCapIn = (uint16_t)(offCapOut + 1u + sizeof(kOutCmds));
-	const uint16_t offClasses = (uint16_t)(offCapIn + 1u + sizeof(kInCmds));
-	const uint16_t offIfaces = (uint16_t)(offClasses + 1u + 2u + prefLen);
-	const uint16_t offMsgs =
-		(uint16_t)(offIfaces + 1u + (uint16_t)guidCount * 16u);
-	const uint16_t totalLen =
-		(uint16_t)(16u + offMsgs + 1u + (uint16_t)msgCount * 23u);
-	if (cap < totalLen)
-		return 0;
-
-	memset(out, 0, totalLen);
-	// Header (16 bytes): device block at 16, format 1.0, totalLen at [14..15]
-	gipPutLe16(out + 0, 16u);
-	gipPutLe16(out + 2, 1u);
-	gipPutLe16(out + 14, totalLen);
-
-	// DeviceMetadata offset table (22 bytes at out + 16; bytes [16..21] reserved 0)
-	uint8_t *dm = out + 16;
-	gipPutLe16(dm + 0, offMsgs);
-	gipPutLe16(dm + 2, offFw);
-	gipPutLe16(dm + 4, offAudio);
-	gipPutLe16(dm + 6, offCapOut);
-	gipPutLe16(dm + 8, offCapIn);
-	gipPutLe16(dm + 10, offClasses);
-	gipPutLe16(dm + 12, offIfaces);
-	gipPutLe16(dm + 14, 0u); // no HID descriptor
-
-	// Firmware versions: 1 entry (5.23, matches 0x02 Announce)
-	dm[offFw] = 1u;
-	gipPutLe16(dm + offFw + 1, 5u);
-	gipPutLe16(dm + offFw + 3, GIP_ELITE_FW_MINOR);
-
-	// Audio formats: none
-	dm[offAudio] = 0u;
-
-	// System commands device -> host (capabilities_out)
-	dm[offCapOut] = (uint8_t)sizeof(kOutCmds);
-	memcpy(dm + offCapOut + 1, kOutCmds, sizeof(kOutCmds));
-
-	// System commands host -> device (capabilities_in)
-	dm[offCapIn] = (uint8_t)sizeof(kInCmds);
-	memcpy(dm + offCapIn + 1, kInCmds, sizeof(kInCmds));
-
-	// Classes ("Windows.Xbox.Input.Gamepad")
-	dm[offClasses] = 1u;
-	gipPutLe16(dm + offClasses + 1, prefLen);
-	memcpy(dm + offClasses + 3, kPrefType, prefLen);
-
-	// Supported interface GUIDs
-	dm[offIfaces] = guidCount;
-	memcpy(dm + offIfaces + 1, kGuids, (size_t)guidCount * 16u);
-
-	// Client message descriptors (flags: 0x0010 = upstream, 0x0008 = downstream)
-	uint8_t *mp = dm + offMsgs;
-	*mp++ = msgCount;
-	gipPutMsgDesc(mp, GIP_CMD_INPUT, isElite2 ? GIP_ELITE_INPUT_LEN : 32u,
-		      0x0010u);
-	mp += 23u;
-	if (isElite2) {
-		gipPutMsgDesc(mp, GIP_CMD_UNMAPPED, 17u, 0x0010u);
-		mp += 23u;
-	}
-	gipPutMsgDesc(mp, GIP_CMD_RUMBLE, 60u, 0x0008u);
-
-	return totalLen;
-}
+// Room for the longest metadata plus the opt-out GUID
+#define GIP_META_CAP 512u
 
 // Per-motor timed envelope for GIP 0x09 rumble (duration, off-delay, repeat).
 struct GipMotorEnv {
@@ -476,7 +418,7 @@ struct GipProto {
 	uint16_t pid;
 	bool isElite2;
 
-	uint8_t desc[256];
+	uint8_t desc[GIP_META_CAP];
 	uint16_t descLen;
 	// The USB serial's 14 digits (gipSerialDigits): 0x1E Get Serial
 	// returns the same ones, as a genuine controller does. All zero ->
@@ -529,12 +471,23 @@ struct GipProto {
 	// bytes still missing of the chunked message the ACK is for
 	uint16_t ackRemain;
 
-	// 0x06: host message reassembly, one pending single-packet reply
+	// Host -> device fragmented message being put back together. Every
+	// command goes through it (0x06 certificates, a 0x4D page split by the
+	// host): a handler sees a message once, whole, never a fragment.
+	bool rxAsmActive;
+	bool rxAsmDone;
+	uint8_t rxAsmCmd;
+	uint8_t rxAsmFlags;
+	uint8_t rxAsmSeq;
+	uint16_t rxAsmTotal;
+	uint16_t rxAsmHave;
+	uint8_t rxAsm[GIP_RX_ASM_MAX];
+	// fragments dropped: wrong message, gap, past the total, too long
+	uint16_t rxAsmDrops;
+
+	// 0x06: one pending single-packet reply
 	bool authOptOut;
 	uint8_t authState;
-	uint8_t authRx[GIP_AUTH_RX_MAX];
-	uint16_t authRxTotal;
-	uint16_t authRxHave;
 	bool authReplyPending;
 	uint8_t authSeq;
 	uint8_t authReplyLen;
@@ -559,13 +512,29 @@ struct GipProto {
 	uint8_t vendorBuf[GIP_MAX_PACKET];
 	bool guidePending;
 
-	// Elite 2 profile store (the mode owns it; null on Series X|S)
+	// Elite 2 profile store as last committed (the mode owns it and runs
+	// the active profile from it; null on Series X|S)
 	Elite2Store *e2;
+	// Pages and name written since the last commit. Reads see them; the
+	// running profile and flash do not until a 0x4D sub 0x03 commits, and
+	// a restart drops them, so an aborted save changes nothing.
+	Elite2Store e2Stage;
+	bool e2StageValid;
 	// pages written since the last 0x4D sub 0x03: the next one commits
 	bool e2Dirty;
 	// a commit asked for: the mode persists e2 and clears this
 	bool e2PersistReq;
+	// a page write was answered: a genuine Elite 2 follows each reply
+	// with a 0x0C report (the mode sends it when 0x0C is enabled)
+	bool e2UnmappedKick;
+	// 0x0E live LED preview (the app's colour picker), kept apart from
+	// the colour the profile stores (map bytes 44..48): a commit or a
+	// restart ends it, so a cancelled edit falls back to the stored one.
+	// The RGB comes already scaled by the brightness slider; byte 1 is
+	// 0xFF for the default colour, as in the stored page.
+	bool e2LedPreview;
 	uint8_t e2LedMode;
+	uint8_t e2LedFlag;
 	uint8_t e2LedRgb[3];
 
 	// 0x0D reply: host time echoed, receive time
@@ -593,28 +562,44 @@ struct GipProto {
 	// Diagnostics: packets the decoder rejected, Extended Commands answered
 	// NOT_SUPPORTED, and metadata fragments resent after an ACK timeout.
 	uint16_t rxBad;
+	uint16_t rxUnhandled;
 	uint16_t extUnsupported;
 	uint16_t idTxResends;
 
 	GipRumbleState rumble;
 };
 
+// True if the metadata's interface list already names this GUID
+static inline bool gipMetaHasGuid(const uint8_t *d, uint16_t len,
+				  const uint8_t guid[16])
+{
+	if (len < 16u + 22u)
+		return false;
+	const uint8_t *dm = d + 16;
+	const uint16_t offIfaces = gipGetLe16(dm + 12);
+	if (16u + (uint32_t)offIfaces >= len)
+		return false;
+	const uint16_t n = dm[offIfaces];
+	if (16u + offIfaces + 1u + (uint32_t)n * 16u > len)
+		return false;
+	for (uint16_t i = 0; i < n; i++)
+		if (!memcmp(dm + offIfaces + 1u + i * 16u, guid, 16))
+			return true;
+	return false;
+}
+
 // Put the security opt-out GUID at the end of the metadata's interface
-// list (after the last GUID, before the message descriptors). False if
-// it is there already or does not fit.
+// list (after the last GUID, before the message descriptors). False if it
+// does not fit or the list is not directly followed by the messages.
 static inline bool gipMetaAddOptOut(uint8_t *d, uint16_t *len, uint16_t cap)
 {
 	uint8_t *dm = d + 16;
 	const uint16_t offMsgs = gipGetLe16(dm + 0);
 	const uint16_t offIfaces = gipGetLe16(dm + 12);
-	const uint8_t n = dm[offIfaces];
-	const uint16_t at = (uint16_t)(16u + offIfaces + 1u + n * 16u);
-	if (*len + 16u > cap || at != 16u + offMsgs)
+	const uint16_t n = dm[offIfaces];
+	const uint32_t at = 16u + offIfaces + 1u + n * 16u;
+	if ((uint32_t)*len + 16u > cap || n >= 0xFFu || at != 16u + offMsgs)
 		return false;
-	for (uint8_t i = 0; i < n; i++)
-		if (!memcmp(dm + offIfaces + 1 + i * 16, GIP_AUTH_OPT_OUT_GUID,
-			    16))
-			return false;
 	memmove(d + at + 16, d + at, *len - at);
 	memcpy(d + at, GIP_AUTH_OPT_OUT_GUID, 16);
 	dm[offIfaces] = (uint8_t)(n + 1u);
@@ -622,6 +607,29 @@ static inline bool gipMetaAddOptOut(uint8_t *d, uint16_t *len, uint16_t cap)
 	*len = (uint16_t)(*len + 16u);
 	gipPutLe16(d + 14, *len);
 	return true;
+}
+
+// Windows treats a 045E device whose Hello device ID lacks the bits
+// 0x80ED7E (ID read little-endian: byte 0 & 0x7E, byte 1 & 0xED, byte 2 &
+// 0x80) as one with a corrupt EEPROM: xboxgip!gipCheckFirmwareUpdateNeeded
+// sets the firmware-corrupt flag behind IsFirmwareCorrupted and
+// Windows.Gaming.Input!FwUpdateGetCorruptedReason returns EEPROMCorrupt, so
+// the Accessories app shows "update required" whatever the firmware version.
+// Genuine IDs start 7E ED 8x; keep that prefix and the unit's other bits.
+#define GIP_MS_ID_MASK 0x80ED7Eu
+
+static inline void gipApplyMsIdPattern(uint8_t addr[6])
+{
+	addr[0] = 0x7Eu;
+	addr[1] = 0xEDu;
+	addr[2] = (uint8_t)(addr[2] | 0x80u);
+}
+
+static inline bool gipIdLooksGenuine(const uint8_t addr[6])
+{
+	const uint32_t lo = (uint32_t)addr[0] | ((uint32_t)addr[1] << 8) |
+			    ((uint32_t)addr[2] << 16);
+	return (lo & GIP_MS_ID_MASK) == GIP_MS_ID_MASK;
 }
 
 static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
@@ -633,19 +641,24 @@ static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
 	g->pid = pid;
 	g->isElite2 = isElite2;
 	if (isElite2) {
-		g->descLen =
-			gipBuildMetadataDesc(g->desc, sizeof(g->desc), true);
+		memcpy(g->desc, GIP_ELITE_META, GIP_ELITE_META_LEN);
+		g->descLen = GIP_ELITE_META_LEN;
 	} else {
 		memcpy(g->desc, GIP_SERIES_META, sizeof(GIP_SERIES_META));
 		g->descLen = (uint16_t)sizeof(GIP_SERIES_META);
 	}
 }
 
-// Opt out of the USB security exchange (metadata gets the opt-out GUID).
-// Off by default: the genuine metadata, which makes Windows run it.
+// Opt out of the USB security exchange. The Elite 2 metadata carries the
+// opt-out GUID already (authOptOut is then true without a change); the
+// Series X|S metadata gets it appended. Off by default.
 static inline void gipProtoSetAuthOptOut(GipProto *g, bool on)
 {
-	if (on && !g->authOptOut)
+	if (!on || g->authOptOut)
+		return;
+	if (gipMetaHasGuid(g->desc, g->descLen, GIP_AUTH_OPT_OUT_GUID))
+		g->authOptOut = true;
+	else
 		g->authOptOut =
 			gipMetaAddOptOut(g->desc, &g->descLen, sizeof(g->desc));
 }
@@ -668,8 +681,10 @@ static inline void gipProtoRestart(GipProto *g)
 	g->idTxReady = false;
 	g->ackPending = false;
 	g->authState = GIP_AUTH_IDLE;
-	g->authRxTotal = 0;
-	g->authRxHave = 0;
+	g->rxAsmActive = false;
+	g->rxAsmDone = false;
+	g->rxAsmTotal = 0;
+	g->rxAsmHave = 0;
 	g->authReplyPending = false;
 	g->statusPending = false;
 	g->extPending = false;
@@ -679,6 +694,10 @@ static inline void gipProtoRestart(GipProto *g)
 	g->neutralInputPending = false;
 	g->offStatusPending = false;
 	g->resetPending = false;
+	g->e2StageValid = false;
+	g->e2Dirty = false;
+	g->e2UnmappedKick = false;
+	g->e2LedPreview = false;
 	gipRumbleStopAll(&g->rumble);
 }
 
@@ -690,10 +709,11 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	out[2] = gipNextSeq(g->seqSys);
 	out[3] = 28u;
 	uint8_t *p = out + 4;
-	// Device ID: 6 unit-derived bytes + 00 00, the layout genuine Microsoft
-	// controllers use (a MAC-style ID; see MS-GIPUSB Table 1). The spec's
-	// random 0000FFFB form is for third-party IDs; a stable ID keeps Windows
-	// from creating a new device instance on every boot.
+	// Device ID: 6 bytes + 00 00, the layout genuine Microsoft controllers
+	// use (a MAC-style ID; see MS-GIPUSB Table 1), with the 7E ED 8x prefix
+	// of gipApplyMsIdPattern. The spec's random 0000FFFB form is for
+	// third-party IDs; a stable ID keeps Windows from creating a new device
+	// instance on every boot.
 	memcpy(p + 0, g->addr, 6);
 	p[6] = 0;
 	p[7] = 0;
@@ -829,16 +849,44 @@ static inline void gipStageVendorReply(GipProto *g, uint8_t seq, uint8_t sub,
 	g->vendorPending = true;
 }
 
+// The profile data reads and writes see: staged edits over the committed
+// store
+static inline Elite2Store *gipE2View(GipProto *g)
+{
+	return g->e2StageValid ? &g->e2Stage : g->e2;
+}
+
+static inline Elite2Store *gipE2Stage(GipProto *g)
+{
+	if (!g->e2StageValid) {
+		g->e2Stage = *g->e2;
+		g->e2StageValid = true;
+	}
+	return &g->e2Stage;
+}
+
+// Primary (unshifted) page pair of the running profile, 0 for none
+static inline uint8_t gipE2ActivePage(const GipProto *g)
+{
+	const uint8_t a = g->e2 ? g->e2->active : 0u;
+	return a ? (uint8_t)(E2_PAGE_FIRST + 2u * (a - 1u)) : 0u;
+}
+
 // Elite 2 0x4D sub-commands from the Accessories app (elite2_profile.h).
 // Replies as captured: 07 -> 07 <arg>, 03 -> 03 00, 02 page size -> 02 00
 // page size <data>, 01 page size <data> -> 01 00 page, 04 <name> -> 04 00,
-// 05 -> 05 00 <name>. Status 01 marks a page or length the controller does
-// not have (inferred: no capture shows a refusal).
+// 05 -> 05 00 <name>. With a profile running (captured with profile 3), 03
+// answers 03 80 <its first page> and a write to that profile's unshifted
+// pages 01 80 <page>; its shift pages and other profiles still get 00.
+// Status 01 marks a page, length or format the controller does not take
+// (inferred: no capture shows a refusal). Nothing is changed by a refused
+// request.
 static inline void gipEliteVendor(GipProto *g, uint8_t seq, const uint8_t *pl,
 				  uint16_t plen)
 {
 	uint8_t tmp[E2_MAP_LEN + 2u];
 	const uint8_t sub = pl[0];
+	const uint8_t live = gipE2ActivePage(g);
 	switch (sub) {
 	case 0x07:
 		g->eliteUnmapped = true;
@@ -848,18 +896,24 @@ static inline void gipEliteVendor(GipProto *g, uint8_t seq, const uint8_t *pl,
 	case 0x03:
 		// unlock before the writes and commit after them are the same
 		// command: whichever follows a write commits
-		if (g->e2Dirty) {
+		if (g->e2Dirty && g->e2 && g->e2StageValid) {
+			*g->e2 = g->e2Stage;
+			g->e2StageValid = false;
 			g->e2Dirty = false;
 			g->e2PersistReq = true;
+			g->e2LedPreview = false;
 		}
-		gipStageVendorReply(g, seq, sub, 0x00u, nullptr, 0);
+		if (live)
+			gipStageVendorReply(g, seq, sub, 0x80u, &live, 1);
+		else
+			gipStageVendorReply(g, seq, sub, 0x00u, nullptr, 0);
 		break;
 	case 0x02: {
 		const uint8_t page = plen >= 2 ? pl[1] : 0;
 		const uint8_t size = plen >= 3 ? pl[2] : 0;
 		tmp[0] = page;
 		tmp[1] = size;
-		if (g->e2 && e2ReadPage(g->e2, page, size, tmp + 2))
+		if (g->e2 && e2ReadPage(gipE2View(g), page, size, tmp + 2))
 			gipStageVendorReply(g, seq, sub, 0x00u, tmp,
 					    (uint8_t)(2u + size));
 		else
@@ -869,18 +923,25 @@ static inline void gipEliteVendor(GipProto *g, uint8_t seq, const uint8_t *pl,
 	case 0x01: {
 		const uint8_t page = plen >= 2 ? pl[1] : 0;
 		const uint8_t size = plen >= 3 ? pl[2] : 0;
-		const uint8_t avail = plen > 3 ? (uint8_t)(plen - 3u) : 0;
-		const bool ok = g->e2 &&
-				e2WritePage(g->e2, page, size, pl + 3, avail);
+		const uint16_t avail = plen > 3 ? (uint16_t)(plen - 3u) : 0;
+		bool ok = g->e2 && e2PageWritable(page, size, pl + 3, avail);
 		if (ok)
+			ok = e2WritePage(gipE2Stage(g), page, size, pl + 3,
+					 avail);
+		if (ok) {
 			g->e2Dirty = true;
-		gipStageVendorReply(g, seq, sub, ok ? 0x00u : 0x01u, &page, 1);
+			g->e2UnmappedKick = true;
+		}
+		const uint8_t st = !ok				    ? 0x01u :
+				   (live && (page & 0xFEu) == live) ? 0x80u :
+								      0x00u;
+		gipStageVendorReply(g, seq, sub, st, &page, 1);
 		break;
 	}
 	case 0x04: {
 		const bool ok = g->e2 && plen >= 1u + E2_NAME_LEN;
 		if (ok) {
-			memcpy(g->e2->name, pl + 1, E2_NAME_LEN);
+			memcpy(gipE2Stage(g)->name, pl + 1, E2_NAME_LEN);
 			g->e2Dirty = true;
 		}
 		gipStageVendorReply(g, seq, sub, ok ? 0x00u : 0x01u, nullptr,
@@ -889,8 +950,8 @@ static inline void gipEliteVendor(GipProto *g, uint8_t seq, const uint8_t *pl,
 	}
 	case 0x05:
 		if (g->e2)
-			gipStageVendorReply(g, seq, sub, 0x00u, g->e2->name,
-					    E2_NAME_LEN);
+			gipStageVendorReply(g, seq, sub, 0x00u,
+					    gipE2View(g)->name, E2_NAME_LEN);
 		else
 			gipStageVendorReply(g, seq, sub, 0x01u, nullptr, 0);
 		break;
@@ -898,6 +959,15 @@ static inline void gipEliteVendor(GipProto *g, uint8_t seq, const uint8_t *pl,
 		// unknown sub-commands get only the ACK they ask for
 		break;
 	}
+}
+
+// 0x0E 00 <default flag> R G B (captured: 0e 00 07 05 00 00 ff 6d 20)
+static inline void gipEliteLedPreview(GipProto *g, const uint8_t *pl)
+{
+	g->e2LedPreview = true;
+	g->e2LedMode = pl[0];
+	g->e2LedFlag = pl[1];
+	memcpy(g->e2LedRgb, pl + 2, 3);
 }
 
 static inline uint8_t gipBuildTimeSync(GipProto *g, uint8_t out[GIP_MAX_PACKET])
@@ -1261,6 +1331,114 @@ static inline void gipAuthOnMessage(GipProto *g, uint8_t seq, const uint8_t *m,
 	gipAuthReply(g, seq, r, sizeof r);
 }
 
+// Put one host fragment in place. Returns the whole message once its last
+// byte has arrived (exactly once per message), else null. The first
+// fragment's offset field is the total length (MS-GIPUSB 2.2.10.4).
+// Fragments of another message, beyond the bytes held so far (a gap the
+// host resends from the ACKed count) or past the total are dropped; a
+// repeat of bytes already held is harmless.
+static inline const uint8_t *gipRxAssemble(GipProto *g, uint8_t cmd,
+					   uint8_t flags, uint8_t seq,
+					   uint16_t off, const uint8_t *pl,
+					   uint16_t plen)
+{
+	const uint8_t sys = (uint8_t)(flags & GIP_FLAG_SYSTEM);
+	const bool same = g->rxAsmActive && g->rxAsmCmd == cmd &&
+			  g->rxAsmSeq == seq &&
+			  (g->rxAsmFlags & GIP_FLAG_SYSTEM) == sys;
+	if (flags & GIP_FLAG_CHUNK_START) {
+		// a resent first fragment of a message already handed over
+		// must not run it twice
+		if (same && g->rxAsmDone)
+			return nullptr;
+		if (!off || off > GIP_RX_ASM_MAX) {
+			g->rxAsmActive = false;
+			g->rxAsmDrops++;
+			return nullptr;
+		}
+		g->rxAsmActive = true;
+		g->rxAsmDone = false;
+		g->rxAsmCmd = cmd;
+		g->rxAsmFlags = flags;
+		g->rxAsmSeq = seq;
+		g->rxAsmTotal = off;
+		g->rxAsmHave = 0;
+		off = 0;
+	} else if (!same || g->rxAsmDone) {
+		if (!same)
+			g->rxAsmDrops++;
+		return nullptr;
+	}
+	const uint32_t end = (uint32_t)off + plen;
+	if (off > g->rxAsmHave || end > g->rxAsmTotal) {
+		g->rxAsmDrops++;
+		return nullptr;
+	}
+	memcpy(g->rxAsm + off, pl, plen);
+	if (end > g->rxAsmHave)
+		g->rxAsmHave = (uint16_t)end;
+	if (g->rxAsmHave != g->rxAsmTotal)
+		return nullptr;
+	g->rxAsmDone = true;
+	return g->rxAsm;
+}
+
+// A complete host message (one packet, or reassembled fragments)
+static inline void gipProtoDispatch(GipProto *g, uint8_t cmd, uint8_t flags,
+				    uint8_t seq, const uint8_t *pl,
+				    uint16_t plen, unsigned long nowMs)
+{
+	const bool sys = (flags & GIP_FLAG_SYSTEM) != 0;
+	if (sys && cmd == GIP_CMD_POWER && plen >= 1) {
+		g->announced = true;
+		gipProtoSetState(g, pl, plen, nowMs);
+	} else if (sys && cmd == GIP_CMD_AUTH) {
+		g->announced = true;
+		gipAuthOnMessage(g, seq, pl, plen, nowMs);
+	} else if (sys && cmd == GIP_CMD_LED) {
+		g->announced = true;
+		if (plen >= 3 && pl[0] == 0x00u) {
+			g->ledPattern = pl[1];
+			g->ledIntensity = pl[2];
+		}
+	} else if (sys && cmd == GIP_CMD_SERIAL && plen >= 1) {
+		g->announced = true;
+		g->extPending = true;
+		g->extSub = pl[0];
+		g->extSeq = seq;
+		if (pl[0] == GIP_EXT_GET_CAPS ||
+		    pl[0] == GIP_EXT_GET_TELEMETRY ||
+		    pl[0] == GIP_EXT_GET_SERIAL) {
+			g->extStatus = GIP_EXT_OK;
+		} else {
+			// e.g. 0x0F/0x10 stick calibration (genuine 5.19+ only):
+			// the spec requires an explicit NOT_SUPPORTED
+			g->extStatus = GIP_EXT_NOT_SUPPORTED;
+			g->extUnsupported++;
+		}
+	} else if (!sys && cmd == GIP_CMD_RUMBLE) {
+		g->announced = true;
+		gipRumbleApply(&g->rumble, pl,
+			       (uint8_t)(plen > 0xFFu ? 0xFFu : plen), nowMs);
+	} else if (sys && cmd == GIP_CMD_TIME_SYNC && plen >= 5) {
+		g->announced = true;
+		memcpy(g->syncEcho, pl + 1, 4);
+		g->syncRxUs = g->nowUs;
+		g->syncPending = true;
+	} else if (!sys && cmd == GIP_CMD_ELITE_LED && g->isElite2 &&
+		   plen >= 5) {
+		gipEliteLedPreview(g, pl);
+	} else if (!sys && cmd == GIP_CMD_VENDOR && g->isElite2 && plen >= 1) {
+		g->announced = true;
+		gipEliteVendor(g, seq, pl, plen);
+	} else {
+		// Anything else, e.g. a system 0x0C (Xbox firmware update) or
+		// 0x1C, is never answered or acted on; it still gets the ACK it
+		// asks for.
+		g->rxUnhandled++;
+	}
+}
+
 // Handle one host->device GIP packet received on the interrupt OUT endpoint.
 static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 				unsigned long nowMs)
@@ -1294,7 +1472,6 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 	if (off + plen > len)
 		plen = (uint16_t)(len - off);
 	const uint8_t *pl = buf + off;
-	bool chunkAcked = false;
 
 	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_ACK && plen >= 5) {
 		const uint8_t ackedCmd = pl[1];
@@ -1331,77 +1508,18 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		return;
 	}
 
-	if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_POWER && plen >= 1) {
-		g->announced = true;
-		gipProtoSetState(g, pl, plen, nowMs);
-	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_AUTH) {
-		g->announced = true;
-		if (!(flags & GIP_FLAG_CHUNK)) {
-			gipAuthOnMessage(g, seq, pl, plen, nowMs);
-		} else if (plen) {
-			// first fragment: the offset field is the total length
-			if (flags & GIP_FLAG_CHUNK_START) {
-				g->authRxTotal = chunkOff;
-				g->authRxHave = 0;
-				chunkOff = 0;
-			}
-			const uint16_t end = (uint16_t)(chunkOff + plen);
-			if (g->authRxTotal <= GIP_AUTH_RX_MAX &&
-			    end <= g->authRxTotal &&
-			    chunkOff <= g->authRxHave) {
-				memcpy(g->authRx + chunkOff, pl, plen);
-				if (end > g->authRxHave)
-					g->authRxHave = end;
-				if (g->authRxHave == g->authRxTotal)
-					gipAuthOnMessage(g, seq, g->authRx,
-							 g->authRxTotal, nowMs);
-			}
-			chunkAcked = true;
-		}
-		// the zero-length a0 "data complete" needs nothing
-	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_LED) {
-		g->announced = true;
-		if (plen >= 3 && pl[0] == 0x00u) {
-			g->ledPattern = pl[1];
-			g->ledIntensity = pl[2];
-		}
-	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_SERIAL &&
-		   plen >= 1) {
-		g->announced = true;
-		g->extPending = true;
-		g->extSub = pl[0];
-		g->extSeq = seq;
-		if (pl[0] == GIP_EXT_GET_CAPS ||
-		    pl[0] == GIP_EXT_GET_TELEMETRY ||
-		    pl[0] == GIP_EXT_GET_SERIAL) {
-			g->extStatus = GIP_EXT_OK;
-		} else {
-			// e.g. 0x0F/0x10 stick calibration (genuine 5.19+ only):
-			// the spec requires an explicit NOT_SUPPORTED
-			g->extStatus = GIP_EXT_NOT_SUPPORTED;
-			g->extUnsupported++;
-		}
-	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_RUMBLE) {
-		g->announced = true;
-		gipRumbleApply(&g->rumble, pl, (uint8_t)plen, nowMs);
-	} else if ((flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_TIME_SYNC &&
-		   plen >= 5) {
-		g->announced = true;
-		memcpy(g->syncEcho, pl + 1, 4);
-		g->syncRxUs = g->nowUs;
-		g->syncPending = true;
-	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_ELITE_LED &&
-		   g->isElite2 && plen >= 5) {
-		// recorded only: the puck has no RGB LED to preview it on
-		g->e2LedMode = pl[0];
-		memcpy(g->e2LedRgb, pl + 2, 3);
-	} else if (!(flags & GIP_FLAG_SYSTEM) && cmd == GIP_CMD_VENDOR &&
-		   g->isElite2 && plen >= 1) {
-		g->announced = true;
-		gipEliteVendor(g, seq, pl, plen);
+	bool ackFragment = false;
+	if (!(flags & GIP_FLAG_CHUNK)) {
+		gipProtoDispatch(g, cmd, flags, seq, pl, plen, nowMs);
+	} else if (plen) {
+		ackFragment = true;
+		const uint8_t *msg =
+			gipRxAssemble(g, cmd, flags, seq, chunkOff, pl, plen);
+		if (msg)
+			gipProtoDispatch(g, cmd, g->rxAsmFlags, seq, msg,
+					 g->rxAsmTotal, nowMs);
 	}
-	// Anything else, e.g. a system 0x0C (UFU firmware update), is never
-	// answered or acted on; it still gets the ACK it asks for below.
+	// the zero-length "data complete" fragment needs nothing but its ACK
 
 	if (flags & GIP_FLAG_NEEDS_ACK) {
 		g->ackPending = true;
@@ -1411,10 +1529,11 @@ static inline void gipProtoOnRx(GipProto *g, const uint8_t *buf, uint16_t len,
 		// a fragment is acknowledged with what has arrived so far and
 		// what is still missing (genuine: 01 20 07 09 00 06 20 3a 00
 		// 00 00 18 00 for 58 of 82 bytes)
-		g->ackLen = chunkAcked ? g->authRxHave : plen;
-		g->ackRemain = chunkAcked ? (uint16_t)(g->authRxTotal -
-						       g->authRxHave) :
-					    0u;
+		const bool ours = ackFragment && g->rxAsmActive &&
+				  g->rxAsmCmd == cmd && g->rxAsmSeq == seq;
+		g->ackLen = ackFragment ? (ours ? g->rxAsmHave : 0u) : plen;
+		g->ackRemain = ours ? (uint16_t)(g->rxAsmTotal - g->rxAsmHave) :
+				      0u;
 	}
 }
 

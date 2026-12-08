@@ -119,12 +119,11 @@ static void gipBuildAddress(uint8_t addr[6])
 		h1 = (h1 ^ (uint8_t)*p) * 16777619u;
 		h2 = (h2 * 33u) ^ (uint8_t)*p;
 	}
-	addr[0] = (uint8_t)((h1 & 0xFEu) | 0x02u); // locally administered
-	addr[1] = (uint8_t)(h1 >> 8);
-	addr[2] = (uint8_t)(h1 >> 16);
+	addr[2] = (uint8_t)(h1 ^ (h1 >> 16));
 	addr[3] = (uint8_t)(h1 >> 24);
 	addr[4] = (uint8_t)(h2 & 0xFFu);
 	addr[5] = (uint8_t)((h2 >> 8) & 0xFFu);
+	gipApplyMsIdPattern(addr);
 }
 
 static void gipResetState(void)
@@ -659,12 +658,15 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	}
 
 	// When an Elite 2 host enables extended/unmapped state (0x4D sub 0x07),
-	// also emit 0x0C on paddle changes so SDL3 / xbelite2 see unmapped state.
+	// also emit 0x0C on paddle changes so SDL3 / xbelite2 see unmapped
+	// state, and after each answered page write, as the genuine pad does.
 	uint8_t unmapPkt[GIP_MAX_PACKET];
 	uint8_t unmapLen = 0;
 	if (g_gipProto.isElite2 && g_gipProto.eliteUnmapped &&
-	    extMask != s_lastElitePaddles && !g_gipUsb.ctrlTxPending) {
+	    (extMask != s_lastElitePaddles || g_gipProto.e2UnmappedKick) &&
+	    !g_gipUsb.ctrlTxPending) {
 		s_lastElitePaddles = extMask;
+		g_gipProto.e2UnmappedKick = false;
 		unmapLen = gipBuildUnmappedReport(&g_gipProto, unmapPkt, btn0,
 						  btn1, lt10, rt10, lx, ly, rx,
 						  ry, extMask);
@@ -755,9 +757,20 @@ void XboxGipController::task()
 		}
 	}
 
-	// Tick 4-channel rumble envelopes and drive haptics
+	// Tick 4-channel rumble envelopes and drive haptics. An Elite 2
+	// profile scales each motor (mapping bytes 28..31); a profile change
+	// re-applies the scale to what is playing.
+	static uint8_t s_rumbleProfile;
 	uint8_t motors[4] = { 0, 0, 0, 0 };
-	if (gipRumbleTick(&g_gipProto.rumble, now, motors)) {
+	bool rumbleChanged = gipRumbleTick(&g_gipProto.rumble, now, motors);
+	if (g_gipProto.isElite2) {
+		if (s_e2.active != s_rumbleProfile) {
+			s_rumbleProfile = s_e2.active;
+			rumbleChanged = true;
+		}
+		e2ScaleRumble(&s_e2, s_e2.active, motors);
+	}
+	if (rumbleChanged) {
 		if (slot >= 0 && gipBondAlive(slot, now))
 			hapticXboxGipRumble((uint8_t)slot, motors[0], motors[1],
 					    motors[2], motors[3]);
