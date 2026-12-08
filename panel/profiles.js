@@ -283,13 +283,14 @@ export function buildProfileCards(sec, et, def){
     return true;
   });
   rec.ps = ps;
-  // PlayStation types: the preset that replaced the Create = touchpad click switch. Like the layout above it
-  // writes one entry of this profile and reverts with the same button.
+  // PlayStation types: Create pressing the touchpad, an on/off row of the Trackpads card (types.js places it).
+  // It writes the Create entry of this profile: the touchpad click, or Create itself.
   if(def.labels[CODE_TOUCHPAD]){
-    rec.create = btn("Create = touchpad click", "", () => {
+    rec.create = document.createElement("button");
+    rec.create.onclick = () => {
       const st = S.profiles[et], on = st && st.maps[sel0(et)][SRC_SELECT] === CODE_TOUCHPAD;
       return profileOp([0x2D, et, sel0(et), SRC_SELECT, on ? 9 : CODE_TOUCHPAD]);
-    });
+    };
   }
   rec.reset = btn("Reset this profile", "Put this profile's mapping back to the factory one", () => {
     if(!confirm(i18nDialog("Reset profile " + (sel0(et) + 1) + " of the " + def.name + " controller type to its factory settings?\n\nIts button map and every setting on these tabs go back to their factory values. The other profiles stay as they are."))) return;
@@ -462,11 +463,9 @@ export function renderProfiles(et){
     "Put the four face buttons back as themselves. Only their four entries in this profile change.") :
     "Swap " + faces + ", as on a Nintendo controller. Only the four face-button entries of this profile change; press it again to revert.";
   if(rec.create){
-    const on = map[SRC_SELECT] === CODE_TOUCHPAD, name = rec.def.labels[9];
-    rec.create.textContent = on ? "Revert " + name + " button" : name + " = touchpad click";
-    rec.create.title = on ?
-      "Put the " + name + " button back as itself. Only its entry in this profile changes." :
-      "Make the " + name + " button press the touchpad. Only its entry in this profile changes; press it again to revert.";
+    const on = map[SRC_SELECT] === CODE_TOUCHPAD;
+    rec.create.textContent = on ? "On" : "Off";
+    rec.create.classList.toggle("active", on);
   }
   rec.title.textContent = "Button map · profile " + (sel + 1) + (sel === st.active ? " (in use)" : "");
   rec.sources.forEach((s, i) => {

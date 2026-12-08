@@ -15,12 +15,15 @@ export const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP
   PAD_HAP:21, LED:22, RUMBLE:23, RUMBLE2:24, HAP:25, AUD_HAP:33, AUD_GAIN:34, SPK2:35, SPK_OUT:36, SW_GYRO:37, HD_PAD2:38,
   M_DIV:39, M_FRIC:40,
   // Elite Series 2 / DualSense Edge extension block (firmware with 48 fields, WB_CAP3 bit 6)
-  EXT_NATIVE:41, EXT_BACK_L4:42, EXT_BACK_R4:43, EXT_BACK_L5:44, EXT_BACK_R5:45, EXT_PAD_L:46, EXT_PAD_R:47};
+  EXT_NATIVE:41, EXT_BACK_L4:42, EXT_BACK_R4:43, EXT_BACK_L5:44, EXT_BACK_R5:45, EXT_PAD_L:46, EXT_PAD_R:47,
+  // the Xbox and PlayStation kinds' digital triggers (49 fields, WB_CAP3 bit 7)
+  DT_ON:48};
 // HAP_* (config.h): the order of the per-type haptic settings inside PSF.HAP
 const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
 // the records carry the feedback block: read from any kind's frame (the field count is the firmware's)
 export const psFeedback = () => psCapable() && !!S.profset && S.profset.some(k => k && k.recs[0] && k.recs[0].length > PSF.M_FRIC);
 export const psExtCapable = () => psCapable() && !!(S.cap3 & 0x40);
+export const psDigTrigCapable = () => psCapable() && !!(S.cap3 & 0x80);
 export const PS_KINDS = 7, PS_LIZARD = 4, PS_JC2 = 5, PS_XBSX = 6;
 // the pressure mode a kind's pressure fields drive: PS3 mode is the DS4 type, Original Xbox the Xbox type
 export const pressModeOf = kind => kind === 2 ? 0 : kind === 0 ? 1 : -1;
@@ -137,6 +140,8 @@ async function psOp(bytes, raw){
   }catch(e){ log("profile settings err: " + e.message); return false; }
   finally{ S.fieldBusy = false; }
 }
+// the shown profile's own digital trigger switch (Xbox and PlayStation kinds)
+export const psSetDigTrig = v => { const c = psCtx(); return psSet(c.kind, c.prof, PSF.DT_ON, v ? 1 : 0); };
 export const psLoad = async kind => { const ok = await psOp([0x48, kind]); if(ok) notify(); return ok; };
 export async function psSet(kind, prof, id, v){
   const ok = await psOp([0x49, kind, prof, id, v & 0xff]);
@@ -179,16 +184,20 @@ export async function psRestore(all, onStep){
 
 // ---- the Triggers card: deadzone / full press, and the Switch and Joy-Con 2 digital ZL/ZR ----
 export function psRenderTrig(){
-  const c = psCtx(), dig = c.kind === 1 || c.kind === PS_JC2;
+  const c = psCtx(), sw = c.kind === 1 || c.kind === PS_JC2;
   const r = psCapable() ? psRec(c.kind, c.prof) : null;
+  // the Xbox and PlayStation kinds turn their analog triggers digital with the same press point and click
+  const opt = !sw && c.kind !== PS_LIZARD && psDigTrigCapable() && !!r && r.length > PSF.DT_ON, dig = sw || opt;
   if(psCapable()){
     $("#trigCard").classList.toggle("hide", c.kind === PS_LIZARD);
     $("#swDigTrigBlock").classList.toggle("hide", !dig);
+    $("#digTrigOnRow").classList.toggle("hide", !opt);
   }
   if(!r) return;
   const set = (id, v) => { const el = $("#" + id); if(!held(el)) el.value = v; };
   set("trigInner", r[PSF.TRIG_IN]); set("trigOuter", r[PSF.TRIG_OUT]);
   if(dig){ set("swDigTrigClick", r[PSF.DT_CLICK]); set("swDigTrigPct", r[PSF.DT_PCT]); }
+  if(opt) set("digTrigOn", r[PSF.DT_ON]);
 }
 
 let loading = null, failedAt = 0;

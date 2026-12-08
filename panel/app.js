@@ -20,7 +20,7 @@ import { initLangMenu } from './langmenu.js';
 import { initLogView } from './logview.js';
 import { initDevSlots } from './devslots.js';
 import { renderSlotTabs } from './slots.js';
-import { initProfset, psWriteField } from './profset.js';
+import { initProfset, psSetDigTrig, psWriteField } from './profset.js';
 import { initProfNav } from './profnav.js';
 
 initDiag();
@@ -134,6 +134,7 @@ $("#hdPadScale").addEventListener("change",()=>psWriteField(231,+$("#hdPadScale"
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
 $("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
+$("#digTrigOn").addEventListener("change",()=>psSetDigTrig(+$("#digTrigOn").value));
 $("#trigInner").addEventListener("change", ()=>psWriteField(102, +$("#trigInner").value, setField));
 $("#trigOuter").addEventListener("change", ()=>psWriteField(103, +$("#trigOuter").value, setField));
 $("#swGyroMap").addEventListener("change", ()=>psWriteField(38, +$("#swGyroMap").value, setField));
