@@ -2,7 +2,7 @@
 
 ## Host tests (no hardware)
 
-`fork-tests.yml` runs these on every pull request and push to `main`; run them locally before pushing:
+`tests.yml` runs these on every pull request and push to `main`; run them locally before pushing:
 
 ```sh
 make format-check                     # clang-format 18 exactly (AGENTS.md)

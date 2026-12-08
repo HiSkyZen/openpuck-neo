@@ -56,9 +56,9 @@ make format   # auto-format (kernel style)
 make check    # what CI gates on: clang-format check
 ```
 
-In this fork `fork-tests.yml` runs the same checks plus the host test suites
+In this fork `tests.yml` runs the same checks plus the host test suites
 on every PR and push to `main`; the firmware itself is built by
-`fork-release.yml` on pushes to `main` (docs/RELEASES.md).
+`firmware-release.yml` on pushes to `main` (docs/RELEASES.md).
 
 ## Scope of `main`
 

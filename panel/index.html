@@ -16630,22 +16630,32 @@ function blobBuildId(p){
   let s=""; for(let i=39;i<51 && i<p.length && p[i];i++) s+=String.fromCharCode(p[i]);
   return s;
 }
-// Update-available notice (topbar): shown when the connected puck reports a release-shaped build (x.y.z)
-// older than the newest non-prerelease on GitHub. Dev builds report a git hash, which doesn't parse — no
-// nagging about "updates" for firmware newer than any release. Click = jump to the Firmware update tab.
+// Update-available notice (topbar): shown when the connected puck reports a release-shaped build (YY.M.N CalVer,
+// e.g. 26.12.0; older x.y.z builds parse the same way) older than the newest non-prerelease. Versions compare as
+// three numbers, so 26.12.0 > 1.0.5 > 0.9.68 and 26.12.10 > 26.12.9. Nightly (neo-<hash>) and dev builds report
+// something that doesn't parse — no nagging about "updates" for firmware newer than any release. Click = jump to
+// the Firmware update tab.
 function verTriple(s){
-  const m=/^(\d+)\.(\d+)\.(\d+)/.exec(s||"");
+  const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(s||"");
   return m ? [+m[1],+m[2],+m[3]] : null;
+}
+function verCmp(a,b){ return a[0]-b[0] || a[1]-b[1] || a[2]-b[2]; }
+// the highest-versioned release, not the first listed: the list is ordered by publish date
+function newestRelease(rels){
+  let best=null, bv=null;
+  for(const r of rels||[]){
+    const v=!r.prerelease && relAsset(r,"standard") ? verTriple(r.tag_name) : null;
+    if(v && (!bv || verCmp(v,bv)>0)){ best=r; bv=v; }
+  }
+  return best;
 }
 function checkUpdateNotice(){
   const el=$("#updAvail");
   if(!fwupEnabled()){ el.classList.add("hide"); return; }
   const inst=verTriple(blobBuildId(S.lastP));
-  const rel=(relCache||[]).find(r=>!r.prerelease && relAsset(r,"standard"));
+  const rel=newestRelease(relCache);
   const latest=rel ? verTriple(rel.tag_name) : null;
-  const newer = !!(S.dev && inst && latest &&
-    (latest[0]>inst[0] || (latest[0]===inst[0] &&
-     (latest[1]>inst[1] || (latest[1]===inst[1] && latest[2]>inst[2])))));
+  const newer = !!(S.dev && inst && latest && verCmp(latest,inst)>0);
   el.classList.toggle("hide", !newer);
   if(newer) el.textContent="⬆ update "+rel.tag_name+" available";
 }
@@ -16902,7 +16912,7 @@ function renderReleases(){
     // GitHub makes the badge disappear here as soon as the list is reloaded.
     if(rel.prerelease){
       const pre=document.createElement("span"); pre.className="pill pre";
-      // the rolling nightly (fork-release.yml): rebuilt from every firmware push to main, untested on hardware
+      // the rolling nightly (firmware-release.yml): rebuilt from every firmware push to main, untested on hardware
       const nightly=rel.tag_name==="nightly";
       pre.textContent=nightly ? "nightly · experimental" : "pre-release";
       pre.title=nightly ? "The newest build of main, replaced by every firmware change. Experimental: not tested on hardware. "
@@ -16939,7 +16949,7 @@ async function loadReleases(force){
   try{
     const RAW="https://raw.githubusercontent.com/"+REL_REPO+"/firmware/";
     const json=async p=>{ try{ const x=await p; return x && x.ok ? await x.json() : null; }catch(e){ return null; } };
-    // The list comes from releases.json on the firmware branch (fork-release.yml rewrites it with every build),
+    // The list comes from releases.json on the firmware branch (firmware-release.yml rewrites it with every build),
     // not from api.github.com: that allows 60 unauthenticated calls an hour per IP and answers 403 past it,
     // which a few refreshes on a shared network reach. raw.githubusercontent.com caches for up to ~5 minutes,
     // so a release edited on GitHub (notes, pre-release flag) shows here after the next firmware build.

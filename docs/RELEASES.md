@@ -1,6 +1,6 @@
 # Firmware releases and the `firmware` branch
 
-`.github/workflows/fork-release.yml` builds and publishes the mainline nRF52840 puck firmware.
+`.github/workflows/firmware-release.yml` builds and publishes the mainline nRF52840 puck firmware.
 `tools/ci_build_firmware.sh` does the building and runs the same locally (arduino-cli, Adafruit nRF52 core
 **1.7.0**, pinned).
 

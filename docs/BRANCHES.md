@@ -5,7 +5,7 @@
 | Branch | Purpose |
 |---|---|
 | `main` | Mainline nRF52840 puck firmware (`OpenPuck/`), the WebUSB configurator (`panel/`, `docs/index.html`), host tests, docs. The only branch CI builds and publishes from. |
-| `firmware` | Release/nightly `.uf2` mirror with `releases.json`, written only by `fork-release.yml` ([RELEASES.md](RELEASES.md)). Never delete or edit by hand. |
+| `firmware` | Release/nightly `.uf2` mirror with `releases.json`, written only by `firmware-release.yml` ([RELEASES.md](RELEASES.md)). Never delete or edit by hand. |
 | `side/reversepuck` | ReversePuck: the controller-side dongle firmware (`ReversePuckFirmware/`, 28DE:1302) and the Steam Deck app (`ReversePuck/`), as they were on `main` before the 2026-12-06 reorganization. |
 | `side/raytac-mdbt50q` | The Raytac MDBT50Q-CX-40 build (`make build-raytac` / `package-raytac` / `flash-raytac`, Nordic Open DFU), same snapshot. |
 | `neo/*` | Neo work branches, kept. `neo/gip-webusb-composite` holds the GIP + WebUSB composite variant that is deliberately not on `main` ([XBOX_GIP.md](XBOX_GIP.md)). |
@@ -14,7 +14,7 @@ Both `side/*` branches point at `117c2f5eb8803a186fce73defc7b5e17591d5f69`, the 
 images; build them with that commit's Makefile and docs. Neither is built by CI. A future board port or
 ReversePuck work goes on a `side/<name>` branch, not on `main`.
 
-Pages deploys from the `fork-pages.yml` workflow (Settings → Pages → Source: GitHub Actions); there is no
+Pages deploys from the `pages-deploy.yml` workflow (Settings → Pages → Source: GitHub Actions); there is no
 `gh-pages` branch.
 
 ## Cleanup record, 2026-12-06

@@ -51,7 +51,7 @@ bottom with the date, firmware commit and procedure used.
 ## 5. Standing project-level items
 
 - All `tests/*/run.py` suites pass with g++ (ASan/UBSan enabled in the suites that request it), including
-  `hd_rumble` and `pad_ticks`; `.github/workflows/fork-tests.yml` runs them on pushes to main and on pull requests once the fork is on
+  `hd_rumble` and `pad_ticks`; `.github/workflows/tests.yml` runs them on pushes to main and on pull requests once the fork is on
   GitHub. Host results are not hardware evidence.
 - The firmware image is built locally only (no CI build job); `make build` on the real-use fixes: flash 268,840 B (32%), RAM 95,892 B.
 
