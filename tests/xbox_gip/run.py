@@ -1247,31 +1247,32 @@ int main()
 		}
 	}
 
-	// T13: only the Elite 2 takes the genuine prefix. The Series X modes keep, byte for byte, the ID the puck
-	// sent before the prefix change (the formula of the earlier gipBuildAddress), so Windows and Steam see the
-	// device instance they already knew; that ID never drew the Accessories app's "update required".
+	// T13: every GIP mode's Hello ID passes xboxgip's corrupt-EEPROM check ((id & 0x80ED7E) == 0x80ED7E). The
+	// Series X modes (20 / 24, PID 0B12) and the Elite 2 modes (21 / 25, PID 0B00) both send the ID gipDeriveId
+	// makes from the unit serial: the Series X drew "update required" with the old locally administered one.
 	{
-		const char *units[] = { "FXAB12345678", "FX00000001", "X" };
-		for (const char *u : units) {
-			uint32_t h1 = 0x811C9DC5u, h2 = 0x045E0B12u;
-			for (const char *p = u; *p; p++) {
-				h1 = (h1 ^ (uint8_t)*p) * 16777619u;
-				h2 = (h2 * 33u) ^ (uint8_t)*p;
+		const char *units[] = { "FXAB12345678", "FX00000001", "FXB996020F511",
+					"X", "" };
+		const uint16_t pids[2] = { 0x0B12u, 0x0B00u };
+		for (const char *u : units)
+			for (int e = 0; e < 2; e++) {
+				uint8_t id[6];
+				gipDeriveId(u, id);
+				GipProto g13;
+				gipProtoInit(&g13, id, 0x045Eu, pids[e], e == 1);
+				uint8_t h[GIP_MAX_PACKET];
+				assert(gipBuildAnnounce(&g13, h) == 32u);
+				const uint32_t lo = (uint32_t)h[4] |
+						    ((uint32_t)h[5] << 8) |
+						    ((uint32_t)h[6] << 16);
+				assert((lo & 0x80ED7Eu) == 0x80ED7Eu);
+				assert(h[4] == 0x7Eu && h[5] == 0xEDu &&
+				       (h[6] & 0x80u));
+				// the same unit gets the same ID in every GIP mode and every boot
+				uint8_t again[6];
+				gipDeriveId(u, again);
+				assert(memcmp(again, id, 6) == 0);
 			}
-			const uint8_t legacy[6] = {
-				(uint8_t)((h1 & 0xFEu) | 0x02u), (uint8_t)(h1 >> 8),
-				(uint8_t)(h1 >> 16),		  (uint8_t)(h1 >> 24),
-				(uint8_t)(h2 & 0xFFu),		  (uint8_t)((h2 >> 8) & 0xFFu)
-			};
-			uint8_t sx[6], e2[6];
-			gipDeriveId(u, false, sx);
-			gipDeriveId(u, true, e2);
-			assert(memcmp(sx, legacy, 6) == 0);
-			assert(sx[0] & 0x02u); // locally administered, not a Microsoft prefix
-			assert(!(sx[0] == 0x7Eu && sx[1] == 0xEDu));
-			assert(gipIdLooksGenuine(e2));
-			assert(memcmp(e2 + 3, sx + 3, 3) == 0);
-		}
 	}
 
 	puts("xbox_gip: all tests passed");
