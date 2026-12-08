@@ -119,7 +119,7 @@ static void gipResetState(void)
 	const bool elite2 = modeIsXboxElite2(g_usbMode);
 	uint8_t addr[6];
 	// a deterministic device ID from g_unit (gip_proto.h)
-	gipDeriveId(g_unit, elite2, addr);
+	gipDeriveId(g_unit, addr);
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
 	if (g_gipUsb.inUse && g_gipUsb.bond >= 0)
