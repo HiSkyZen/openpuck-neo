@@ -108,7 +108,8 @@
 #define MODE_PS5_EDGE 22
 // DualSense Edge, CLEAN single-HID (+ UAC1 audio, no WebUSB/serial) for strict PC/console classification
 #define MODE_PS5_EDGE_GAME 23
-// Same device as 20 / 21 (kept so saved configs and older panels keep working); serial differs per mode
+// 20 / 21 with the GIP data interface alone (gip_usb_desc.h GIP_SINGLE_FUNC_DESC_LEN): one interface instead of
+// the genuine pad's three; serial differs per mode
 #define MODE_XBOX_SX_CLEAN 24
 #define MODE_XBOX_ELITE2_CLEAN 25
 #define MODE_MAX 25
@@ -138,6 +139,11 @@ static inline bool modeIsXboxGip(uint8_t m)
 {
 	return m == MODE_XBOX_SX || m == MODE_XBOX_ELITE2 ||
 	       m == MODE_XBOX_SX_CLEAN || m == MODE_XBOX_ELITE2_CLEAN;
+}
+
+static inline bool modeIsXboxGipSingle(uint8_t m)
+{
+	return m == MODE_XBOX_SX_CLEAN || m == MODE_XBOX_ELITE2_CLEAN;
 }
 
 static inline bool modeIsXboxElite2(uint8_t m)
@@ -316,13 +322,23 @@ void rumbleStoreActive();
 // The pad drives a mouse cursor (the Joy-Con 2 mode's pad-mouse). Upstream #343
 // numbered its mouse 3, which here is PS_DPAD_TOUCH, so it moved to 6.
 #define PS_MOUSE 6
-#define PS_MAX 6
+// The pad reports as a touchpad contact across the WHOLE PlayStation touchpad (its x spans the full width)
+// instead of its own half. Only the PlayStation types have a touchpad.
+#define PS_TOUCH_FULL 7
+#define PS_MAX 7
 // The pad-mouse's only consumer is the Joy-Con 2 mode (etype SWITCH); on the PlayStation/
 // Xbox types the value would silently disable the pad instead (audit #2, finding 8), so
 // every padStick write/load gate goes through this per-type check.
 static inline bool padStickAllowed(uint8_t et, uint8_t v)
 {
+	if (v == PS_TOUCH_FULL)
+		return et == ET_DS4 || et == ET_DS5;
 	return v <= PS_MAX && (v != PS_MOUSE || et == ET_SWITCH);
+}
+// A pad whose touch the PlayStation touchpad reports: its own half (PS_OFF) or the whole pad.
+static inline bool padTouchesTouchpad(uint8_t v)
+{
+	return v == PS_OFF || v == PS_TOUCH_FULL;
 }
 extern uint8_t g_padStickCfg[ET_COUNT][2];
 extern uint8_t
@@ -468,6 +484,9 @@ extern uint8_t g_swDigTrig[2];
 // boot guard counter persisted in cfg.bin (usb_safety.h)
 extern uint8_t g_bootGuard;
 extern uint8_t g_digTrigClick, g_digTrigPct;
+// The Xbox and PlayStation kinds' digital triggers are on (profset.h PSF_DT_ON of the active profile); 0 in
+// the Switch modes, whose ZL/ZR are digital anyway.
+extern uint8_t g_digTrigOn;
 
 // Joy-Con 2 mode's own per-type settings: mode 14 is the Switch type (etypeForMode) but plays these instead of
 // the Switch type's, so Switch Pro / HORIPAD and Joy-Con 2 can be set apart. On the wire each is addressed by

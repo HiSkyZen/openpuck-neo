@@ -65,7 +65,17 @@ int main()
 	assert(!profsetFieldApplies(ET_XBOX, PSF_LZ_DOTS));
 	assert(profsetFieldApplies(ET_SWITCH, PSF_DT_PCT));
 	assert(profsetFieldApplies(PS_JC2, PSF_DT_CLICK));
-	assert(!profsetFieldApplies(ET_DS4, PSF_DT_CLICK));
+	// the Xbox and PlayStation kinds' digital triggers carry the press point and click too
+	assert(profsetFieldApplies(ET_DS4, PSF_DT_CLICK) &&
+	       profsetFieldApplies(PS_XBSX, PSF_DT_PCT));
+	assert(!profsetFieldApplies(PS_LIZARD, PSF_DT_CLICK));
+	assert(profsetFieldApplies(ET_XBOX, PSF_DT_ON) &&
+	       profsetFieldApplies(ET_DS4, PSF_DT_ON) &&
+	       profsetFieldApplies(ET_DS5, PSF_DT_ON) &&
+	       profsetFieldApplies(PS_XBSX, PSF_DT_ON));
+	assert(!profsetFieldApplies(ET_SWITCH, PSF_DT_ON) &&
+	       !profsetFieldApplies(PS_JC2, PSF_DT_ON) &&
+	       !profsetFieldApplies(PS_LIZARD, PSF_DT_ON));
 	assert(!profsetFieldApplies(PS_LIZARD, PSF_GATE));
 	assert(profsetFieldApplies(PS_JC2, PSF_GATE));
 	for (uint8_t k = 0; k < PS_KINDS; k++)
@@ -136,6 +146,8 @@ int main()
 	assert(profsetFieldValid(ET_SWITCH, PSF_DT_PCT, DTRIG_PCT_MIN, r));
 	assert(!profsetFieldValid(ET_SWITCH, PSF_DT_PCT, DTRIG_PCT_MIN - 1, r));
 	assert(!profsetFieldValid(ET_SWITCH, PSF_DT_CLICK, 2, r));
+	assert(profsetFieldValid(ET_DS5, PSF_DT_ON, 1, r) &&
+	       !profsetFieldValid(ET_DS5, PSF_DT_ON, 2, r));
 	assert(profsetFieldValid(PS_LIZARD, PSF_LZ_FLAGS,
 				 LZG_STYLE_PLAYER | LZG_INVERT_Y, r));
 	assert(!profsetFieldValid(PS_LIZARD, PSF_LZ_FLAGS, 3, r));

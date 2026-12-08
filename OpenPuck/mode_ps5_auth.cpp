@@ -533,8 +533,10 @@ static void p5Build(int slot, uint8_t r[P5_REPORT_LEN])
 	r[2] = swStick(ly, true);
 	r[3] = swStick(rx, false);
 	r[4] = swStick(ry, true);
-	const uint8_t lt = psTriggerAxis(g_in[slot].lt, b, TB_L2),
-		      rt = psTriggerAxis(g_in[slot].rt, b, TB_R2);
+	uint8_t dlt = g_in[slot].lt, drt = g_in[slot].rt;
+	digTrigAnalog((uint8_t)slot, &dlt, &drt);
+	const uint8_t lt = psTriggerAxis(dlt, b, TB_L2),
+		      rt = psTriggerAxis(drt, b, TB_R2);
 	r[5] = lt;
 	r[6] = rt;
 
@@ -561,9 +563,11 @@ static void p5Build(int slot, uint8_t r[P5_REPORT_LEN])
 	r[28] = (uint8_t)ts;
 	r[29] = (uint8_t)(ts >> 8);
 
-	bool lTouch = !g_touchpadDisabled && g_padStick[0] == PS_OFF &&
+	bool lTouch = !g_touchpadDisabled &&
+		      padTouchesTouchpad(g_padStick[0]) &&
 		      ((b & TB_LPADT) || (b & TB_LPADC)),
-	     rTouch = !g_touchpadDisabled && g_padStick[1] == PS_OFF &&
+	     rTouch = !g_touchpadDisabled &&
+		      padTouchesTouchpad(g_padStick[1]) &&
 		      ((b & TB_RPADT) || (b & TB_RPADC));
 	uint16_t tlx = 0, tly = 0, trx = 0, tryy = 0;
 	if (lTouch || rTouch)

@@ -173,7 +173,7 @@ static uint16_t gip_open(uint8_t rhport, tusb_desc_interface_t const *itf,
 		return 0;
 	if (itf->bInterfaceClass != 0xFF || itf->bInterfaceSubClass != 0x47 ||
 	    itf->bInterfaceProtocol != 0xD0 || itf->bAlternateSetting != 0 ||
-	    itf->bInterfaceNumber >= GIP_NUM_ITF)
+	    itf->bInterfaceNumber >= gipNumItf(modeIsXboxGipSingle(g_usbMode)))
 		return 0;
 
 	// TinyUSB calls open() once per interface number, with every alternate
@@ -255,7 +255,7 @@ static bool gipAltRequest(uint8_t rhport, uint8_t stage,
 	    request->bmRequestType_bit.recipient != TUSB_REQ_RCPT_INTERFACE)
 		return false;
 	const uint8_t itf = tu_u16_low(request->wIndex);
-	if (itf >= GIP_NUM_ITF)
+	if (itf >= gipNumItf(modeIsXboxGipSingle(g_usbMode)))
 		return false;
 	if (request->bRequest == TUSB_REQ_GET_INTERFACE) {
 		if (stage == CONTROL_STAGE_SETUP)
@@ -340,17 +340,19 @@ class Adafruit_USBD_XboxGip : public Adafruit_USBD_Interface {
 	uint16_t getInterfaceDescriptor(uint8_t, uint8_t *buf,
 					uint16_t bufsize) override
 	{
+		const bool single = modeIsXboxGipSingle(g_usbMode);
+		const uint16_t len = gipFuncDescLen(single);
 		if (!buf)
-			return GIP_FUNC_DESC_LEN;
-		if (bufsize < GIP_FUNC_DESC_LEN)
+			return len;
+		if (bufsize < len)
 			return 0;
 		// Fixed numbers, as on the genuine pad: a GIP mode registers
 		// nothing else (OpenPuck.ino), and usbDescGuardBeforeAttach
 		// refuses any other layout before the host sees it.
-		if (TinyUSBDevice.allocInterface(GIP_NUM_ITF) != 0)
+		if (TinyUSBDevice.allocInterface(gipNumItf(single)) != 0)
 			return 0;
-		memcpy(buf, GIP_FUNC_DESC, GIP_FUNC_DESC_LEN);
-		return GIP_FUNC_DESC_LEN;
+		memcpy(buf, GIP_FUNC_DESC, len);
+		return len;
 	}
 	bool begin()
 	{
@@ -617,8 +619,10 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	if (b & TB_R3)
 		btn1 |= GIP_BTN_R3;
 
-	uint16_t lt10 = (uint16_t)trigShape(g_in[slot].lt) * 1023u / 255u;
-	uint16_t rt10 = (uint16_t)trigShape(g_in[slot].rt) * 1023u / 255u;
+	uint8_t lt8 = trigShape(g_in[slot].lt), rt8 = trigShape(g_in[slot].rt);
+	digTrigAnalog(slot, &lt8, &rt8);
+	uint16_t lt10 = (uint16_t)lt8 * 1023u / 255u;
+	uint16_t rt10 = (uint16_t)rt8 * 1023u / 255u;
 	if (b & TB_L2)
 		lt10 = 1023u;
 	if (b & TB_R2)

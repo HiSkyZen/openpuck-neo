@@ -433,16 +433,19 @@ void steamPadsToTouch(uint32_t b, uint16_t touchH, int16_t lpx, int16_t lpy,
 {
 	bool lt = (b & TB_LPADT) || (b & TB_LPADC),
 	     rt = (b & TB_RPADT) || (b & TB_RPADC);
-	*lx = touchHalfX(lpx, false);
+	const bool lFull = g_padStick[0] == PS_TOUCH_FULL,
+		   rFull = g_padStick[1] == PS_TOUCH_FULL;
+	*lx = lFull ? padNormU16(lpx, TOUCH_PAD_W - 1) : touchHalfX(lpx, false);
 	*ly = touchYInv(lpy, touchH);
-	*rx = touchHalfX(rpx, true);
+	*rx = rFull ? padNormU16(rpx, TOUCH_PAD_W - 1) : touchHalfX(rpx, true);
 	*ry = touchYInv(rpy, touchH);
+	// a click without a touch reading lands mid-area: the middle of the pad's half, or of the whole pad
 	if (lt && !(b & TB_LPADT)) {
-		*lx = TOUCH_PAD_W / 4;
+		*lx = lFull ? TOUCH_PAD_W / 2 : TOUCH_PAD_W / 4;
 		*ly = touchH / 2;
 	}
 	if (rt && !(b & TB_RPADT)) {
-		*rx = TOUCH_PAD_W / 4 * 3;
+		*rx = rFull ? TOUCH_PAD_W / 2 : TOUCH_PAD_W / 4 * 3;
 		*ry = touchH / 2;
 	}
 }
@@ -533,6 +536,14 @@ uint8_t digTrigButtons(uint8_t slot, uint8_t lt, uint8_t rt)
 		relayEnqueueFront(0x82, pulse, sizeof pulse, true, slot);
 	}
 	return now;
+}
+void digTrigAnalog(uint8_t slot, uint8_t *lt, uint8_t *rt)
+{
+	if (!g_digTrigOn)
+		return;
+	const uint8_t z = digTrigButtons(slot, *lt, *rt);
+	*lt = (z & 1u) ? 0xFF : 0;
+	*rt = (z & 2u) ? 0xFF : 0;
 }
 uint8_t psFaceNibble(uint32_t b)
 {

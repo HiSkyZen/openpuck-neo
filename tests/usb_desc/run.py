@@ -216,6 +216,20 @@ int main()
 		if (!elite2)
 			assert(memcmp(dev.data(), GENUINE_DEV, 18) == 0);
 	}
+	// modes 24 / 25: IF0 alone, both alternates, still one non-composite GIP device
+	{
+		Bytes dev = gipDevice(false);
+		Bytes cfg = { 9, 2, 0, 0, 0, 1, 0, 0xA0, 250 };
+		cfg.insert(cfg.end(), GIP_FUNC_DESC, GIP_FUNC_DESC + gipFuncDescLen(true));
+		finishCfg(cfg, gipNumItf(true));
+		assert(cfg.size() == 9u + 46u && cfg[4] == 1);
+		UdcInfo info;
+		assert(check(dev, cfg, &info) == UDC_OK);
+		assert(!info.composite && info.numIf == 1);
+		assert(udcCheckGipDataInterface(cfg.data(), (uint16_t)cfg.size()) == UDC_OK);
+		assert(memcmp(cfg.data() + 9, GENUINE_CFG + 9, 46) == 0);
+		assert(gipNumItf(false) == GIP_NUM_ITF && gipFuncDescLen(false) == GIP_FUNC_DESC_LEN);
+	}
 	// the genuine configuration, byte for byte, but for the iso endpoints
 	{
 		Bytes cfg = gipConfig();

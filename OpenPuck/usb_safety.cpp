@@ -168,9 +168,11 @@ static int udcCheckLive(void)
 		// byte for byte the genuine layout (gip_usb_desc.h): an extra
 		// interface would put endpoints dc1-controller never opens
 		// next to the fixed-number ones
-		if (udcLe16(cfg + 2) != 9u + GIP_FUNC_DESC_LEN ||
-		    cfg[4] != GIP_NUM_ITF ||
-		    memcmp(cfg + 9, GIP_FUNC_DESC, GIP_FUNC_DESC_LEN) != 0)
+		const bool single = modeIsXboxGipSingle(g_usbMode);
+		const uint16_t flen = gipFuncDescLen(single);
+		if (udcLe16(cfg + 2) != 9u + flen ||
+		    cfg[4] != gipNumItf(single) ||
+		    memcmp(cfg + 9, GIP_FUNC_DESC, flen) != 0)
 			return UDC_GIP_LAYOUT;
 	}
 	return UDC_OK;

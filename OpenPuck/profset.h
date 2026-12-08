@@ -1,11 +1,11 @@
 // profset.h -- the settings each mapping profile carries besides its button map: triggers, grip gyro gate,
-// gyro dampening, stick deadzones, the digital trigger click, the Lizard gyro mouse and analog pressure, and
+// gyro dampening, stick deadzones, the digital triggers, the Lizard gyro mouse and analog pressure, and
 // (fields PSF_PAD_HAP on) the feedback: trackpad haptics, lights, rumble, the per-type haptic settings, the
 // DualSense audio haptics and speaker, the Switch Pro gyro mapping, the HD trackpad strength and the trackpad mouse.
 //
 // One record per profile of every map kind (btnmap.h: the four emulated types, BM_LIZARD, BM_JC2). Each record
 // is PSF_COUNT bytes, one per PSF_* field; a field that does nothing for a kind (pressure outside Xbox and DS4,
-// the gyro mouse outside Lizard, the digital trigger outside Switch and Joy-Con 2) keeps its default and is
+// the gyro mouse outside Lizard, the digital trigger in Lizard) keeps its default and is
 // refused by profsetFieldValid. This file is the host-testable part: defaults, validation and the file format.
 // profset_fw.cpp ties the records to the live settings in config.h.
 #pragma once
@@ -66,6 +66,9 @@ enum {
 	PSF_EXT_BACK_R5,
 	PSF_EXT_PAD_L, // EXT_PAD_* (0..10): trackpad -> native button
 	PSF_EXT_PAD_R,
+	// the Xbox and PlayStation kinds' digital triggers (0/1): each trigger reads 0 or full, pressed at
+	// PSF_DT_PCT, clicking with PSF_DT_CLICK like the Switch ZL/ZR
+	PSF_DT_ON,
 	PSF_COUNT
 };
 // the first field of the feedback block: a file written before it fills these from the settings in force

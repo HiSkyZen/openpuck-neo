@@ -317,6 +317,24 @@ void profsetApplyLive()
 	}
 }
 
+bool profsetDigTrig(uint8_t out[3])
+{
+	if (!s_ready)
+		return false;
+	const uint8_t k = psSharedKind();
+	if (k == PS_LIZARD || k == PS_JC2 || k == ET_SWITCH ||
+	    g_etype >= ET_COUNT)
+		return false;
+	const uint8_t a = psActive(k);
+	if (a >= PS_PROFILES)
+		return false;
+	const ProfSetRec &r = g_profset[k][a];
+	out[0] = r.v[PSF_DT_ON];
+	out[1] = r.v[PSF_DT_CLICK];
+	out[2] = r.v[PSF_DT_PCT];
+	return true;
+}
+
 void profsetSync()
 {
 	if (!s_ready)

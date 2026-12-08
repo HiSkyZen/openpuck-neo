@@ -263,6 +263,7 @@ static void ds3Build(uint8_t slot, uint8_t out[48])
 	uint32_t raw = padDpadApplyIn(in);
 	uint8_t lt = in.lt, rt = in.rt;
 	const uint8_t pv = pressureTake(&g_pressCfg[PRESS_PS3], &raw, &lt, &rt);
+	digTrigAnalog(slot, &lt, &rt);
 	uint32_t b = psButtonsFromSteam(slot, raw);
 	bool l2 = (lt > SW_TRIG_ON) || (b & TB_L2);
 	bool r2 = (rt > SW_TRIG_ON) || (b & TB_R2);

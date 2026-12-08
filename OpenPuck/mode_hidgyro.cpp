@@ -223,9 +223,11 @@ static void hidGyroBuild(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 	padClickEdge(slot, b & (TB_LPADC | TB_RPADC));
 	// A pad mapped to a stick must NOT also report as a touchpad contact -- the host would read the same
 	// finger twice (stick deflection AND a cursor drag). A disabled pad reports none either.
-	bool lTouch = !g_touchpadDisabled && g_padStick[0] == PS_OFF &&
+	bool lTouch = !g_touchpadDisabled &&
+		      padTouchesTouchpad(g_padStick[0]) &&
 		      ((b & TB_LPADT) || (b & TB_LPADC)),
-	     rTouch = !g_touchpadDisabled && g_padStick[1] == PS_OFF &&
+	     rTouch = !g_touchpadDisabled &&
+		      padTouchesTouchpad(g_padStick[1]) &&
 		      ((b & TB_RPADT) || (b & TB_RPADC));
 	memset(out, 0, 63);
 	int16_t lx, ly, rx, ry;
@@ -235,8 +237,10 @@ static void hidGyroBuild(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 	out[2] = swStick(rx, false);
 	out[3] = swStick(ry, true);
 	out[4] = psHatNibble(b) | psFaceNibble(b);
-	const uint8_t lt = psTriggerAxis(g_in[slot].lt, b, TB_L2),
-		      rt = psTriggerAxis(g_in[slot].rt, b, TB_R2);
+	uint8_t dlt = g_in[slot].lt, drt = g_in[slot].rt;
+	digTrigAnalog((uint8_t)slot, &dlt, &drt);
+	const uint8_t lt = psTriggerAxis(dlt, b, TB_L2),
+		      rt = psTriggerAxis(drt, b, TB_R2);
 	out[5] = psShouldersByte(b, lt, rt);
 	static uint8_t ctr[NSLOT] = { 0 };
 	out[6] = ((ctr[usbSlot]++ & 0x0F) << 4) |

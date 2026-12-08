@@ -243,8 +243,15 @@ int main()
 	assert(g_padStickCfg[ET_DS4][0] == 0); // the view follows the active profile
 	assert(!btnmapSetProfilePadStick(ET_DS4, 2, 2, PS_LEFT) && !btnmapSetProfilePadStick(ET_DS4, 2, 0, PS_MAX + 1));
 	// a disabled pad is a stored value like the others, and survives a reboot below;
-	// PS_MOUSE (#343's pad-mouse, renumbered to 6) is now the top of the value space
-	assert(PS_MOUSE == PS_MAX && btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_DISABLED));
+	// PS_TOUCH_FULL (the whole DualShock / DualSense touchpad on one trackpad) is the top of the value space
+	assert(PS_TOUCH_FULL == PS_MAX && btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_DISABLED));
+	assert(btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_TOUCH_FULL) &&
+	       btnmapSetProfilePadStick(ET_DS5, 2, 0, PS_TOUCH_FULL));
+	assert(!btnmapSetProfilePadStick(ET_XBOX, 2, 0, PS_TOUCH_FULL) &&
+	       !btnmapSetProfilePadStick(ET_SWITCH, 2, 0, PS_TOUCH_FULL));
+	assert(padTouchesTouchpad(PS_OFF) && padTouchesTouchpad(PS_TOUCH_FULL) &&
+	       !padTouchesTouchpad(PS_MOUSE));
+	assert(btnmapSetProfilePadStick(ET_DS4, 2, 1, PS_DISABLED));
 	assert(g_profile[ET_DS4][2].padStick[1] == PS_DISABLED);
 	// the pad-mouse value is a stored value like any other, but only for the
 	// Switch etype (the Joy-Con 2 consumer); the other types refuse it

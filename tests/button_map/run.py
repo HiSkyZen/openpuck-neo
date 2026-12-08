@@ -63,7 +63,7 @@ uint8_t g_trigHaptics;
 uint8_t g_usbMode = MODE_PS5, g_extNative = 0, g_extBack[4] = {}, g_extPad[2] = {};
 // the Switch modes' ZL/ZR (gamepad_util.cpp digTrigButtons, sliced in): the default point, no click
 uint8_t g_stickDz[2], g_stickDzOuter[2]; // inSticks (the PS3 builder): no deadzone
-uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT, g_padClick = 0;
+uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT, g_padClick = 0, g_digTrigOn = 0;
 static inline uint8_t hsidePads(bool, bool) { return 0; }
 bool hapticLinkUp(int) { return false; }
 bool haptic82Blocked(int) { return true; }
@@ -393,11 +393,30 @@ static void padTest()
 	}
 	g_padStick[0] = g_padStick[1] = PS_OFF;
 }
+// the Xbox / PlayStation digital triggers: past the press point the trigger reads full, below it 0
+static void digTrigTest()
+{
+	g_digTrigOn = 1;
+	load(0);
+	rep[7] = 0x70; // left trigger well past the default point, right released
+	rfXboxGamepad(0, rep);
+	assert(xbLt == 0xFF && xbRt == 0);
+	load(0);
+	rep[7] = 0x04; // left back near rest: released
+	rfXboxGamepad(0, rep);
+	assert(xbLt == 0 && xbRt == 0);
+	g_digTrigOn = 0;
+	load(0);
+	rep[7] = 0x70;
+	rfXboxGamepad(0, rep);
+	assert(xbLt != 0 && xbLt != 0xFF && xbRt == 0);
+}
 int main()
 {
 	selfTest();
 	mouseTest();
 	padTest();
+	digTrigTest();
 	for (const auto &bd : BUILDERS) {
 		follow = bd.follow;
 		// single source pressed alone, every code and swap setting
