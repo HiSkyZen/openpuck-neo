@@ -618,7 +618,8 @@ static const uint8_t BT_PAIR_3[31] = {
 // gets its own persisted file (NSLOT files; the same 0x100 bytes as before, partitioned by slot index).
 #define SWCAL_FILE_BASE "/swimucal"
 static uint8_t g_userCal[NSLOT][0x100];
-static_assert(sizeof g_userCal[0] <= SJ_CAP_SWCAL, "swimucal outgrew its journal slot");
+static_assert(sizeof g_userCal[0] <= SJ_CAP_SWCAL,
+	      "swimucal outgrew its journal slot");
 static bool g_userCalLoaded[NSLOT] = { false, false, false, false };
 static void swCalFileName(uint8_t slot, char *out)
 {

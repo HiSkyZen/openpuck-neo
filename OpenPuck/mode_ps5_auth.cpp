@@ -190,7 +190,8 @@ struct P5Cap {
 	P5CapEnt e[P5_CAP_N];
 };
 static P5Cap s_cap, s_capSaved;
-static_assert(sizeof(P5Cap) <= SJ_CAP_P5CAP, "p5cap.bin outgrew its journal slot");
+static_assert(sizeof(P5Cap) <= SJ_CAP_P5CAP,
+	      "p5cap.bin outgrew its journal slot");
 static volatile bool s_capDirty, s_sawChallenge;
 static unsigned long s_capSaveMs;
 

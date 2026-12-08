@@ -155,7 +155,8 @@ void saveLizardProfile(uint8_t profile, const LizardMap &m)
 	if (profile >= LZ_PROFILES)
 		return;
 	uint8_t data[3 + LZ_MAX_BINDINGS * sizeof(LizardBinding)];
-	static_assert(sizeof data <= SJ_CAP_LIZARD, "a Lizard map outgrew its journal slot");
+	static_assert(sizeof data <= SJ_CAP_LIZARD,
+		      "a Lizard map outgrew its journal slot");
 	data[0] = LZ_MAGIC;
 	data[1] = LZ_VERSION;
 	data[2] = m.count;
@@ -196,13 +197,15 @@ static bool lzRead(const char *path, LizardMap &m, bool *migrated)
 		uint8_t cnt = hdr[2];
 		if (hdr[1] == LZ_VERSION) {
 			if (n >= (int)(3 + cnt * sizeof(LizardBinding))) {
-				memcpy(m.bindings, buf + 3, cnt * sizeof(LizardBinding));
+				memcpy(m.bindings, buf + 3,
+				       cnt * sizeof(LizardBinding));
 				m.count = cnt;
 			}
 		} else if (hdr[1] == 1u) {
 			static LizardBindingV1 old[LZ_MAX_BINDINGS];
 			if (n >= (int)(3 + cnt * sizeof(LizardBindingV1))) {
-				memcpy(old, buf + 3, cnt * sizeof(LizardBindingV1));
+				memcpy(old, buf + 3,
+				       cnt * sizeof(LizardBindingV1));
 				for (uint8_t i = 0; i < cnt; i++) {
 					LizardBinding &b = m.bindings[i];
 					b.outType = old[i].outType;
