@@ -119,6 +119,9 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 {
 	if (kind >= PS_KINDS || id >= PSF_COUNT)
 		return false;
+	// the Switch kinds' ZL/ZR are digital already
+	if (id == PSF_DT_ON)
+		return kind != PS_LIZARD && kind != ET_SWITCH && kind != PS_JC2;
 	if (id >= PSF_FEEDBACK)
 		return psFeedbackApplies(kind, id);
 	if (id >= PSF_PRESS_ON)
@@ -126,7 +129,7 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 	if (id >= PSF_LZ_FLAGS)
 		return kind == PS_LIZARD;
 	if (id >= PSF_DT_CLICK)
-		return kind == ET_SWITCH || kind == PS_JC2;
+		return kind != PS_LIZARD;
 	// Lizard mode's gyro is the mouse, always live
 	if (id == PSF_GATE)
 		return kind != PS_LIZARD;
@@ -195,6 +198,7 @@ bool profsetFieldValid(uint8_t kind, uint8_t id, uint8_t v, const ProfSetRec &r)
 	case PSF_M_FRIC:
 		return v <= 99;
 	case PSF_EXT_NATIVE:
+	case PSF_DT_ON:
 		return v <= 1;
 	case PSF_EXT_BACK_L4:
 	case PSF_EXT_BACK_R4:

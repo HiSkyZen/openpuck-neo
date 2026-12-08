@@ -78,6 +78,24 @@ static const uint8_t GIP_FUNC_DESC[GIP_FUNC_DESC_LEN] = {
 };
 // clang-format on
 
+// Modes 24 / 25 serve IF0 alone (both alternates, the first 46 bytes of
+// GIP_FUNC_DESC): one interface, no audio or bulk endpoints, for hosts that
+// take a multi-interface device for a composite one. Still FF/47/D0 on the
+// device, so usbccgp never loads either way.
+#define GIP_SINGLE_FUNC_DESC_LEN 46u
+static_assert(GIP_SINGLE_FUNC_DESC_LEN == 2u * (9u + 7u + 7u),
+	      "IF0 alt 0 + alt 1");
+
+static inline uint8_t gipNumItf(bool single)
+{
+	return single ? 1u : GIP_NUM_ITF;
+}
+
+static inline uint16_t gipFuncDescLen(bool single)
+{
+	return single ? GIP_SINGLE_FUNC_DESC_LEN : GIP_FUNC_DESC_LEN;
+}
+
 // USB IDs and version of the genuine pads. bcdDevice is major << 8 | minor
 // of the firmware: 0x0509 on the 5.9 Series X|S the reference dump came
 // from (SDL: 0x0505 on 5.5). The Elite 2 advertises 5.23 (0x0517), its

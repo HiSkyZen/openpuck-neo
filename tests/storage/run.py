@@ -309,10 +309,10 @@ static std::vector<uint8_t> makeFull()
 	c.chordDpad[3] = MODE_PS5_GAME;
 	// pad->stick: 3 = D-pad-on-touch (the ripps meaning of 3), 6 = the pad-mouse
 	// (valid ONLY for the Switch etype, the Joy-Con 2 consumer -- padStickAllowed),
-	// 7 = past PS_MAX -> ignored
+	// 8 = past PS_MAX -> ignored
 	c.padStick[ET_XBOX][0] = PS_DPAD_TOUCH;
 	c.padStick[ET_XBOX][1] = PS_DISABLED;
-	c.padStick[ET_SWITCH][0] = 7;
+	c.padStick[ET_SWITCH][0] = 8;
 	c.padStick[ET_SWITCH][1] = PS_MOUSE;
 	c.padStick[ET_DS4][0] = PS_DPAD_TOUCH;
 	c.padStick[ET_DS4][1] = PS_DPAD_TOUCH;
@@ -450,7 +450,8 @@ int main(int argc, char **argv)
 	assert(modeValid(MODE_XBOX_SX) && modeValid(MODE_XBOX_ELITE2) &&
 	       modeValid(MODE_PS5_EDGE) && modeValid(MODE_PS5_EDGE_GAME) &&
 	       modeValid(MODE_XBOX_SX_CLEAN) && modeValid(MODE_XBOX_ELITE2_CLEAN));
-	assert(PS_DPAD_TOUCH == 3 && PS_MOUSE == 6 && PS_MAX == 6);
+	assert(PS_DPAD_TOUCH == 3 && PS_MOUSE == 6 && PS_TOUCH_FULL == 7 &&
+	       PS_MAX == 7);
 
 	// golden images built through the REAL struct
 	std::vector<uint8_t> full = makeFull();
@@ -494,7 +495,7 @@ int main(int argc, char **argv)
 	       g_chordDpad[3] == MODE_PS5_GAME);
 	assert(g_padStickCfg[ET_XBOX][0] == PS_DPAD_TOUCH &&
 	       g_padStickCfg[ET_XBOX][1] == PS_DISABLED);
-	assert(g_padStickCfg[ET_SWITCH][0] == 0 && // 7 > PS_MAX -> default
+	assert(g_padStickCfg[ET_SWITCH][0] == 0 && // 8 > PS_MAX -> default
 	       g_padStickCfg[ET_SWITCH][1] == PS_MOUSE);
 	assert(g_padStickCfg[ET_DS4][0] == PS_DPAD_TOUCH &&
 	       g_padStickCfg[ET_DS4][1] == PS_DPAD_TOUCH);

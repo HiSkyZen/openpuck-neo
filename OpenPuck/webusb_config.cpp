@@ -170,10 +170,12 @@ static uint8_t webusbCap2Bits(void)
 
 // WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /
 // Elite 2 GIP + DualSense Edge + clean GIP variants); bit 6 = BM_XBSX / PS_XBSX
-// / PSF_EXT_* profile tabs.
+// / PSF_EXT_* profile tabs; bit 7 = modes 24 / 25 are the single-interface GIP
+// device, trackpad value PS_TOUCH_FULL, and the digital triggers of the Xbox and
+// PlayStation kinds (PSF_DT_ON).
 static uint8_t webusbCap3Bits(void)
 {
-	return 0x7Fu;
+	return 0xFFu;
 }
 // Firmware-update ack ([0xAB][5][status][nextOff u32 LE]). Like the blob it is written from the usbd task
 // (webusbSofDrain), but unlike the blob it is NEVER dropped -- the panel's transfer flow-control is strict

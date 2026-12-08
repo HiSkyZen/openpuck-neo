@@ -206,6 +206,10 @@ uint32_t padDpadApply(uint32_t raw, int16_t, int16_t, int16_t, int16_t)
 }
 // Raw trigger curve (0/100) so trigShape passes values through unchanged.
 uint8_t g_trigInner = 0, g_trigOuter = 100;
+// digital triggers off: the analog values go through untouched
+void digTrigAnalog(uint8_t, uint8_t *, uint8_t *)
+{
+}
 
 extern "C" bool usbd_edpt_open(uint8_t rhport,
 			       const tusb_desc_endpoint_t *descriptor)

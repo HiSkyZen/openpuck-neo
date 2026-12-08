@@ -21,6 +21,9 @@ void profsetInit();
 void profsetSync();
 // Apply active mode-specific profset overrides (Xbox Series X / Elite 2 feedback & native ext, DualSense Edge ext).
 void profsetApplyLive();
+// The running Xbox / PlayStation kind's digital triggers from its active record: out = {on, click, percent}.
+// False in Lizard, the Switch modes and before profsetInit.
+bool profsetDigTrig(uint8_t out[3]);
 // Store the live settings into the records they came from.
 void profsetCapture();
 

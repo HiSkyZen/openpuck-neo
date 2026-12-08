@@ -333,6 +333,7 @@ static void rfXboxGamepad(uint8_t slot, const uint8_t *r)
 	// triggers u16 (half-scale) -> full-range u8
 	uint8_t lt = trigShape(trigU8(u16off(r, 4))),
 		rt = trigShape(trigU8(u16off(r, 6)));
+	digTrigAnalog(slot, &lt, &rt);
 	// XInput triggers are analog bytes, not buttons, so a paddle / QAM remapped to a trigger (it arrives as
 	// TB_L2 / TB_R2) pulls it full.
 	if (b & TB_L2)

@@ -549,10 +549,10 @@ static void ps5Build(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 	// A pad mapped to a stick must NOT also report as a touchpad contact -- the host would read the same
 	// finger twice (stick deflection AND a cursor drag). A disabled pad reports none either.
 	bool lTouch = !g_touchpadDisabled && !(suppressPad & 1u) &&
-		      g_padStick[0] == PS_OFF &&
+		      padTouchesTouchpad(g_padStick[0]) &&
 		      ((b & TB_LPADT) || (b & TB_LPADC)),
 	     rTouch = !g_touchpadDisabled && !(suppressPad & 2u) &&
-		      g_padStick[1] == PS_OFF &&
+		      padTouchesTouchpad(g_padStick[1]) &&
 		      ((b & TB_RPADT) || (b & TB_RPADC));
 	memset(out, 0, 63);
 	int16_t lx, ly, rx, ry;
@@ -561,8 +561,10 @@ static void ps5Build(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 	out[1] = swStick(ly, true);
 	out[2] = swStick(rx, false);
 	out[3] = swStick(ry, true);
-	const uint8_t lt = psTriggerAxis(g_in[slot].lt, b, TB_L2),
-		      rt = psTriggerAxis(g_in[slot].rt, b, TB_R2);
+	uint8_t dlt = g_in[slot].lt, drt = g_in[slot].rt;
+	digTrigAnalog((uint8_t)slot, &dlt, &drt);
+	const uint8_t lt = psTriggerAxis(dlt, b, TB_L2),
+		      rt = psTriggerAxis(drt, b, TB_R2);
 	out[4] = lt;
 	out[5] = rt;
 	static uint8_t seq[NSLOT] = { 0 };

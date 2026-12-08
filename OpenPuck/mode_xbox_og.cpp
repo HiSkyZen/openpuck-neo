@@ -558,6 +558,7 @@ static void xboxOgBuildReport(XboxOgInputReport &report, const uint8_t *raw,
 	uint8_t lt = trigU8(u16off(raw, 4)), rt = trigU8(u16off(raw, 6));
 	const uint8_t pv =
 		pressureTake(&g_pressCfg[PRESS_XOG], &buttons, &lt, &rt);
+	digTrigAnalog((uint8_t)slot, &lt, &rt);
 	if (buttons & TB_DUP)
 		report.buttons |= XBOX_OG_DUP;
 	if (buttons & TB_DDN)

@@ -217,6 +217,7 @@ void rumbleStoreActive()
 uint8_t g_swDigTrig[2] = { 1, DTRIG_PCT_DEFAULT };
 uint8_t g_bootGuard = 0;
 uint8_t g_digTrigClick = 0, g_digTrigPct = DTRIG_PCT_DEFAULT;
+uint8_t g_digTrigOn = 0;
 
 uint8_t g_jc2Set[J2_COUNT];
 const uint8_t g_jc2SetField[J2_COUNT] = {
@@ -421,13 +422,19 @@ void applyActiveType()
 	}
 	// Xbox Series X / Elite 2 own settings and DS5 Edge extension settings live in profset.bin
 	profsetApplyLive();
-	// the modes whose ZL/ZR are buttons
+	// the modes whose ZL/ZR are buttons, then the Xbox / PlayStation profiles that make the triggers digital
+	g_digTrigOn = 0;
+	uint8_t dt[3];
 	if (g_usbMode == MODE_SW_JC2) {
 		g_digTrigClick = g_jc2Set[J2_DTRIG_CLICK];
 		g_digTrigPct = g_jc2Set[J2_DTRIG_PCT];
 	} else if (g_etype == ET_SWITCH) {
 		g_digTrigClick = g_swDigTrig[0];
 		g_digTrigPct = g_swDigTrig[1];
+	} else if (profsetDigTrig(dt)) {
+		g_digTrigOn = dt[0];
+		g_digTrigClick = dt[1];
+		g_digTrigPct = dt[2];
 	} else {
 		g_digTrigClick = 0;
 		g_digTrigPct = DTRIG_PCT_DEFAULT;
