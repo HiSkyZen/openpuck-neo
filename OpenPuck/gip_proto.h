@@ -609,6 +609,29 @@ static inline bool gipMetaAddOptOut(uint8_t *d, uint16_t *len, uint16_t cap)
 	return true;
 }
 
+// Windows treats a 045E device whose Hello device ID lacks the bits
+// 0x80ED7E (ID read little-endian: byte 0 & 0x7E, byte 1 & 0xED, byte 2 &
+// 0x80) as one with a corrupt EEPROM: xboxgip!gipCheckFirmwareUpdateNeeded
+// sets the firmware-corrupt flag behind IsFirmwareCorrupted and
+// Windows.Gaming.Input!FwUpdateGetCorruptedReason returns EEPROMCorrupt, so
+// the Accessories app shows "update required" whatever the firmware version.
+// Genuine IDs start 7E ED 8x; keep that prefix and the unit's other bits.
+#define GIP_MS_ID_MASK 0x80ED7Eu
+
+static inline void gipApplyMsIdPattern(uint8_t addr[6])
+{
+	addr[0] = 0x7Eu;
+	addr[1] = 0xEDu;
+	addr[2] = (uint8_t)(addr[2] | 0x80u);
+}
+
+static inline bool gipIdLooksGenuine(const uint8_t addr[6])
+{
+	const uint32_t lo = (uint32_t)addr[0] | ((uint32_t)addr[1] << 8) |
+			    ((uint32_t)addr[2] << 16);
+	return (lo & GIP_MS_ID_MASK) == GIP_MS_ID_MASK;
+}
+
 static inline void gipProtoInit(GipProto *g, const uint8_t addr[6],
 				uint16_t vid, uint16_t pid, bool isElite2)
 {
@@ -686,10 +709,11 @@ static inline uint8_t gipBuildAnnounce(GipProto *g, uint8_t out[GIP_MAX_PACKET])
 	out[2] = gipNextSeq(g->seqSys);
 	out[3] = 28u;
 	uint8_t *p = out + 4;
-	// Device ID: 6 unit-derived bytes + 00 00, the layout genuine Microsoft
-	// controllers use (a MAC-style ID; see MS-GIPUSB Table 1). The spec's
-	// random 0000FFFB form is for third-party IDs; a stable ID keeps Windows
-	// from creating a new device instance on every boot.
+	// Device ID: 6 bytes + 00 00, the layout genuine Microsoft controllers
+	// use (a MAC-style ID; see MS-GIPUSB Table 1), with the 7E ED 8x prefix
+	// of gipApplyMsIdPattern. The spec's random 0000FFFB form is for
+	// third-party IDs; a stable ID keeps Windows from creating a new device
+	// instance on every boot.
 	memcpy(p + 0, g->addr, 6);
 	p[6] = 0;
 	p[7] = 0;
