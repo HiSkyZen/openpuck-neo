@@ -229,7 +229,7 @@ WebUSB requires a secure context. `http://localhost` qualifies.
 
 The panel's code lives in `panel/*.js` (ES modules, entry point `app.js`). `make panel` (or
 `python3 tools/build_panel.py`) bundles them into the inline script of `panel/index.html`, so after editing a module,
-rebuild before testing or committing; `make check` and `fork-tests.yml` fail when the bundle is out of date. The built
+rebuild before testing or committing; `make check` and `tests.yml` fail when the bundle is out of date. The built
 `panel/index.html` is self-contained: open it from disk, or serve `panel/` as below (it holds the page, `sw.js` and
 `pwa/` in the same layout as the published site).
 
@@ -277,9 +277,9 @@ repository (they only ever ran in safijari/openpuck and ripps818/openpuck).
 
 | Workflow | Purpose |
 |---|---|
-| `fork-tests.yml` | clang-format 18 check, panel bundle check, translation catalog check and host suites (`tests/*/run.py`) on PRs, pushes to `main`, or manual runs |
-| `fork-pages.yml` | Publish the configurator (`panel/index.html`, `panel/sw.js`, `panel/pwa/`, and `tools/puck_sniffer/sniffer.html`) when the panel changes on `main`, or on a manual run |
-| `fork-release.yml` | Build the mainline puck images with `tools/ci_build_firmware.sh`, publish the `nightly` pre-release or an `x.y.z` release, and update the `firmware` branch |
+| `tests.yml` | clang-format 18 check, panel bundle check, translation catalog check and host suites (`tests/*/run.py`) on PRs, pushes to `main`, or manual runs |
+| `pages-deploy.yml` | Publish the configurator (`panel/index.html`, `panel/sw.js`, `panel/pwa/`, and `tools/puck_sniffer/sniffer.html`) when the panel changes on `main`, or on a manual run |
+| `firmware-release.yml` | Build the mainline puck images with `tools/ci_build_firmware.sh`, publish the `nightly` pre-release or an `x.y.z` release, and update the `firmware` branch |
 
 Enable Actions on a new fork. For Pages, set **Settings > Pages > Source >
 GitHub Actions** once. Neo's configurator is at

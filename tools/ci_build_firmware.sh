@@ -9,7 +9,7 @@
 # CHANNEL  "release" or "nightly" (only written into BUILDINFO.txt and the notes).
 # OUT_DIR  where the release assets land (created; must not exist or be empty).
 #
-# Used by .github/workflows/fork-release.yml; runs the same locally (Git Bash / Linux / macOS) with arduino-cli and
+# Used by .github/workflows/firmware-release.yml; runs the same locally (Git Bash / Linux / macOS) with arduino-cli and
 # the Adafruit nRF52 core installed. Builds run one after another on purpose: each is a full --clean compile.
 #
 # Asset names. The panel's in-browser updater looks for OpenPuck-<tag>-standard.uf2 (then any

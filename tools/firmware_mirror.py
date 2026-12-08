@@ -2,7 +2,7 @@
 """Write the firmware mirror's index files (manifest.json, releases.json) for the config panel.
 
 The `firmware` branch holds the puck .uf2 files of every release plus the current nightly
-(.github/workflows/fork-release.yml). The panel reads both index files from raw.githubusercontent.com,
+(.github/workflows/firmware-release.yml). The panel reads both index files from raw.githubusercontent.com,
 so listing releases costs no GitHub REST API call (the unauthenticated limit is 60 per hour per IP,
 and a page that hit it showed "GitHub API 403" instead of the release list).
 

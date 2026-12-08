@@ -1,8 +1,8 @@
-name: Host tests (this fork)
+name: Host tests
 
 # Gates pushes to main and pull requests: clang-format 18 on the firmware sources, the panel bundle and translation
 # catalogs, and the host-side test suites (tests/*/run.py, g++ with ASan/UBSan). The firmware image itself is built
-# by fork-release.yml. Push is limited to main so a PR branch is not checked twice. Skipped in safijari/openpuck and
+# by firmware-release.yml. Push is limited to main so a PR branch is not checked twice. Skipped in safijari/openpuck and
 # ripps818/openpuck, which run their own checks.
 on:
   push:

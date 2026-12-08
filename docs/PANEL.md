@@ -1,13 +1,13 @@
 # The configurator (WebUSB panel)
 
 The configurator is one self-contained page, `panel/index.html`, published at
-https://hiskyzen.github.io/openpuck-neo/ by `.github/workflows/fork-pages.yml`. It talks to the puck over
+https://hiskyzen.github.io/openpuck-neo/ by `.github/workflows/pages-deploy.yml`. It talks to the puck over
 WebUSB (Chrome or Edge). Protocol: [PROTOCOL.md](PROTOCOL.md) section 10.
 
 ## Source and build
 
 - Source: `panel/*.js` (ES modules). `python tools/build_panel.py` inlines them into `panel/index.html`;
-  `--check` fails when the page is stale. CI checks this in `fork-tests.yml` and again before Pages publishes.
+  `--check` fails when the page is stale. CI checks this in `tests.yml` and again before Pages publishes.
 - Installable app: `panel/pwa/` (icons, per-language manifests, written by `build_panel.py` and
   `tools/build_pwa_icons.py`) and `panel/sw.js`, which the Pages workflow stamps with the commit so every deploy gets
   a fresh cache. The workflow copies `index.html`, `sw.js` and `pwa/` to the site root unchanged, so the public URL,

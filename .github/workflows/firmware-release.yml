@@ -1,12 +1,14 @@
-name: Firmware releases (this fork)
+name: Firmware releases
 
-# Release + nightly firmware for this fork, mainline nRF52840 puck only (docs/RELEASES.md). Skipped in
+# Release + nightly firmware for OpenPuck-Neo, mainline nRF52840 puck only (docs/RELEASES.md). Skipped in
 # safijari/openpuck and ripps818/openpuck, which publish with their own workflows.
 #
 #   nightly  every push to main that touches the firmware (or a manual run with channel=nightly) replaces the
 #            single pre-release tagged "nightly". Firmware version neo-<8 hex>. EXPERIMENTAL: not hardware-tested.
-#   release  a pushed semver tag (1.2.3), or a manual run with channel=release and a version, publishes a normal
-#            release with that tag. Firmware version = the tag, which the panel's update notice compares.
+#   release  a pushed CalVer tag YY.M.N (26.12.0 = the first release of December 2026, then 26.12.1 ...), or a manual
+#            run with channel=release and a version, publishes a normal release (not a pre-release) with that tag.
+#            Firmware version = the tag, which the panel's update notice compares as three numbers, so 26.x sorts
+#            above every upstream 0.9.x / 1.x tag the repository still carries.
 #
 # Both attach the standard / factory-reset / debug UF2+HEX, SHA256SUMS.txt and BUILDINFO.txt (commit, upstream base, toolchain), then mirror
 # the puck .uf2 files onto the `firmware` branch, as safijari/openpuck's release.yml does: every release is kept
@@ -24,7 +26,7 @@ on:
       - 'tools/gen_uf2.sh'
       - 'tools/ci_build_firmware.sh'
       - 'tools/firmware_mirror.py'
-      - '.github/workflows/fork-release.yml'
+      - '.github/workflows/firmware-release.yml'
   workflow_dispatch:
     inputs:
       channel:
@@ -33,7 +35,7 @@ on:
         options: [nightly, release]
         default: nightly
       version:
-        description: 'release only: semver tag to create, e.g. 1.0.0 (tags the commit this run builds)'
+        description: 'release only: CalVer tag YY.M.N to create, e.g. 26.12.0 (tags the commit this run builds)'
         required: false
         default: ''
       notes:
@@ -43,7 +45,7 @@ on:
 
 # one firmware publish at a time: the mirror branch is rewritten by each, and a release must never be cancelled
 concurrency:
-  group: fork-firmware
+  group: firmware-publish
   cancel-in-progress: false
 
 permissions:
@@ -66,7 +68,8 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -eu
-          SEMVER_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          # CalVer YY.M.N: two-digit year from 26, month 1..12 without a leading zero, release number from 0
+          CALVER_RE='^(2[6-9]|[3-9][0-9])\.([1-9]|1[0-2])\.(0|[1-9][0-9]*)$'
           if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
             CHANNEL=release; VERSION="$GITHUB_REF_NAME"
           elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_CHANNEL" = "release" ]; then
@@ -75,7 +78,7 @@ jobs:
             CHANNEL=nightly; VERSION="neo-$(git rev-parse --short=8 HEAD)"
           fi
           if [ "$CHANNEL" = release ]; then
-            echo "$VERSION" | grep -Eq "$SEMVER_RE" || { echo "::error::release version '$VERSION' is not x.y.z"; exit 1; }
+            echo "$VERSION" | grep -Eq "$CALVER_RE" || { echo "::error::release version '$VERSION' is not CalVer YY.M.N (e.g. 26.12.0)"; exit 1; }
             [ "${#VERSION}" -le 12 ] || { echo "::error::version longer than the 12 characters the panel shows"; exit 1; }
           fi
           echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
@@ -178,9 +181,10 @@ jobs:
         run: |
           set -eu
           SHA="$(git rev-parse HEAD)"
-          SEMVER_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          # the previous CalVer release only: the upstream 0.9.x tags in this repository are not our releases
+          CALVER_RE='^(2[6-9]|[3-9][0-9])\.([1-9]|1[0-2])\.(0|[1-9][0-9]*)$'
           if [ -z "${NOTES:-}" ]; then
-            PREV="$(git tag --list | grep -E "$SEMVER_RE" | grep -vxF "$VERSION" | sort -V | tail -n1 || true)"
+            PREV="$(git tag --list | grep -E "$CALVER_RE" | grep -vxF "$VERSION" | sort -V | tail -n1 || true)"
             if [ -n "$PREV" ] && git merge-base --is-ancestor "$PREV" "$SHA" 2>/dev/null; then
               NOTES="Changes since ${PREV}:
           $(git log --no-merges --format='- %s' "${PREV}..${SHA}")"
@@ -204,7 +208,7 @@ jobs:
             --notes-file notes.md
 
       - name: Mirror the puck UF2s to the firmware branch
-        # The branch is a history of release commits ("release: x.y.z", each adding that release's .uf2s; never
+        # The branch is a history of release commits ("release: YY.M.N", each adding that release's .uf2s; never
         # rewritten) with at most one "nightly: ..." commit on top. A release appends a commit and puts the
         # nightly back on top of it; a nightly drops the previous nightly commit and adds its own, so the branch
         # does not grow with every push. tools/firmware_mirror.py writes manifest.json and releases.json, which
@@ -233,7 +237,7 @@ jobs:
           index() {
             printf '%s\n' '# firmware mirror' '' \
               'OpenPuck .uf2 files of every release and the current nightly, for the config panel to list and download' \
-              'in-page (manifest.json, releases.json). Maintained by .github/workflows/fork-release.yml; do not edit by hand.' \
+              'in-page (manifest.json, releases.json). Maintained by .github/workflows/firmware-release.yml; do not edit by hand.' \
               > "$M/README.md"
             python3 "$TOOL" "$M" "$WORK/releases.json" "$WORK/current.json" "$WORK/nightly.json"
             gitm add -A

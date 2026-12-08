@@ -1,4 +1,4 @@
-name: Panel (GitHub Pages, this fork)
+name: Panel (GitHub Pages)
 
 # Publishes the WebUSB settings panel (panel/index.html, one self-contained page) to GitHub Pages, so it opens at
 #   https://<owner>.github.io/<repo>/
@@ -15,7 +15,7 @@ on:
       - 'panel/**'
       - 'tools/puck_sniffer/sniffer.html'
       - 'tools/build_panel.py'
-      - '.github/workflows/fork-pages.yml'
+      - '.github/workflows/pages-deploy.yml'
   workflow_dispatch:
 
 permissions:
