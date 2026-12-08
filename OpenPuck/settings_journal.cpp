@@ -56,12 +56,15 @@ static constexpr SjFile kFiles[] = {
 #define SJ_REC_WORDS(len) (3u + ((len) + 3u) / 4u)
 static constexpr uint32_t sjSnapshotWords(uint8_t i)
 {
-	return i >= SJ_FILES ? 0u :
-			       SJ_REC_WORDS(kFiles[i].cap) + sjSnapshotWords(i + 1);
+	return i >= SJ_FILES ?
+		       0u :
+		       SJ_REC_WORDS(kFiles[i].cap) + sjSnapshotWords(i + 1);
 }
 static constexpr uint32_t sjImageBytes(uint8_t i)
 {
-	return i >= SJ_FILES ? 0u : ((kFiles[i].cap + 3u) & ~3u) + sjImageBytes(i + 1);
+	return i >= SJ_FILES ?
+		       0u :
+		       ((kFiles[i].cap + 3u) & ~3u) + sjImageBytes(i + 1);
 }
 // a compaction writes every file as a FULL record; it must fit a bank with room left for the patches after it
 static_assert(SJ_HDR_WORDS + sjSnapshotWords(0) <= SJ_WORDS - 512u,
@@ -392,7 +395,8 @@ static bool sjMigrateV2()
 	uint32_t g[2] = { 0, 0 };
 	bool v[2];
 	for (uint8_t b = 0; b < 2; b++) {
-		const volatile uint32_t *w = sjHwPage((uint8_t)(b * SJ_V2_BANK_PAGES));
+		const volatile uint32_t *w =
+			sjHwPage((uint8_t)(b * SJ_V2_BANK_PAGES));
 		v[b] = w[0] == SJ_MAGIC_V2 && w[1] != 0xFFFFFFFFu;
 		g[b] = w[1];
 	}

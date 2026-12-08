@@ -24,7 +24,8 @@ bool recEmpty(const uint8_t *r)
 void saveBonds()
 {
 	uint8_t data[NSLOT * 25];
-	static_assert(sizeof data <= SJ_CAP_BONDS, "bonds.bin outgrew its journal slot");
+	static_assert(sizeof data <= SJ_CAP_BONDS,
+		      "bonds.bin outgrew its journal slot");
 	for (int i = 0; i < NSLOT; i++) {
 		data[i * 25] = g_slot[i].used ? 1 : 0;
 		memcpy(data + i * 25 + 1, g_slot[i].rec, 24);
