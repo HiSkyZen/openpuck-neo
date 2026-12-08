@@ -20987,7 +20987,6 @@ onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) 
 const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
 const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
-// Modes that drop WebUSB so the panel disconnects while active.
 // Modes without the WebUSB interface. Mirrors firmware config.h modeHasWebUsb(), the source of truth; tests/mode_lockout
 // fails if the two lists differ.
 const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25]);

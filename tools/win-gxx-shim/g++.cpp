@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
 	std::string cmdline = std::string("\"") + exe + "\" --target=x86_64-pc-windows-msvc";
 	for (int i = 1; i < argc; ++i) {
 		std::string a = argv[i];
-		// Local-only substitution, documented in docs/audit/BASELINE.md: the
+		// Local-only substitution, documented in docs/archive/audit/BASELINE.md: the
 		// VS-bundled clang ships no x64 ASan runtime, so sanitizer flags are
 		// dropped here. CI (ubuntu g++ -fsanitize) stays the sanitizer
 		// authority; locally the golden-digest logic tests still run.
