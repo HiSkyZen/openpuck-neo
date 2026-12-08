@@ -119,12 +119,11 @@ static void gipBuildAddress(uint8_t addr[6])
 		h1 = (h1 ^ (uint8_t)*p) * 16777619u;
 		h2 = (h2 * 33u) ^ (uint8_t)*p;
 	}
-	addr[0] = (uint8_t)((h1 & 0xFEu) | 0x02u); // locally administered
-	addr[1] = (uint8_t)(h1 >> 8);
-	addr[2] = (uint8_t)(h1 >> 16);
+	addr[2] = (uint8_t)(h1 ^ (h1 >> 16));
 	addr[3] = (uint8_t)(h1 >> 24);
 	addr[4] = (uint8_t)(h2 & 0xFFu);
 	addr[5] = (uint8_t)((h2 >> 8) & 0xFFu);
+	gipApplyMsIdPattern(addr);
 }
 
 static void gipResetState(void)

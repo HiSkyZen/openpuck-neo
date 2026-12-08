@@ -1221,6 +1221,32 @@ int main()
 		assert(g11.rxUnhandled == 1 && g11.ackPending && !g11.extPending);
 	}
 
+	// T12: the Hello device ID passes Windows' genuine-ID test (id &
+	// 0x80ED7E): the user's genuine Series pad 7E ED 89 4F ED 8E passes, the
+	// puck's earlier B6 77 5D 97 F9 41 failed and Windows reported it as
+	// EEPROMCorrupt. The unit-derived bytes 3..5 survive.
+	{
+		const uint8_t genuine[6] = { 0x7E, 0xED, 0x89, 0x4F, 0xED, 0x8E };
+		const uint8_t old[6] = { 0xB6, 0x77, 0x5D, 0x97, 0xF9, 0x41 };
+		assert(gipIdLooksGenuine(genuine) && !gipIdLooksGenuine(old));
+		for (unsigned v = 0; v < 256; v++) {
+			uint8_t a[6] = { (uint8_t)v, (uint8_t)~v, (uint8_t)(v * 7),
+					 0x12, 0x34, (uint8_t)v };
+			gipApplyMsIdPattern(a);
+			assert(gipIdLooksGenuine(a));
+			assert(a[3] == 0x12 && a[4] == 0x34 && a[5] == (uint8_t)v);
+			GipProto g12;
+			gipProtoInit(&g12, a, 0x045Eu, (v & 1) ? 0x0B00u : 0x0B12u,
+				     v & 1);
+			uint8_t h[GIP_MAX_PACKET];
+			assert(gipBuildAnnounce(&g12, h) == 32u);
+			assert(memcmp(h + 4, a, 6) == 0 && h[10] == 0 && h[11] == 0);
+			const uint32_t id = (uint32_t)h[4] | ((uint32_t)h[5] << 8) |
+					    ((uint32_t)h[6] << 16);
+			assert((id & 0x80ED7Eu) == 0x80ED7Eu);
+		}
+	}
+
 	puts("xbox_gip: all tests passed");
 	return 0;
 }
