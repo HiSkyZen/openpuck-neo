@@ -299,6 +299,7 @@ void profsetApplyLive()
 		g_padTick = r.v[PSF_HAP + HAP_TICK];
 		g_padTickGain = r.v[PSF_HAP + HAP_TICKGAIN];
 		g_trigHaptics = r.v[PSF_HAP + HAP_TRIG];
+		g_impulseGain = r.v[PSF_IMP_GAIN];
 		g_dpadClick = r.v[PSF_HAP + HAP_DPAD];
 		g_gyroGate = r.v[PSF_GATE];
 		g_extNative = r.v[PSF_EXT_NATIVE];

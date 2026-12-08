@@ -114,26 +114,12 @@ static unsigned long s_e2SaveAtMs;
 static volatile uint32_t g_gipGeneration;
 static volatile uint8_t g_gipStopBonds;
 
-static void gipBuildAddress(uint8_t addr[6])
-{
-	// Derive a deterministic 6-byte device address from g_unit (non-zero)
-	uint32_t h1 = 0x811C9DC5u, h2 = 0x045E0B12u;
-	for (const char *p = g_unit; *p; p++) {
-		h1 = (h1 ^ (uint8_t)*p) * 16777619u;
-		h2 = (h2 * 33u) ^ (uint8_t)*p;
-	}
-	addr[2] = (uint8_t)(h1 ^ (h1 >> 16));
-	addr[3] = (uint8_t)(h1 >> 24);
-	addr[4] = (uint8_t)(h2 & 0xFFu);
-	addr[5] = (uint8_t)((h2 >> 8) & 0xFFu);
-	gipApplyMsIdPattern(addr);
-}
-
 static void gipResetState(void)
 {
 	const bool elite2 = modeIsXboxElite2(g_usbMode);
 	uint8_t addr[6];
-	gipBuildAddress(addr);
+	// a deterministic device ID from g_unit (gip_proto.h)
+	gipDeriveId(g_unit, elite2, addr);
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
 	if (g_gipUsb.inUse && g_gipUsb.bond >= 0)

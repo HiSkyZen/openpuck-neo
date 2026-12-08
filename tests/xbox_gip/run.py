@@ -1247,6 +1247,33 @@ int main()
 		}
 	}
 
+	// T13: only the Elite 2 takes the genuine prefix. The Series X modes keep, byte for byte, the ID the puck
+	// sent before the prefix change (the formula of the earlier gipBuildAddress), so Windows and Steam see the
+	// device instance they already knew; that ID never drew the Accessories app's "update required".
+	{
+		const char *units[] = { "FXAB12345678", "FX00000001", "X" };
+		for (const char *u : units) {
+			uint32_t h1 = 0x811C9DC5u, h2 = 0x045E0B12u;
+			for (const char *p = u; *p; p++) {
+				h1 = (h1 ^ (uint8_t)*p) * 16777619u;
+				h2 = (h2 * 33u) ^ (uint8_t)*p;
+			}
+			const uint8_t legacy[6] = {
+				(uint8_t)((h1 & 0xFEu) | 0x02u), (uint8_t)(h1 >> 8),
+				(uint8_t)(h1 >> 16),		  (uint8_t)(h1 >> 24),
+				(uint8_t)(h2 & 0xFFu),		  (uint8_t)((h2 >> 8) & 0xFFu)
+			};
+			uint8_t sx[6], e2[6];
+			gipDeriveId(u, false, sx);
+			gipDeriveId(u, true, e2);
+			assert(memcmp(sx, legacy, 6) == 0);
+			assert(sx[0] & 0x02u); // locally administered, not a Microsoft prefix
+			assert(!(sx[0] == 0x7Eu && sx[1] == 0xEDu));
+			assert(gipIdLooksGenuine(e2));
+			assert(memcmp(e2 + 3, sx + 3, 3) == 0);
+		}
+	}
+
 	puts("xbox_gip: all tests passed");
 	return 0;
 }

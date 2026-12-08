@@ -39,6 +39,7 @@ uint8_t g_lizKeep = 1;
 uint8_t g_suspendOff = 1;
 // Host-rumble shaping (persisted in cfg.bin; console "RS<pct>" / "RY<n>").
 uint16_t g_rumbleScale = RUMBLE_SCALE_PCT;
+uint8_t g_impulseGain = 4; // 100 %
 uint8_t g_rumbleStyle = RUMBLE_STYLE_NORMAL;
 uint16_t g_hdPadScale = 100;
 // Master enable for the puck->controller haptic RELAY (Steam OUTPUT reports 0x80-0x89, incl. the trackpad
@@ -1634,6 +1635,9 @@ void hapticXboxGipRumble(uint8_t slot, uint8_t leftMain, uint8_t rightMain,
 		leftTrig = 100u;
 	if (rightTrig > 100u)
 		rightTrig = 100u;
+	// the impulse trigger strength (PSF_IMP_GAIN) scales both routes: the grips and the trackpad tones
+	leftTrig = impulseScale(leftTrig, g_impulseGain);
+	rightTrig = impulseScale(rightTrig, g_impulseGain);
 
 	uint32_t lm = (uint32_t)leftMain * 65535u / 100u;
 	uint32_t rm = (uint32_t)rightMain * 65535u / 100u;
@@ -1699,8 +1703,10 @@ static void hapticTrigTask()
 								       100u);
 					int g = hdToneGain((uint16_t)scaled) +
 						6;
-					if (g > -3)
-						g = -3;
+					const int ceil = impulseToneCeilDb(
+						g_impulseGain);
+					if (g > ceil)
+						g = ceil;
 					gain = (int8_t)g;
 					want = true;
 				}
