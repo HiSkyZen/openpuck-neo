@@ -359,9 +359,62 @@ static void legacyV2()
 	}
 }
 
+// bonds.bin as bonds.cpp lays it out: per slot [used][24-byte record], four slots
+static std::vector<uint8_t> bondsImg(const int ctl[4])
+{
+	std::vector<uint8_t> v(4 * 25, 0);
+	for (int s = 0; s < 4; s++)
+		if (ctl[s]) {
+			v[s * 25] = 1;
+			for (int i = 0; i < 24; i++)
+				v[s * 25 + 1 + i] = (uint8_t)(ctl[s] * 31 + i);
+		}
+	return v;
+}
+
+// Four slots through the journal while a controller is linked: pair all four, move slot 3's controller to slot 1
+// (the Device page swap), delete slot 2, and each state must come back whole after a reboot and after the
+// unlinked write-back into LittleFS -- slot 1 included (the first record byte of the file).
+static void bondSlots()
+{
+	fresh();
+	tick(true);
+	const int all[4] = { 1, 2, 3, 4 };
+	auto b = bondsImg(all);
+	assert(wr("/bonds.bin", b));
+	reboot();
+	assert(rd("/bonds.bin") == b);
+	const int moved[4] = { 3, 2, 1, 4 }; // swap slot 1 and slot 3
+	b = bondsImg(moved);
+	assert(wr("/bonds.bin", b));
+	reboot();
+	assert(rd("/bonds.bin") == b && rd("/bonds.bin")[0] == 1);
+	const int deleted[4] = { 3, 0, 1, 4 }; // delete slot 2
+	b = bondsImg(deleted);
+	assert(wr("/bonds.bin", b));
+	reboot();
+	auto got = rd("/bonds.bin");
+	assert(got == b);
+	int mask = 0;
+	for (int s = 0; s < 4; s++)
+		if (got[s * 25])
+			mask |= 1 << s;
+	assert(mask == 0xD); // slots 1, 3, 4
+	// only slot 1 left: the smallest edit still lands on the first byte
+	const int one[4] = { 3, 0, 0, 0 };
+	b = bondsImg(one);
+	assert(wr("/bonds.bin", b));
+	reboot();
+	assert(rd("/bonds.bin") == b);
+	// controller gone: the journal writes back and LittleFS holds the same four slots
+	tick(false, 400);
+	assert(base["/bonds.bin"] == b);
+}
+
 int main()
 {
 	const char *CFG = "/cfg.bin", *PS = "/profset.bin";
+	bondSlots();
 	// no controller linked: the journal stays out of the way, LittleFS takes the file
 	fresh();
 	tick(false);

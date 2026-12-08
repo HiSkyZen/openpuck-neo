@@ -43,6 +43,12 @@ Protocol notes and Switch 2 Joy-Con 2 BLE / GATT / report documentation live in
   `mouse_l_on_surface` (Joy-Con 2 L's own optical mouse); `jc2_proto.c`
   reports them on the left side in `jc2_proto_build_report0708` (bytes 9..13,
   upstream reports a mouse only on the right) and `jc2_proto_build_report05`.
+- `joycon2.h` / `joycon2.c` (2026-12-08): `jc2_device_t` gains
+  `accum_mouse_l_dx` / `accum_mouse_l_dy`; `jc2_set_input` accumulates the
+  left mouse like the right one, and each side's notification takes and clears
+  its own side's sum (`snapshot_effective_input(dev, side)`, `consume_accum`).
+  Upstream accumulated the right side only, so the left reported just the last
+  update's delta.
 
 - `jc2_proto.c` / `jc2_proto.h`: `jc2_pack_side_stick` packs a stick against
   the factory calibration that `read_flash_block` serves for that side (block

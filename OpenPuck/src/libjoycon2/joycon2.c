@@ -234,8 +234,20 @@ static void ll_cb_on_att_write(uint8_t side, uint16_t handle,
 	(void)jc2_ll_notify(side, JC2_HDL_CMD_RESP_VAL, resp, rlen, false);
 }
 
+static int16_t clamp_s16(int32_t v)
+{
+	return (int16_t)(v < -32768 ? -32768 : (v > 32767 ? 32767 : v));
+}
+
+/*
+ * OpenPuck-Neo local patch: each side's report carries the mouse motion
+ * gathered since that side's last report (input updates run faster than the
+ * BLE notifications). Upstream did this for the right Joy-Con only, so the
+ * left Joy-Con reported just the last update's delta, which is 0 on most
+ * notifications: its mouse barely moved.
+ */
 static jc2_input_t snapshot_effective_input(const jc2_device_t *dev,
-					    bool include_accum)
+					    uint8_t side)
 {
 	jc2_input_t in = dev->input;
 	uint32_t now = dev->last_poll_ms;
@@ -246,22 +258,25 @@ static jc2_input_t snapshot_effective_input(const jc2_device_t *dev,
 		if ((((now - dev->grip_pulse_start_ms) / 400u) & 1u) == 0u)
 			in.buttons |= grip_pulse_mask(dev);
 	}
-	if (include_accum) {
-		int32_t dx = dev->accum_mouse_dx;
-		int32_t dy = dev->accum_mouse_dy;
-
-		if (dx < -32768)
-			dx = -32768;
-		else if (dx > 32767)
-			dx = 32767;
-		if (dy < -32768)
-			dy = -32768;
-		else if (dy > 32767)
-			dy = 32767;
-		in.mouse_dx = (int16_t)dx;
-		in.mouse_dy = (int16_t)dy;
+	if (side == JC2_SIDE_RIGHT) {
+		in.mouse_dx = clamp_s16(dev->accum_mouse_dx);
+		in.mouse_dy = clamp_s16(dev->accum_mouse_dy);
+	} else {
+		in.mouse_l_dx = clamp_s16(dev->accum_mouse_l_dx);
+		in.mouse_l_dy = clamp_s16(dev->accum_mouse_l_dy);
 	}
 	return in;
+}
+
+static void consume_accum(jc2_device_t *dev, uint8_t side)
+{
+	if (side == JC2_SIDE_RIGHT) {
+		dev->accum_mouse_dx = 0;
+		dev->accum_mouse_dy = 0;
+	} else {
+		dev->accum_mouse_l_dx = 0;
+		dev->accum_mouse_l_dy = 0;
+	}
 }
 
 static uint16_t ll_cb_build_live_input(uint8_t side, uint16_t *out_handle,
@@ -280,27 +295,21 @@ static uint16_t ll_cb_build_live_input(uint8_t side, uint16_t *out_handle,
 	if ((jc2_ll_get_cccd(side, JC2_HDL_INPUT0708_CCCD) & 0x01u) != 0u &&
 	    max_len >= JC2_REPORT0708_SIZE) {
 		*out_handle = JC2_HDL_INPUT0708_VAL;
-		in = snapshot_effective_input(dev, side == JC2_SIDE_RIGHT);
+		in = snapshot_effective_input(dev, side);
 		jc2_proto_build_report0708(&dev->proto, side,
 					   dev->proto.seq08[side]++, &in,
 					   jc2_ll_now_us(), true, out_buf);
-		if (side == JC2_SIDE_RIGHT) {
-			dev->accum_mouse_dx = 0;
-			dev->accum_mouse_dy = 0;
-		}
+		consume_accum(dev, side);
 		return JC2_REPORT0708_SIZE;
 	}
 
 	if ((jc2_ll_get_cccd(side, JC2_HDL_INPUT05_CCCD) & 0x01u) != 0u &&
 	    max_len >= JC2_REPORT05_SIZE) {
 		*out_handle = JC2_HDL_INPUT05_VAL;
-		in = snapshot_effective_input(dev, side == JC2_SIDE_RIGHT);
+		in = snapshot_effective_input(dev, side);
 		jc2_proto_build_report05(side, ++dev->proto.seq05[side], &in,
 					 out_buf);
-		if (side == JC2_SIDE_RIGHT) {
-			dev->accum_mouse_dx = 0;
-			dev->accum_mouse_dy = 0;
-		}
+		consume_accum(dev, side);
 		return JC2_REPORT05_SIZE;
 	}
 	return 0u;
@@ -316,7 +325,7 @@ static void ll_cb_read_input_value(uint8_t side, uint16_t handle,
 	if (!dev || !out_buf || !inout_len)
 		return;
 	side &= 1u;
-	in = snapshot_effective_input(dev, side == JC2_SIDE_RIGHT);
+	in = snapshot_effective_input(dev, side);
 	if (handle == JC2_HDL_INPUT0708_VAL &&
 	    *inout_len >= JC2_REPORT0708_SIZE) {
 		jc2_proto_build_report0708(&dev->proto, side,
@@ -496,6 +505,13 @@ void jc2_set_input(jc2_device_t *dev, const jc2_input_t *in)
 	} else {
 		dev->accum_mouse_dx = 0;
 		dev->accum_mouse_dy = 0;
+	}
+	if (in->mouse_l_on_surface) {
+		dev->accum_mouse_l_dx += (int32_t)in->mouse_l_dx;
+		dev->accum_mouse_l_dy += (int32_t)in->mouse_l_dy;
+	} else {
+		dev->accum_mouse_l_dx = 0;
+		dev->accum_mouse_l_dy = 0;
 	}
 	jc2_ll_unlock_bottom_half(bh);
 }

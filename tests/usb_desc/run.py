@@ -414,3 +414,13 @@ with tempfile.TemporaryDirectory() as td:
         check=True,
     )
     subprocess.run([str(exe)], check=True)
+
+# Steam mode: SDL's Triton driver and Steam bind the four slot HIDs only on interfaces 2..5, so the static puck
+# path must register WebUSB (IF0), then the wake mouse (IF1), then the slots. A change in that order hides slot 1
+# from Steam without any error.
+_ino = (r / 'OpenPuck' / 'OpenPuck.ino').read_text(encoding='utf-8')
+_a = _ino.index('if (puckMode)\n\t\t\tusb_web.begin();')
+_b = _ino.index('if (puckMode && !keepCdc)\n\t\t\twakeHidBegin();', _a)
+_c = _ino.index('g_active->begin();', _b)
+assert _a < _b < _c, 'Steam mode: WebUSB, wake mouse, then the four slot HIDs'
+print('usb_desc: Steam-mode interface order ok')
