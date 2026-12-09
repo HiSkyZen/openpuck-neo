@@ -1,6 +1,6 @@
 import { S } from './state.js';
 import { $, fmtDur, held, log, N, setNote, setSlider } from './util.js';
-import { HAP, PAD_FULL, hapIndex, LIZARD_TAB, PAD_TICK_LABELS, TYPE_DEFS, currentType, etypeForMode, hapValue, jc2El, setTab, swStatusApply, typeEls, xbsxEl } from './types.js';
+import { HAP, PAD_FULL, hapIndex, LIZARD_TAB, PAD_TICK_LABELS, TYPE_DEFS, currentType, etypeForMode, hapValue, gcEl, jc2El, setTab, swStatusApply, typeEls, xbsxEl } from './types.js';
 import { refreshRfStatus } from './rf.js';
 import { renderSingleCtlr, renderSlotTabs } from './slots.js';
 import { renderHangLog, trailAdd } from './diag.js';
@@ -11,16 +11,18 @@ import { advApplyCaps } from './advanced.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
 import { jc2SetApply, jc2SetNoteBlob } from './jc2set.js';
-import { JC2_TYPE, QAM_SELECT_INDEX0, XBSX_TYPE, jc2ProfilesCapable, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility, xbsxProfilesCapable } from './profiles.js';
+import { GC_TYPE, JC2_TYPE, QAM_SELECT_INDEX0, XBSX_TYPE, gcProfilesCapable, jc2ProfilesCapable, padClickLock, profilesCapable, profilesNoteBlob, profilesNoteSw, syncProfileVisibility, xbsxProfilesCapable } from './profiles.js';
 import { onProfset, psCapable, psOverlay, psReset } from './profset.js';
 // another profile on screen, or its record changed: the feedback cards redraw from the last blobs
 onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
-export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","","","","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)"];
+export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","Switch 2 Pro Controller (Bluetooth)","Switch 2 Pro Controller","GameCube Adapter","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)","NSO GameCube Controller","NSO GameCube Controller (Bluetooth)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
-export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
+export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 18, 17, 26, 27, 19, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes without the WebUSB interface. Mirrors firmware config.h modeHasWebUsb(), the source of truth; tests/mode_lockout
 // fails if the two lists differ.
+// Modes 17..19, 26, 27 (WB_CAP4 bit 0): the Nintendo Switch 2 Pro Controller, GameCube adapter and NSO GameCube controller
+export const NINTENDO_MODES = [17, 18, 19, 26, 27];
 export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26]);
 // The firmware's reasons for turning "Remember last mode" off by itself (config.h PERSIST_GUARD_*)
 const PERSIST_GUARD_WHY = ["",
@@ -37,6 +39,8 @@ export const MODE_MAINLINES = [
   { id: "xboxog", family: "Xbox", name: "Original Xbox", modes: [10] },
   { id: "swpro", family: "Nintendo Switch", name: "Switch Pro", modes: [4, 2], variantLabels: { 4: "Standard", 2: "HORIPAD" } },
   { id: "jc2", family: "Nintendo Switch", name: "Joy-Con 2", modes: [14] },
+  { id: "pro2", family: "Nintendo Switch", name: "Switch 2 Pro Controller", modes: [18, 17], variantLabels: { 18: "USB", 17: "Bluetooth" } },
+  { id: "gc", family: "Nintendo Switch", name: "GameCube", modes: [26, 27, 19], variantLabels: { 26: "NSO controller (USB)", 27: "NSO controller (Bluetooth)", 19: "Adapter (4 ports)" } },
   { id: "ds5", family: "PlayStation", name: "DualSense", modes: [5, 7, 13, 22, 23], variantLabels: { 5: "Standard", 7: "Single HID", 13: "Console (PS5)", 22: "DualSense Edge", 23: "DualSense Edge (single HID)" } },
   { id: "ds4", family: "PlayStation", name: "DualShock 4", modes: [6, 8], variantLabels: { 6: "Standard", 8: "Single HID" } },
   { id: "ps3", family: "PlayStation", name: "DualShock 3", modes: [9] },
@@ -48,6 +52,7 @@ export function modeAvailable(m){
   if(m <= 12) return true;
   if(m >= 13 && m <= 16) return !!(S.cap & (1 << (m - 9)));
   if(m >= 20 && m <= 25) return !!(S.cap3 & (1 << (m - 20)));
+  if(NINTENDO_MODES.includes(m)) return !!(S.cap4 & 1);
   return false;
 }
 export function mainlineForMode(m){
@@ -56,7 +61,7 @@ export function mainlineForMode(m){
 let modePickerSyncCb = null;
 export function onModePickerSync(fn){ modePickerSyncCb = fn; }
 // the glyph for each mode's console (panel/icons.js), indexed like MODE_NAMES
-const MODE_GLYPHS = ["sysSteam","sysXbox","sysSwitch","sysLizard","sysSwitch","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysXbox","sysGamepad","sysGamepad","sysPlayStation","sysSwitch","sysXbox","sysLizard","","","","sysXbox","sysXbox","sysPlayStation","sysPlayStation","sysXbox","sysXbox"];
+const MODE_GLYPHS = ["sysSteam","sysXbox","sysSwitch","sysLizard","sysSwitch","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysXbox","sysGamepad","sysGamepad","sysPlayStation","sysSwitch","sysXbox","sysLizard","sysSwitch","sysSwitch","sysSwitch","sysXbox","sysXbox","sysPlayStation","sysPlayStation","sysXbox","sysXbox","sysSwitch","sysSwitch"];
 // one line per mode for the Mode page (shown for the running mode, or the mode button under the pointer/focus)
 const MODE_DESC = [
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.",
@@ -76,13 +81,17 @@ const MODE_DESC = [
   N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Joy-Con 2."]),
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
-  "", "", "",
+  N("Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.", ["Pair it from the console's Controllers menu while the puck advertises.", "This panel stays connected over USB.", "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card."]),
+  N("Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card."]),
+  N("GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the GameCube profile."]),
   N("Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.", ["Enumerates like a genuine wired pad, with three GIP interfaces.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Configure Share and impulse trigger actuators on the Xbox Series X profile tab."]),
   N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.", ["Enumerates like a genuine wired pad, with three GIP interfaces.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),
   N("DualSense Edge (054C:0DF2) with gyro, touchpad, audio haptics, and 4 native extra buttons (Left/Right Paddles + Fn).", ["Configure native paddles, Fn buttons, and trackpad shortcuts in the DS5 > DualSense Edge tab."]),
   N("Single-HID DualSense Edge mode for games that reject composite USB devices.", ["Supports one controller at a time.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
   N("Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
   N("Single-HID Xbox Elite Series 2: only the GIP data interface, for hosts or games that reject a device with several interfaces.", ["No headset audio interface.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode."]),
+  N("Wired Nintendo Switch Online GameCube controller (057E:2073) for a Switch 2 console.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the GameCube profile."]),
+  N("Nintendo Switch Online GameCube controller over Bluetooth LE, for a Switch 2 console.", ["Pair it from the console's Controllers menu while the puck advertises.", "This panel stays connected over USB.", "Uses the GameCube profile."]),
 ];
 export function showModeDesc(m){
   const el = $("#modeDesc"); if(!MODE_NAMES[m]){ el.textContent = ""; return; }
@@ -182,11 +191,13 @@ export function applyBlob(p, again){
   // show only when their bit is set, so a v30 puck shows exactly what it showed before.
   const v31cap = p[0]>=31 && p.length>251;
   S.cap = v31cap ? p[250] : 0;
-  { const was2 = S.cap2, was3 = S.cap3;
+  { const was2 = S.cap2, was3 = S.cap3, was4 = S.cap4;
     S.cap2 = v31cap ? p[251] : 0;
     S.cap3 = (v31cap && p.length>258) ? p[258] : 0;
+    // WB_CAP4 (firmware p[257]): bit 0 the Nintendo modes, bit 1 the GameCube profiles, bit 2 their settings
+    S.cap4 = (v31cap && p.length>255) ? p[255] : 0;
     // other firmware: the per-profile records read so far are not its own
-    if(was2 !== S.cap2 || was3 !== S.cap3){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
+    if(was2 !== S.cap2 || was3 !== S.cap3 || was4 !== S.cap4){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
   if(modePickerSyncCb) modePickerSyncCb(mode);
   const jc2=$("#jc2Cap"); if(jc2) jc2.classList.toggle("hide", !(S.cap2 & 1));
   advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
@@ -471,11 +482,18 @@ export function applyBlob(p, again){
   profilesNoteBlob(p);
   jc2SetNoteBlob(); jc2SetApply();
   // Joy-Con 2 and Xbox Series X own profiles have their own tabs; there the dot is on them rather than Switch/Xbox
-  const jc2Own=jc2ProfilesCapable(), xbsxOwn=xbsxProfilesCapable();
+  const jc2Own=jc2ProfilesCapable(), xbsxOwn=xbsxProfilesCapable(), gcOwn=gcProfilesCapable();
   const isXbsxMode=mode===20||mode===21||mode===24||mode===25;
+  // the Switch 2 modes (Joy-Con 2, Pro Controller 2) share the Joy-Con 2 profiles; the GameCube ones have their own
+  const isSw2Mode=mode===14||mode===17||mode===18, isGcMode=mode===19||mode===26||mode===27;
+  if(gcEl.tab){
+    gcEl.tab.classList.toggle("hide",!gcOwn);
+    gcEl.activeDot.style.display = gcOwn && isGcMode ? "" : "none";
+    if(!gcOwn && currentType()===GC_TYPE) setTab(1);
+  }
   if(jc2El.tab){
     jc2El.tab.classList.toggle("hide",!jc2Own);
-    jc2El.activeDot.style.display = jc2Own && mode===14 ? "" : "none";
+    jc2El.activeDot.style.display = jc2Own && isSw2Mode ? "" : "none";
     if(!jc2Own && currentType()===JC2_TYPE) setTab(1);
   }
   if(xbsxEl.tab){
@@ -484,7 +502,7 @@ export function applyBlob(p, again){
     if(!xbsxOwn && currentType()===XBSX_TYPE) setTab(0);
   }
   if(p.length>=73+TYPE_DEFS.length*9){
-    const activeEt=(jc2Own && mode===14) || (xbsxOwn && isXbsxMode) ? -1 : etypeForMode(mode);
+    const activeEt=(jc2Own && isSw2Mode) || (xbsxOwn && isXbsxMode) || (gcOwn && isGcMode) ? -1 : etypeForMode(mode);
     typeEls.forEach((rec,et)=>{
       const q=73+et*9;
       const back=[p[q],p[q+1],p[q+2],p[q+3]], qam=p[q+4], ab=p[q+5], pad=p[q+6], led=p[q+7], rum=p[q+8];
@@ -577,7 +595,7 @@ export function applyBlob(p, again){
       rec.activeDot.style.display = (et===activeEt) ? "" : "none";
     });
     // open the tab for the current mode's type on first load (then leave the user's choice alone)
-    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : mode===14 && jc2Own ? JC2_TYPE : isXbsxMode && xbsxOwn ? XBSX_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
+    if(!S.tabInited){ S.tabInited=true; setTab(mode===3 && lizCap ? LIZARD_TAB : isSw2Mode && jc2Own ? JC2_TYPE : isXbsxMode && xbsxOwn ? XBSX_TYPE : isGcMode && gcOwn ? GC_TYPE : (activeEt>=0?activeEt:0)); syncMapNav(); }
   }
   syncMotionCap(p); // op 0x2A (status v28+)
   // v28+: the motion view writes this line from the selected controller; the blob's copy is whichever slot was

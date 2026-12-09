@@ -9,7 +9,7 @@ import { onProfset, psCapable, psDigTrigCapable, psExtCapable } from './profset.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
   ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"],
   ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"]];
-// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2, 6 Xbox Series X): the categories it has
+// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2, 6 Xbox Series X, 7 GameCube): the categories it has
 const KIND_CATS = {
   0: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   1: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
@@ -18,6 +18,8 @@ const KIND_CATS = {
   4: ["map", "pads", "gyro"],
   5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
   6: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "elite2"],
+  // the GameCube controller has no gyro
+  7: ["map", "pads", "trig", "sticks", "binds", "feel"],
 };
 // the built cards, by their (English) title: [category, scope]
 const TITLE_CAT = {
@@ -27,6 +29,7 @@ const TITLE_CAT = {
   "Impulse triggers": ["feel", "type"], "Lights": ["feel", "type"],
   "Switch Pro gyro": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
   "DualSense Edge": ["edge", "type"], "Elite Series 2": ["elite2", "type"],
+  "Pro Controller 2": ["map", "type"], "Trigger click": ["trig", "type"],
 };
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);

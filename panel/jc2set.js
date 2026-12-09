@@ -14,8 +14,15 @@ import { PS_JC2, psCapable, psCtx, psJc2Field, psOverlayJc2, psSet } from './pro
 const CAP2_JC2_SET = 0x10;
 export const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
 // firmware J2_* index -> the Switch type's field for it
-const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16};
-const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191];
+// 17..20: the Nintendo modes' entries (firmware WB_CAP4 bit 2), the GameCube end click and the Pro Controller 2's GL / GR
+const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16, GCCLICK:17, GLGR:18, GLSRC:19, GRSRC:20};
+const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191, 192, 193, 194, 195];
+const CAP4_NINTENDO_SET = 0x04;
+const nintendoSet = s => !!s && s.length > J2I.GRSRC && !!(S.cap4 & CAP4_NINTENDO_SET);
+// the firmware's GC_CLICK_PCT_* (config.h)
+const GC_CLICK_RANGE = {min:5, max:100, step:1}, GC_CLICK_DEFAULT = 90;
+// the buttons that can press GL / GR: the firmware's RemapSource numbers of the back buttons and Quick Access
+const GLGR_SOURCES = [[15, "L4"], [16, "R4"], [17, "L5"], [18, "R5"], [19, "QAM"]];
 export const JC2_QAM_FIELD = J2_FIELD[J2I.QAM];
 export const JC2_GATE_FIELD = J2_FIELD[J2I.GATE];
 const j2Hap = k => J2I.HAP + k;
@@ -122,6 +129,17 @@ export function buildJc2Settings(sec, after){
 
   // Gyro active: the Joy-Con 2 row of the Gyro tab's "Gyro activation & dampening" card (advanced.js)
 
+  // the Pro Controller 2 (modes 17 / 18) shares these profiles; its rear GL / GR buttons are its own
+  const gPro = group("Pro Controller 2");
+  j2Els.glgr = select([[1, "Pressed by their own buttons"], [0, "Follow the button map"]], J2_FIELD[J2I.GLGR], 1);
+  row(gPro, "GL / GR", j2Els.glgr);
+  j2Els.glSrc = select(GLGR_SOURCES, J2_FIELD[J2I.GLSRC], 15);
+  row(gPro, "GL button", j2Els.glSrc);
+  j2Els.grSrc = select(GLGR_SOURCES, J2_FIELD[J2I.GRSRC], 16);
+  row(gPro, "GR button", j2Els.grSrc);
+  note(gPro, N("Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.", ["Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.", "Applies to the Switch 2 Pro Controller modes only."]));
+  j2Els.proCard = gPro;
+
   // after the Trackpads card, in the order of the other types' pages
   let at = after;
   for(const c of cards){ at.after(c); at = c; }
@@ -133,7 +151,17 @@ const j2Range = ([r, v, fmt], val) => { if(!held(r)){ r.value = val; v.textConte
 export function jc2SetApply(){
   if(!j2Els.cards) return;
   const s = jc2SetCapable() ? psOverlayJc2(S.jc2Set) : null;
-  for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT));
+  for(const c of j2Els.cards) c.classList.toggle("hide", !s || (c === j2Els.trigCard && s.length <= J2I.DTPCT) || (c === j2Els.proCard && !nintendoSet(s)));
+  if(j2Els.gcCard){
+    j2Els.gcCard.classList.toggle("hide", !nintendoSet(s));
+    if(nintendoSet(s) && !held(j2Els.gcClick)) j2Els.gcClick.value = s[J2I.GCCLICK];
+  }
+  if(nintendoSet(s)){
+    if(!held(j2Els.glgr)) j2Els.glgr.value = s[J2I.GLGR];
+    if(!held(j2Els.glSrc)) j2Els.glSrc.value = s[J2I.GLSRC];
+    if(!held(j2Els.grSrc)) j2Els.grSrc.value = s[J2I.GRSRC];
+    j2Els.glSrc.disabled = j2Els.grSrc.disabled = !s[J2I.GLGR];
+  }
   const gate = $("#advGateJc2");
   // the Gyro card's Joy-Con 2 row: per-profile firmware keeps it in the profile's record, older firmware here
   if(gate) gate.closest(".row").classList.toggle("hide", !s && !psCapable());
@@ -161,4 +189,22 @@ export function jc2SetApply(){
   }
   if(gate && !held(gate)) gate.value = s[J2I.GATE];
   if(qam && !held(qam)){ qam.value = s[J2I.QAM]; repaintGlyphSelects(); }
+}
+
+// The GameCube tab's Triggers card (types.js): where the analog L / R press their digital end click, one setting of
+// the puck (firmware J2_GC_CLICK, field 192) rather than of a profile.
+export function buildGcSettings(sec, after){
+  const g = document.createElement("div"); g.className = "card hide"; tagCard(g, "Trigger click");
+  const h = document.createElement("h2"); h.textContent = "Trigger click"; g.appendChild(h);
+  const r = document.createElement("div"); r.className = "row"; const l = document.createElement("label"); l.textContent = "L / R click at";
+  j2Els.gcClick = document.createElement("input");
+  r.append(l, makeStepper(j2Els.gcClick, {...GC_CLICK_RANGE, label:"L / R click at", dflt:GC_CLICK_DEFAULT}));
+  g.appendChild(r);
+  j2Els.gcClick.addEventListener("change", () => j2Op([0x46, J2_FIELD[J2I.GCCLICK], +j2Els.gcClick.value]));
+  const n = document.createElement("p"); n.className = "note";
+  setNote(n, N("Sets how far you pull LT or RT before the GameCube L or R trigger clicks.", ["The trigger stays analog all the way; the click lets go a little before the point it pressed.", "One setting for all three GameCube modes."]));
+  g.appendChild(n);
+  after.after(g);
+  j2Els.gcCard = g;
+  jc2SetApply();
 }
