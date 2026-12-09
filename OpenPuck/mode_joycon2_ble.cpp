@@ -239,16 +239,24 @@ static const uint32_t JC2_ONLY_BTN[] = { JC2_BTN_L_SL, JC2_BTN_L_SR,
 
 jc2_input_t jc2InputFromSlot(uint8_t slot)
 {
+	return jc2InputFromSlotEx(slot, 0u);
+}
+
+jc2_input_t jc2InputFromSlotEx(uint8_t slot, uint32_t strip)
+{
 	if (slot >= NSLOT)
 		slot = 0u;
 	const PuckInput &in = g_in[slot];
 	jc2_input_t out;
 	memset(&out, 0, sizeof(out));
 
+	// strip: sources the caller presses natively (the Pro Controller 2's
+	// GL / GR, nintendo_input.cpp) and that the map must not see
 	uint32_t raw_b = in.buttons;
 	if ((raw_b & CHORD_BACK4) == CHORD_BACK4)
 		raw_b &= ~(uint32_t)(TB_A | TB_B | TB_X | TB_Y | TB_DUP |
 				     TB_DDN | TB_DLF | TB_DRT);
+	raw_b &= ~strip;
 	// Quick Access + Select is its own button (g_qamSelect), as in the
 	// other emulated modes: neither of the two presses its own mapping
 	const bool qamSelect = qamSelectShortcut(slot, raw_b);
