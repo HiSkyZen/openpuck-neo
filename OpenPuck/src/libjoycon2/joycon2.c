@@ -91,7 +91,7 @@ static void dispatch_rumble(jc2_device_t *dev, uint8_t side,
 static void start_adv_for_side(jc2_device_t *dev, uint8_t side, uint32_t now_ms)
 {
 	uint8_t adv31[31];
-	uint8_t srsp[20];
+	uint8_t srsp[31]; /* OpenPuck-Neo local patch: was 20, too short for longer GAP names */
 	uint8_t srsp_len = 0u;
 
 	side &= 1u;

@@ -1068,7 +1068,7 @@ void jc2_proto_build_report0708(jc2_proto_state_t *st, uint8_t side,
 
 void jc2_proto_build_adv(const jc2_proto_state_t *st, uint8_t side,
 			 bool reconnect, uint8_t adv_out[31],
-			 uint8_t scan_rsp_out[20], uint8_t *scan_rsp_len)
+			 uint8_t scan_rsp_out[31], uint8_t *scan_rsp_len)
 {
 	uint8_t s = side & 1u;
 	/* OpenPuck-Neo local patch: product ID / name per profile */

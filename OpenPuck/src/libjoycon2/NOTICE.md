@@ -5,8 +5,8 @@ Upstream: https://github.com/bmmund/libjoycon2
 Pinned release: **v0.1.0**
 Pinned git revision: **aef70cb3a4ff42c65b887a62afebdc56895eeea9**
 
-Vendored into OpenPuck on **2026-11-22** via `tools/sync-libjoycon2.sh`, with one
-local patch (below).
+Vendored into OpenPuck on **2026-11-22** via `tools/sync-libjoycon2.sh`, with the
+local patches below.
 Only `src/*.c`, `src/*.h`, and [LICENSE](LICENSE) are vendored; upstream tests,
 examples, and protocol docs live in the upstream repository.
 
@@ -55,6 +55,31 @@ Protocol notes and Switch 2 Joy-Con 2 BLE / GATT / report documentation live in
   0x13080 + 40, center / max delta / min delta), and reports 0x05 and
   0x07/0x08 use it. Upstream packed 2048 + v/16 (full range at about 58% of
   the stick on the console) or center + 3/4 of that (about 78%).
+
+## Local patch: Pro Controller 2 / NSO GameCube profile (OpenPuck-Neo, 2026-12-10)
+
+Modes 17 and 27 run the same stack as another Switch 2 controller:
+
+- New `jc2_profile.h` / `jc2_profile.c` (MIT, OpenPuck-Neo): `jc2_profile_t`
+  (Joy-Con pair / Pro Controller 2 / NSO GameCube), the advertised PID and
+  GAP name per profile, and the UUIDs of the four per-device characteristics
+  (0x000E, 0x0012, 0x0016, 0x001E; facts from ndeadly
+  switch2_controller_research `bluetooth_interface.md`).
+- `jc2_types.h`: `jc2_config_t` gains `profile` and `ext`
+  (`jc2_ext_cbs_t`: `handle_cmd`, `build_input`, with `jc2_ext_effects_t`).
+- `joycon2.c`: `jc2_init` applies the profile (a non-Joy-Con profile forces
+  `JC2_MODE_RIGHT_ONLY`); with a profile, `ll_cb_on_att_write` answers
+  commands through `ext.handle_cmd`, and the live / read / first-CCCD input
+  of 0x000A / 0x000E comes from `ext.build_input`.
+- `jc2_att.c`: `attr_uuid128` takes the profile's UUID where it has one, the
+  GAP name comes from `jc2_profile_name`, and the 0x0007 GATT cache key mixes
+  in the profile.
+- `jc2_proto.c` `jc2_proto_build_adv`: PID and scan-response name from the
+  profile; the scan-response buffer is 31 bytes (`jc2_proto.h`, `joycon2.c`
+  `start_adv_for_side`), upstream's 20 overflowed with a 19-character name.
+
+The Joy-Con 2 pair (profile 0) behaves exactly as before
+(tests/ns2_ble checks its PIDs and UUIDs; tests/joycon2 is unchanged).
 
 OpenPuck fills them from `OpenPuck/jc2_motion.cpp` (live gyro/accel and the
 mouse pose lock, docs/JOYCON2_BLE_MODE.md).

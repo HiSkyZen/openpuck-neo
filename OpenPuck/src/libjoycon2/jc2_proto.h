@@ -124,7 +124,7 @@ void jc2_proto_build_report0708(jc2_proto_state_t *st, uint8_t side,
 /* Build Switch 2 SoC-filtered 31-byte ADV_IND and SCAN_RSP payloads. */
 void jc2_proto_build_adv(const jc2_proto_state_t *st, uint8_t side,
 			 bool reconnect, uint8_t adv_out[31],
-			 uint8_t scan_rsp_out[20], uint8_t *scan_rsp_len);
+			 uint8_t scan_rsp_out[31], uint8_t *scan_rsp_len);
 
 #ifdef __cplusplus
 }
