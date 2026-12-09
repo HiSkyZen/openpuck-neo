@@ -208,8 +208,10 @@ uint16_t g_typeRumbleScale[ET_COUNT] = { g_typeRumbleScaleDefault[0],
 
 void rumbleStoreActive()
 {
-	if (g_usbMode == MODE_SW_JC2)
+	if (modeIsSw2(g_usbMode))
 		g_jc2Set[J2_RUMBLE_SCALE2] = (uint8_t)(g_rumbleScale / 2);
+	else if (modeIsGc(g_usbMode))
+		return; // the GameCube profile record holds it (profset PS_GC)
 	else if (g_etype < ET_COUNT)
 		g_typeRumbleScale[g_etype] = g_rumbleScale;
 }
@@ -239,8 +241,12 @@ const uint8_t g_jc2SetField[J2_COUNT] = {
 	231,
 	190,
 	191,
+	192,
+	193,
+	194,
+	195,
 };
-static_assert(J2_COUNT == 17 && J2_COUNT <= J2_STORE,
+static_assert(J2_COUNT == 21 && J2_COUNT <= J2_STORE,
 	      "g_jc2SetField lists every J2_* entry");
 
 static bool jc2SetInRange(uint8_t i, uint8_t v)
@@ -271,6 +277,13 @@ static bool jc2SetInRange(uint8_t i, uint8_t v)
 		return v <= 1;
 	case J2_DTRIG_PCT:
 		return v >= DTRIG_PCT_MIN && v <= DTRIG_PCT_MAX;
+	case J2_GC_CLICK:
+		return v >= GC_CLICK_PCT_MIN && v <= GC_CLICK_PCT_MAX;
+	case J2_PRO2_GLGR:
+		return v <= 1;
+	case J2_PRO2_GL_SRC:
+	case J2_PRO2_GR_SRC:
+		return v < RS_COUNT;
 	}
 	return false;
 }
@@ -299,6 +312,14 @@ static uint8_t jc2SetFromSwitch(uint8_t i)
 		return g_swDigTrig[0];
 	case J2_DTRIG_PCT:
 		return g_swDigTrig[1];
+	case J2_GC_CLICK:
+		return GC_CLICK_PCT_DEFAULT;
+	case J2_PRO2_GLGR:
+		return 1;
+	case J2_PRO2_GL_SRC:
+		return RS_L4;
+	case J2_PRO2_GR_SRC:
+		return RS_R4;
 	}
 	return 0;
 }
@@ -387,7 +408,7 @@ void applyActiveType()
 	g_padHaptics = t.padHaptics;
 	g_rumble = t.rumble;
 	// HD rumble where the mode supports it (Switch Pro, Joy-Con 2), plain rumble everywhere else
-	g_rumbleStyle = (g_usbMode == MODE_SW_PRO || g_usbMode == MODE_SW_JC2) ?
+	g_rumbleStyle = (g_usbMode == MODE_SW_PRO || modeIsSw2(g_usbMode)) ?
 				RUMBLE_STYLE_HD :
 				RUMBLE_STYLE_NORMAL;
 	g_rumbleScale = g_typeRumbleScale[g_etype];
@@ -407,7 +428,7 @@ void applyActiveType()
 	g_extNative = 0;
 	memset(g_extBack, 0, sizeof g_extBack);
 	memset(g_extPad, 0, sizeof g_extPad);
-	if (g_usbMode == MODE_SW_JC2) {
+	if (modeIsSw2(g_usbMode)) {
 		g_padHaptics = g_jc2Set[J2_PAD_HAPTICS];
 		g_ledBright = g_jc2Set[J2_LED];
 		g_rumble = g_jc2Set[J2_RUMBLE];
@@ -426,7 +447,11 @@ void applyActiveType()
 	// the modes whose ZL/ZR are buttons, then the Xbox / PlayStation profiles that make the triggers digital
 	g_digTrigOn = 0;
 	uint8_t dt[3];
-	if (g_usbMode == MODE_SW_JC2) {
+	if (modeIsGc(g_usbMode)) {
+		// analog triggers with their own end click (J2_GC_CLICK), no trackpad click
+		g_digTrigClick = 0;
+		g_digTrigPct = DTRIG_PCT_DEFAULT;
+	} else if (modeIsSw2(g_usbMode)) {
 		g_digTrigClick = g_jc2Set[J2_DTRIG_CLICK];
 		g_digTrigPct = g_jc2Set[J2_DTRIG_PCT];
 	} else if (g_etype == ET_SWITCH) {
@@ -443,7 +468,11 @@ void applyActiveType()
 	// the active profile, or until the profiles are loaded the map the settings above describe. Joy-Con 2 and
 	// Xbox Series X / Elite 2 run their own profiles: their map and trackpads replace the base type's.
 	MapProfile extra;
-	if (g_usbMode == MODE_SW_JC2 && btnmapJc2Active(&extra)) {
+	if (modeIsSw2(g_usbMode) && btnmapJc2Active(&extra)) {
+		g_btnMap = extra.map;
+		g_padStick[0] = extra.padStick[0];
+		g_padStick[1] = extra.padStick[1];
+	} else if (modeIsGc(g_usbMode) && btnmapGcActive(&extra)) {
 		g_btnMap = extra.map;
 		g_padStick[0] = extra.padStick[0];
 		g_padStick[1] = extra.padStick[1];

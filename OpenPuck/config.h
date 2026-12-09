@@ -580,8 +580,18 @@ enum {
 	J2_HD_PAD2, // HD trackpad strength, percent / 2
 	J2_DTRIG_CLICK, // g_swDigTrig[0]'s copy
 	J2_DTRIG_PCT, // g_swDigTrig[1]'s copy
+	// Nintendo modes (17-19, 26, 27), kept here as these entries' cfg.bin slots were spare (field ids 192..195):
+	J2_GC_CLICK, // GameCube L / R end click: percent of the analog pull, 5..100 (90 = 230 / 255)
+	J2_PRO2_GLGR, // Pro Controller 2: 1 = the rear-button sources press GL / GR natively, 0 = they follow the map
+	J2_PRO2_GL_SRC, // the RemapSource that presses GL / GR (default L4 / R4)
+	J2_PRO2_GR_SRC,
 	J2_COUNT
 };
+#define GC_CLICK_PCT_MIN 5
+#define GC_CLICK_PCT_MAX 100
+#define GC_CLICK_PCT_DEFAULT 90
+// the end click lets go this many percent below where it pressed
+#define GC_CLICK_HYST_PCT 5
 // room for the entries in cfg.bin, so new ones keep its layout
 #define J2_STORE 24
 extern uint8_t g_jc2Set[J2_COUNT];

@@ -404,10 +404,13 @@ bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
 		return false;
 	const bool v3 = buf[1] == BINDS_VERSION_V3;
 	const bool v4 = buf[1] == BINDS_VERSION_V4;
+	const bool v5 = buf[1] == BINDS_VERSION_V5;
 	const size_t payLen = v3 ? BINDS_PAYLOAD_BYTES_V3 :
 			      v4 ? BINDS_PAYLOAD_BYTES_V4 :
+			      v5 ? BINDS_PAYLOAD_BYTES_V5 :
 				   BINDS_PAYLOAD_BYTES;
-	if ((!v3 && !v4 && buf[1] != BINDS_VERSION) || len != 4 + payLen + 2 ||
+	if ((!v3 && !v4 && !v5 && buf[1] != BINDS_VERSION) ||
+	    len != 4 + payLen + 2 ||
 	    (size_t)(buf[2] | (buf[3] << 8)) != payLen)
 		return false;
 	const uint8_t *payload = buf + 4;
@@ -436,7 +439,10 @@ bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
 			}
 		}
 	} else {
-		const int tables = v4 ? (ET_COUNT + 1) : BINDS_TYPES;
+		// version 4 lacks the Xbox Series X and GameCube tables, version 5 the GameCube one: they start empty
+		const int tables = v4 ? (ET_COUNT + 1) :
+				   v5 ? (ET_COUNT + 2) :
+					BINDS_TYPES;
 		for (int e = 0; e < tables; e++)
 			for (int k = 0; k < BINDS_RULES; k++) {
 				const uint8_t s0 = p[0], s1 = p[1], type = p[2],

@@ -21,7 +21,7 @@ export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch 
 export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
 // Modes without the WebUSB interface. Mirrors firmware config.h modeHasWebUsb(), the source of truth; tests/mode_lockout
 // fails if the two lists differ.
-export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25]);
+export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26]);
 // The firmware's reasons for turning "Remember last mode" off by itself (config.h PERSIST_GUARD_*)
 const PERSIST_GUARD_WHY = ["",
   "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.",

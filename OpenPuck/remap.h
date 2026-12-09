@@ -61,6 +61,11 @@ enum RemapSource : uint8_t {
 #define REMAP_CODE_JC2_R_SR 26
 #define REMAP_CODE_JC2_CHAT 27
 #define REMAP_CODE_JC2_MAX 27
+// GameCube (modes 19, 26, 27) only: Z and the NSO GameCube controller's ZL. Only the GameCube profiles
+// (btnmap.h BM_GC) offer them, with GameChat's code 27 as the C button; every other mode reads them as none.
+#define REMAP_CODE_GC_Z 28
+#define REMAP_CODE_GC_ZL 29
+#define REMAP_CODE_GC_MAX 29
 #define REMAP_CODE_MACRO_BASE 128
 
 struct ButtonMap {
