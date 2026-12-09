@@ -98,7 +98,13 @@
 // no wake mouse / WebUSB / CDC, because the EC that watches the port in S5 runs a minimal USB stack.
 // See mode_wake.h.
 #define MODE_WAKE 16
-// 17 = Switch 2 Pro BLE, 18 = Switch 2 Pro USB, 19 = Joy-Con 2 USB (reserved; never renumbered or reused)
+// Switch 2 Pro Controller over BLE (PID 0x2069): libjoycon2's link layer with the Pro 2 profile, one link
+#define MODE_SW_PRO2_BLE 17
+// Switch 2 Pro Controller over USB (057E:2069): the genuine 5-interface device (HID, vendor bulk, UAC1). Clean: no
+// wake mouse, no WebUSB; back4 + A back to Steam.
+#define MODE_SW_PRO2_USB 18
+// Wii U / Switch GameCube Controller Adapter (WUP-028, 057E:0337): four fixed ports from slots 0..3. Clean.
+#define MODE_GC_ADAPTER 19
 // Xbox Series X|S (045E:0B12) GIP / MS-GIPUSB + 4-motor impulse triggers. Every GIP mode is one device with
 // the genuine pad's descriptors (gip_usb_desc.h): no wake mouse, no WebUSB; Quick Access + A back to Steam.
 #define MODE_XBOX_SX 20
@@ -112,7 +118,37 @@
 // the genuine pad's three; serial differs per mode
 #define MODE_XBOX_SX_CLEAN 24
 #define MODE_XBOX_ELITE2_CLEAN 25
-#define MODE_MAX 25
+// Nintendo Switch Online GameCube Controller for Switch 2 over USB (057E:2073), 2 interfaces. Clean.
+#define MODE_NSO_GC_USB 26
+// the same controller over BLE (PID 0x2073), one link
+#define MODE_NSO_GC_BLE 27
+#define MODE_MAX 27
+
+// The Switch 2 family: Joy-Con 2 and the Pro Controller 2 share the Joy-Con 2 settings (g_jc2Set), map kind BM_JC2,
+// profile settings PS_JC2 and binds table BINDS_JC2. The GameCube family shares BM_GC / PS_GC / BINDS_GC.
+static inline bool modeIsPro2(uint8_t m)
+{
+	return m == MODE_SW_PRO2_BLE || m == MODE_SW_PRO2_USB;
+}
+static inline bool modeIsSw2(uint8_t m)
+{
+	return m == MODE_SW_JC2 || modeIsPro2(m);
+}
+static inline bool modeIsGc(uint8_t m)
+{
+	return m == MODE_GC_ADAPTER || m == MODE_NSO_GC_USB ||
+	       m == MODE_NSO_GC_BLE;
+}
+// the Switch 2 USB personalities (ns2_usb.h) and the BLE ones (libjoycon2)
+static inline bool modeIsNs2Usb(uint8_t m)
+{
+	return m == MODE_SW_PRO2_USB || m == MODE_NSO_GC_USB;
+}
+static inline bool modeIsNs2Ble(uint8_t m)
+{
+	return m == MODE_SW_JC2 || m == MODE_SW_PRO2_BLE ||
+	       m == MODE_NSO_GC_BLE;
+}
 
 // The "game" PlayStation modes drop the wake-mouse + WebUSB interfaces so the device is a genuine single-HID PS
 // controller (some PC games -- e.g. Fortnite/UE GameInput -- refuse PS classification when extra interfaces are
@@ -155,9 +191,11 @@ static inline bool modeIsPuck(uint8_t m)
 {
 	return m == MODE_STEAM || m == MODE_LIZARD;
 }
+// no mode number is held back now; kept as the one place a future gap would be declared
 static inline bool modeReserved(uint8_t m)
 {
-	return m >= 17 && m <= 19;
+	(void)m;
+	return false;
 }
 static inline bool modeValid(uint8_t m)
 {
@@ -180,12 +218,12 @@ static inline bool modeSwitchable(uint8_t m)
 }
 
 // The modes that enumerate WITHOUT the WebUSB panel interface: the clean PlayStation modes, the Xbox 360 console
-// mode, every Xbox GIP mode and wake mode. The one source of truth: setup() gates usb_web on it, the lockout guard
+// mode, every Xbox GIP mode, wake mode and the Nintendo USB console modes (Pro Controller 2, GC adapter, NSO GC). The one source of truth: setup() gates usb_web on it, the lockout guard
 // below reads it, and tests/mode_lockout checks that the panel's NO_WEBUSB fallback list (panel/status.js) matches.
 static inline bool modeHasWebUsb(uint8_t m)
 {
 	return !(modeIsCleanPS(m) || m == MODE_XBOX360 || modeIsXboxGip(m) ||
-		 modeIsWake(m));
+		 modeIsWake(m) || modeIsNs2Usb(m) || m == MODE_GC_ADAPTER);
 }
 
 // Lockout rule. A sealed puck is reachable over USB only, so it must never boot into a mode that has no WebUSB
@@ -237,6 +275,11 @@ static inline uint8_t etypeForMode(uint8_t m)
 	case MODE_SW_HORI:
 	case MODE_SW_PRO:
 	case MODE_SW_JC2:
+	case MODE_SW_PRO2_BLE:
+	case MODE_SW_PRO2_USB:
+	case MODE_GC_ADAPTER:
+	case MODE_NSO_GC_USB:
+	case MODE_NSO_GC_BLE:
 		return ET_SWITCH;
 	case MODE_HIDGYRO:
 	case MODE_DS4_GAME:

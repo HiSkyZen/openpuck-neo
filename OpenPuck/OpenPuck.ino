@@ -75,12 +75,12 @@ using namespace Adafruit_LittleFS_Namespace;
 // puck composite (4 HID + WebUSB) exceeds the default 256 B config buffer
 static uint8_t g_usbCfgDesc[512];
 
-// Per-mode USB serial suffix (modes 1..MODE_MAX). 17..19 are reserved for
-// Switch 2 modes; 20..25 are Xbox Series X / Elite 2 / DualSense Edge variants.
+// Per-mode USB serial suffix (modes 1..MODE_MAX). 17..19 are the Pro Controller 2 (BLE, USB) and the GC
+// adapter, 20..25 the Xbox Series X / Elite 2 / DualSense Edge variants, 26 / 27 the NSO GameCube controller.
 // 'C' is reserved for the CDC mode, see puck_hid.cpp.
 static const char MODE_SUFFIX[] = { 'X', 'N', 'L', 'P', 'S', 'G', 'Q', 'D', '3',
 				    'O', 'J', 'I', 'A', '2', '6', 'W', 'U', 'Y',
-				    'Z', 'V', 'E', 'F', 'H', 'K', 'M' };
+				    'Z', 'V', 'E', 'F', 'H', 'K', 'M', 'T', 'B' };
 static_assert(sizeof(MODE_SUFFIX) == MODE_MAX,
 	      "MODE_SUFFIX must cover modes 1..MODE_MAX");
 // Fixed-interface flags captured at boot so usbReenumerate (dynamic mount, no reboot) replays them.
@@ -241,8 +241,9 @@ void setup()
 	const bool puckMode = g_active->isPuck();
 	// Mode 14 exposes no USB gamepad HID interfaces, so keeping the boot CDC
 	// composite fits alongside WebUSB without stealing endpoints (upstream #343).
+	// The other Switch 2 BLE modes (Pro Controller 2, NSO GameCube) are the same shape.
 	const bool keepCdc = (puckMode && g_debugCdcThisBoot) ||
-			     g_usbMode == MODE_SW_JC2;
+			     modeIsNs2Ble(g_usbMode);
 	// The "game" PlayStation modes enumerate as a CLEAN single HID gamepad so games that classify off the raw HID
 	// device (Fortnite/UE GameInput, Windows.Gaming.Input) recognise them as PlayStation. A real Sony pad is just
 	// the gamepad HID (+ a USB-audio interface); our extra wake-mouse HID and WebUSB vendor interface make those
@@ -261,6 +262,10 @@ void setup()
 	// MODE_WAKE: one boot-protocol keyboard and nothing else (the S5 embedded controller watching the port runs a
 	// minimal USB stack written against real keyboards). Keeps remote wakeup in bmAttributes like a real keyboard.
 	const bool wakeKbd = modeIsWake(g_usbMode);
+	// The Nintendo USB console modes (Pro Controller 2, NSO GameCube, GC adapter) are the genuine device's
+	// interfaces and nothing else: no wake mouse, no WebUSB (config.h modeHasWebUsb).
+	const bool nintendoClean =
+		modeIsNs2Usb(g_usbMode) || g_usbMode == MODE_GC_ADAPTER;
 	const bool dynamic = g_active->dynamicMount();
 
 	if (dynamic) {
@@ -343,7 +348,7 @@ void setup()
 		// no endpoint room for wake mouse on a normal puck boot -- wake is registered above instead). Skipped for PS
 		// modes so the device stays a genuine PlayStation controller without an unexpected mouse interface.
 		if (!puckMode && !keepCdc && !psClean && !modeIsPS(g_usbMode) &&
-		    !xboxClean && !gip && !wakeKbd)
+		    !xboxClean && !gip && !wakeKbd && !nintendoClean)
 			wakeHidBegin();
 
 		// WebUSB config panel -- every mode modeHasWebUsb() names (config.h, the list the lockout guard and the panel
@@ -355,6 +360,9 @@ void setup()
 		// strict console doesn't see a capability the genuine pad never claims.
 		USBDevice.setConfigurationAttribute(psClean ? 0x80 :
 							      (0x80 | 0x20));
+		// the genuine Nintendo devices' own bmAttributes / bMaxPower (ns2_usb.h, gc_adapter_proto.h)
+		if (nintendoClean)
+			nintendoUsbConfigAttributes(g_usbMode);
 
 		// re-attach with the final descriptor (host re-reads it fresh -> deterministic enumeration)
 		usbDescGuardBeforeAttach();
@@ -398,15 +406,17 @@ void setup()
 					   "SWITCH2(joycon2+mouse)",
 					   "XBOX360(console)",
 					   "WAKE(kbd)",
-					   "RESERVED(17)",
-					   "RESERVED(18)",
-					   "RESERVED(19)",
+					   "SWITCH2(pro2,ble)",
+					   "SWITCH2(pro2,usb)",
+					   "GC-ADAPTER(wup-028)",
 					   "XBOX-SX(gip)",
 					   "XBOX-ELITE2(gip)",
 					   "PS5-EDGE(dualsense-edge)",
 					   "PS5-EDGE(clean)",
 					   "XBOX-SX(gip,clean)",
-					   "XBOX-ELITE2(gip,clean)" };
+					   "XBOX-ELITE2(gip,clean)",
+					   "SWITCH2(nso-gc,usb)",
+					   "SWITCH2(nso-gc,ble)" };
 	static_assert(sizeof(MODE_NAME) / sizeof(MODE_NAME[0]) == MODE_MAX + 1,
 		      "MODE_NAME must cover modes 0..MODE_MAX");
 	Serial.printf("# copycat up: unit=%s board=%s, mode=%s\n", g_unit,

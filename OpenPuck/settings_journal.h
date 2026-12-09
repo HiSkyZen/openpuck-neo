@@ -37,8 +37,8 @@
 // the largest content each journaled file may have (a bigger one is written to LittleFS instead)
 #define SJ_CAP_CFG 320u
 #define SJ_CAP_PROFSET 1440u
-#define SJ_CAP_BTNMAP 512u
-#define SJ_CAP_BINDS 1568u
+#define SJ_CAP_BTNMAP 640u
+#define SJ_CAP_BINDS 1696u
 // bonds.bin: NSLOT x [used][24-byte record]
 #define SJ_CAP_BONDS 100u
 #define SJ_CAP_HOST 4u
