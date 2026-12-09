@@ -20,7 +20,7 @@ export const S = {
   lastSw:null, // most recent 0xAE Switch Pro / HD rumble / shortcut frame (blob v23+)
   // v31 capability bytes from the status blob (WB_CAP / WB_CAP2 / WB_CAP3, payload p[250]/p[251]/p[258]); 0 on
   // firmware older than v31, which hides every v31 feature (see protocol.js capsV31)
-  cap:0, cap2:0, cap3:0,
+  cap:0, cap2:0, cap3:0, cap4:0,
   // Mode page: mainline currently expanded in the variant picker (null = follow active mode)
   // and mode button currently under hover/focus (null = show active mode description).
   selectedMainline:null, hoveredMode:null,
@@ -36,7 +36,7 @@ export const S = {
   tabInited:false,
   // Mapping profiles (status v30+, panel/profiles.js): per type {active, maps[], pads[]} from the 0xB0 frame, the
   // profile each type's page is editing, the types still to be fetched, and the puck-wide profile-switch gesture.
-  profiles:[null,null,null,null,null,null], lizardProfileMaps:null, profileSel:[], profileLoadDue:new Set(), gesture:null, jc2Set:null, jc2SetDue:false,
+  profiles:[null,null,null,null,null,null,null,null], lizardProfileMaps:null, profileSel:[], profileLoadDue:new Set(), gesture:null, jc2Set:null, jc2SetDue:false,
   // RF recovery / journal status
   rfCapable:false, rfLastRefresh:0, rfHopPending:false, rfHandoffActive:false, rfBuilderActive:false,
   rfSurveyRunning:false, rfSurveyPending:false,

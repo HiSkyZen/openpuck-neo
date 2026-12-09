@@ -2,7 +2,7 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, held, log, N, setNote } from './util.js';
 import { setField } from './protocol.js';
-import { PSF, PS_XBSX, onProfset, psRec, psSet, psWriteField } from './profset.js';
+import { PSF, PS_GC, PS_XBSX, onProfset, psRec, psSet, psWriteField } from './profset.js';
 // the cards here set the shown profile's record on firmware that keeps feedback per profile (profset.js), else the field
 const typeField = (f, v) => psWriteField(f, v, setField);
 import { MODE_MAINLINES, MODE_NAMES } from './status.js';
@@ -10,8 +10,8 @@ import { openNav } from './nav.js';
 import { iconEl } from './icons.js';
 import { glyphSelect } from './glyphselect.js';
 import { makeStepper } from './stepper.js';
-import { JC2_TYPE, XBSX_TYPE, buildPadClick, buildProfileCards, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick, xbsxProfilesCapable } from './profiles.js';
-import { buildJc2Settings, jc2SetCapable } from './jc2set.js';
+import { GC_TYPE, JC2_TYPE, XBSX_TYPE, buildPadClick, buildProfileCards, gcProfilesCapable, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick, xbsxProfilesCapable } from './profiles.js';
+import { buildGcSettings, buildJc2Settings, jc2SetCapable } from './jc2set.js';
 import { tagCard } from './profnav.js';
 
 // Per-emulated-type config (must match firmware ET_* order: Xbox=0, Switch=1, DS4=2, DS5=3). Each type lists
@@ -52,6 +52,19 @@ export const jc2El = {sec:null, tab:null, activeDot:null, padStick:[], prof:null
 const XBSX_DEF = {key:"XBSX", name:"Xbox Series X",
   labels:{...TYPE_DEFS[0].labels, 18:"Share"}, padTargets:{}};
 export const xbsxEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
+// The GameCube modes' own profiles (profiles.js GC_TYPE = 7, firmware BM_GC): the NSO GameCube controller's buttons.
+// LB / RB press the digital L / R, LT / RT the analog L / R pulled all the way (with its end click); codes 27..29 are
+// C (the NSO controller's GameChat button), Z and ZL (firmware REMAP_CODE_JC2_CHAT, REMAP_CODE_GC_Z / _ZL). The
+// controller has no stick clicks and no Minus.
+const GC_DEF = {key:"GC", name:"GameCube",
+  labels:{1:"A",2:"B",3:"X",4:"Y",5:"L (digital)",6:"R (digital)",10:"Start",11:"Home",19:"L (full pull)",20:"R (full pull)",...DPAD,18:"Capture",27:"C",28:"Z",29:"ZL"}, padTargets:{}};
+export const gcEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
+function renderGc(){
+  const r = psRec(PS_GC, S.profileSel[GC_TYPE] | 0);
+  if(!r || !gcEl.rumble) return;
+  gcEl.rumble.textContent = r[PSF.RUMBLE] ? "on" : "off"; gcEl.rumble.classList.toggle("active", !!r[PSF.RUMBLE]);
+  if(!held(gcEl.rumbleScl)) gcEl.rumbleScl.value = r[PSF.RUMBLE2] * 2;
+}
 // Extension button option lists for Elite Series 2 and DualSense Edge tabs
 const EXT_OPTS = {
   elite2: {
@@ -158,7 +171,7 @@ export const PAD_TICK_LABELS=["Controller's own","Sparse","Normal","Dense","Dens
 // click step 0..31 to dB (mirror of firmware padClickGainDb): -20..-1, then +1..+12; 0 dB is the legacy haptic stop
 export const clickDb=step=>step<20?step-20:step-19;
 // Which emulated type a USB mode belongs to (mirror of firmware etypeForMode); -1 = puck mode (no type).
-export function etypeForMode(m){ switch(m){case 1:case 10:case 15:case 20:case 21:case 24:case 25:return 0; case 2:case 4:case 14:return 1; case 6:case 8:case 9:return 2; case 5:case 7:case 13:case 22:case 23:return 3; default:return -1;} }
+export function etypeForMode(m){ switch(m){case 1:case 10:case 15:case 20:case 21:case 24:case 25:return 0; case 2:case 4:case 14:case 17:case 18:case 19:case 26:case 27:return 1; case 6:case 8:case 9:return 2; case 5:case 7:case 13:case 22:case 23:return 3; default:return -1;} }
 // the firmware's back[] order; each label is the paddle glyph (full name on hover) plus its short name
 const BACK_KEYS = ["L4","R4","L5","R5"];
 export const typeEls = []; // one entry per TYPE_DEFS: {sec, tab, activeDot, back[], qam, abSwap, pad, led, ledV, rumble, padStick[]}
@@ -173,7 +186,7 @@ export const PAD_DISABLED = 5;
 // a PlayStation trackpad reporting across the whole touchpad instead of its own half (firmware cap3 bit 7)
 export const PAD_FULL = 7;
 function padTouchOptions(def, pad){
-  const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : (def.key==="SWITCH" || def.key==="XBSX") ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
+  const off = def.key==="XBOX" ? (pad ? "Mouse" : "Off") : (def.key==="SWITCH" || def.key==="XBSX" || def.key==="GC") ? "Off" : "Touchpad, "+(pad ? "right" : "left")+" half";
   const o = [[0,off]];
   if(def.labels[16]) o.push([PAD_FULL,"Touchpad, whole","padClick"]);
   if(off !== "Off") o.push([PAD_DISABLED,"Disabled"]);
@@ -213,12 +226,14 @@ let curTab=0;
 export function setTab(et){
   if(et===JC2_TYPE && !jc2ProfilesCapable()) et=1;
   if(et===XBSX_TYPE && !xbsxProfilesCapable()) et=0;
+  if(et===GC_TYPE && !gcProfilesCapable()) et=1;
   curTab=et;
   // the Profiles page's kind (profset.js, profnav.js): told once the panes below have switched
   S.mapKind=et; queueMicrotask(()=>document.dispatchEvent(new CustomEvent("profctx")));
   typeEls.forEach((rec,i)=>{ rec.sec.style.display = (i===et) ? "" : "none"; rec.tab.classList.toggle("active", i===et); });
   if(jc2El.sec){ jc2El.sec.style.display = et===JC2_TYPE ? "" : "none"; jc2El.tab.classList.toggle("active", et===JC2_TYPE); }
   if(xbsxEl.sec){ xbsxEl.sec.style.display = et===XBSX_TYPE ? "" : "none"; xbsxEl.tab.classList.toggle("active", et===XBSX_TYPE); }
+  if(gcEl.sec){ gcEl.sec.style.display = et===GC_TYPE ? "" : "none"; gcEl.tab.classList.toggle("active", et===GC_TYPE); }
   $("#mapTabLizard").classList.toggle("active", et===LIZARD_TAB);
   $("#mapTypesPane").classList.toggle("hide", et===LIZARD_TAB);
   $("#mapLizardPane").classList.toggle("hide", et!==LIZARD_TAB);
@@ -228,9 +243,16 @@ export function setTab(et){
   if(et===LIZARD_TAB) return;
   if(et===JC2_TYPE){
     $("#mapTypeName").textContent="· "+JC2_DEF.name;
-    $("#mapUsedBy").textContent="Used by "+MODE_NAMES[14]+".";
+    $("#mapUsedBy").textContent="Used by "+[14,18,17].map(m=>MODE_NAMES[m]).filter(Boolean).join(", ")+".";
     // the profile in use can change on the controller, and nothing reports it: read the profiles again
     S.profileLoadDue.add(JC2_TYPE);
+    if(jc2SetCapable()) S.jc2SetDue = true;
+    return;
+  }
+  if(et===GC_TYPE){
+    $("#mapTypeName").textContent="· "+GC_DEF.name;
+    $("#mapUsedBy").textContent="Used by "+[26,27,19].map(m=>MODE_NAMES[m]).join(", ")+".";
+    S.profileLoadDue.add(GC_TYPE);
     if(jc2SetCapable()) S.jc2SetDue = true;
     return;
   }
@@ -242,8 +264,8 @@ export function setTab(et){
   }
   $("#mapTypeName").textContent="· "+TYPE_DEFS[et].name;
   // Joy-Con 2 and Xbox Series X modes have their own button maps, so exclude them from Switch / Xbox tabs
-  const jc2Own=jc2ProfilesCapable(), xbsxOwn=xbsxProfilesCapable();
-  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>n && etypeForMode(m)===et && !(m===14 && jc2Own) && !((m===20||m===21||m===24||m===25) && xbsxOwn)).join(", ")+".";
+  const jc2Own=jc2ProfilesCapable(), xbsxOwn=xbsxProfilesCapable(), gcOwn=gcProfilesCapable();
+  $("#mapUsedBy").textContent="Used by "+MODE_NAMES.filter((n,m)=>n && etypeForMode(m)===et && !((m===14||m===17||m===18) && jc2Own) && !((m===20||m===21||m===24||m===25) && xbsxOwn) && !((m===19||m===26||m===27) && gcOwn)).join(", ")+".";
 }
 export function currentType(){ return curTab; }
 
@@ -280,6 +302,7 @@ export async function resetTypeDefaults(et){
   if(!S.dev||mapResetBusy) return;
   if(et===JC2_TYPE) return resetJc2Defaults();
   if(et===XBSX_TYPE) return resetXbsxDefaults();
+  if(et===GC_TYPE) return resetGcDefaults();
   const name=TYPE_DEFS[et].name, key=TYPE_DEFS[et].key;
   const prof=profilesCapable();
   const shared=key==="XBOX" ? "\n\nThe Trackpad mouse settings are shared with Lizard mode and stay as they are."
@@ -309,6 +332,18 @@ async function resetJc2Defaults(){
     await profileOp([0x30,JC2_TYPE,0]);
     S.profileSel[JC2_TYPE]=0;
     log("Joy-Con 2 button mapping reset to defaults (3 profiles)");
+  }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
+}
+async function resetGcDefaults(){
+  if(!confirm(i18nDialog("Reset the GameCube button mapping to its defaults?
+
+All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use."))) return;
+  mapResetBusy=true; $("#mapReset").disabled=true;
+  try{
+    for(let i=0;i<3;i++) await profileOp([0x2F,GC_TYPE,i]);
+    await profileOp([0x30,GC_TYPE,0]);
+    S.profileSel[GC_TYPE]=0;
+    log("GameCube button mapping reset to defaults (3 profiles)");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 async function resetXbsxDefaults(){
@@ -734,9 +769,46 @@ export function initTypes(){
       gPad.appendChild(note);
       buildJc2Settings(sec,gPad);
       host.appendChild(sec); }
+    // GameCube: the profile cards, Trackpads, its trigger end click (jc2set.js) and rumble
+    { const tab=mkTab(GC_DEF.name,GC_TYPE); tab.id="mapTabGc"; tab.classList.add("hide");
+      const sec=document.createElement("div"); sec.className="mapgrid"; sec.style.display="none";
+      Object.assign(gcEl,{sec,tab,activeDot:tab.querySelector(".active-dot")});
+      gcEl.prof=buildProfileCards(sec,GC_TYPE,GC_DEF);
+      const cards=gcEl.prof.cards;
+      const gSel=()=>S.profileSel[GC_TYPE]|0;
+      const mkCard=title=>{ const c=document.createElement("div"); c.className="card"; const h=document.createElement("h2"); h.textContent=title; c.appendChild(h); sec.appendChild(c); return tagCard(c,title); };
+      const mkRow=(g,label,...els)=>{ const r=document.createElement("div"); r.className="row"; const l=document.createElement("label"); l.textContent=label; r.append(l,...els); g.appendChild(r); return r; };
+      const gPad=mkCard("Trackpads"); gPad.classList.add("span");
+      const cols=document.createElement("div"); cols.className="mapsrc"; gPad.appendChild(cols);
+      cards[2].after(gPad); cards.push(gPad);
+      for(let pad=0; pad<2; pad++){
+        const col=document.createElement("div"); col.className="mapsrc-group pad-col"; cols.appendChild(col);
+        const h=document.createElement("h3"); h.append(iconEl(pad?"padR":"padL")," "+(pad?"Right":"Left")+" trackpad"); col.appendChild(h);
+        const sel=document.createElement("select");
+        for(const [v,lbl,glyph] of padTouchOptions(GC_DEF,pad)){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; if(v!==PAD_DISABLED) o.dataset.glyph=glyph||(v===4?(pad?"padClickR":"padClickL"):(pad?"padR":"padL")); sel.appendChild(o); }
+        mkRow(col,"Touch",glyphSelect(sel));
+        sel.addEventListener("change",()=>{ padClickLock(GC_TYPE); setPadStick(GC_TYPE,pad,+sel.value,null); });
+        gcEl.padStick.push(sel);
+        buildPadClick(GC_TYPE,pad,col);
+      }
+      const gRum=mkCard("Rumble");
+      const rumBtn=document.createElement("button"); rumBtn.textContent="on";
+      mkRow(gRum,"Rumble",rumBtn);
+      rumBtn.onclick=()=>{ const r=psRec(PS_GC,gSel()); if(r) psSet(PS_GC,gSel(),PSF.RUMBLE,r[PSF.RUMBLE]?0:1); };
+      const rumScl=document.createElement("input");
+      mkRow(gRum,"Grip rumble strength",makeStepper(rumScl,{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200}));
+      rumScl.addEventListener("change",()=>psSet(PS_GC,gSel(),PSF.RUMBLE2,(+rumScl.value)/2));
+      const rumNote=document.createElement("p"); rumNote.className="note";
+      setNote(rumNote, N("The GameCube controller has one rumble motor, played on both grips.", ["The console only turns it on and off."]));
+      gRum.appendChild(rumNote);
+      Object.assign(gcEl,{rumble:rumBtn,rumbleScl:rumScl});
+      buildGcSettings(sec,gPad);
+      host.appendChild(sec); }
+    onProfset(renderGc);
+    document.addEventListener("profctx", renderGc);
     const lzTab=mkTab("Lizard (desktop)",LIZARD_TAB); lzTab.id="mapTabLizard";
-    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Joy-Con 2 | Lizard (desktop)
-    for(const tab of [typeEls[0].tab, xbsxEl.tab, typeEls[2].tab, typeEls[3].tab, typeEls[1].tab, jc2El.tab, lzTab]){
+    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Joy-Con 2 | GameCube | Lizard (desktop)
+    for(const tab of [typeEls[0].tab, xbsxEl.tab, typeEls[2].tab, typeEls[3].tab, typeEls[1].tab, jc2El.tab, gcEl.tab, lzTab]){
       tabs.appendChild(tab);
     }
     setTab(0);

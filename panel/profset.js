@@ -26,7 +26,9 @@ const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
 export const psFeedback = () => psCapable() && !!S.profset && S.profset.some(k => k && k.recs[0] && k.recs[0].length > PSF.M_FRIC);
 export const psExtCapable = () => psCapable() && !!(S.cap3 & 0x40);
 export const psDigTrigCapable = () => psCapable() && !!(S.cap3 & 0x80);
-export const PS_KINDS = 7, PS_LIZARD = 4, PS_JC2 = 5, PS_XBSX = 6;
+export const PS_KINDS = 8, PS_LIZARD = 4, PS_JC2 = 5, PS_XBSX = 6, PS_GC = 7;
+// the GameCube kind (firmware PS_GC): WB_CAP4 bit 1
+export const psGcCapable = () => psCapable() && !!(S.cap4 & 0x02);
 // the pressure mode a kind's pressure fields drive: PS3 mode is the DS4 type, Original Xbox the Xbox type
 export const pressModeOf = kind => kind === 2 ? 0 : kind === 0 ? 1 : -1;
 
@@ -160,7 +162,7 @@ export async function psWriteField(f, v, legacy){
 // every kind's records, for a backup (the caller holds the pipe); null when the firmware has none
 export async function psReadAll(){
   if(!psCapable()) return null;
-  const nKinds = psExtCapable() ? PS_KINDS : PS_XBSX;
+  const nKinds = psGcCapable() ? PS_KINDS : psExtCapable() ? PS_GC : PS_XBSX;
   for(let k = 0; k < nKinds; k++) if(!await psOp([0x48, k], true)) return null;
   return S.profset.slice(0, nKinds).map(k => k.recs.map(r => r.slice()));
 }
