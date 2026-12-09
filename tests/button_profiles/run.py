@@ -274,7 +274,7 @@ int main()
 	assert(btnmapDump(ET_DS4, frame) == BM_DUMP_LEN && frame[0] == 1 && frame[1] == ET_DS4 && frame[2] == 1);
 	assert(frame[3] == BM_PROFILES && frame[4] == RS_COUNT);
 	assert(!memcmp(frame + 5 + (RS_COUNT + 2), g_profile[ET_DS4][1].map.target, RS_COUNT) && frame[5 + 2 * (RS_COUNT + 2) - 2 + 0] == 0);
-	assert(btnmapDump(BM_XBSX + 1, frame) == 0); // ET_COUNT is the Lizard profiles
+	assert(btnmapDump(BM_GC + 1, frame) == 0); // ET_COUNT is the Lizard profiles
 	// all of it survives a reboot
 	btnmapFlush();
 	static MapProfile snapshot[ET_COUNT][BM_PROFILES];
@@ -484,7 +484,7 @@ int main()
 		assert(btnmapDump(BM_LIZARD, lf) == 10 && lf[1] == BM_LIZARD && lf[2] == 1 && lf[3] == BM_PROFILES && lf[4] == 0);
 		assert(lf[5] == g_gesture.enabled && lf[6] == g_gesture.prev && lf[7] == g_gesture.next);
 		assert(lf[8] == gestureModEffective() && lf[9] == g_gesturePulse);
-		assert(btnmapDump(BM_XBSX + 1, lf) == 0);
+		assert(btnmapDump(BM_GC + 1, lf) == 0);
 		// in Lizard mode the live map is the active profile, and selecting loads the new one
 		g_usbMode = MODE_LIZARD;
 		assert(btnmapLizardSelect(0) && g_lizardMap.count == 1 && g_lizardMap.bindings[0].outData[1] == 0x28);
