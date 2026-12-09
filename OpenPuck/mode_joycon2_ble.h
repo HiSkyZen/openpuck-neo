@@ -17,6 +17,8 @@ extern JoyCon2BleController g_joycon2Ble;
 // Map OpenPuck's decoded g_in[slot] and active ET_SWITCH config into a
 // controller-agnostic libjoycon2 input struct.
 jc2_input_t jc2InputFromSlot(uint8_t slot);
+// the same with the TB_* bits in strip taken out before the map
+jc2_input_t jc2InputFromSlotEx(uint8_t slot, uint32_t strip);
 
 // Force a fresh Dual Joy-Con 2 (L + R) BLE pairing session or pulse L+R for
 // Switch 2 "Change Grip/Order" registration.
