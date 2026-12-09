@@ -103,7 +103,8 @@ uint8_t profsetPressMode(uint8_t kind);
 #define PROFSET_MAGIC 0x50
 #define PROFSET_VERSION 1
 #define PROFSET_FILE_BYTES (4 + PS_KINDS * PS_PROFILES * PSF_COUNT + 2)
-static_assert(PROFSET_FILE_BYTES == 1206, "profset.bin size (8 kinds x 3 x 50)");
+static_assert(PROFSET_FILE_BYTES == 1206,
+	      "profset.bin size (8 kinds x 3 x 50)");
 size_t profsetSerialize(const ProfSetRec (*recs)[PS_PROFILES], uint8_t *buf,
 			size_t cap);
 // Fill recs from a file image. False (recs untouched) for a bad header, length or sum; a field holding a value

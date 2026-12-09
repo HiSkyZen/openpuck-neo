@@ -79,9 +79,10 @@ static uint8_t g_usbCfgDesc[512];
 // Per-mode USB serial suffix (modes 1..MODE_MAX). 17..19 are the Pro Controller 2 (BLE, USB) and the GC
 // adapter, 20..25 the Xbox Series X / Elite 2 / DualSense Edge variants, 26 / 27 the NSO GameCube controller.
 // 'C' is reserved for the CDC mode, see puck_hid.cpp.
-static const char MODE_SUFFIX[] = { 'X', 'N', 'L', 'P', 'S', 'G', 'Q', 'D', '3',
-				    'O', 'J', 'I', 'A', '2', '6', 'W', 'U', 'Y',
-				    'Z', 'V', 'E', 'F', 'H', 'K', 'M', 'T', 'B' };
+static const char MODE_SUFFIX[] = {
+	'X', 'N', 'L', 'P', 'S', 'G', 'Q', 'D', '3', 'O', 'J', 'I', 'A', '2',
+	'6', 'W', 'U', 'Y', 'Z', 'V', 'E', 'F', 'H', 'K', 'M', 'T', 'B'
+};
 static_assert(sizeof(MODE_SUFFIX) == MODE_MAX,
 	      "MODE_SUFFIX must cover modes 1..MODE_MAX");
 // Fixed-interface flags captured at boot so usbReenumerate (dynamic mount, no reboot) replays them.
@@ -265,8 +266,8 @@ void setup()
 	const bool wakeKbd = modeIsWake(g_usbMode);
 	// The Nintendo USB console modes (Pro Controller 2, NSO GameCube, GC adapter) are the genuine device's
 	// interfaces and nothing else: no wake mouse, no WebUSB (config.h modeHasWebUsb).
-	const bool nintendoClean =
-		modeIsNs2Usb(g_usbMode) || g_usbMode == MODE_GC_ADAPTER;
+	const bool nintendoClean = modeIsNs2Usb(g_usbMode) ||
+				   g_usbMode == MODE_GC_ADAPTER;
 	const bool dynamic = g_active->dynamicMount();
 
 	if (dynamic) {

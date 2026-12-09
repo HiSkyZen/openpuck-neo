@@ -171,7 +171,8 @@ static void on_jc2_rumble(uint8_t side, const uint8_t *data, uint16_t len,
 		uint8_t l[16], r[16];
 		Jc2RumbleBands bl, br;
 		if (!ns2BlePro2Rumble(data, len, l, r) ||
-		    !jc2RumbleDecode(l, 16, &bl) || !jc2RumbleDecode(r, 16, &br))
+		    !jc2RumbleDecode(l, 16, &bl) ||
+		    !jc2RumbleDecode(r, 16, &br))
 			return;
 		s_rumble[JC2_SIDE_LEFT] = bl;
 		s_rumble[JC2_SIDE_RIGHT] = br;
@@ -273,8 +274,8 @@ static void ensure_ble_started(unsigned long now_ms)
 		jc2_config_t cfg;
 		jc2_config_default(&cfg);
 		s_profile = g_usbMode == MODE_SW_PRO2_BLE ? JC2_PROFILE_PRO2 :
-			    g_usbMode == MODE_NSO_GC_BLE ? JC2_PROFILE_NSO_GC :
-							   JC2_PROFILE_JOYCON;
+			    g_usbMode == MODE_NSO_GC_BLE  ? JC2_PROFILE_NSO_GC :
+							    JC2_PROFILE_JOYCON;
 		if (s_profile != JC2_PROFILE_JOYCON) {
 			cfg.profile = s_profile;
 			cfg.mode = JC2_MODE_RIGHT_ONLY;
@@ -297,7 +298,8 @@ static void ensure_ble_started(unsigned long now_ms)
 			const uint32_t id0 = NRF_FICR->DEVICEID[0];
 			const uint32_t id1 = NRF_FICR->DEVICEID[1];
 			memcpy(serial,
-			       s_profile == JC2_PROFILE_NSO_GC ? "HHW5" : "HEW1",
+			       s_profile == JC2_PROFILE_NSO_GC ? "HHW5" :
+								 "HEW1",
 			       4);
 			uint64_t v = (((uint64_t)id1 << 32) | id0) ^ 0x5A5Au;
 			for (int i = 13; i >= 4; i--) {
@@ -665,10 +667,11 @@ void JoyCon2BleController::begin()
 	// modes 17 / 27 keep the mode-14 USB identity (CDC + WebUSB, no
 	// gamepad interface): 057E:2069 / 2073 on USB would invite host
 	// drivers to claim a Pro Controller 2's command interface
-	USBDevice.setProductDescriptor(
-		g_usbMode == MODE_SW_PRO2_BLE ? "OpenPuck Pro Controller 2 BLE" :
-		g_usbMode == MODE_NSO_GC_BLE  ? "OpenPuck GameCube BLE" :
-						"OpenPuck Joy-Con 2 BLE");
+	USBDevice.setProductDescriptor(g_usbMode == MODE_SW_PRO2_BLE ?
+					       "OpenPuck Pro Controller 2 BLE" :
+				       g_usbMode == MODE_NSO_GC_BLE ?
+					       "OpenPuck GameCube BLE" :
+					       "OpenPuck Joy-Con 2 BLE");
 #endif
 }
 
@@ -690,11 +693,10 @@ void JoyCon2BleController::task()
 	uint8_t slot =
 		(g_curSlot >= 0 && g_curSlot < NSLOT) ? (uint8_t)g_curSlot : 0u;
 	const PuckInput &raw_in = g_in[slot];
-	jc2_input_t in = s_profile == JC2_PROFILE_PRO2 ?
-				 ns2Pro2InputFromSlot(slot) :
-			 s_profile == JC2_PROFILE_NSO_GC ?
-				 gcInputFromSlot(slot) :
-				 jc2InputFromSlot(slot);
+	jc2_input_t in =
+		s_profile == JC2_PROFILE_PRO2	? ns2Pro2InputFromSlot(slot) :
+		s_profile == JC2_PROFILE_NSO_GC ? gcInputFromSlot(slot) :
+						  jc2InputFromSlot(slot);
 
 	// L+R hold (80 ms) wakes BLE advertising; Steam+View hold (1 s) re-pairs.
 	uint32_t lr_chord = TB_LB | TB_RB;

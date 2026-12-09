@@ -31,9 +31,10 @@ struct GcAdapterUsb {
 	GcAdapterState st;
 	// what the loop last published for the four ports
 	GcPortData port[GC_ADAPTER_PORTS];
-	CFG_TUD_MEM_ALIGN uint8_t txBuf[GC_ADAPTER_REPLY_MAX > GC_ADAPTER_IN_SIZE ?
-						GC_ADAPTER_REPLY_MAX :
-						GC_ADAPTER_IN_SIZE];
+	CFG_TUD_MEM_ALIGN uint8_t
+		txBuf[GC_ADAPTER_REPLY_MAX > GC_ADAPTER_IN_SIZE ?
+			      GC_ADAPTER_REPLY_MAX :
+			      GC_ADAPTER_IN_SIZE];
 	CFG_TUD_MEM_ALIGN uint8_t outBuf[64];
 	uint8_t ctrlOut[64];
 	uint8_t ctrlIn[1];
@@ -148,8 +149,7 @@ static uint16_t gcaOpen(uint8_t rhport, const tusb_desc_interface_t *itf,
 	    memcmp(itf, GC_ADAPTER_FUNC_DESC, GC_ADAPTER_FUNC_DESC_LEN) != 0)
 		return 0;
 	const uint8_t *p = (const uint8_t *)itf;
-	const tusb_desc_endpoint_t *in =
-		(const tusb_desc_endpoint_t *)(p + 18);
+	const tusb_desc_endpoint_t *in = (const tusb_desc_endpoint_t *)(p + 18);
 	const tusb_desc_endpoint_t *out =
 		(const tusb_desc_endpoint_t *)(p + 25);
 	if (!usbd_edpt_open(rhport, in))
@@ -182,9 +182,9 @@ static bool gcaControl(uint8_t rhport, uint8_t stage,
 			return true;
 		const uint8_t type = tu_u16_high(req->wValue);
 		if (type == HID_DESC_TYPE_REPORT)
-			return tud_control_xfer(
-				rhport, req, (void *)GC_ADAPTER_REPORT_DESC,
-				sizeof GC_ADAPTER_REPORT_DESC);
+			return tud_control_xfer(rhport, req,
+						(void *)GC_ADAPTER_REPORT_DESC,
+						sizeof GC_ADAPTER_REPORT_DESC);
 		if (type == HID_DESC_TYPE_HID)
 			return tud_control_xfer(
 				rhport, req, (void *)(GC_ADAPTER_FUNC_DESC + 9),
@@ -414,9 +414,9 @@ void GcAdapterController::task()
 	// motor is refreshed so the relay's stuck-rumble stop does not cut it.
 	for (uint8_t p = 0; p < GC_ADAPTER_PORTS && p < NSLOT; p++) {
 		const bool on = motor[p] == 1 && up[p] && g_rumble;
-		const bool refresh =
-			on && (unsigned long)(now - s_rumbleMs[p]) >=
-				      GCA_RUMBLE_REFRESH_MS;
+		const bool refresh = on &&
+				     (unsigned long)(now - s_rumbleMs[p]) >=
+					     GCA_RUMBLE_REFRESH_MS;
 		if (!(motorNew && on != s_rumbleOn[p]) && !refresh)
 			continue;
 		const uint16_t a = on ? 0xC000u : 0u;

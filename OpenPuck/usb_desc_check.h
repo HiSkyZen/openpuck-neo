@@ -39,16 +39,29 @@ enum UdcErr {
 
 static inline const char *udcErrName(int e)
 {
-	static const char *const n[] = {
-		"ok",	     "dev_len",	    "dev_ep0",
-		"dev_ncfg",  "cfg_hdr",	    "cfg_total",
-		"desc_len",  "num_if",	    "if_order",
-		"num_ep",    "ep_addr",	    "ep_dup",
-		"ep_size",   "ep_interval", "iad",
-		"power",     "bos",	    "bos_bcd",
-		"msos2",     "msos1",	    "xgip_composite",
-		"gip_layout", "nintendo_layout"
-	};
+	static const char *const n[] = { "ok",
+					 "dev_len",
+					 "dev_ep0",
+					 "dev_ncfg",
+					 "cfg_hdr",
+					 "cfg_total",
+					 "desc_len",
+					 "num_if",
+					 "if_order",
+					 "num_ep",
+					 "ep_addr",
+					 "ep_dup",
+					 "ep_size",
+					 "ep_interval",
+					 "iad",
+					 "power",
+					 "bos",
+					 "bos_bcd",
+					 "msos2",
+					 "msos1",
+					 "xgip_composite",
+					 "gip_layout",
+					 "nintendo_layout" };
 	return (e >= 0 && e < (int)(sizeof(n) / sizeof(n[0]))) ? n[e] : "?";
 }
 
