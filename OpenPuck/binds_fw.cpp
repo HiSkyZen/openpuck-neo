@@ -61,13 +61,17 @@ static uint8_t bindsActiveOf(uint8_t table)
 		return g_jc2Active;
 	if (table == BINDS_XBSX)
 		return g_xbsxActive;
+	if (table == BINDS_GC)
+		return g_gcActive;
 	return 0;
 }
 
 static uint8_t bindsRunningTable()
 {
-	if (g_usbMode == MODE_SW_JC2)
+	if (modeIsSw2(g_usbMode))
 		return BINDS_JC2;
+	if (modeIsGc(g_usbMode))
+		return BINDS_GC;
 	if (modeIsXboxGip(g_usbMode))
 		return BINDS_XBSX;
 	return g_etype;
@@ -81,6 +85,8 @@ static uint8_t bindsTableOfKind(uint8_t kind)
 		return BINDS_JC2;
 	if (kind == BM_XBSX)
 		return BINDS_XBSX;
+	if (kind == BM_GC)
+		return BINDS_GC;
 	return 0xFF;
 }
 
@@ -253,8 +259,10 @@ uint8_t bindsFwProfileByte()
 {
 	if (modeIsXboxGip(g_usbMode))
 		return g_xbsxActive;
-	if (g_usbMode == MODE_SW_JC2)
+	if (modeIsSw2(g_usbMode))
 		return g_jc2Active;
+	if (modeIsGc(g_usbMode))
+		return g_gcActive;
 	if (g_etype < ET_COUNT)
 		return g_profileActive[g_etype];
 	if (g_usbMode == MODE_LIZARD)
@@ -269,8 +277,12 @@ bool bindsFwActivateProfile(uint8_t profile)
 		ok = btnmapSelect(BM_XBSX, profile);
 		if (ok)
 			applyActiveType();
-	} else if (g_usbMode == MODE_SW_JC2) {
+	} else if (modeIsSw2(g_usbMode)) {
 		ok = btnmapSelect(BM_JC2, profile);
+		if (ok)
+			applyActiveType();
+	} else if (modeIsGc(g_usbMode)) {
+		ok = btnmapSelect(BM_GC, profile);
 		if (ok)
 			applyActiveType();
 	} else if (g_etype < ET_COUNT) {

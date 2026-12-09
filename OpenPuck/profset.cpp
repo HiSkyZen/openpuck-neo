@@ -87,9 +87,9 @@ static bool psFeedbackApplies(uint8_t kind, uint8_t id)
 		if (kind == PS_LIZARD)
 			return h == HAP_CLICK || h == HAP_TICK ||
 			       h == HAP_TICKGAIN;
-		const uint8_t et = kind == PS_JC2  ? ET_SWITCH :
-				   kind == PS_XBSX ? ET_XBOX :
-						     kind;
+		const uint8_t et = kind == PS_XBSX ? ET_XBOX :
+				   kind >= ET_COUNT ? ET_SWITCH :
+						      kind;
 		return (kTypeHaptic[h].types & (1u << et)) != 0;
 	}
 	switch (id) {
@@ -122,7 +122,11 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 		return false;
 	// the Switch kinds' ZL/ZR are digital already
 	if (id == PSF_DT_ON)
-		return kind != PS_LIZARD && kind != ET_SWITCH && kind != PS_JC2;
+		return kind != PS_LIZARD && kind != ET_SWITCH &&
+		       kind != PS_JC2 && kind != PS_GC;
+	// the GameCube triggers stay analog, with their own end click (cfg gcClickPct)
+	if (kind == PS_GC && (id == PSF_DT_CLICK || id == PSF_DT_PCT))
+		return false;
 	// impulse triggers exist in the GIP modes only
 	if (id == PSF_IMP_GAIN)
 		return kind == PS_XBSX;

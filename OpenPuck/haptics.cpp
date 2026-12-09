@@ -500,10 +500,11 @@ static uint32_t isqrt32(uint32_t v)
 	return r;
 }
 
-// Modes whose host sends Switch HD rumble bands: Switch Pro (HD Rumble) and Joy-Con 2 (HD Rumble 2)
+// Modes whose host sends Switch HD rumble bands: Switch Pro (HD Rumble), Joy-Con 2 and Pro Controller 2 (HD
+// Rumble 2)
 static inline bool hdRumbleMode()
 {
-	return g_usbMode == MODE_SW_PRO || g_usbMode == MODE_SW_JC2;
+	return g_usbMode == MODE_SW_PRO || modeIsSw2(g_usbMode);
 }
 
 // Merged rumble & audio-haptics path: sums legacy HID rumble and UAC1 PCM audio waveforms
@@ -760,7 +761,7 @@ bool hapticSteamRumble(uint16_t lowFreq, uint16_t highFreq, uint8_t slot)
 static uint16_t hdScale(uint16_t amplitude)
 {
 	// Joy-Con 2 mode has its own HD trackpad strength
-	uint32_t scale = g_usbMode == MODE_SW_JC2 ?
+	uint32_t scale = modeIsSw2(g_usbMode) ?
 				 (uint32_t)g_jc2Set[J2_HD_PAD2] * 2u :
 				 g_hdPadScale;
 	uint32_t v = (uint32_t)amplitude * scale / 100;
@@ -1152,13 +1153,13 @@ static void hapticHdTask()
 		__disable_irq();
 		HdRumbleState snapshot = g_hdRumble[slot];
 		__set_PRIMASK(pm);
-		bool jc2 = g_usbMode == MODE_SW_JC2;
+		bool jc2 = modeIsSw2(g_usbMode);
 		uint8_t style = jc2 ? g_jc2Set[J2_HAP + HAP_STYLE] :
 				      g_typeHaptic[HAP_STYLE][ET_SWITCH];
 		// Mode 14 shares the 2.4 GHz radio with BLE in time slices, which
 		// leaves no room for the ~258 frames/s a PCM grip stream needs:
 		// play the wave style as tones there.
-		if (jc2 && style == AUDIO_STYLE_WAVE)
+		if (modeIsNs2Ble(g_usbMode) && style == AUDIO_STYLE_WAVE)
 			style = AUDIO_STYLE_TONE;
 		bool wave = style == AUDIO_STYLE_WAVE;
 		// mode 14's host is the console over BLE, not USB: a suspended
@@ -1851,7 +1852,7 @@ static inline bool padHapticsSteered()
 static const uint32_t IMU_KEEP_MS = 5000;
 static bool modeWantsImu(uint8_t m)
 {
-	return m == MODE_SW_PRO || m == MODE_SW_JC2 || m == MODE_PS5 ||
+	return m == MODE_SW_PRO || modeIsSw2(m) || m == MODE_PS5 ||
 	       m == MODE_PS5_GAME || m == MODE_PS5_EDGE ||
 	       m == MODE_PS5_EDGE_GAME || m == MODE_HIDGYRO ||
 	       m == MODE_DS4_GAME || m == MODE_PS3 || m == MODE_DINPUT ||
@@ -1997,7 +1998,7 @@ void hapticTask()
 					// frame right after connect; pace 3 copies there (duplicate writes
 					// are silent -- 0x87 is change-guarded in the controller).
 					const uint8_t copies =
-						(g_usbMode == MODE_SW_JC2) ?
+						modeIsNs2Ble(g_usbMode) ?
 							3u :
 							1u;
 					if (landedAuto[s] < copies &&

@@ -42,11 +42,22 @@ extern uint8_t g_jc2Active;
 #define BM_XBSX (ET_COUNT + 2)
 extern MapProfile g_xbsxProfile[BM_PROFILES];
 extern uint8_t g_xbsxActive;
-// The map kind the running mode reads: BM_JC2 in mode 14, BM_XBSX in Xbox GIP modes, else the emulated type.
+// The GameCube modes (19 GameCube Adapter, 26 / 27 NSO GameCube controller) keep their own BM_PROFILES button
+// maps: Z and ZL (REMAP_CODE_GC_*) and C (REMAP_CODE_JC2_CHAT) are targets only they have. Every other setting
+// of those modes is the Switch type's, or their own profset record (profset.h PS_GC). A file from before them
+// gets the factory GameCube profile in every slot.
+#define BM_GC (ET_COUNT + 3)
+extern MapProfile g_gcProfile[BM_PROFILES];
+extern uint8_t g_gcActive;
+// The map kind the running mode reads: BM_JC2 in the Switch 2 modes (Joy-Con 2, Pro Controller 2), BM_GC in the
+// GameCube modes, BM_XBSX in Xbox GIP modes, else the emulated type.
 uint8_t btnmapRunningKind();
 // The factory Joy-Con 2 profile: the Switch type's factory map, with L4 / R4 / L5 / R5 as the left SL, right SR,
 // left SR, right SL, and Quick Access as GameChat.
 void btnmapJc2Default(MapProfile *p);
+// The factory GameCube profile: RB Z, LB ZL, Steam Home, Quick Access C, Select Capture, Start Start, the
+// trigger clicks L / R (with the analog triggers), the rest as the Switch type's factory map.
+void btnmapGcDefault(MapProfile *p);
 // The factory Xbox Series X profile: the Xbox factory map with Quick Access mapped to Share (REMAP_CODE_CAPTURE).
 void btnmapXbsxDefault(MapProfile *p);
 // In Lizard mode selecting also loads the profile into the live g_lizardMap. Reset and copy write the profile's
@@ -64,6 +75,10 @@ bool btnmapActiveMap(uint8_t et, ButtonMap *m);
 bool btnmapJc2Active(MapProfile *p);
 // The active Xbox Series X / Elite 2 profile (map and trackpads); false until btnmapLoad() has run.
 bool btnmapXbsxActive(MapProfile *p);
+// The active GameCube profile; false until btnmapLoad() has run.
+bool btnmapGcActive(MapProfile *p);
+// Whether a target code is offered in a map kind: the Joy-Con 2 codes in BM_JC2, Z / ZL / C in BM_GC.
+bool btnmapTargetAllowed(uint8_t et, uint8_t target);
 MapProfile &btnmapActive(uint8_t et);
 
 // Edits through the older per-type settings, applied to the active profile: k 0-3 paddle (L4, R4, L5, R5),

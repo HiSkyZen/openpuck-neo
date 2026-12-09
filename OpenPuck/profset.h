@@ -3,7 +3,8 @@
 // (fields PSF_PAD_HAP on) the feedback: trackpad haptics, lights, rumble, the per-type haptic settings, the
 // DualSense audio haptics and speaker, the Switch Pro gyro mapping, the HD trackpad strength and the trackpad mouse.
 //
-// One record per profile of every map kind (btnmap.h: the four emulated types, BM_LIZARD, BM_JC2). Each record
+// One record per profile of every map kind (btnmap.h: the four emulated types, BM_LIZARD, BM_JC2, BM_XBSX,
+// BM_GC). Each record
 // is PSF_COUNT bytes, one per PSF_* field; a field that does nothing for a kind (pressure outside Xbox and DS4,
 // the gyro mouse outside Lizard, the digital trigger in Lizard) keeps its default and is
 // refused by profsetFieldValid. This file is the host-testable part: defaults, validation and the file format.
@@ -14,11 +15,12 @@
 #include "config.h" // HAP_COUNT
 
 #define PS_KINDS \
-	7 // BM kinds: ET_XBOX..ET_DS5, BM_LIZARD (4), BM_JC2 (5), BM_XBSX (6)
+	8 // BM kinds: ET_XBOX..ET_DS5, BM_LIZARD (4), BM_JC2 (5), BM_XBSX (6), BM_GC (7)
 #define PS_PROFILES 3 // BM_PROFILES
 #define PS_LIZARD 4
 #define PS_JC2 5
 #define PS_XBSX 6
+#define PS_GC 7
 // PSF_RUMBLE2's range: RUMBLE_SCALE_MIN..MAX (haptics.h) in halves, checked there by profset_fw.cpp
 #define PS_RUMBLE2_MIN 5
 #define PS_RUMBLE2_MAX 250
@@ -101,6 +103,7 @@ uint8_t profsetPressMode(uint8_t kind);
 #define PROFSET_MAGIC 0x50
 #define PROFSET_VERSION 1
 #define PROFSET_FILE_BYTES (4 + PS_KINDS * PS_PROFILES * PSF_COUNT + 2)
+static_assert(PROFSET_FILE_BYTES == 1182, "profset.bin size (8 kinds)");
 size_t profsetSerialize(const ProfSetRec (*recs)[PS_PROFILES], uint8_t *buf,
 			size_t cap);
 // Fill recs from a file image. False (recs untouched) for a bad header, length or sum; a field holding a value

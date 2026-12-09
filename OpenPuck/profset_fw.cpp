@@ -40,6 +40,8 @@ static uint8_t psActive(uint8_t kind)
 		return g_lizardActive;
 	if (kind == PS_XBSX)
 		return g_xbsxActive;
+	if (kind == PS_GC)
+		return g_gcActive;
 	return g_jc2Active;
 }
 
@@ -47,8 +49,10 @@ static uint8_t psSharedKind()
 {
 	if (g_usbMode == MODE_LIZARD)
 		return PS_LIZARD;
-	if (g_usbMode == MODE_SW_JC2)
+	if (modeIsSw2(g_usbMode))
 		return PS_JC2;
+	if (modeIsGc(g_usbMode))
+		return PS_GC;
 	if (modeIsXboxGip(g_usbMode))
 		return PS_XBSX;
 	return g_etype < ET_COUNT ? g_etype : ET_XBOX;
@@ -250,7 +254,7 @@ void profsetInit()
 		const uint8_t fbEnd = PSF_EXT_NATIVE;
 		if (fields < fbEnd) {
 			for (uint8_t k = 0; k < PS_KINDS; k++) {
-				if (k == PS_XBSX)
+				if (k == PS_XBSX || k == PS_GC)
 					continue;
 				for (uint8_t p = 0; p < PS_PROFILES; p++) {
 					ProfSetRec &r = g_profset[k][p],
@@ -307,6 +311,20 @@ void profsetApplyLive()
 			g_extBack[i] = r.v[PSF_EXT_BACK_L4 + i];
 		g_extPad[0] = r.v[PSF_EXT_PAD_L];
 		g_extPad[1] = r.v[PSF_EXT_PAD_R];
+	} else if (modeIsGc(g_usbMode) && g_gcActive < PS_PROFILES) {
+		// the GameCube modes run their own feedback record, as the Xbox Series X modes do
+		const ProfSetRec &r = g_profset[PS_GC][g_gcActive];
+		g_padHaptics = r.v[PSF_PAD_HAP];
+		g_ledBright = r.v[PSF_LED];
+		g_rumble = r.v[PSF_RUMBLE];
+		g_rumbleScale = (uint16_t)r.v[PSF_RUMBLE2] * 2u;
+		g_hapticLimitKnee = r.v[PSF_HAP + HAP_KNEE];
+		g_hapticLift = r.v[PSF_HAP + HAP_LIFT];
+		g_padClick = r.v[PSF_HAP + HAP_CLICK];
+		g_padTick = r.v[PSF_HAP + HAP_TICK];
+		g_padTickGain = r.v[PSF_HAP + HAP_TICKGAIN];
+		g_dpadClick = r.v[PSF_HAP + HAP_DPAD];
+		g_gyroGate = r.v[PSF_GATE];
 	} else if (g_etype == ET_DS5 && g_profileActive[ET_DS5] < PS_PROFILES) {
 		const ProfSetRec &r =
 			g_profset[ET_DS5][g_profileActive[ET_DS5]];
@@ -323,7 +341,7 @@ bool profsetDigTrig(uint8_t out[3])
 	if (!s_ready)
 		return false;
 	const uint8_t k = psSharedKind();
-	if (k == PS_LIZARD || k == PS_JC2 || k == ET_SWITCH ||
+	if (k == PS_LIZARD || k == PS_JC2 || k == PS_GC || k == ET_SWITCH ||
 	    g_etype >= ET_COUNT)
 		return false;
 	const uint8_t a = psActive(k);

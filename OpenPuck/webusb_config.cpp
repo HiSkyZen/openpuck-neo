@@ -168,6 +168,15 @@ static uint8_t webusbCap2Bits(void)
 	return cap2;
 }
 
+// WB_CAP4 (blob p[257], JS p[255]; the byte was reserved and 0): bit 0 = modes 17..19, 26, 27 (Nintendo
+// Switch 2 Pro Controller, GameCube Adapter, NSO GameCube controller); bit 1 = map kind BM_GC / PS_GC (7) in
+// the profile ops and frames 0xB0 / 0xBE; bit 2 = the Nintendo entries of the Joy-Con 2 settings (fields
+// 192..195: GameCube end click, Pro Controller 2 GL / GR native and their sources) in ops 0x46 / 0x47.
+static uint8_t webusbCap4Bits(void)
+{
+	return 0x07u;
+}
+
 // WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /
 // Elite 2 GIP + DualSense Edge + clean GIP variants); bit 6 = BM_XBSX / PS_XBSX
 // / PSF_EXT_* profile tabs; bit 7 = modes 24 / 25 are the single-HID GIP
@@ -540,7 +549,7 @@ static void webusbSendBlob()
 	p[255] = 0; // reserved: wake hotkey HID usage (field 162)
 	p[256] =
 		jc2UsbStatusNibble(); // JC2 status: bit0 connL, bit1 connR, bit2 pairing, bit3 secured
-	p[257] = 0; // reserved: mode LED field (field 163)
+	p[257] = webusbCap4Bits(); // WB_CAP4 (was the reserved mode LED field)
 	// channel moves since reset; the panel re-requests 0x43 on change
 	p[258] = linkStatsMoveMarker();
 	// DualSense speaker output + 1 (field 189); 0 on firmware without it
@@ -1747,7 +1756,7 @@ void webusbPoll()
 				bool ok = false;
 				switch (op) {
 				case 0x2C:
-					ok = et <= BM_XBSX;
+					ok = et <= BM_GC;
 					break;
 				case 0x2D:
 					ok = btnmapSetEntry(et, buf[2], buf[3],
@@ -1804,14 +1813,14 @@ void webusbPoll()
 				// a profile's settings follow it in every kind (Lizard's gyro mouse too), not only the running one
 				if (ok)
 					applyActiveType();
-				if (et <= BM_XBSX)
+				if (et <= BM_GC)
 					g_mapDumpType = et;
 			}
 			// 0x4B <type> <modifier> <pulse>: the profile switch's modifier (0 = the four back buttons, 1 =
 			// QAM) and confirmation pulse (0 / 1), puck-wide like 0x33; answered with the type's 0xB0 frame
 			else if (op == 0x4B) {
 				btnmapSetGestureMod(buf[2], buf[3]);
-				if (buf[1] <= BM_XBSX)
+				if (buf[1] <= BM_GC)
 					g_mapDumpType = buf[1];
 			}
 
@@ -1996,7 +2005,9 @@ void webusbPoll()
 				// panel already steers updates to Steam mode (audit #2, finding 15); this is the
 				// firmware-side backstop.
 			} else if (op == 0x20) {
-				if (g_usbMode == MODE_SW_JC2) {
+				// every Bluetooth mode (Joy-Con 2, Pro Controller 2 and NSO GameCube over BLE) runs the
+				// SoftDevice
+				if (modeIsNs2Ble(g_usbMode)) {
 					fwupAckPost(FWUP_ERR_STATE);
 				} else {
 					uint32_t sz = (uint32_t)buf[1] |

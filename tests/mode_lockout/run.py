@@ -65,6 +65,20 @@ int main()
 	}
 	assert(modeHasWebUsb(MODE_STEAM) && modeHasWebUsb(MODE_LIZARD) && modeHasWebUsb(MODE_SW_JC2));
 	assert(!modeHasWebUsb(MODE_XBOX_SX) && !modeHasWebUsb(MODE_WAKE) && !modeHasWebUsb(MODE_PS5_GAME));
+	// the Nintendo USB modes are clean (Pro Controller 2 USB, GameCube Adapter, NSO GameCube USB); their Bluetooth
+	// twins keep the puck's own USB, WebUSB included
+	assert(!modeHasWebUsb(MODE_SW_PRO2_USB) && !modeHasWebUsb(MODE_GC_ADAPTER) && !modeHasWebUsb(MODE_NSO_GC_USB));
+	assert(modeHasWebUsb(MODE_SW_PRO2_BLE) && modeHasWebUsb(MODE_NSO_GC_BLE));
+	for (int m : { MODE_SW_PRO2_USB, MODE_GC_ADAPTER, MODE_NSO_GC_USB }) {
+		assert(modeValid(m) && persistLocksOut(true, false, m) && !persistLocksOut(true, true, m));
+		// switching into one with the shortcuts off makes it one-shot, so the next reset is back in a WebUSB mode
+		g_usbMode = MODE_STEAM; g_persistMode = true; g_shortcutFlags = 0; g_bootMode = 0xFF;
+		g_persistGuard = PERSIST_GUARD_NONE;
+		saveMode((uint8_t)m);
+		assert(!g_persistMode && g_bootMode == m && g_persistGuard == PERSIST_GUARD_SWITCH);
+	}
+	saves = 0;
+	g_bootMode = 0xFF;
 
 	// mode switch into a no-WebUSB mode with shortcuts off: remembered -> one-shot, reason recorded
 	g_usbMode = MODE_STEAM; g_persistMode = true; g_shortcutFlags = 0;
