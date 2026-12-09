@@ -4,6 +4,7 @@
  */
 
 #include "jc2_att.h"
+#include "jc2_profile.h"
 
 #include <string.h>
 
@@ -209,6 +210,11 @@ static const jc2_gatt_attr_t JC2_GATT_TABLE[JC2_GATT_ATTR_COUNT] = {
 
 static const uint8_t *attr_uuid128(const jc2_gatt_attr_t *a, uint8_t side)
 {
+	/* OpenPuck-Neo local patch: Pro Controller 2 / NSO GC UUIDs */
+	const uint8_t *p = jc2_profile_uuid(a->handle);
+
+	if (p)
+		return p;
 	return (side == JC2_SIDE_RIGHT) ? a->uuid128_r : a->uuid128_l;
 }
 
@@ -311,9 +317,8 @@ static uint8_t read_attr_value(const jc2_ll_conn_t *c, const jc2_gatt_attr_t *a,
 	}
 	case ATTR_VAL16:
 		if (a->aux_u16 == 0x2A00u) {
-			const char *nm = (side == JC2_SIDE_RIGHT) ?
-						 "Joy-Con 2 (R)" :
-						 "Joy-Con 2 (L)";
+			/* OpenPuck-Neo local patch: name per profile */
+			const char *nm = jc2_profile_name(side);
 			uint16_t nlen = (uint16_t)strlen(nm);
 
 			memcpy(out, nm, nlen);
@@ -341,6 +346,8 @@ static uint8_t read_attr_value(const jc2_ll_conn_t *c, const jc2_gatt_attr_t *a,
 					       0x06, 0x4C, 0x0A, 0x9F };
 
 			c3_hash[7] ^= side;
+			/* OpenPuck-Neo local patch: one cache key per profile */
+			c3_hash[6] ^= (uint8_t)((unsigned)jc2_profile_get() * 0x5Bu);
 			memcpy(out, c3_hash, sizeof(c3_hash));
 			*out_len = sizeof(c3_hash);
 			return 0u;

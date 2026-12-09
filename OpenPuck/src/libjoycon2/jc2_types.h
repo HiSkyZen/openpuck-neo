@@ -219,8 +219,37 @@ typedef struct {
 	void (*on_disconnected)(uint8_t side, uint8_t reason, void *user_ctx);
 } jc2_callbacks_t;
 
+/*
+ * OpenPuck-Neo local patch: the application's side of a Pro Controller 2 /
+ * NSO GameCube profile (jc2_profile.h). Both run in the link layer's
+ * bottom-half context, like on_rumble_isr: no blocking, no flash.
+ *  - handle_cmd answers a command written to 0x0014 / 0x0016 in place of
+ *    jc2_proto_handle_cmd. It may update bond (host address, this side's
+ *    LTK) and reports what changed in eff. Returns the reply length.
+ *  - build_input fills a notification / read of handle 0x000A (common 0x05)
+ *    or 0x000E (native 0x09 / 0x0A) from in. Returns the length, 0 = none.
+ */
+typedef struct {
+	bool bond_updated;
+	bool led_updated;
+	uint8_t led_mask;
+	bool stream_on;
+} jc2_ext_effects_t;
+
+typedef struct {
+	uint16_t (*handle_cmd)(uint8_t side, const uint8_t *cmd, uint16_t len,
+			       uint8_t *resp, jc2_ext_effects_t *eff,
+			       jc2_bond_t *bond, void *user_ctx);
+	uint16_t (*build_input)(uint8_t side, uint16_t handle,
+				const jc2_input_t *in, uint8_t *out,
+				uint16_t max_len, void *user_ctx);
+} jc2_ext_cbs_t;
+
 typedef struct {
 	jc2_mode_t mode;
+	/* OpenPuck-Neo local patch: jc2_profile_t; non-zero forces one link */
+	uint8_t profile;
+	jc2_ext_cbs_t ext;
 	uint8_t base_mac[6];
 	jc2_identity_t identity;
 	jc2_callbacks_t cbs;

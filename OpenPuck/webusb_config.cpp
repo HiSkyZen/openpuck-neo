@@ -168,7 +168,7 @@ static uint8_t webusbCap2Bits(void)
 	// hitch quality, Joy-Con 2 mapping profiles (type BM_JC2 in ops 0x2C..0x33), advanced settings
 	uint8_t cap2 = (uint8_t)((1u << 7) | (1u << 6) | (1u << 5) | (1u << 4) |
 				 (1u << 3) | (1u << 2) | (1u << 1));
-	if (g_usbMode == MODE_SW_JC2)
+	if (modeIsNs2Ble(g_usbMode))
 		cap2 |= (uint8_t)(1u << 0); // JC2, in the only mode it works
 	return cap2;
 }
@@ -1644,13 +1644,13 @@ void webusbPoll()
 			// driving the radio alongside Bluetooth (audit #2, finding 1). Ack with a status blob
 			// so a read-after-write host keeps the OUT pipe flowing.
 			else if (op == 0x40) {
-				if (g_usbMode == MODE_SW_JC2)
+				if (modeIsNs2Ble(g_usbMode))
 					jc2UsbPairingTrigger(buf[1]);
 				g_blobRequest = true;
 				// 0x41 (v31): JC2 status detail request -- one 0xBA frame, sent from the
 				// usbd task. Same mode gate: the frame only exists in mode 14.
 			} else if (op == 0x41) {
-				if (g_usbMode == MODE_SW_JC2)
+				if (modeIsNs2Ble(g_usbMode))
 					g_jc2StatusRequest = true;
 				// 0x43 (v31): hitch/connection-quality detail request -- one 0xBB frame from the
 				// usbd task. The panel polls it after every blob whose p[258] move marker changed.

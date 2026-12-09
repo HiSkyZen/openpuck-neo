@@ -333,6 +333,21 @@ uint16_t ns2HandleCmd(struct Ns2Dev *d, const uint8_t *c, uint16_t len,
 		}
 		return 8;
 	case 0x18:
+		// 18/07 hands a bonded console's address and LTK to a pad it
+		// already knows (libjoycon2 JC2_CMD_HOST_INFO): kept like a
+		// pairing, the reply stays the captured status 00
+		if (sub == 0x07 && len >= 30) {
+			if (!d->hasHost) {
+				memcpy(d->hostAddr, c + 8, 6);
+				d->hasHost = true;
+			}
+			if (!d->hasLtk) {
+				for (int i = 0; i < 16; i++)
+					d->ltk[i] = c[14 + 15 - i];
+				d->hasLtk = true;
+			}
+			d->bondNew = true;
+		}
 		r[1] = 0x00;
 		return 8;
 	default:

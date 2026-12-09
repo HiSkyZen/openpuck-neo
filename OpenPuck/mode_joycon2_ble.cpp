@@ -8,9 +8,12 @@
 #include "jc2_esb_coex.h"
 #include "jc2_motion.h"
 #include "jc2_rumble.h"
+#include "nintendo_input.h"
+#include "ns2_ble.h"
 #include "remap.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_ll.h"
+#include "src/libjoycon2/jc2_profile.h"
 #include "triton.h"
 
 #include <stdlib.h>
@@ -30,6 +33,10 @@ JoyCon2BleController g_joycon2Ble;
 // SC2 accelerometer is +/-2g (16384 counts = 1g); Joy-Con 2 expects 4096 = 1g.
 #define JC2_SW_ACCEL_DIV 4
 #define JC2_BOND_FILE "/jc2_bonds.bin"
+// Modes 17 / 27 keep their own console bond: a Pro Controller 2 and a
+// GameCube controller are other devices to the console than the Joy-Con pair
+#define NS2P_BOND_FILE "/ns2p_bond.bin"
+#define NS2G_BOND_FILE "/ns2g_bond.bin"
 
 #if !defined(OPK_HOST_TEST)
 static jc2_device_t s_jc2;
@@ -65,6 +72,39 @@ static uint16_t s_rumble_last[2];
 static jc2_bond_t s_pending_bond;
 static bool s_bond_pending = false;
 
+// ---- modes 17 / 27: the Pro Controller 2 / NSO GameCube profile ----
+// libjoycon2 runs the link, ATT and pairing; ns2_proto answers the commands
+// and builds the 0x05 / 0x09 / 0x0A reports, as on USB (mode_ns2_usb.cpp).
+static uint8_t s_profile = JC2_PROFILE_JOYCON;
+static Ns2BleState s_ns2;
+
+static const char *bond_file(void)
+{
+	if (s_profile == JC2_PROFILE_PRO2)
+		return NS2P_BOND_FILE;
+	if (s_profile == JC2_PROFILE_NSO_GC)
+		return NS2G_BOND_FILE;
+	return JC2_BOND_FILE;
+}
+
+// link-layer bottom half: pure ns2_ble / ns2_proto, no flash, no blocking
+static uint16_t ns2_ble_cmd(uint8_t side, const uint8_t *cmd, uint16_t len,
+			    uint8_t *resp, jc2_ext_effects_t *eff,
+			    jc2_bond_t *bond, void *ctx)
+{
+	(void)ctx;
+	return ns2BleCommand(&s_ns2, side, cmd, len, resp, eff, bond);
+}
+
+static uint16_t ns2_ble_input(uint8_t side, uint16_t handle,
+			      const jc2_input_t *in, uint8_t *out,
+			      uint16_t max_len, void *ctx)
+{
+	(void)ctx;
+	(void)side;
+	return ns2BleInput(&s_ns2, handle, in, out, max_len, jc2_ll_now_us());
+}
+
 static bool jc2_any_link_connected(void)
 {
 	return jc2_ll_is_connected(JC2_SIDE_RIGHT) ||
@@ -73,9 +113,9 @@ static bool jc2_any_link_connected(void)
 
 static bool write_bond_fs(const jc2_bond_t *bond)
 {
-	InternalFS.remove(JC2_BOND_FILE);
 	File f(InternalFS);
-	if (!f.open(JC2_BOND_FILE, FILE_O_WRITE))
+	InternalFS.remove(bond_file());
+	if (!f.open(bond_file(), FILE_O_WRITE))
 		return false;
 	size_t wr = f.write((const uint8_t *)bond, sizeof(*bond));
 	f.close();
@@ -88,7 +128,7 @@ static void flush_pending_bond(void)
 		return;
 	if (write_bond_fs(&s_pending_bond)) {
 		s_bond_pending = false;
-		Serial.println("# JC2 bond flushed to /jc2_bonds.bin");
+		Serial.printf("# JC2 bond flushed to %s\n", bond_file());
 	}
 }
 
@@ -114,6 +154,31 @@ static void on_jc2_rumble(uint8_t side, const uint8_t *data, uint16_t len,
 			  void *ctx)
 {
 	(void)ctx;
+	if (s_profile != JC2_PROFILE_JOYCON) {
+		// Bluetooth writes carry 0x00 where USB has the report ID
+		if (s_profile == JC2_PROFILE_NSO_GC) {
+			const int on = ns2BleGcRumble(data, len);
+			if (on < 0)
+				return;
+			// one motor: both sides of the controller
+			Jc2RumbleBands b = {};
+			b.lowAmp = b.highAmp = on ? 0xC000u : 0u;
+			s_rumble[0] = s_rumble[1] = b;
+			s_rumble_ms[0] = s_rumble_ms[1] = on ? millis() : 0;
+			s_rumble_new = true;
+			return;
+		}
+		uint8_t l[16], r[16];
+		Jc2RumbleBands bl, br;
+		if (!ns2BlePro2Rumble(data, len, l, r) ||
+		    !jc2RumbleDecode(l, 16, &bl) || !jc2RumbleDecode(r, 16, &br))
+			return;
+		s_rumble[JC2_SIDE_LEFT] = bl;
+		s_rumble[JC2_SIDE_RIGHT] = br;
+		s_rumble_ms[0] = s_rumble_ms[1] = millis();
+		s_rumble_new = true;
+		return;
+	}
 	Jc2RumbleBands b;
 	if (!jc2RumbleDecode(data, len, &b))
 		return;
@@ -179,7 +244,7 @@ static bool load_bond_fs(jc2_bond_t *out, void *ctx)
 	if (!out)
 		return false;
 	File f(InternalFS);
-	if (!f.open(JC2_BOND_FILE, FILE_O_READ))
+	if (!f.open(bond_file(), FILE_O_READ))
 		return false;
 	jc2_bond_t tmp;
 	size_t rd = f.read((uint8_t *)&tmp, sizeof(tmp));
@@ -207,12 +272,48 @@ static void ensure_ble_started(unsigned long now_ms)
 	if (!s_jc2_inited) {
 		jc2_config_t cfg;
 		jc2_config_default(&cfg);
+		s_profile = g_usbMode == MODE_SW_PRO2_BLE ? JC2_PROFILE_PRO2 :
+			    g_usbMode == MODE_NSO_GC_BLE ? JC2_PROFILE_NSO_GC :
+							   JC2_PROFILE_JOYCON;
+		if (s_profile != JC2_PROFILE_JOYCON) {
+			cfg.profile = s_profile;
+			cfg.mode = JC2_MODE_RIGHT_ONLY;
+			cfg.ext.handle_cmd = ns2_ble_cmd;
+			cfg.ext.build_input = ns2_ble_input;
+			// its own Bluetooth address: a console must not take
+			// it for the Joy-Con it may also know
+			cfg.base_mac[1] ^= (uint8_t)(0x5Au * s_profile);
+			cfg.base_mac[2] ^= (uint8_t)(0x27u * s_profile);
+		}
 		cfg.cbs.load_bond = load_bond_fs;
 		cfg.cbs.save_bond = save_bond_fs;
 		cfg.cbs.on_disconnected = on_jc2_disconnected;
 		// task context (jc2_poll), so it may call into the haptics engine
 		cfg.cbs.on_rumble = on_jc2_rumble;
 		jc2_init(&s_jc2, &cfg);
+		if (s_profile != JC2_PROFILE_JOYCON) {
+			// serial in the genuine form, from the chip ID
+			char serial[16] = {};
+			const uint32_t id0 = NRF_FICR->DEVICEID[0];
+			const uint32_t id1 = NRF_FICR->DEVICEID[1];
+			memcpy(serial,
+			       s_profile == JC2_PROFILE_NSO_GC ? "HHW5" : "HEW1",
+			       4);
+			uint64_t v = (((uint64_t)id1 << 32) | id0) ^ 0x5A5Au;
+			for (int i = 13; i >= 4; i--) {
+				serial[i] = (char)('0' + v % 10u);
+				v /= 10u;
+			}
+			memset(&s_ns2, 0, sizeof s_ns2);
+			ns2Init(&s_ns2.dev,
+				s_profile == JC2_PROFILE_NSO_GC ? NS2_PAD_GC :
+								  NS2_PAD_PRO2,
+				NS2_TRANSPORT_BLE, serial,
+				s_jc2.proto.mac[JC2_SIDE_RIGHT]);
+			// a known console: its address and LTK as bonded
+			ns2BleRestoreBond(&s_ns2, &s_jc2.proto.bond,
+					  JC2_SIDE_RIGHT);
+		}
 		jc2MotionReset(&s_motion);
 		s_jc2_inited = true;
 	}
@@ -561,7 +662,13 @@ void JoyCon2BleController::begin()
 #if !defined(OPK_HOST_TEST)
 	USBDevice.setID(0x057E, 0x2066);
 	USBDevice.setManufacturerDescriptor("Nintendo Co., Ltd.");
-	USBDevice.setProductDescriptor("OpenPuck Joy-Con 2 BLE");
+	// modes 17 / 27 keep the mode-14 USB identity (CDC + WebUSB, no
+	// gamepad interface): 057E:2069 / 2073 on USB would invite host
+	// drivers to claim a Pro Controller 2's command interface
+	USBDevice.setProductDescriptor(
+		g_usbMode == MODE_SW_PRO2_BLE ? "OpenPuck Pro Controller 2 BLE" :
+		g_usbMode == MODE_NSO_GC_BLE  ? "OpenPuck GameCube BLE" :
+						"OpenPuck Joy-Con 2 BLE");
 #endif
 }
 
@@ -583,7 +690,11 @@ void JoyCon2BleController::task()
 	uint8_t slot =
 		(g_curSlot >= 0 && g_curSlot < NSLOT) ? (uint8_t)g_curSlot : 0u;
 	const PuckInput &raw_in = g_in[slot];
-	jc2_input_t in = jc2InputFromSlot(slot);
+	jc2_input_t in = s_profile == JC2_PROFILE_PRO2 ?
+				 ns2Pro2InputFromSlot(slot) :
+			 s_profile == JC2_PROFILE_NSO_GC ?
+				 gcInputFromSlot(slot) :
+				 jc2InputFromSlot(slot);
 
 	// L+R hold (80 ms) wakes BLE advertising; Steam+View hold (1 s) re-pairs.
 	uint32_t lr_chord = TB_LB | TB_RB;
