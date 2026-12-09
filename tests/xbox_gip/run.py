@@ -128,15 +128,13 @@ static int unhex(const char *h, uint8_t *out)
 
 int main()
 {
-	// Mode ID allocation: 17..19 reserved, 20..25 valid
-	assert(!modeValid(17) && modeReserved(17));
-	assert(!modeValid(18) && modeReserved(18));
-	assert(!modeValid(19) && modeReserved(19));
-	for (uint8_t m = 20; m <= 25; m++) {
-		assert(modeValid(m));
+	// Mode ID allocation: 17..19 and 26..27 are the Nintendo modes, 20..25 the GIP / Edge ones; nothing reserved
+	for (uint8_t m = 17; m <= 27; m++) {
+		assert(modeValid(m) && !modeReserved(m));
 		assert(modeSwitchable(m));
+		assert(modeIsXboxGip(m) == (m == 20 || m == 21 || m == 24 || m == 25));
 	}
-	assert(!modeValid(26));
+	assert(!modeValid(28));
 	assert(modeIsXboxGip(MODE_XBOX_SX) && !modeIsXboxElite2(MODE_XBOX_SX));
 	assert(modeIsXboxGip(MODE_XBOX_ELITE2) && modeIsXboxElite2(MODE_XBOX_ELITE2));
 	assert(modeIsXboxGip(MODE_XBOX_SX_CLEAN) && !modeIsXboxElite2(MODE_XBOX_SX_CLEAN));

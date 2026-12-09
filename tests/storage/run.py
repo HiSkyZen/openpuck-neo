@@ -443,10 +443,12 @@ int main(int argc, char **argv)
 	const bool write = argc > 2 && std::string(argv[2]) == "--write-golden";
 
 	// the C1 contract this file pins
-	assert(MODE_MAX == 25);
+	assert(MODE_MAX == 27);
 	assert(modeValid(MODE_PS5_AUTH) && modeValid(MODE_SW_JC2) &&
 	       modeValid(MODE_XBOX360) && modeValid(MODE_WAKE));
-	assert(!modeValid(17) && !modeValid(18) && !modeValid(19)); // reserved for Switch 2
+	assert(modeValid(MODE_SW_PRO2_BLE) && modeValid(MODE_SW_PRO2_USB) &&
+	       modeValid(MODE_GC_ADAPTER) && modeValid(MODE_NSO_GC_USB) &&
+	       modeValid(MODE_NSO_GC_BLE) && !modeValid(28));
 	assert(modeValid(MODE_XBOX_SX) && modeValid(MODE_XBOX_ELITE2) &&
 	       modeValid(MODE_PS5_EDGE) && modeValid(MODE_PS5_EDGE_GAME) &&
 	       modeValid(MODE_XBOX_SX_CLEAN) && modeValid(MODE_XBOX_ELITE2_CLEAN));

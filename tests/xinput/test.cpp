@@ -862,6 +862,15 @@ static void stringDescriptors()
 					CHECK(descriptor[1] == 'M' &&
 					      descriptor[7] == '0' &&
 					      descriptor[8] == 0x0090);
+				} else if (modeIsNs2Usb(mode) &&
+					   index == 0xEE) {
+					// Switch 2 USB modes: vendor code 0x01
+					CHECK(stringDelegations == before);
+					CHECK(descriptor != nullptr);
+					CHECK(descriptor[0] == 0x0312);
+					CHECK(descriptor[1] == 'M' &&
+					      descriptor[7] == '0' &&
+					      descriptor[8] == 0x0001);
 				} else {
 					CHECK(stringDelegations == before + 1);
 					CHECK(delegatedIndex == index);

@@ -377,7 +377,7 @@ int main()
 		assert(btnmapSetGesture(1, RS_LB, RS_RB));
 		btnmapFlush();
 		std::vector<uint8_t> v3 = file();
-		assert(v3.size() == BM_LEN_FOR_TEST && v3[1] == 6);
+		assert(v3.size() == BM_LEN_FOR_TEST && v3[1] == 7);
 		v3[BM_V3_FOR_TEST - 3] = RS_A; // a gesture button no shortcut may lose
 		files["/btnmap.bin"] = v3;
 		forget();
@@ -616,7 +616,7 @@ int main()
 		// a Switch profile takes no Joy-Con 2 only button
 		assert(!btnmapSetEntry(ET_SWITCH, 0, RS_B, REMAP_CODE_JC2_R_SR));
 		btnmapFlush();
-		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 6);
+		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 7);
 		forget();
 		btnmapLoad();
 		assert(g_jc2Active == 2 && g_jc2Profile[1].map.target[RS_B] == REMAP_CODE_JC2_R_SR);
@@ -633,6 +633,34 @@ int main()
 		assert(btnmapSetEntry(BM_XBSX, 0, RS_A, 2));
 		assert(g_profile[ET_XBOX][0].map.target[RS_A] != 2);
 		assert(btnmapDump(BM_XBSX, f) == BM_DUMP_LEN && f[1] == BM_XBSX);
+		// the GameCube profiles (BM_GC, version 7): their own defaults, edits and targets
+		const ButtonMap &g = g_gcProfile[0].map;
+		assert(g.target[RS_RB] == REMAP_CODE_GC_Z && g.target[RS_LB] == REMAP_CODE_GC_ZL);
+		assert(g.target[RS_QAM] == REMAP_CODE_JC2_CHAT && g.target[RS_SELECT] == REMAP_CODE_CAPTURE);
+		assert(g.target[RS_START] == 10 && g.target[RS_STEAM] == 11 && g.target[RS_L2] == 19 && g.target[RS_R2] == 20);
+		assert(g.target[RS_L4] == 0 && g.target[RS_R5] == 0);
+		assert(btnmapSetEntry(BM_GC, 2, RS_A, REMAP_CODE_GC_Z));
+		assert(!btnmapSetEntry(BM_GC, 2, RS_B, REMAP_CODE_JC2_R_SR)); // no rail button on a GameCube pad
+		assert(btnmapSetEntry(BM_GC, 2, RS_B, REMAP_CODE_JC2_CHAT)); // C
+		assert(!btnmapSetEntry(BM_JC2, 0, RS_A, REMAP_CODE_GC_Z) && !btnmapSetEntry(ET_SWITCH, 0, RS_A, REMAP_CODE_GC_ZL));
+		assert(btnmapSelect(BM_GC, 2) && g_gcActive == 2 && g_jc2Active == 2);
+		assert(btnmapDump(BM_GC, f) == BM_DUMP_LEN && f[1] == BM_GC && f[2] == 2);
+		btnmapFlush();
+		assert(file().size() == BM_LEN_FOR_TEST && file()[1] == 7);
+		forget();
+		btnmapLoad();
+		assert(g_gcActive == 2 && g_gcProfile[2].map.target[RS_A] == REMAP_CODE_GC_Z && g_gcProfile[2].map.target[RS_B] == REMAP_CODE_JC2_CHAT);
+		// a version 6 file (before the GameCube profiles) keeps everything and gets the GameCube defaults
+		std::vector<uint8_t> v6 = file();
+		v6.resize(BM_V6_FOR_TEST);
+		v6[1] = 6;
+		files["/btnmap.bin"] = v6;
+		forget();
+		btnmapLoad();
+		assert(g_jc2Active == 2 && g_jc2Profile[1].map.target[RS_L4] == REMAP_CODE_JC2_L_SL);
+		assert(g_gcActive == 0 && g_gcProfile[2].map.target[RS_A] != REMAP_CODE_GC_Z && g_gcProfile[2].map.target[RS_RB] == REMAP_CODE_GC_Z);
+		assert(file() == v6); // read as it is; the next change writes version 7
+		assert(btnmapResetProfile(BM_GC, 1) && g_gcProfile[1].map.target[RS_LB] == REMAP_CODE_GC_ZL);
 	}
 
 	// without a mounted filesystem the profiles still come up, and nothing is written
@@ -645,7 +673,7 @@ int main()
 	btnmapLegacySet(ET_DS4, 0, 1);
 	assert(g_profile[ET_DS4][0].map.target[RS_L4] == 1);
 }
-'''.replace('BM_LEN_FOR_TEST', '(BM_V5_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V5_FOR_TEST', '(BM_V4_FOR_TEST + 2)').replace('BM_V4_FOR_TEST', '(BM_V3_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V3_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
+'''.replace('BM_LEN_FOR_TEST', '(BM_V6_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V6_FOR_TEST', '(BM_V5_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V5_FOR_TEST', '(BM_V4_FOR_TEST + 2)').replace('BM_V4_FOR_TEST', '(BM_V3_FOR_TEST + 1 + BM_PROFILES * (RS_COUNT + 2))').replace('BM_V3_FOR_TEST', '(5 + ET_COUNT * (1 + BM_PROFILES * (RS_COUNT + 2)) + 4)').replace('BM_HDR_FOR_TEST', '5')
 head = '''#include <stdint.h>
 #include <stddef.h>
 #include <string.h>
