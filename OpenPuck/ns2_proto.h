@@ -29,7 +29,9 @@
 #define NS2_TRANSPORT_USB 0u
 #define NS2_TRANSPORT_BLE 1u
 
+#ifndef NS2_VID
 #define NS2_VID 0x057Eu
+#endif
 #define NS2_PID_PRO2 0x2069u
 #define NS2_PID_GC 0x2073u
 

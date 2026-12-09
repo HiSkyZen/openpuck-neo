@@ -52,6 +52,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "fw_update.h"
 #include "usb_tx.h"
 #include "usb_safety.h"
+#include "mode_ns2_usb.h" // nintendoUsbConfigAttributes
 #include <stdio.h>
 
 #if CFG_TUD_HID < 4

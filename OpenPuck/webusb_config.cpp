@@ -15,6 +15,7 @@
 #include "link_stats.h" // LS_FRAME_LEN, linkStatsMoveMarker (blob p[258])
 #include "xinput_auth.h" // xinputAuthControl: the 360 handshake's vendor requests (mode 15)
 #include "mode_xbox_gip.h" // xboxGipVendorControlXfer: GIP MS OS 1.0/2.0 descriptors
+#include "mode_ns2_usb.h" // ns2UsbVendorControlXfer: Switch 2 EP0 identity + MS OS 1.0
 #include "haptics.h"
 #include "puck_hid.h"
 #include "triton.h" // g_in raw IMU (diagnostic readout)
@@ -56,6 +57,10 @@ __wrap_tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage,
 		return true;
 	if (modeIsXboxGip(g_usbMode) &&
 	    xboxGipVendorControlXfer(rhport, stage, request))
+		return true;
+	// Switch 2 identity reads + MS OS 1.0 (modes 18 / 26)
+	if (modeIsNs2Usb(g_usbMode) &&
+	    ns2UsbVendorControlXfer(rhport, stage, request))
 		return true;
 	// What the host asks of us tells PC from console (host_detect.h): Windows fetches the MS OS 2.0
 	// descriptor (vendor request 2 on wIndex 7), a browser the WebUSB landing page / connects the panel

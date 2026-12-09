@@ -15,6 +15,8 @@
 #include "mode_xbox360.h"
 #include "mode_xbox_gip.h"
 #include "mode_wake.h"
+#include "mode_gc_adapter.h"
+#include "mode_ns2_usb.h"
 
 IController *g_active = nullptr;
 
@@ -69,6 +71,11 @@ IController *controllerFor(uint8_t mode)
 	case MODE_PS5_EDGE:
 	case MODE_PS5_EDGE_GAME:
 		return &g_ps5Ctl;
+	case MODE_GC_ADAPTER:
+		return &g_gcAdapterCtl;
+	case MODE_SW_PRO2_USB:
+	case MODE_NSO_GC_USB:
+		return &g_ns2UsbCtl;
 	default:
 		return &g_steamPuck;
 	}
