@@ -154,7 +154,7 @@ def main():
         td = Path(td)
         (td / "t.cpp").write_text(harness)
         objs = []
-        for c in ("jc2_crypto.c", "jc2_proto.c"):
+        for c in ("jc2_crypto.c", "jc2_proto.c", "jc2_profile.c"):
             o = td / (c + ".o")
             subprocess.run([CC, "-std=c11", "-O1", "-c", "-I", str(lib),
                             str(lib / c), "-o", str(o)], check=True)

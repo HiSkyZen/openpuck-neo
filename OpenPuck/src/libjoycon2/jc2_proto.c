@@ -5,6 +5,7 @@
 
 #include "jc2_proto.h"
 #include "jc2_crypto.h"
+#include "jc2_profile.h"
 
 #include <string.h>
 
@@ -1070,17 +1071,18 @@ void jc2_proto_build_adv(const jc2_proto_state_t *st, uint8_t side,
 			 uint8_t scan_rsp_out[20], uint8_t *scan_rsp_len)
 {
 	uint8_t s = side & 1u;
-	uint8_t pid_lo = (s == JC2_SIDE_RIGHT) ? 0x66u : 0x67u;
+	/* OpenPuck-Neo local patch: product ID / name per profile */
+	uint16_t pid = jc2_profile_pid(s);
+	uint8_t pid_lo = (uint8_t)pid;
 	/*
 	 * Exact 31-byte Switch 2 SoC filter ADV_IND: Flags (02 01 06) + 26-byte
 	 * Nintendo 0x0553 Manufacturer Data. Device name lives in SCAN_RSP.
 	 */
 	uint8_t adv31[31] = { 0x02, 0x01, 0x06, 0x1B, 0xFF,   0x53, 0x05, 0x01,
-			      0x00, 0x03, 0x7E, 0x05, pid_lo, 0x20, 0x00, 0x01,
+			      0x00, 0x03, 0x7E, 0x05, pid_lo, (uint8_t)(pid >> 8), 0x00, 0x01,
 			      0x00, 0x00, 0x00, 0x00, 0x00,   0x00, 0x00, 0x0F,
 			      0x00, 0x00, 0x00, 0x00, 0x00,   0x00, 0x00 };
-	const char *nm = (s == JC2_SIDE_RIGHT) ? "Joy-Con 2 (R)" :
-						 "Joy-Con 2 (L)";
+	const char *nm = jc2_profile_name(s);
 	uint8_t nlen = (uint8_t)strlen(nm);
 
 	if (st && reconnect && st->bond.has_host && st->bond.has_ltk[s])

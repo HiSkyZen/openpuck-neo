@@ -5,6 +5,7 @@
 
 #include "joycon2.h"
 #include "jc2_port.h"
+#include "jc2_profile.h"
 
 #include <string.h>
 
@@ -165,11 +166,24 @@ static void ll_cb_on_input_cccd(uint8_t side, uint16_t handle, bool enabled,
 		jc2_proto_reset_motion(&dev->proto, side);
 		dev->cccd08_ms[side] = dev->last_poll_ms ? dev->last_poll_ms :
 							   1u;
-		jc2_proto_build_report0708(&dev->proto, side,
-					   dev->proto.seq08[side]++,
-					   &dev->input, now_us, true, rep);
-		(void)jc2_ll_notify(side, JC2_HDL_INPUT0708_VAL, rep,
-				    sizeof(rep), true);
+		if (jc2_profile_get() != JC2_PROFILE_JOYCON &&
+		    dev->cfg.ext.build_input) {
+			/* OpenPuck-Neo local patch: the profile's 0x09 / 0x0A */
+			uint16_t n = dev->cfg.ext.build_input(
+				side, JC2_HDL_INPUT0708_VAL, &dev->input, rep,
+				sizeof(rep), dev->cfg.user_ctx);
+			if (n)
+				(void)jc2_ll_notify(side, JC2_HDL_INPUT0708_VAL,
+						    rep, n, true);
+			(void)now_us;
+		} else {
+			jc2_proto_build_report0708(&dev->proto, side,
+						   dev->proto.seq08[side]++,
+						   &dev->input, now_us, true,
+						   rep);
+			(void)jc2_ll_notify(side, JC2_HDL_INPUT0708_VAL, rep,
+					    sizeof(rep), true);
+		}
 		dev->proto.side_stream_ready[side] = true;
 	} else if (handle == JC2_HDL_INPUT05_CCCD) {
 		dev->proto.side_stream_ready[side] = true;
@@ -215,7 +229,26 @@ static void ll_cb_on_att_write(uint8_t side, uint16_t handle,
 		return;
 	}
 
-	rlen = jc2_proto_handle_cmd(&dev->proto, side, data, len, resp, &eff);
+	if (jc2_profile_get() != JC2_PROFILE_JOYCON && dev->cfg.ext.handle_cmd) {
+		/* OpenPuck-Neo local patch: the profile's own command answers */
+		jc2_ext_effects_t x;
+
+		memset(&x, 0, sizeof(x));
+		memset(&eff, 0, sizeof(eff));
+		rlen = dev->cfg.ext.handle_cmd(side, data, len, resp, &x,
+					       &dev->proto.bond,
+					       dev->cfg.user_ctx);
+		eff.bond_updated = x.bond_updated;
+		eff.led_updated = x.led_updated;
+		eff.led_mask = x.led_mask;
+		if (x.stream_on && !dev->proto.stream_enabled) {
+			dev->proto.stream_enabled = true;
+			eff.stream_started = true;
+		}
+	} else {
+		rlen = jc2_proto_handle_cmd(&dev->proto, side, data, len, resp,
+					    &eff);
+	}
 	if (rlen == 0u)
 		return;
 
@@ -292,6 +325,25 @@ static uint16_t ll_cb_build_live_input(uint8_t side, uint16_t *out_handle,
 	if (!dev->proto.stream_enabled || !dev->proto.side_stream_ready[side])
 		return 0u;
 
+	/* OpenPuck-Neo local patch: the profile's reports */
+	if (jc2_profile_get() != JC2_PROFILE_JOYCON && dev->cfg.ext.build_input) {
+		uint16_t h = 0u, n = 0u;
+
+		if ((jc2_ll_get_cccd(side, JC2_HDL_INPUT0708_CCCD) & 0x01u) != 0u)
+			h = JC2_HDL_INPUT0708_VAL;
+		else if ((jc2_ll_get_cccd(side, JC2_HDL_INPUT05_CCCD) &
+			  0x01u) != 0u)
+			h = JC2_HDL_INPUT05_VAL;
+		if (!h)
+			return 0u;
+		in = snapshot_effective_input(dev, side);
+		n = dev->cfg.ext.build_input(side, h, &in, out_buf, max_len,
+					     dev->cfg.user_ctx);
+		if (n)
+			*out_handle = h;
+		return n;
+	}
+
 	if ((jc2_ll_get_cccd(side, JC2_HDL_INPUT0708_CCCD) & 0x01u) != 0u &&
 	    max_len >= JC2_REPORT0708_SIZE) {
 		*out_handle = JC2_HDL_INPUT0708_VAL;
@@ -326,6 +378,15 @@ static void ll_cb_read_input_value(uint8_t side, uint16_t handle,
 		return;
 	side &= 1u;
 	in = snapshot_effective_input(dev, side);
+	/* OpenPuck-Neo local patch: the profile's reports */
+	if (jc2_profile_get() != JC2_PROFILE_JOYCON && dev->cfg.ext.build_input) {
+		uint16_t n = dev->cfg.ext.build_input(side, handle, &in, out_buf,
+						      *inout_len,
+						      dev->cfg.user_ctx);
+		if (n)
+			*inout_len = n;
+		return;
+	}
 	if (handle == JC2_HDL_INPUT0708_VAL &&
 	    *inout_len >= JC2_REPORT0708_SIZE) {
 		jc2_proto_build_report0708(&dev->proto, side,
@@ -366,6 +427,11 @@ void jc2_init(jc2_device_t *dev, const jc2_config_t *cfg)
 	    dev->cfg.mode != JC2_MODE_RIGHT_ONLY &&
 	    dev->cfg.mode != JC2_MODE_LEFT_ONLY)
 		dev->cfg.mode = JC2_MODE_PAIR_LR;
+
+	/* OpenPuck-Neo local patch: Pro Controller 2 / NSO GC are one link */
+	jc2_profile_set((jc2_profile_t)dev->cfg.profile);
+	if (jc2_profile_get() != JC2_PROFILE_JOYCON)
+		dev->cfg.mode = JC2_MODE_RIGHT_ONLY;
 
 	jc2_proto_init(&dev->proto, dev->cfg.base_mac, &dev->cfg.identity);
 

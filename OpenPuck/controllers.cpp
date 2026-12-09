@@ -58,6 +58,8 @@ IController *controllerFor(uint8_t mode)
 	case MODE_PS5_AUTH:
 		return &g_ps5AuthCtl;
 	case MODE_SW_JC2:
+	case MODE_SW_PRO2_BLE: // the same Bluetooth stack, Pro Controller 2 /
+	case MODE_NSO_GC_BLE: // GameCube profile (mode_joycon2_ble.cpp)
 		return &g_joycon2Ble;
 	case MODE_XBOX360:
 		return &g_xbox360Ctl;
