@@ -1,0 +1,19 @@
+# Nintendo modes: primary sources (lock file)
+
+The protocol facts, descriptors and golden fixtures behind modes 17, 18, 19, 26 and 27 come from these
+revisions. Re-check a fact against the same revision before changing the code or a fixture that cites it.
+Recorded 2026-12-10.
+
+| Source | Revision | License | What OpenPuck-Neo takes from it |
+|---|---|---|---|
+| [notsosaelin/PicoSwitch2](https://github.com/notsosaelin/PicoSwitch2) | `34fc339c` | Apache-2.0 | Switch 2 USB personality (descriptors, WinUSB / MS OS 1.0), the command atlas (0x03 init, 0x08/0x02, SPI reads, LEDs, features), GameCube 0x0A / Pro 2 0x09 report layouts, rumble formats |
+| [ndeadly/switch2_controller_research](https://github.com/ndeadly/switch2_controller_research) | `a3306b47` | none stated: facts only, no text or code copied | `bluetooth_interface.md`: the Pro Controller 2 and NSO GameCube advertising data and the four per-device GATT characteristic UUIDs; `commands.md`, `hid_reports.md` as a cross-check |
+| [novakpetya/linux-switch2](https://github.com/novakpetya/linux-switch2) | `8b2611da` | GPL-2.0: facts only | `PROTOCOL.md`: report offsets, USB / BLE motion encoding, command header (cross-check) |
+| [joshbirnholz/switch2-pico](https://github.com/joshbirnholz/switch2-pico) | `b90bf7ac` | MIT | USB-side behaviour on the console (cross-check of the init order) |
+| [HIDMaestro](https://hidmaestro.org) | `5cf23115` | MIT | Captured descriptors used as golden fixtures: `tests/ns2_usb/fixtures/hidmaestro_switch2_pro.json`, `tests/gc_adapter/fixtures/hidmaestro_gamecube_adapter.json` |
+| libjoycon2 (vendored, `OpenPuck/src/libjoycon2`) | see its `NOTICE.md` | MIT | Link layer, ATT, pairing (fixed B1, LTK = A1 ^ B1); the Pro 2 / GameCube profile is an OpenPuck-Neo local patch listed in that `NOTICE.md` |
+| esp-cpp espp `switch2_pro` example | reference | MIT | Pairing exchange and the console's command list (cross-check) |
+
+Golden fixtures are never generated from OpenPuck's own encoders: the descriptor tests compare against the
+HIDMaestro captures above, `tests/ns2_proto` replays captured console exchanges, and `tests/ns2_ble` checks the
+Pro Controller 2 advertisement and UUIDs byte for byte against `bluetooth_interface.md`.
