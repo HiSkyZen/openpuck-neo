@@ -34,6 +34,7 @@ enum UdcErr {
 	UDC_MSOS1, // MS OS 1.0 Extended Compat ID lengths / interface
 	UDC_XGIP_COMPOSITE, // XGIP10 on a function usbccgp would split off
 	UDC_GIP_LAYOUT, // FF/47/D0 device whose IF0 is not a GIP data interface
+	UDC_NINTENDO_LAYOUT, // a Nintendo mode (18/19/26) not byte for byte the genuine device
 };
 
 static inline const char *udcErrName(int e)
@@ -46,7 +47,7 @@ static inline const char *udcErrName(int e)
 		"ep_size",   "ep_interval", "iad",
 		"power",     "bos",	    "bos_bcd",
 		"msos2",     "msos1",	    "xgip_composite",
-		"gip_layout"
+		"gip_layout", "nintendo_layout"
 	};
 	return (e >= 0 && e < (int)(sizeof(n) / sizeof(n[0]))) ? n[e] : "?";
 }

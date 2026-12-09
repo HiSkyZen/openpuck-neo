@@ -24,6 +24,22 @@ extern "C" const uint16_t *__wrap_tud_descriptor_string_cb(uint8_t index,
 		};
 		return msos10;
 	}
+	// Switch 2 USB modes 18 / 26: MS OS 1.0 with vendor code 0x01
+	// (ns2_usb_desc.h), as a genuine pad gives Windows
+	if (modeIsNs2Usb(g_usbMode) && index == 0xEE) {
+		static const uint16_t msos10ns2[9] = {
+			(uint16_t)((TUSB_DESC_STRING << 8) | 18u),
+			'M',
+			'S',
+			'F',
+			'T',
+			'1',
+			'0',
+			'0',
+			0x0001
+		};
+		return msos10ns2;
+	}
 	// Adafruit truncates interface strings at 32 characters. The XSM3
 	// descriptor is 88 UTF-16 code units and must survive a multi-packet GET.
 	static const char security[] =

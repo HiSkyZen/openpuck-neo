@@ -4,6 +4,8 @@
 #include "fault_diag.h"
 #include "gip_usb_desc.h"
 #include "mode_xbox_gip.h"
+#include "gc_adapter_proto.h"
+#include "ns2_usb_desc.h"
 #include "usb_mount.h"
 #include "webusb_config.h"
 #include <Adafruit_TinyUSB.h>
@@ -112,6 +114,57 @@ void bootGuardTask(void)
 	}
 }
 
+static int udcReadMsos1String(uint8_t *vendor)
+{
+	const uint16_t *s16 = tud_descriptor_string_cb(0xEE, 0x0409);
+	uint8_t s8[18];
+	if (!s16)
+		return UDC_MSOS1;
+	for (int i = 0; i < 9; i++) {
+		s8[2 * i] = (uint8_t)s16[i];
+		s8[2 * i + 1] = (uint8_t)(s16[i] >> 8);
+	}
+	return udcCheckMsos1String(s8, sizeof s8, vendor);
+}
+
+// Modes 18 / 19 / 26 present the genuine Nintendo device byte for byte
+// (ns2_usb_desc.h, gc_adapter_proto.h); the console and Windows bind fixed
+// interface and endpoint numbers, so any other layout is refused.
+static int udcCheckNintendo(const uint8_t *dev, const uint8_t *cfg,
+			    const UdcInfo *info)
+{
+	const uint16_t vid = udcLe16(dev + 8), pid = udcLe16(dev + 10);
+	const uint16_t total = udcLe16(cfg + 2);
+	if (g_usbMode == MODE_GC_ADAPTER) {
+		if (vid != GC_ADAPTER_VID || pid != GC_ADAPTER_PID ||
+		    udcLe16(dev + 2) != GC_ADAPTER_BCD_USB || dev[4] != 0 ||
+		    total != 9u + GC_ADAPTER_FUNC_DESC_LEN || cfg[4] != 1 ||
+		    cfg[7] != GC_ADAPTER_CFG_ATTR ||
+		    memcmp(cfg + 9, GC_ADAPTER_FUNC_DESC,
+			   GC_ADAPTER_FUNC_DESC_LEN) != 0)
+			return UDC_NINTENDO_LAYOUT;
+		return UDC_OK;
+	}
+	const bool gc = g_usbMode == MODE_NSO_GC_USB;
+	if (vid != NS2_VID || pid != ns2UsbPid(gc) ||
+	    udcLe16(dev + 2) != NS2_USB_BCD_USB ||
+	    info->devClass != NS2_USB_DEV_CLASS ||
+	    info->devSub != NS2_USB_DEV_SUBCLASS ||
+	    info->devProto != NS2_USB_DEV_PROTOCOL ||
+	    total != NS2_USB_CFG_LEN || cfg[4] != NS2_USB_NUM_ITF ||
+	    cfg[7] != NS2_USB_CFG_ATTR ||
+	    memcmp(cfg + 9, NS2_USB_FUNC_DESC, NS2_USB_FUNC_DESC_LEN) != 0)
+		return UDC_NINTENDO_LAYOUT;
+	uint8_t vendor = 0;
+	int r = udcReadMsos1String(&vendor);
+	if (r)
+		return r;
+	if (vendor != NS2_MSOS1_VENDOR)
+		return UDC_MSOS1;
+	return udcCheckMsos1Compat(NS2_MS_OS_10_COMPAT,
+				   sizeof NS2_MS_OS_10_COMPAT, info);
+}
+
 static int udcCheckLive(void)
 {
 	const uint8_t *dev = tud_descriptor_device_cb();
@@ -144,16 +197,8 @@ static int udcCheckLive(void)
 		r = udcCheckGipDataInterface(cfg, udcLe16(cfg + 2));
 		if (r)
 			return r;
-		const uint16_t *s16 = tud_descriptor_string_cb(0xEE, 0x0409);
-		uint8_t s8[18];
-		if (!s16)
-			return UDC_MSOS1;
-		for (int i = 0; i < 9; i++) {
-			s8[2 * i] = (uint8_t)s16[i];
-			s8[2 * i + 1] = (uint8_t)(s16[i] >> 8);
-		}
 		uint8_t vendor = 0;
-		r = udcCheckMsos1String(s8, sizeof s8, &vendor);
+		r = udcReadMsos1String(&vendor);
 		if (r)
 			return r;
 		uint16_t clen = 0;
@@ -175,6 +220,13 @@ static int udcCheckLive(void)
 		    memcmp(cfg + 9, GIP_FUNC_DESC, flen) != 0)
 			return UDC_GIP_LAYOUT;
 	}
+	if (modeIsNs2Usb(g_usbMode) || g_usbMode == MODE_GC_ADAPTER) {
+		if (bos)
+			return UDC_BOS_BCD;
+		r = udcCheckNintendo(dev, cfg, &info);
+		if (r)
+			return r;
+	}
 	return UDC_OK;
 }
 
@@ -190,7 +242,10 @@ void usbDescGuardBeforeAttach(void)
 		      g_usbMode, udcErrName(r));
 	if (g_usbMode == MODE_STEAM)
 		return;
-	if (!modeIsXboxGip(g_usbMode) && r != UDC_XGIP_COMPOSITE)
+	// GIP and the Nintendo console modes have no WebUSB: a bad layout
+	// there would leave only the back4 + A chord, so they go back to Steam
+	if (!modeIsXboxGip(g_usbMode) && !modeIsNs2Usb(g_usbMode) &&
+	    g_usbMode != MODE_GC_ADAPTER && r != UDC_XGIP_COMPOSITE)
 		return;
 	// Not attached yet: the host never sees this personality
 	s_tripped = true;

@@ -6,7 +6,8 @@
 //
 // Descriptor guard: usbDescGuardBeforeAttach() validates the device,
 // configuration, BOS / MS OS 2.0 and (GIP) MS OS 1.0 descriptors right before
-// every USBDevice.attach() (usb_desc_check.h). In a GIP mode, or for the
+// every USBDevice.attach() (usb_desc_check.h). In a GIP mode, a Nintendo
+// console mode (18 / 19 / 26: byte for byte the genuine device), or for the
 // XGIP10-on-a-composite-function error in any mode, a failure never reaches
 // the host: the puck saves MODE_STEAM and reboots before attaching. Other
 // modes only log it, so a validator gap cannot take away a working mode.
