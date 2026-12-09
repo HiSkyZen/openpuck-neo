@@ -17,6 +17,12 @@ head = '''#include <cassert>
 uint8_t g_shortcutFlags=63;
 #define MODE_SW_PRO 4
 #define MODE_SW_JC2 14
+#define MODE_SW_PRO2_BLE 17
+#define MODE_SW_PRO2_USB 18
+#define MODE_NSO_GC_BLE 27
+// config.h's mode groups: the Switch 2 modes play Joy-Con 2's settings, the Bluetooth ones have no Wave airtime
+static inline bool modeIsSw2(uint8_t m){return m==MODE_SW_JC2||m==MODE_SW_PRO2_BLE||m==MODE_SW_PRO2_USB;}
+static inline bool modeIsNs2Ble(uint8_t m){return m==MODE_SW_JC2||m==MODE_SW_PRO2_BLE||m==MODE_NSO_GC_BLE;}
 #define RUMBLE_STOP_REPS 3
 uint8_t g_rumbleStyle=8,g_usbMode=4,g_rumble=1;
 uint16_t g_rumbleScale=100,g_hdPadScale=100;
