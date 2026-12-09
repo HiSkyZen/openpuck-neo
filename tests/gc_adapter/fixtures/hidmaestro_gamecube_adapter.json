@@ -1,0 +1,135 @@
+{
+ "source": "https://github.com/HIDMaestro/HIDMaestro profiles/nintendo (MIT), commit 5cf231155c50f6d49248d9a23d10c70f7bb30182",
+ "note": "Copied verbatim (descriptor hex only) from the profile named in 'profile'. The values are a genuine device's descriptors as HIDMaestro recorded them.",
+ "profile": "gamecube-adapter.json",
+ "vid": "0x057E",
+ "pid": "0x0337",
+ "manufacturer": "Nintendo",
+ "product": "WUP-028",
+ "serial": "15/07/2014",
+ "reportDescriptor": "05050900a101851119002aff00150026ff00750895059100c0a101852119002aff00150026ff00750895258100c0a101851219002aff00150026ff00750895019100c0a101852219002aff00150026ff00750895198100c0a101851319002aff00150026ff00750895019100c0a101852319002aff00150026ff00750895028100c0a101851419002aff00150026ff00750895019100c0a101852419002aff00150026ff00750895028100c0a101851519002aff00150026ff00750895019100c0a101852519002aff00150026ff00750895028100c0",
+ "deviceDescriptor": "12010002000000087e053703000101020301",
+ "configurationDescriptor": "09022900010100e0fa09040000020300000009211001000122d6000705810325000807050203050008",
+ "attributes": 224,
+ "maxPowerMilliamps": 500,
+ "protocol": {
+  "state": [
+   {
+    "name": "polling",
+    "initial": false
+   },
+   {
+    "name": "stalled",
+    "initial": false
+   },
+   {
+    "name": "halted",
+    "initial": false
+   }
+  ],
+  "input": {
+   "endpoint": "0x81",
+   "while": [
+    "polling",
+    "!stalled"
+   ],
+   "clock": {
+    "sourcePollMs": 1.19971,
+    "sourcePollRules": [
+     {
+      "portsConnected": [
+       1,
+       2
+      ],
+      "periodMs": 0.9995
+     }
+    ]
+   }
+  },
+  "commands": {
+   "endpoint": "0x02",
+   "setReport": true,
+   "setReportStripsId": true,
+   "rules": [
+    {
+     "match": "11",
+     "minLength": 5
+    },
+    {
+     "match": "11",
+     "set": {
+      "stalled": true
+     }
+    },
+    {
+     "match": "12",
+     "reply": [
+      {
+       "hex": "22"
+      },
+      {
+       "snapshot": "origin",
+       "bytes": "3-8",
+       "while": [
+        "polling"
+       ]
+      }
+     ]
+    },
+    {
+     "match": "13",
+     "set": {
+      "polling": true,
+      "stalled": false
+     }
+    },
+    {
+     "match": "14",
+     "reply": [
+      {
+       "hex": "24"
+      },
+      {
+       "state": "polling"
+      }
+     ],
+     "set": {
+      "polling": false
+     }
+    },
+    {
+     "match": "15",
+     "set": {
+      "halted": true,
+      "polling": false
+     }
+    },
+    {
+     "match": "16",
+     "set": {
+      "stalled": true
+     }
+    },
+    {
+     "match": "17",
+     "set": {
+      "stalled": true
+     }
+    }
+   ]
+  },
+  "replies": {
+   "pending": 1,
+   "overflow": "dropNewest"
+  },
+  "halt": {
+   "while": [
+    "halted"
+   ],
+   "status": "EPROTO"
+  },
+  "setProtocol": "ack",
+  "getStatus": "descriptor",
+  "getReport": "reportId"
+ }
+}
