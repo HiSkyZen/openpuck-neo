@@ -39,6 +39,7 @@ helpers = func(cfg_cpp, 'uint8_t persistedModeNow(void)') + func(cfg_cpp, 'bool 
 src = '''#include <stdint.h>
 #include <stdio.h>
 #include <cassert>
+#include <initializer_list>
 #define SHORTCUT_ENABLED 32u
 ''' + rules + guard_defs + '''
 uint8_t g_usbMode = 0, g_modePersist = 0, g_bootMode = 0xFF, g_shortcutFlags = SHORTCUT_ENABLED,
