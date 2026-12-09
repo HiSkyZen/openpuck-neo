@@ -14,11 +14,11 @@ static const uint8_t GC_FW[12] = { 0x01, 0x01, 0x02, 0x03, 0x0C, 0x00,
 
 // 11/03, the same 29 bytes in libjoycon2 (Joy-Con 2), HIDMaestro (Pro
 // Controller 2) and the captured GameCube controller
-static const uint8_t R1103[29] = { 0x01, 0x20, 0x03, 0x00, 0x00, 0x0A, 0xE8,
-				   0x1C, 0x3B, 0x79, 0x7D, 0x8B, 0x3A, 0x0A,
-				   0xE8, 0x9C, 0x42, 0x58, 0xA0, 0x0B, 0x42,
-				   0x0A, 0xE8, 0x9C, 0x41, 0x58, 0xA0, 0x0B,
-				   0x41 };
+static const uint8_t R1103[29] = { 0x01, 0x20, 0x03, 0x00, 0x00, 0x0A,
+				   0xE8, 0x1C, 0x3B, 0x79, 0x7D, 0x8B,
+				   0x3A, 0x0A, 0xE8, 0x9C, 0x42, 0x58,
+				   0xA0, 0x0B, 0x42, 0x0A, 0xE8, 0x9C,
+				   0x41, 0x58, 0xA0, 0x0B, 0x41 };
 
 // Pairing public key (libjoycon2 handle_pairing_15, the captured 15/04 reply)
 static const uint8_t PAIR_B1[16] = { 0x5C, 0xF6, 0xEE, 0x79, 0x2C, 0xDF,
@@ -38,10 +38,9 @@ static const uint8_t FLASH_CAL[40] = {
 };
 static const uint8_t FLASH_STICK[9] = { 0x00, 0x08, 0x80, 0xFF, 0xF7,
 					0x7F, 0x00, 0x08, 0x80 };
-static const uint8_t FLASH_13100[24] = { 0, 0, 0,    0,	   0,	 0,
-					 0, 0, 0,    0,	   0,	 0,
-					 0, 0, 0,    0,	   0,	 0,
-					 0, 0, 0x0A, 0xE8, 0x1C, 0x41 };
+static const uint8_t FLASH_13100[24] = { 0, 0, 0, 0, 0,	   0,	 0,    0,
+					 0, 0, 0, 0, 0,	   0,	 0,    0,
+					 0, 0, 0, 0, 0x0A, 0xE8, 0x1C, 0x41 };
 
 void ns2Init(struct Ns2Dev *d, uint8_t pad, uint8_t transport,
 	     const char serial[16], const uint8_t addr[6])
@@ -253,12 +252,13 @@ uint16_t ns2HandleCmd(struct Ns2Dev *d, const uint8_t *c, uint16_t len,
 			return put(r, ZERO4, 4);
 		case 0x04:
 			if (len >= 9)
-				d->featureEnabled |= (uint8_t)(b8 & d->featureMask);
+				d->featureEnabled |=
+					(uint8_t)(b8 & d->featureMask);
 			return put(r, ZERO4, 4);
 		case 0x05:
 			if (len >= 9)
 				d->featureEnabled &=
-					(uint8_t)~(b8 & d->featureMask);
+					(uint8_t) ~(b8 & d->featureMask);
 			return put(r, ZERO4, 4);
 		case 0x06: {
 			// configure a feature: echoes its id (the captured

@@ -1998,9 +1998,8 @@ void hapticTask()
 					// frame right after connect; pace 3 copies there (duplicate writes
 					// are silent -- 0x87 is change-guarded in the controller).
 					const uint8_t copies =
-						modeIsNs2Ble(g_usbMode) ?
-							3u :
-							1u;
+						modeIsNs2Ble(g_usbMode) ? 3u :
+									  1u;
 					if (landedAuto[s] < copies &&
 					    (!lastKeep[s] ||
 					     (uint32_t)(millis() -

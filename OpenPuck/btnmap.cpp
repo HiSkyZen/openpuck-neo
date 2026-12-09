@@ -468,8 +468,9 @@ void btnmapLoad()
 		// one byte over BM_LEN, so a longer file (a newer build's) reads as the wrong length
 		static uint8_t data[BM_LEN + 1];
 		const int n = storageReadFile(BM_FILE, data, sizeof data);
-		ok = (n == BM_LEN || n == BM_LEN_V6 || n == BM_LEN_V5 || n == BM_LEN_V4 ||
-		      n == BM_LEN_V3 || n == BM_LEN_V2 || n == BM_LEN_V1) &&
+		ok = (n == BM_LEN || n == BM_LEN_V6 || n == BM_LEN_V5 ||
+		      n == BM_LEN_V4 || n == BM_LEN_V3 || n == BM_LEN_V2 ||
+		      n == BM_LEN_V1) &&
 		     bmParse(data, (size_t)n);
 	}
 	if (!ok) {
@@ -553,7 +554,8 @@ void btnmapSetPadStick(uint8_t et, uint8_t pad, uint8_t v)
 static bool bmValid(uint8_t et, uint8_t profile)
 {
 	return g_bmReady &&
-	       (et < ET_COUNT || et == BM_JC2 || et == BM_XBSX || et == BM_GC) &&
+	       (et < ET_COUNT || et == BM_JC2 || et == BM_XBSX ||
+		et == BM_GC) &&
 	       profile < BM_PROFILES;
 }
 
@@ -774,8 +776,8 @@ bool btnmapSetProfilePadStick(uint8_t et, uint8_t profile, uint8_t pad,
 
 size_t btnmapDump(uint8_t et, uint8_t *out)
 {
-	if (!g_bmReady || (et > BM_LIZARD && et != BM_JC2 && et != BM_XBSX &&
-			    et != BM_GC))
+	if (!g_bmReady ||
+	    (et > BM_LIZARD && et != BM_JC2 && et != BM_XBSX && et != BM_GC))
 		return 0;
 	if (et == BM_LIZARD) {
 		const uint8_t f[] = { 1,

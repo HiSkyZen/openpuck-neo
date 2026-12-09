@@ -87,7 +87,7 @@ static bool psFeedbackApplies(uint8_t kind, uint8_t id)
 		if (kind == PS_LIZARD)
 			return h == HAP_CLICK || h == HAP_TICK ||
 			       h == HAP_TICKGAIN;
-		const uint8_t et = kind == PS_XBSX ? ET_XBOX :
+		const uint8_t et = kind == PS_XBSX  ? ET_XBOX :
 				   kind >= ET_COUNT ? ET_SWITCH :
 						      kind;
 		return (kTypeHaptic[h].types & (1u << et)) != 0;

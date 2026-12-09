@@ -148,8 +148,8 @@ static void ns2uTxDrain(void)
 			const Ns2Reply &r = g_ns2u.q[g_ns2u.qHead];
 			n = r.len;
 			memcpy(g_ns2u.bulkIn, r.data, n);
-			g_ns2u.qHead = (uint8_t)((g_ns2u.qHead + 1) %
-						 NS2U_REPLY_Q);
+			g_ns2u.qHead =
+				(uint8_t)((g_ns2u.qHead + 1) % NS2U_REPLY_Q);
 			g_ns2u.qCount--;
 			__set_PRIMASK(pm);
 			if (!usbd_edpt_xfer(0, NS2_USB_EP_BULK_IN,
@@ -234,8 +234,8 @@ static uint16_t ns2uOpen(uint8_t rhport, const tusb_desc_interface_t *itf,
 		}
 		g_ns2u.itfBulk = itf->bInterfaceNumber;
 		g_ns2u.bulkOpen = true;
-		if (!usbd_edpt_xfer(rhport, NS2_USB_EP_BULK_OUT,
-				    g_ns2u.bulkOut, sizeof g_ns2u.bulkOut))
+		if (!usbd_edpt_xfer(rhport, NS2_USB_EP_BULK_OUT, g_ns2u.bulkOut,
+				    sizeof g_ns2u.bulkOut))
 			g_ns2u.bulkOutRearm = true;
 		return NS2_USB_IF1_LEN;
 	}
@@ -245,7 +245,8 @@ static uint16_t ns2uOpen(uint8_t rhport, const tusb_desc_interface_t *itf,
 static bool ns2uControl(uint8_t rhport, uint8_t stage,
 			const tusb_control_request_t *req)
 {
-	if (!req || req->bmRequestType_bit.recipient != TUSB_REQ_RCPT_INTERFACE ||
+	if (!req ||
+	    req->bmRequestType_bit.recipient != TUSB_REQ_RCPT_INTERFACE ||
 	    !g_ns2u.hidOpen || tu_u16_low(req->wIndex) != g_ns2u.itfHid)
 		return false;
 	if (req->bmRequestType_bit.type == TUSB_REQ_TYPE_STANDARD) {
@@ -535,7 +536,8 @@ static bool ns2uMotion(uint8_t slot, uint8_t out[NS2_MOTION_LEN])
 	s_motionUs = now;
 	s_motionIdx = (uint16_t)((s_motionIdx + ticks) & 0x0FFFu);
 	out[0] = (uint8_t)s_motionIdx;
-	out[1] = (uint8_t)(((s_motionIdx >> 8) & 0x0Fu) | ((ticks & 0x0Fu) << 4));
+	out[1] = (uint8_t)(((s_motionIdx >> 8) & 0x0Fu) |
+			   ((ticks & 0x0Fu) << 4));
 	out[2] = (uint8_t)(ticks >> 4);
 	out[3] = 0x0C;
 	jc2MotionEncode(&s_motion, JC2_MOTION_RIGHT, acc, out + 4);
@@ -564,7 +566,8 @@ static void ns2uRumbleTask(unsigned long now)
 	if (ns2IsGc()) {
 		const int r = n ? ns2GcRumble(d, n) : -1;
 		const bool on = r < 0 ? s_on : r == 1;
-		if (on == s_on && !(on && now - s_onMs >= NS2U_RUMBLE_REFRESH_MS))
+		if (on == s_on &&
+		    !(on && now - s_onMs >= NS2U_RUMBLE_REFRESH_MS))
 			return;
 		const uint16_t a = on ? 0xC000u : 0u;
 		if (hapticSteamRumble(a, a, slot)) {
@@ -578,7 +581,8 @@ static void ns2uRumbleTask(unsigned long now)
 	bool fresh = false;
 	if (n && ns2Pro2RumbleBlocks(d, n, &l, &r)) {
 		Jc2RumbleBands bl, br;
-		if (jc2RumbleDecode(l, 16, &bl) && jc2RumbleDecode(r, 16, &br)) {
+		if (jc2RumbleDecode(l, 16, &bl) &&
+		    jc2RumbleDecode(r, 16, &br)) {
 			s_hd[0] = bl;
 			s_hd[1] = br;
 			s_hdMs = now;

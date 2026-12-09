@@ -410,8 +410,7 @@ bool bindsDeserialize(BindsCfg &c, const uint8_t *buf, size_t len)
 			      v5 ? BINDS_PAYLOAD_BYTES_V5 :
 				   BINDS_PAYLOAD_BYTES;
 	if ((!v3 && !v4 && !v5 && buf[1] != BINDS_VERSION) ||
-	    len != 4 + payLen + 2 ||
-	    (size_t)(buf[2] | (buf[3] << 8)) != payLen)
+	    len != 4 + payLen + 2 || (size_t)(buf[2] | (buf[3] << 8)) != payLen)
 		return false;
 	const uint8_t *payload = buf + 4;
 	if (sum16(payload, payLen) !=
