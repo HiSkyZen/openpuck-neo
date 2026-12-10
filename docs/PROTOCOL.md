@@ -954,7 +954,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | `p[254]` | mode lockout guard | JS `p[252]`: bit 7 = guard present in firmware (`persistLocksOut()` in `config.h`), bits 0..1 = `g_persistGuard` reason it last turned "Remember last mode" off (`0` none, `1` mode switch, `2` boot, `3` settings write). Previously reserved for wake hotkey modifier (now in `0xBC`); `0` on older firmware |
 | `p[255]` | reserved | wake hotkey HID usage (field 162), written 0 |
 | `p[256]` | JC2 status | `jc2UsbStatusNibble()`: bit0 connL, bit1 connR, bit2 pairing, bit3 secured (0 outside mode 14) |
-| `p[257]` | `WB_CAP4` | was the reserved mode LED field (written 0 before). bit0 = modes 17, 18, 19, 26, 27 (Switch 2 Pro Controller Bluetooth / USB, GameCube adapter, NSO GameCube USB / Bluetooth); bit1 = the GameCube map kind (`BM_GC` = 7, `PS_GC` = 7) in the profile ops and frames `0xB0` / `0xBE`, and binds table 6 (binds version 6); bit2 = the Nintendo entries of the Joy-Con 2 settings (fields `192` GameCube L / R end click percent, `193` Pro Controller 2 GL / GR native, `194` / `195` their sources) in ops `0x46` / `0x47` |
+| `p[257]` | `WB_CAP4` | was the reserved mode LED field (written 0 before). bit0 = modes 17, 18, 19, 26, 27 (Switch 2 Pro Controller Bluetooth / USB, GameCube adapter, NSO GameCube USB / Bluetooth); bit1 = the GameCube map kind (`BM_GC` = 7, `PS_GC` = 7) in the profile ops and frames `0xB0` / `0xBE`, and binds table 6 (binds version 6); bit2 = the Nintendo entries of the Joy-Con 2 settings (fields `192` GameCube L / R end click percent, `193` Pro Controller 2 GL / GR native, `194` / `195` their sources; `196` Pro Controller 2 USB audio, 1 = the 268-byte configuration with the headset audio interfaces, 0 = the 80-byte one without them, sent as the 22nd entry of frame `0xBD`, so firmware without it sends 21) in ops `0x46` / `0x47` |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | DualSense speaker output + 1 (field `189`): 1 off, 2 trackpads, 3 grips, 4 trackpads + grips | 0 = firmware without the setting |
 | `p[260]` | `WB_CAP3` | bit0 = mode 20 (`MODE_XBOX_SX`), bit1 = mode 21 (`MODE_XBOX_ELITE2`), bit2 = mode 22 (`MODE_PS5_EDGE`), bit3 = mode 23 (`MODE_PS5_EDGE_GAME`), bit4 = mode 24 (`MODE_XBOX_SX_CLEAN`), bit5 = mode 25 (`MODE_XBOX_ELITE2_CLEAN`), bit6 = Xbox Series X profile kind (`BM_XBSX` = 6, `PS_XBSX` = 6) and Elite 2 / DualSense Edge extension fields (`PSF_EXT_*`), bit7 = modes 24/25 are single HID (the GIP data interface alone), pad value `7` (`PS_TOUCH_FULL`) and the Xbox / PlayStation digital triggers (`PSF_DT_ON`) |
@@ -1108,6 +1108,10 @@ frame:
 | 14 | `231` | HD trackpad strength, percent / 2 |
 | 15 | `190` | digital ZL/ZR trigger click (0/1) |
 | 16 | `191` | digital ZL/ZR point, percent 5-95 |
+| 17 | `192` | GameCube L / R end click, percent 5-100 (`WB_CAP4` bit2) |
+| 18 | `193` | Pro Controller 2 GL / GR pressed by their own sources (1) or the button map (0) |
+| 19 / 20 | `194` / `195` | the `RemapSource` that presses GL / GR (L4, R4, L5, R5, QAM) |
+| 21 | `196` | Pro Controller 2 USB audio (mode 18): 1 = the headset audio interfaces of the firmware 2.x pad (268-byte configuration, bcdDevice 2.01), 0 = the factory pad without them (80 bytes, bcdDevice 1.01); read at boot. Firmware that sends 21 entries does not have it |
 
 They are kept in the `cfg.bin` tail (24 bytes, room for more entries); an entry a file does not hold (`0xFF`, or out
 of range) is copied from the Switch type's value at load, so a puck updated to this firmware plays mode 14 as

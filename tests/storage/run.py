@@ -522,6 +522,9 @@ int main(int argc, char **argv)
 	assert(g_bootGuard == 2);
 	// an older file's Joy-Con 2 settings take the Switch type's, these included
 	assert(g_jc2Set[J2_DTRIG_CLICK] == 0 && g_jc2Set[J2_DTRIG_PCT] == DTRIG_PCT_DEFAULT);
+	// ... and the Pro Controller 2's USB audio starts on, as the firmware 2.x pad; field 196 sets it, 0 / 1 only
+	assert(g_jc2Set[J2_PRO2_AUDIO] == 1);
+	assert(g_jc2SetField[J2_PRO2_AUDIO] == 196);
 	assert(g_shortcutFlags == 56);
 	assert(g_typeRumbleScale[0] == 100 && g_typeRumbleScale[1] == 150 &&
 	       g_typeRumbleScale[2] == 20 && g_typeRumbleScale[3] == 200);
@@ -561,6 +564,9 @@ int main(int argc, char **argv)
 	assert(!g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!g_debugCdcThisBoot);
 	assert(s_btnmapLoads == 1 && s_applies == 1 && s_saves == 0);
+	assert(jc2SetField(196, 0) && g_jc2Set[J2_PRO2_AUDIO] == 0);
+	assert(!jc2SetField(196, 2) && g_jc2Set[J2_PRO2_AUDIO] == 0);
+	assert(jc2SetField(196, 1) && g_jc2Set[J2_PRO2_AUDIO] == 1);
 
 	// ---- wake one-shots: honored for this boot, consumed (one rewrite) ----
 	{
