@@ -14,7 +14,7 @@ Versioned releases use CalVer `YY.M.N`:
 
 | Channel | Trigger | Firmware version | GitHub release |
 |---|---|---|---|
-| nightly | A push to `main` that touches `OpenPuck/**`, the Makefile, `gen_*.sh`, the build script, `tools/firmware_mirror.py`, or the workflow; or a manual run with `channel=nightly` | `neo-<8 hex>` (commit) | The single pre-release tagged `nightly`, updated in place |
+| nightly | A push to `main` that touches `OpenPuck/**`, the Makefile, `gen_*.sh`, the build script, `tools/firmware_mirror.py`, or the workflow; or a manual run with `channel=nightly` | `neo-<8 hex>` (commit) | The single pre-release tagged `nightly`, deleted and created again on every build so its date is the build date |
 | release | A pushed `YY.M.N` tag, or a manual run with `channel=release` and `version=YY.M.N` (optional notes) | `YY.M.N` | A normal release with that tag; refused if it already exists |
 
 A nightly is experimental and makes no claim of hardware validation. A release is a fresh build of the chosen commit, not a promotion of an earlier nightly image. Documentation-only pushes build nothing.

@@ -67,7 +67,7 @@ def main():
             continue
         out.append({k: r.get(k) for k in ("id", "tag_name", "name", "published_at", "prerelease", "body",
                                           "html_url")} | {"assets": assets})
-    # newest first; the rolling nightly keeps its first publish date when it is updated in place, so it leads
+    # newest first, the nightly ahead of everything (it is created again on every build)
     out.sort(key=lambda r: (r.get("tag_name") == "nightly", r.get("published_at") or ""), reverse=True)
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     doc = {"repo": repo,
