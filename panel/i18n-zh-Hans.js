@@ -1895,5 +1895,9 @@ export const i18nZhHans = {
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "设置按下 LT 或 RT 多深时触发 GameCube 的 L 或 R 扳机点击。",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "扳机全程保持模拟输出；点击会在略早于按下位置处松开。",
   "One setting for all three GameCube modes.": "所有三种 GameCube 模式共用此设置。",
-  "This puck's firmware keeps no binds for this controller. Update it to add them.": "此接收器的固件不保留此控制器的绑定。请更新固件以添加它们。"
+  "This puck's firmware keeps no binds for this controller. Update it to add them.": "此接收器的固件不保留此控制器的绑定。请更新固件以添加它们。",
+  "USB audio": "USB 音频",
+  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "有线 Switch 2 Pro Controller 与原装控制器一样包含耳机音频设备。在 PC 上，它可能会成为默认扬声器和麦克风。",
+  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "关闭：接收器将作为无音频的控制器连接，Windows 便不会向其发送声音。",
+  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "下次接收器在 Switch 2 Pro Controller（USB）模式下通过 USB 连接时生效。"
 };
