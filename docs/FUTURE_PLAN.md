@@ -79,10 +79,9 @@ Done in firmware (details in [NINTENDO_MODES.md](NINTENDO_MODES.md)): Switch 2 P
 Still open:
 
 - All five modes are unverified on real consoles and need testing on a Switch 2 / Switch / Wii U / Dolphin.
-- Headset audio (Pro 2 USB), NFC / amiibo, and controller firmware update are not supported.
-- The Bluetooth GAP device names ("Pro Controller", "GameCube Controller") are inferred, not captured.
-- The GATT database cache key (handle `0x0007`) differs from a genuine controller's (its real values are unknown).
-- The GameCube rumble byte layout over Bluetooth is inferred from the USB one.
+- NFC / amiibo (long-term plan), controller firmware update, and headset audio streaming (the Pro 2 USB audio interfaces carry silence) are not supported.
+- The NSO GameCube controller's Bluetooth GATT cache key (handle `0x0007`) is unknown and is derived.
+- Pro Controller 2 USB audio endpoints are `0x08`/`0x88`, not `0x03`/`0x83` (nRF52840 hardware).
 
 References and licenses (exact revisions recorded in [verification/NS2_SOURCES.lock.md](verification/NS2_SOURCES.lock.md)):
 
