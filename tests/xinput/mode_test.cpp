@@ -71,6 +71,12 @@ unsigned long millis()
 	return now;
 }
 
+// mode 19's EP0 packetizer (mode_gc_adapter.cpp, tests/ep0_pack): never this mode
+bool gcAdapterEp0Done(uint8_t, uint8_t, uint32_t *)
+{
+	return false;
+}
+
 uint32_t __get_PRIMASK()
 {
 	return interruptMask;
