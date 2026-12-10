@@ -1841,6 +1841,7 @@ export const i18nZhHans = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "通过 USB 配对需要支持 WebHID 的浏览器（Chrome 或 Edge）。",
   "Pair controller {0} into slot {1} of this puck?": "将手柄 {0} 配对到此接收器的槽位 {1}？",
   "The controller in that slot now loses its pairing.": "该槽位原有的手柄将失去配对。",
+  "The controller forgets its pairing with {0} (it keeps one other puck).": "手柄将忘记与 {0} 的配对（保留另一个接收器）。",
   "The controller restarts wireless and the puck reboots.": "手柄将以无线方式重启，接收器也会重启。",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "交换槽位 {0} 和槽位 {1} 的配对？之后接收器会重启。",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "单 HID Xbox Series X：只使用 GIP 数据接口，适用于拒绝多接口设备的主机或游戏。",

@@ -1841,6 +1841,7 @@ export const i18nFr = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "L'appairage en USB nécessite un navigateur avec WebHID (Chrome ou Edge).",
   "Pair controller {0} into slot {1} of this puck?": "Appairer la manette {0} dans l'emplacement {1} de ce récepteur ?",
   "The controller in that slot now loses its pairing.": "La manette de cet emplacement perd son appairage.",
+  "The controller forgets its pairing with {0} (it keeps one other puck).": "La manette oublie son appairage avec {0} (elle garde un autre récepteur).",
   "The controller restarts wireless and the puck reboots.": "La manette redémarre en sans-fil et le récepteur redémarre.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Échanger les appairages des emplacements {0} et {1} ? Le récepteur redémarre ensuite.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Xbox Series X en HID unique : seule l'interface de données GIP, pour les hôtes ou jeux qui refusent un appareil à plusieurs interfaces.",

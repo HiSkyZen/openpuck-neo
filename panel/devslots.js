@@ -3,6 +3,7 @@ import { S } from './state.js';
 import { $, log } from './util.js';
 import { readBlob, readFrame, send, waitIdle } from './protocol.js';
 import { slotName } from './slots.js';
+import { sc2Bond, sc2Bonds, sc2PickSlot, sc2Serial, sc2Ser16 } from './sc2hid.js';
 
 // ---- Device page: the puck's four controller slots, which hold a pairing and which is connected now ----
 // The bond frame (op 0x09 -> 0xA7: [ver][usedMask][4 x {8 uuid, 16 serial}]) says which slots are paired; the
@@ -64,33 +65,15 @@ function drawSlots(){
 }
 
 // ---- pairing without Steam: a controller plugged in over USB, and moving pairings between slots ----
-// What Steam does when a docked controller is paired, done from the page (tools/pairtui pair_full): a fresh
-// 8-byte UUID pair goes into the puck slot ([uuids][controller serial], op 0x0D) and into the controller's
-// "esb/bond" setting ([uuids][puck serial], feature report 2 cmd 0xEE, then 0xEF to commit), and 0x95 restarts
-// the controller wireless. The controller connects to any puck beaconing its bonded UUIDs, so the slot it sits in
-// only picks the player number: a move is the records rewritten in another order. Both end with the 0x0E commit,
-// which saves the slots and restarts the puck so its radio addresses follow the new bonds.
-const STEAM_CTRL_HID = [0x1301, 0x1302, 0x1303, 0x1205].map(productId => ({vendorId:0x28DE, productId, usagePage:0xFF00}));
-const BOND_KEY = [..."esb/bond"].map(c => c.charCodeAt(0)).concat(0);
-const ser16 = s => { const b = [...s].slice(0, 16).map(c => c.charCodeAt(0) & 0x7f); while(b.length < 16) b.push(0); return b; };
-// feature report 2: [cmd][len][payload], 63 bytes after the report id
-async function ctrlCmd(d, cmd, payload, answer){
-  const q = new Uint8Array(63);
-  q[0] = cmd; q[1] = payload.length; q.set(payload, 2);
-  await d.sendFeatureReport(2, q);
-  if(!answer) return null;
-  const v = await d.receiveFeatureReport(2);
-  const b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
-  // Chrome may or may not keep the report-id byte at the front
-  const o = b[0] === cmd ? 0 : (b[1] === cmd ? 1 : -1);
-  return o < 0 ? null : b.slice(o);
-}
-// the controller's unit serial (setting 0xAE index 1), "FX..." like the one the puck keeps per slot
-async function ctrlSerial(d){
-  const b = await ctrlCmd(d, 0xAE, [1], true);
-  const m = b && String.fromCharCode(...b.slice(2).map(x => x >= 0x20 && x < 0x7f ? x : 0x20)).match(/FX[A-Z0-9]{6,}/);
-  return m ? m[0] : "";
-}
+// What Steam does when a docked controller is paired, done from the page (ReversePuck/scpair.py pair): a fresh
+// 8-byte UUID pair goes into the puck slot ([uuids][controller serial], op 0x0D) and into one of the controller's
+// two bond slots ("esb/bond" / "esb/bond_2": [uuids][puck serial]), the controller's wireless transport is pointed
+// at that slot, and 0x95 restarts it into wireless (panel/sc2hid.js; the controller answers on report id 1 only).
+// The controller connects to any puck beaconing its bonded UUIDs, so the puck slot it sits in only picks the
+// player number: a move is the records rewritten in another order. Both end with the 0x0E commit, which saves the
+// slots and restarts the puck so its radio addresses follow the new bonds.
+const STEAM_CTRL_HID = [0x1302, 0x1301, 0x1303, 0x1205].map(productId => ({vendorId:0x28DE, productId, usagePage:0xFF00}));
+const ser16 = sc2Ser16;
 // the puck's own unit serial: the USB serial outside Steam mode carries a one-letter suffix
 const puckSerial = () => ((S.dev && S.dev.serialNumber) || "").slice(0, 13);
 async function puckSlots(){
@@ -119,30 +102,39 @@ export async function pairOverUsb(){
   await holdPipe(async () => {
     const slots = await puckSlots();
     if(!slots){ log("pairing: this puck's firmware cannot write pairings; update it first", {level:"error"}); return; }
-    let dev = null, cs = "";
+    let dev = null, cs = "", why = "";
     for(const d of picked){
       if(!d.collections.some(c => c.usagePage === 0xFF00)) continue;
       try{
         if(!d.opened) await d.open();
-        cs = await ctrlSerial(d);
+        cs = await sc2Serial(d);
         if(cs){ dev = d; break; }
-      }catch(e){ /* an interface without the settings commands */ }
+        why = "no serial in the answer";
+      }catch(e){ why = e.message || String(e); }
       try{ if(d.opened) await d.close(); }catch(e){}
     }
-    if(!dev){ log("pairing: the controller did not answer — plug it in with a USB cable and close Steam", {level:"error"}); return; }
+    if(!dev){
+      log("pairing: the controller did not answer its settings commands (" + (why || "no answer") + ")."
+        + " Plug it in with a USB cable, close Steam and any controller tool that holds it, then try again.", {level:"error"});
+      return;
+    }
     try{
+      const st = await sc2Bonds(dev);
+      const cslot = sc2PickSlot(st, ps);
+      const lost = st.bonds[cslot] && st.bonds[cslot].name !== ps ? st.bonds[cslot].name : "";
       if(!confirm(i18nDialog("Pair controller " + cs + " into slot " + (slot + 1) + " of this puck?"
         + (slots[slot] ? "\n\nThe controller in that slot now loses its pairing." : "")
+        + (lost ? "\n\nThe controller forgets its pairing with " + lost + " (it keeps one other puck)." : "")
         + "\n\nThe controller restarts wireless and the puck reboots."))) return;
       const uuids = Array.from(crypto.getRandomValues(new Uint8Array(8)));
       // the puck side first: a controller bonded to a slot the puck never saved would beacon for nothing
       await send([0x0D, slot, 1, ...uuids, ...ser16(cs)]); await readBlob();
-      await ctrlCmd(dev, 0xEE, [...BOND_KEY, ...uuids, ...ser16(ps)]);
-      await ctrlCmd(dev, 0xEF, BOND_KEY);
-      // 52 AF 27 A4: the restart-to-wireless key; the controller drops off USB, so no answer
-      try{ await ctrlCmd(dev, 0x95, [0x52, 0xAF, 0x27, 0xA4]); }catch(e){ /* it already went */ }
-      log("paired " + cs + " into slot " + (slot + 1) + " — the puck is rebooting. Unplug the controller and it connects here.");
-      shownAfter(slots.map((r, s) => s === slot ? [...uuids, ...ser16(cs)] : r));
+      // a re-pair: the controller's old record in another slot holds a key it no longer has
+      const after = slots.map((r, s) => s === slot ? [...uuids, ...ser16(cs)] : (r && recSerial(r) === cs ? null : r));
+      for(let s = 0; s < 4; s++) if(slots[s] && !after[s]){ await send([0x0D, s, 0, ...new Array(24).fill(0)]); await readBlob(); }
+      await sc2Bond(dev, cslot, uuids, ps, st);
+      log("paired " + cs + " into slot " + (slot + 1) + " (controller bond " + (cslot + 1) + ") — the puck is rebooting. Unplug the controller and it connects here.");
+      shownAfter(after);
       await send([0x0E, 0xFF]);
     } finally { try{ if(dev.opened) await dev.close(); }catch(e){} }
   });
@@ -183,6 +175,7 @@ export async function deletePairing(){
   });
 }
 
+const recSerial = r => { const b = r.slice(8, 24), n = b.indexOf(0); return String.fromCharCode(...(n < 0 ? b : b.slice(0, n))).trim(); };
 // what the slots hold once the commit reboots the puck, shown at once instead of the old layout until it is back
 function shownAfter(slots){
   bondMask = slots.reduce((m, r, s) => r ? m | (1 << s) : m, 0);
