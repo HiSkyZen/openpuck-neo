@@ -58,8 +58,9 @@ puck reachable, the panel shows the reason under that toggle (see [RECOVERY.md](
 1. The puck slot gets a fresh 8-byte key and the controller serial: op `0x0D [slot][1][key][serial 16]`.
 2. The controller (WebHID, vendor collection `0xFF00`) gets the same key and the puck serial in one of its two
    ESB bonds, `esb/bond` or `esb/bond_2` (`0xEE [key\0][value]`, then `0xEF [key\0]` to commit). It dials the bond
-   that `user/wireless_transport` names (2 = `esb/bond`, 3 = `esb/bond_2`), so the panel writes into the bond that
-   already names this puck, else an empty one, else the one not in use, and sets the transport to it.
+   that `user/wireless_transport` names (2 = `esb/bond`, 3 = `esb/bond_2`). "Controller bond" picks the bond: Bond 1,
+   Bond 2, or Auto (the default: the bond that already names this puck, else an empty one, else the one not in use).
+   The panel sets the transport to the bond it wrote, and the confirm dialog names the puck that bond loses.
 3. `0x95 52 AF 27 A4` restarts the controller into wireless, and op `0x0E FF` saves the puck slots and reboots it.
 
 All controller commands are feature reports on **report id 1** (`[cmd][len][payload]`, 63 bytes; replies are read
