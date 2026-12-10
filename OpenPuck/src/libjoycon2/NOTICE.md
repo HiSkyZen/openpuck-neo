@@ -74,9 +74,20 @@ Modes 17 and 27 run the same stack as another Switch 2 controller:
 - `jc2_att.c`: `attr_uuid128` takes the profile's UUID where it has one, the
   GAP name comes from `jc2_profile_name`, and the 0x0007 GATT cache key mixes
   in the profile.
-- `jc2_proto.c` `jc2_proto_build_adv`: PID and scan-response name from the
-  profile; the scan-response buffer is 31 bytes (`jc2_proto.h`, `joycon2.c`
-  `start_adv_for_side`), upstream's 20 overflowed with a 19-character name.
+- `jc2_proto.c` `jc2_proto_build_adv`: PID from the profile; the
+  scan-response buffer is 31 bytes (`jc2_proto.h`, `joycon2.c`
+  `start_adv_for_side`). The Pro Controller 2 and GameCube profiles send an
+  empty scan response (AdvA only), as the genuine pads do; the Joy-Con pair
+  keeps its name there.
+- `jc2_profile.c` (2026-12-10, from the owner's genuine pads): GAP Device
+  Name "Nintendo Switch 2 Pro Controller" / "DeviceName" and Appearance
+  0x03C4 / 0x0A82 (`jc2_profile_appearance`, served by `jc2_att.c` at 0x002F;
+  the Joy-Con pair keeps 0). `jc2_profile_cache_key`: the Pro Controller 2's
+  0x0007 value from ndeadly's capture (44 3D D0 15 F8 9E 93 2E); the GameCube
+  controller's is unknown and keeps the derived key.
+- `jc2_proto.c` `jc2_proto_unwrap_cmd`: under the GameCube profile a command
+  also starts at offset 5 of 0x0016 ([00][4 rumble bytes][command]), the
+  GameCube controller's layout.
 
 The Joy-Con 2 pair (profile 0) behaves exactly as before
 (tests/ns2_ble checks its PIDs and UUIDs; tests/joycon2 is unchanged).

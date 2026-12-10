@@ -65,12 +65,36 @@ uint16_t jc2_profile_pid(uint8_t side)
 
 const char *jc2_profile_name(uint8_t side)
 {
+	/* the genuine pads' GAP Device Name (0x2A00), read 2026-12-10 */
 	if (s_profile == JC2_PROFILE_PRO2)
-		return "Pro Controller";
+		return "Nintendo Switch 2 Pro Controller";
 	if (s_profile == JC2_PROFILE_NSO_GC)
-		return "GameCube Controller";
+		return "DeviceName";
 	return (side & 1u) == JC2_SIDE_RIGHT ? "Joy-Con 2 (R)" :
 					       "Joy-Con 2 (L)";
+}
+
+uint16_t jc2_profile_appearance(void)
+{
+	/* GAP Appearance (0x2A01) of the genuine pads, read 2026-12-10 */
+	if (s_profile == JC2_PROFILE_PRO2)
+		return 0x03C4u;
+	if (s_profile == JC2_PROFILE_NSO_GC)
+		return 0x0A82u;
+	return 0x0000u;
+}
+
+const uint8_t *jc2_profile_cache_key(void)
+{
+	/*
+	 * 0x0007 (00c5af5d-...): the Pro Controller 2's, from ndeadly's
+	 * capture of a factory-firmware pad (the GATT layout mode 17 serves).
+	 * The GameCube controller's is not known: NULL keeps the derived one.
+	 */
+	static const uint8_t PRO2[8] = { 0x44, 0x3D, 0xD0, 0x15,
+					 0xF8, 0x9E, 0x93, 0x2E };
+
+	return s_profile == JC2_PROFILE_PRO2 ? PRO2 : NULL;
 }
 
 const uint8_t *jc2_profile_uuid(uint16_t handle)

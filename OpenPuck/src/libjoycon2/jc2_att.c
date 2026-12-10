@@ -325,8 +325,10 @@ static uint8_t read_attr_value(const jc2_ll_conn_t *c, const jc2_gatt_attr_t *a,
 			*out_len = nlen;
 			return 0u;
 		}
-		out[0] = 0u;
-		out[1] = 0u;
+		/* OpenPuck-Neo local patch: Appearance per profile (0 before) */
+		jc2_write_u16_le(out, a->aux_u16 == 0x2A01u ?
+					      jc2_profile_appearance() :
+					      0u);
 		*out_len = 2u;
 		return 0u;
 	case ATTR_VAL128:
@@ -346,8 +348,13 @@ static uint8_t read_attr_value(const jc2_ll_conn_t *c, const jc2_gatt_attr_t *a,
 					       0x06, 0x4C, 0x0A, 0x9F };
 
 			c3_hash[7] ^= side;
-			/* OpenPuck-Neo local patch: one cache key per profile */
+			/*
+			 * OpenPuck-Neo local patch: the profile's genuine
+			 * key where known, else one derived per profile
+			 */
 			c3_hash[6] ^= (uint8_t)((unsigned)jc2_profile_get() * 0x5Bu);
+			if (jc2_profile_cache_key())
+				memcpy(c3_hash, jc2_profile_cache_key(), 8);
 			memcpy(out, c3_hash, sizeof(c3_hash));
 			*out_len = sizeof(c3_hash);
 			return 0u;

@@ -516,11 +516,15 @@ void ns2BuildCommonReport(const struct Ns2Dev *d, uint32_t counter,
 
 int ns2GcRumble(const uint8_t *data, uint16_t len)
 {
-	// [0x03][0x50 | seq][2 = stop][1 = run]: the captured forms are
-	// 03 5x 02 00 (stop) and 03 6x 00 01 (run)
+	// [0x03][0x50 | seq][a][b]: the console's USB captures are 03 5x 02 00
+	// (stop) and 03 6x 00 01 (run); Bluetooth writers send the motor state
+	// in a ([00 5x 01 00 00], BlueRetro / Switch2Kit). Read either, as
+	// PicoSwitch2 does: 2 stops, 1 runs, 0 / 0 is off.
 	if (!data || len < 4 || data[0] != 0x03)
 		return -1;
-	if (data[3] & 0x01)
+	if (data[2] == 2 || data[3] == 2)
+		return 0;
+	if (data[2] == 1 || data[3] == 1)
 		return 1;
 	return 0;
 }
