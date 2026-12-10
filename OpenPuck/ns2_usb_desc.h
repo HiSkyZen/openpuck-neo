@@ -229,8 +229,8 @@ static inline int ns2UsbCheckLayout(const uint8_t *dev, const uint8_t *cfg,
 		return 2;
 	if (memcmp(cfg + 9, NS2_USB_FUNC_DESC, NS2_USB_FUNC_DESC_LEN) != 0)
 		return 3;
-	if (audio && memcmp(cfg + 9 + NS2_USB_FUNC_DESC_LEN,
-			    NS2_USB_AUDIO_DESC, NS2_USB_AUDIO_DESC_LEN) != 0)
+	if (audio && memcmp(cfg + 9 + NS2_USB_FUNC_DESC_LEN, NS2_USB_AUDIO_DESC,
+			    NS2_USB_AUDIO_DESC_LEN) != 0)
 		return 4;
 	return 0;
 }
