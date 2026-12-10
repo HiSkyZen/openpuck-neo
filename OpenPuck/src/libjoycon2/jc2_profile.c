@@ -76,25 +76,26 @@ const char *jc2_profile_name(uint8_t side)
 
 uint16_t jc2_profile_appearance(void)
 {
-	/* GAP Appearance (0x2A01) of the genuine pads, read 2026-12-10 */
-	if (s_profile == JC2_PROFILE_PRO2)
-		return 0x03C4u;
+	/*
+	 * GAP Appearance (0x2A01) of the genuine pads, read 2026-12-10: 0x03C4
+	 * (gamepad) on the Joy-Con 2 L / R and the Pro Controller 2
+	 */
 	if (s_profile == JC2_PROFILE_NSO_GC)
 		return 0x0A82u;
-	return 0x0000u;
+	return 0x03C4u;
 }
 
 const uint8_t *jc2_profile_cache_key(void)
 {
 	/*
 	 * 0x0007 (00c5af5d-...): the GameCube controller's read from the
-	 * owner's pad by Read By Type (2026-12-10, the same before and after
-	 * pairing). The Pro Controller 2's is ndeadly's capture of a
-	 * factory-firmware pad, provisional until the owner's 2.x pad is read:
-	 * replace PRO2 then.
+	 * owner's pads by Read By Type (2026-12-10, the same before and after
+	 * pairing). The key follows the firmware: the owner's Pro Controller
+	 * 2 on 2.x gives 36 80 74 F3 A5 3D 8E 13, ndeadly's factory-firmware
+	 * capture 44 3D D0 15 F8 9E 93 2E.
 	 */
-	static const uint8_t PRO2[8] = { 0x44, 0x3D, 0xD0, 0x15,
-					 0xF8, 0x9E, 0x93, 0x2E };
+	static const uint8_t PRO2[8] = { 0x36, 0x80, 0x74, 0xF3,
+					 0xA5, 0x3D, 0x8E, 0x13 };
 	static const uint8_t GC[8] = { 0xE4, 0xA4, 0xD3, 0x2C,
 				       0x23, 0xC1, 0x19, 0x2E };
 

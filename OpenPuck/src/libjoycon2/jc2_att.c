@@ -346,8 +346,17 @@ static uint8_t read_attr_value(const jc2_ll_conn_t *c, const jc2_gatt_attr_t *a,
 		if (a->handle == 0x0007u) {
 			uint8_t c3_hash[8] = { 0x29, 0x31, 0x95, 0x87,
 					       0x06, 0x4C, 0x0A, 0x9F };
+			/*
+			 * OpenPuck-Neo local patch: the genuine Joy-Con 2
+			 * (L)'s own key (the owner's pad, 2026-12-10); R's
+			 * above matches the owner's (R) and ndeadly's capture
+			 */
+			static const uint8_t c3_left[8] = { 0x35, 0xDC, 0xDF,
+							    0xEC, 0xFC, 0x92,
+							    0xEE, 0x19 };
 
-			c3_hash[7] ^= side;
+			if ((side & 1u) != JC2_SIDE_RIGHT)
+				memcpy(c3_hash, c3_left, sizeof(c3_hash));
 			/*
 			 * OpenPuck-Neo local patch: the profile's genuine
 			 * key where known, else one derived per profile
@@ -610,11 +619,12 @@ static void att_handle_read_by_type(jc2_ll_conn_t *c, const uint8_t *att,
 		 * OpenPuck-Neo local patch: every genuine Switch 2 controller
 		 * answers Read By Type of the cache service's values with the
 		 * characteristic declaration's handle (0x0002 / 0x0006 in
-		 * ndeadly's captures and the owner's GameCube controller)
+		 * ndeadly's Joy-Con 2 and Pro Controller 2 captures and the
+		 * owner's Pro Controller 2 and GameCube controller); the
+		 * Joy-Con pair included
 		 */
 		jc2_write_u16_le(&rsp[rpos],
-				 (jc2_profile_get() != JC2_PROFILE_JOYCON &&
-				  a->kind == ATTR_VAL128 && a->handle <= 0x0007u) ?
+				 (a->kind == ATTR_VAL128 && a->handle <= 0x0007u) ?
 					 (uint16_t)(a->handle - 1u) :
 					 a->handle);
 		memcpy(&rsp[rpos + 2u], aval, avlen);
@@ -709,10 +719,11 @@ static void att_handle_read(jc2_ll_conn_t *c, const uint8_t *att, uint16_t len,
 		return;
 	}
 	a = &JC2_GATT_TABLE[hdl - 1u];
-	if (jc2_profile_get() != JC2_PROFILE_JOYCON) {
+	{
 		/*
-		 * OpenPuck-Neo local patch: a plain Read / Read Blob on the
-		 * genuine Pro Controller 2 / GameCube controller answers only
+		 * OpenPuck-Neo local patch: a plain Read / Read Blob on every
+		 * genuine Switch 2 controller (Joy-Con 2 L / R, Pro Controller
+		 * 2, GameCube controller) answers only
 		 * the CCCDs and the GAP name / appearance, each characteristic
 		 * declaration there reading as its value; every other handle
 		 * is Read Not Permitted (the owner's pads, 2026-12-10, a
