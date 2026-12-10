@@ -52,8 +52,8 @@ Source: `OpenPuck/mode_joycon2_ble.cpp`, `ns2_ble.cpp`, and a local patch to the
 - **Genuine-device details (checked against the owner's pads on 2026-12-10):**
   - GAP Device Name is `"Nintendo Switch 2 Pro Controller"` (17) and `"DeviceName"` (27 — the genuine NSO GameCube controller reports that literal string); GAP Appearance is `0x03C4` (Pro 2) and `0x0A82` (GameCube).
   - Scan response is empty (address only), matching both genuine pads (Joy-Con 2 mode keeps its name there). Advertising data (including the reconnect form carrying the console address) matches both genuine pads.
-  - GATT cache key (handle `0x0007`): the NSO GameCube controller (mode 27) serves `E4 A4 D3 2C 23 C1 19 2E`, read from the owner's genuine pad on 2026-12-10 with a spare nRF52840 running `tools/ns2_gatt_probe` via ATT Read By Type (identical before and after Nintendo pairing and encryption; fixture `tests/ns2_ble/fixtures/gc_gatt_probe_2026-12-10.txt`). Pro Controller 2 (mode 17) serves `44 3D D0 15 F8 9E 93 2E` from ndeadly's capture of a factory-firmware pad (provisional until the owner's 2.x pad is read the same way, as the value may differ).
-  - Genuine-pad ATT behaviour (modes 17 and 27): ATT Read By Type of the cache key answers with handle `0x0006` (the characteristic declaration, not the value handle `0x0007`), matching every genuine pad (also seen in ndeadly's Pro Controller 2 and Joy-Con captures); there is no Database Hash (`0x2B2A`, Attribute Not Found); plain ATT Read / Read Blob answers only the CCCDs and GAP name / appearance and returns Read Not Permitted (`0x02`) for every other handle. `tests/ns2_ble` checks the full 48-attribute GameCube table and every read against the fixture.
+  - GATT cache key (handle `0x0007`): the keys were read from the owner's genuine pads on 2026-12-10 with a spare nRF52840 running `tools/ns2_gatt_probe` via ATT Read By Type (identical before and after Nintendo pairing and encryption). The NSO GameCube controller (mode 27) serves `E4 A4 D3 2C 23 C1 19 2E` (fixture `tests/ns2_ble/fixtures/gc_gatt_probe_2026-12-10.txt`), and Pro Controller 2 (mode 17) serves the 2.x value `36 80 74 F3 A5 3D 8E 13` (fixture `tests/ns2_ble/fixtures/pro2_gatt_probe_2026-12-10.txt`; ndeadly's factory-firmware capture had `44 3D D0 15 F8 9E 93 2E`, showing the key follows the firmware). Joy-Con 2 (mode 14) serves `35 DC DF EC FC 92 EE 19` for L and `29 31 95 87 06 4C 0A 9F` for R (fixture `tests/ns2_ble/fixtures/joycon2_gatt_probe_2026-12-10.txt`).
+  - Genuine-pad ATT behaviour: in modes 14, 17 and 27, ATT Read By Type of the cache key answers with handle `0x0006` (the characteristic declaration, not the value handle `0x0007`), matching every genuine pad (also seen in ndeadly's Pro Controller 2 and Joy-Con 2 captures); there is no Database Hash (`0x2B2A`, Attribute Not Found). In modes 14, 17 and 27, plain ATT Read / Read Blob answers only the CCCDs and GAP name / appearance and returns Read Not Permitted (`0x02`) for every other handle. `tests/ns2_ble` checks the full 48-attribute GameCube and Joy-Con 2 L / R tables and every read against the fixtures.
   - GameCube rumble and `0x0016` writes: the USB form is `[03][5x][a][b]` while Bluetooth writers (BlueRetro, Switch2Kit) put the motor state in byte `a`; the decoder reads either byte (2 stops, 1 runs, 0/0 is off), as PicoSwitch2 does. GameCube `0x0016` writes carry `[00][4 rumble bytes]` ahead of a command, and the command at offset 5 is answered (`ndeadly` `bluetooth_interface.md`).
 
 ## Settings and storage
@@ -77,7 +77,7 @@ All tests are host tests (no hardware required):
 - `tests/ns2_usb`: checks all three wired variants (Pro 2 audio on, Pro 2 audio off, GameCube) with the validator (total length, interfaces, endpoints, no endpoint collisions) and against the owner's genuine readings (`tests/ns2_usb/fixtures/genuine_usb_2026-12-10.json`)
 - `tests/gc_adapter`
 - `tests/ep0_pack`: drives `OpenPuck/ep0_pack.h` against a model of TinyUSB's control layer and a host with an 8-byte EP0 for every data length
-- `tests/ns2_ble`: Bluetooth modes exercised through `libjoycon2`'s loopback link layer as a virtual console, and the GameCube controller's attribute table, reads and cache key against the owner's genuine pad (`fixtures/gc_gatt_probe_2026-12-10.txt`)
+- `tests/ns2_ble`: Bluetooth modes exercised through `libjoycon2`'s loopback link layer as a virtual console, and the GameCube controller's attribute table, reads and cache key against the owner's genuine pad (`fixtures/gc_gatt_probe_2026-12-10.txt`), the Pro Controller 2's cache key (`fixtures/pro2_gatt_probe_2026-12-10.txt`), and each Joy-Con 2 side's attribute table, reads and cache key (`fixtures/joycon2_gatt_probe_2026-12-10.txt`)
 - `tests/mode_lockout`
 
 `tools/firmware_budget.py` checks a built `.hex` against the 376,832-byte update limit and the RF journal at `0x86000`.
@@ -86,7 +86,6 @@ All tests are host tests (no hardware required):
 
 - All five modes are unverified on real consoles.
 - NFC / amiibo (long-term plan), controller firmware update, and headset audio streaming (the Pro 2 USB audio interfaces exist when enabled, but carry silence) are not supported.
-- The Pro Controller 2's Bluetooth GATT cache key (`0x0007`) is ndeadly's factory-firmware value, provisional until the owner's 2.x pad is read.
 - Pro Controller 2 USB audio endpoints are `0x08`/`0x88`, not `0x03`/`0x83` (nRF52840 hardware).
 
 ## Sources
