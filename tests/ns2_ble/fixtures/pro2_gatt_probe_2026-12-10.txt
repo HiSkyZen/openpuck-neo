@@ -1,0 +1,19 @@
+The owner's Pro Controller 2 (fw 2.x) read with tools/ns2_gatt_probe, 2026-12-10, as pasted by the owner.
+SEEN c8:48:05:5b:a5:e1 type 0 PID 0x2069 rssi -27
+CONNECTED (handle 0)
+RESULT plain.cache_c3 read_by_type handle=0x0006 len=8 value=368074f3a53d8e13
+RESULT plain.db_hash read_by_type ATT error 0x0a Attribute Not Found (handle 0x0001)
+RESULT plain.h0007 read 0x0007: ATT error 0x02 Read Not Permitted
+MTU 23
+DONE
+SEEN c8:48:05:5b:a5:e1 type 0 PID 0x2069 rssi -29
+CONNECTED (handle 0)
+RESULT plain.cache_c3 read_by_type handle=0x0006 len=8 value=368074f3a53d8e13
+RESULT plain.db_hash read_by_type ATT error 0x0a Attribute Not Found (handle 0x0001)
+RESULT plain.h0007 read 0x0007: ATT error 0x02 Read Not Permitted
+MTU 23
+ENC link security level 2
+RESULT encrypted.cache_c3 read_by_type handle=0x0006 len=8 value=368074f3a53d8e13
+RESULT encrypted.db_hash read_by_type ATT error 0x0a Attribute Not Found (handle 0x0001)
+RESULT encrypted.h0007 read 0x0007: ATT error 0x02 Read Not Permitted
+DONE
