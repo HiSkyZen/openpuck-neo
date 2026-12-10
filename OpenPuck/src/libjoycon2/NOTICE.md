@@ -82,9 +82,17 @@ Modes 17 and 27 run the same stack as another Switch 2 controller:
 - `jc2_profile.c` (2026-12-10, from the owner's genuine pads): GAP Device
   Name "Nintendo Switch 2 Pro Controller" / "DeviceName" and Appearance
   0x03C4 / 0x0A82 (`jc2_profile_appearance`, served by `jc2_att.c` at 0x002F;
-  the Joy-Con pair keeps 0). `jc2_profile_cache_key`: the Pro Controller 2's
-  0x0007 value from ndeadly's capture (44 3D D0 15 F8 9E 93 2E); the GameCube
-  controller's is unknown and keeps the derived key.
+  the Joy-Con pair keeps 0). `jc2_profile_cache_key`: the GameCube controller's
+  0x0007 value read from the owner's pad (E4 A4 D3 2C 23 C1 19 2E,
+  `tests/ns2_ble/fixtures/gc_gatt_probe_2026-12-10.txt`); the Pro Controller
+  2's from ndeadly's capture (44 3D D0 15 F8 9E 93 2E), provisional until the
+  owner's 2.x pad is read.
+- `jc2_att.c` (2026-12-10), Pro Controller 2 / GameCube profiles only: Read By
+  Type of the cache service's values answers with the declaration's handle
+  (0x0002 / 0x0006), as every genuine pad in ndeadly's captures and the
+  owner's GameCube controller; a plain Read / Read Blob answers only the CCCDs
+  and the GAP name / appearance (their declarations reading as the value) and
+  is Read Not Permitted (0x02) elsewhere, as the owner's pads.
 - `jc2_proto.c` `jc2_proto_unwrap_cmd`: under the GameCube profile a command
   also starts at offset 5 of 0x0016 ([00][4 rumble bytes][command]), the
   GameCube controller's layout.
