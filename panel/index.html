@@ -18235,9 +18235,10 @@ const profNavSync = () => profNavApply();
 const CAP2_JC2_SET = 0x10;
 const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
 // firmware J2_* index -> the Switch type's field for it
-// 17..20: the Nintendo modes' entries (firmware WB_CAP4 bit 2), the GameCube end click and the Pro Controller 2's GL / GR
-const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16, GCCLICK:17, GLGR:18, GLSRC:19, GRSRC:20};
-const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191, 192, 193, 194, 195];
+// 17..20: the Nintendo modes' entries (firmware WB_CAP4 bit 2), the GameCube end click and the Pro Controller 2's GL / GR;
+// 21: the Pro Controller 2's USB audio interfaces (firmware that sends 22 entries)
+const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16, GCCLICK:17, GLGR:18, GLSRC:19, GRSRC:20, PRO2AUDIO:21};
+const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191, 192, 193, 194, 195, 196];
 const CAP4_NINTENDO_SET = 0x04;
 const nintendoSet = s => !!s && s.length > J2I.GRSRC && !!(S.cap4 & CAP4_NINTENDO_SET);
 // the firmware's GC_CLICK_PCT_* (config.h)
@@ -18359,6 +18360,9 @@ function buildJc2Settings(sec, after){
   j2Els.grSrc = select(GLGR_SOURCES, J2_FIELD[J2I.GRSRC], 16);
   row(gPro, "GR button", j2Els.grSrc);
   note(gPro, N("Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.", ["Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.", "Applies to the Switch 2 Pro Controller modes only."]));
+  j2Els.audio = select([[1, "On"], [0, "Off"]], J2_FIELD[J2I.PRO2AUDIO], 1);
+  j2Els.audioRow = row(gPro, "USB audio", j2Els.audio);
+  j2Els.audioNote = note(gPro, N("The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.", ["Off: the puck connects as a controller without audio. Windows then sends no sound to it.", "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode."]));
   j2Els.proCard = gPro;
 
   // after the Trackpads card, in the order of the other types' pages
@@ -18382,6 +18386,9 @@ function jc2SetApply(){
     if(!held(j2Els.glSrc)) j2Els.glSrc.value = s[J2I.GLSRC];
     if(!held(j2Els.grSrc)) j2Els.grSrc.value = s[J2I.GRSRC];
     j2Els.glSrc.disabled = j2Els.grSrc.disabled = !s[J2I.GLGR];
+    const hasAudio = s.length > J2I.PRO2AUDIO;
+    for(const el of [j2Els.audioRow, j2Els.audioNote]) if(el) el.classList.toggle("hide", !hasAudio);
+    if(hasAudio && !held(j2Els.audio)) j2Els.audio.value = s[J2I.PRO2AUDIO];
   }
   const gate = $("#advGateJc2");
   // the Gyro card's Joy-Con 2 row: per-profile firmware keeps it in the profile's record, older firmware here
