@@ -245,8 +245,9 @@ const uint8_t g_jc2SetField[J2_COUNT] = {
 	193,
 	194,
 	195,
+	196,
 };
-static_assert(J2_COUNT == 21 && J2_COUNT <= J2_STORE,
+static_assert(J2_COUNT == 22 && J2_COUNT <= J2_STORE,
 	      "g_jc2SetField lists every J2_* entry");
 
 static bool jc2SetInRange(uint8_t i, uint8_t v)
@@ -280,6 +281,7 @@ static bool jc2SetInRange(uint8_t i, uint8_t v)
 	case J2_GC_CLICK:
 		return v >= GC_CLICK_PCT_MIN && v <= GC_CLICK_PCT_MAX;
 	case J2_PRO2_GLGR:
+	case J2_PRO2_AUDIO:
 		return v <= 1;
 	case J2_PRO2_GL_SRC:
 	case J2_PRO2_GR_SRC:
@@ -315,6 +317,7 @@ static uint8_t jc2SetFromSwitch(uint8_t i)
 	case J2_GC_CLICK:
 		return GC_CLICK_PCT_DEFAULT;
 	case J2_PRO2_GLGR:
+	case J2_PRO2_AUDIO:
 		return 1;
 	case J2_PRO2_GL_SRC:
 		return RS_L4;

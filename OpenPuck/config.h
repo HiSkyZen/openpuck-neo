@@ -580,11 +580,14 @@ enum {
 	J2_HD_PAD2, // HD trackpad strength, percent / 2
 	J2_DTRIG_CLICK, // g_swDigTrig[0]'s copy
 	J2_DTRIG_PCT, // g_swDigTrig[1]'s copy
-	// Nintendo modes (17-19, 26, 27), kept here as these entries' cfg.bin slots were spare (field ids 192..195):
+	// Nintendo modes (17-19, 26, 27), kept here as these entries' cfg.bin slots were spare (field ids 192..196):
 	J2_GC_CLICK, // GameCube L / R end click: percent of the analog pull, 5..100 (90 = 230 / 255)
 	J2_PRO2_GLGR, // Pro Controller 2: 1 = the rear-button sources press GL / GR natively, 0 = they follow the map
 	J2_PRO2_GL_SRC, // the RemapSource that presses GL / GR (default L4 / R4)
 	J2_PRO2_GR_SRC,
+	// Pro Controller 2 on USB (mode 18): 1 = the firmware 2.x pad with its headset audio interfaces (268-byte
+	// configuration), 0 = the factory pad without them, so Windows gets no audio device (field id 196)
+	J2_PRO2_AUDIO,
 	J2_COUNT
 };
 #define GC_CLICK_PCT_MIN 5
