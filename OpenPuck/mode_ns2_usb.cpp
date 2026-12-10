@@ -6,6 +6,12 @@
 // reports the console reads raw, IF1 the bulk command channel. The console
 // reads the EP0 identity blocks, then drives the bulk channel; input goes out
 // only after 03/0D (ns2Streaming), as on the genuine pads.
+//
+// The Pro Controller 2 with USB audio on (J2_PRO2_AUDIO) also carries the
+// genuine pad's headset function, IF2..IF4 (ns2_usb_desc.h), which this
+// driver claims as a whole. Nothing plays: alt 1 of IF3 opens the
+// isochronous OUT endpoint and drops what the host sends, alt 1 of IF4 sends
+// silence, and the mute / volume controls hold what the host set.
 #include "mode_ns2_usb.h"
 #include "ns2_proto.h"
 #include "ns2_usb_desc.h"
@@ -66,10 +72,22 @@ struct Ns2UsbState {
 	CFG_TUD_MEM_ALIGN uint8_t bulkIn[NS2_REPLY_MAX];
 	CFG_TUD_MEM_ALIGN uint8_t bulkOut[64];
 	uint8_t ctrl[64];
+	// headset audio (Pro Controller 2, audio on): claimed, alternate
+	// settings of IF3 (out) / IF4 (in), feature unit mute / volume
+	volatile bool audioOpen;
+	volatile uint8_t altOut, altIn;
+	uint8_t mute[2];
+	int16_t vol[2];
 };
+// isochronous buffers apart from g_ns2u (cleared on bus reset while a DMA
+// transfer may still be running into them)
+CFG_TUD_MEM_SECTION static uint32_t s_isoOut32[NS2_USB_ISO_SIZE / 4];
+CFG_TUD_MEM_SECTION static uint32_t s_isoIn32[NS2_USB_ISO_SIZE / 4];
 
 static Ns2UsbState g_ns2u;
 static uint8_t g_ns2Pad = NS2_PAD_PRO2;
+// fixed at begin(): the Pro Controller 2 serves the headset interfaces
+static bool g_ns2Audio;
 static char g_ns2Serial[16];
 static uint8_t g_ns2Addr[6];
 
@@ -223,6 +241,22 @@ static uint16_t ns2uOpen(uint8_t rhport, const tusb_desc_interface_t *itf,
 			g_ns2u.hidOutRearm = true;
 		return NS2_USB_IF0_LEN;
 	}
+	if (g_ns2Audio && !g_ns2u.audioOpen &&
+	    maxLen >= NS2_USB_AUDIO_AC_ALL &&
+	    memcmp(p, NS2_USB_AUDIO_DESC + NS2_USB_AUDIO_AC_OFF,
+		   NS2_USB_AUDIO_AC_ALL) == 0) {
+		// the IAD binds IF2..IF4 to this driver: claim all three
+		if (!ns2uOpenEp(rhport, NS2_USB_AUDIO_DESC +
+						NS2_USB_AUDIO_EP_OUT_OFF))
+			return 0;
+		if (!ns2uOpenEp(rhport,
+				NS2_USB_AUDIO_DESC + NS2_USB_AUDIO_EP_IN_OFF)) {
+			usbd_edpt_close(rhport, NS2_USB_EP_ISO_OUT);
+			return 0;
+		}
+		g_ns2u.audioOpen = true;
+		return NS2_USB_AUDIO_AC_ALL;
+	}
 	if (!g_ns2u.bulkOpen && maxLen >= NS2_USB_IF1_LEN &&
 	    memcmp(p, NS2_USB_FUNC_DESC + NS2_USB_IF1_OFF, NS2_USB_IF1_LEN) ==
 		    0) {
@@ -242,9 +276,92 @@ static uint16_t ns2uOpen(uint8_t rhport, const tusb_desc_interface_t *itf,
 	return 0;
 }
 
+// IF2..IF4: SET / GET_INTERFACE on the streaming interfaces, the feature
+// units' mute and volume. The genuine pad's volume ranges are not captured:
+// these are the DualSense's (mode_ps5_audio.cpp), speaker -100..0 dB in 1 dB
+// steps, mic 0..+48 dB.
+static bool ns2uAudioControl(uint8_t rhport, uint8_t stage,
+			     const tusb_control_request_t *req)
+{
+	const uint8_t itf = tu_u16_low(req->wIndex);
+	if (req->bmRequestType_bit.type == TUSB_REQ_TYPE_STANDARD) {
+		if (itf != NS2_USB_ITF_AS_OUT && itf != NS2_USB_ITF_AS_IN)
+			return false;
+		volatile uint8_t *alt = itf == NS2_USB_ITF_AS_OUT ?
+						&g_ns2u.altOut :
+						&g_ns2u.altIn;
+		if (req->bRequest == TUSB_REQ_GET_INTERFACE) {
+			if (stage != CONTROL_STAGE_SETUP)
+				return true;
+			static uint8_t s_alt;
+			s_alt = *alt;
+			return tud_control_xfer(rhport, req, &s_alt, 1);
+		}
+		if (req->bRequest != TUSB_REQ_SET_INTERFACE)
+			return false;
+		const uint8_t a = tu_u16_low(req->wValue);
+		if (a > 1)
+			return false; // no such alternate setting: stall
+		if (stage != CONTROL_STAGE_SETUP)
+			return true;
+		*alt = a;
+		if (a == 1) {
+			const uint8_t ep = itf == NS2_USB_ITF_AS_OUT ?
+						   NS2_USB_EP_ISO_OUT :
+						   NS2_USB_EP_ISO_IN;
+			uint8_t *buf = itf == NS2_USB_ITF_AS_OUT ?
+					       (uint8_t *)s_isoOut32 :
+					       (uint8_t *)s_isoIn32;
+			if (itf == NS2_USB_ITF_AS_IN)
+				memset(s_isoIn32, 0, sizeof s_isoIn32);
+			if (!usbd_edpt_busy(rhport, ep))
+				usbd_edpt_xfer(rhport, ep, buf,
+					       NS2_USB_ISO_SIZE);
+		}
+		return tud_control_status(rhport, req);
+	}
+	if (req->bmRequestType_bit.type != TUSB_REQ_TYPE_CLASS ||
+	    itf != NS2_USB_ITF_AC)
+		return false;
+	const uint8_t unit = tu_u16_high(req->wIndex);
+	if (unit != NS2_USB_FU_OUT && unit != NS2_USB_FU_IN)
+		return false;
+	const uint8_t u = unit == NS2_USB_FU_IN ? 1 : 0;
+	const uint8_t cs = tu_u16_high(req->wValue);
+	static const int16_t s_range[2][3] = {
+		{ -100 * 256, 0, 256 }, // headphones: min, max, res
+		{ 0, 48 * 256, 121 }, // mic
+	};
+	if (stage != CONTROL_STAGE_SETUP)
+		return true;
+	if (cs == 0x01) // mute: SET_CUR / GET_CUR
+		return (req->bRequest == 0x01 || req->bRequest == 0x81) &&
+		       tud_control_xfer(rhport, req, &g_ns2u.mute[u], 1);
+	if (cs != 0x02)
+		return false;
+	switch (req->bRequest) {
+	case 0x01: // SET_CUR
+	case 0x81: // GET_CUR
+		return tud_control_xfer(rhport, req, &g_ns2u.vol[u], 2);
+	case 0x82: // GET_MIN
+	case 0x83: // GET_MAX
+	case 0x84: // GET_RES
+		return tud_control_xfer(
+			rhport, req,
+			(void *)&s_range[u][req->bRequest - 0x82], 2);
+	default:
+		return false;
+	}
+}
+
 static bool ns2uControl(uint8_t rhport, uint8_t stage,
 			const tusb_control_request_t *req)
 {
+	if (req && g_ns2u.audioOpen &&
+	    req->bmRequestType_bit.recipient == TUSB_REQ_RCPT_INTERFACE &&
+	    tu_u16_low(req->wIndex) >= NS2_USB_ITF_AC &&
+	    tu_u16_low(req->wIndex) <= NS2_USB_ITF_AS_IN)
+		return ns2uAudioControl(rhport, stage, req);
 	if (!req ||
 	    req->bmRequestType_bit.recipient != TUSB_REQ_RCPT_INTERFACE ||
 	    !g_ns2u.hidOpen || tu_u16_low(req->wIndex) != g_ns2u.itfHid)
@@ -314,6 +431,19 @@ static bool ns2uXfer(uint8_t rhport, uint8_t ep, xfer_result_t result,
 {
 	if (ep == NS2_USB_EP_HID_IN || ep == NS2_USB_EP_BULK_IN)
 		return g_ns2u.hidOpen || g_ns2u.bulkOpen;
+	// headset audio: drop what plays, send silence, while alt 1 holds
+	if (ep == NS2_USB_EP_ISO_OUT && g_ns2u.audioOpen) {
+		if (g_ns2u.altOut == 1)
+			usbd_edpt_xfer(rhport, ep, (uint8_t *)s_isoOut32,
+				       NS2_USB_ISO_SIZE);
+		return true;
+	}
+	if (ep == NS2_USB_EP_ISO_IN && g_ns2u.audioOpen) {
+		if (g_ns2u.altIn == 1)
+			usbd_edpt_xfer(rhport, ep, (uint8_t *)s_isoIn32,
+				       NS2_USB_ISO_SIZE);
+		return true;
+	}
 	if (ep == NS2_USB_EP_HID_OUT && g_ns2u.hidOpen) {
 		if (result == XFER_RESULT_SUCCESS)
 			ns2uRumble(g_ns2u.hidOut, (uint16_t)n);
@@ -400,17 +530,25 @@ class Adafruit_USBD_Ns2 : public Adafruit_USBD_Interface {
 	uint16_t getInterfaceDescriptor(uint8_t, uint8_t *buf,
 					uint16_t bufsize) override
 	{
+		const uint16_t len =
+			NS2_USB_FUNC_DESC_LEN +
+			(g_ns2Audio ? NS2_USB_AUDIO_DESC_LEN : 0u);
 		if (!buf)
-			return NS2_USB_FUNC_DESC_LEN;
-		if (bufsize < NS2_USB_FUNC_DESC_LEN)
+			return len;
+		if (bufsize < len)
 			return 0;
 		// fixed numbers, as on the genuine pad: modes 18 / 26
 		// register nothing else, and usbDescGuardBeforeAttach
 		// refuses any other layout
-		if (TinyUSBDevice.allocInterface(NS2_USB_NUM_ITF) != 0)
+		if (TinyUSBDevice.allocInterface(g_ns2Audio ?
+							 NS2_USB_NUM_ITF_AUDIO :
+							 NS2_USB_NUM_ITF) != 0)
 			return 0;
 		memcpy(buf, NS2_USB_FUNC_DESC, NS2_USB_FUNC_DESC_LEN);
-		return NS2_USB_FUNC_DESC_LEN;
+		if (g_ns2Audio)
+			memcpy(buf + NS2_USB_FUNC_DESC_LEN, NS2_USB_AUDIO_DESC,
+			       NS2_USB_AUDIO_DESC_LEN);
+		return len;
 	}
 	bool begin()
 	{
@@ -447,10 +585,11 @@ void Ns2UsbController::usbIdentity()
 	const bool gc = g_usbMode == MODE_NSO_GC_USB;
 	USBDevice.setID(NS2_VID, ns2UsbPid(gc));
 	USBDevice.setVersion(NS2_USB_BCD_USB);
-	USBDevice.setDeviceVersion(NS2_USB_BCD_DEVICE);
+	USBDevice.setDeviceVersion(ns2UsbBcdDevice(gc, g_ns2Audio));
 	USBDevice.setManufacturerDescriptor(NS2_USB_MANUFACTURER);
 	USBDevice.setProductDescriptor(gc ? NS2_USB_PRODUCT_GC :
 					    NS2_USB_PRODUCT_PRO2);
+	USBDevice.setSerialDescriptor(NS2_USB_SERIAL);
 	USBDevice.setConfigurationAttribute(NS2_USB_CFG_ATTR);
 	USBDevice.setConfigurationMaxPower(NS2_USB_MAX_POWER_MA);
 	tusb_desc_device_t *dev =
@@ -465,6 +604,10 @@ void nintendoUsbConfigAttributes(uint8_t mode)
 	if (modeIsNs2Usb(mode)) {
 		USBDevice.setConfigurationAttribute(NS2_USB_CFG_ATTR);
 		USBDevice.setConfigurationMaxPower(NS2_USB_MAX_POWER_MA);
+		// iConfiguration 4 ("Config_0"): the core writes 0 there
+		uint8_t *cfg = (uint8_t *)tud_descriptor_configuration_cb(0);
+		if (cfg)
+			cfg[6] = NS2_USB_STR_CONFIG;
 	} else if (mode == MODE_GC_ADAPTER) {
 		// gc_adapter_proto.h: 0xE0 (remote wakeup), 500 mA
 		USBDevice.setConfigurationAttribute(0xE0);
@@ -475,6 +618,7 @@ void nintendoUsbConfigAttributes(uint8_t mode)
 void Ns2UsbController::begin()
 {
 	g_ns2Pad = g_usbMode == MODE_NSO_GC_USB ? NS2_PAD_GC : NS2_PAD_PRO2;
+	g_ns2Audio = ns2UsbAudio(ns2IsGc(), g_jc2Set[J2_PRO2_AUDIO] != 0);
 	ns2MakeIdentity();
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();

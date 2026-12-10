@@ -146,14 +146,12 @@ static int udcCheckNintendo(const uint8_t *dev, const uint8_t *cfg,
 		return UDC_OK;
 	}
 	const bool gc = g_usbMode == MODE_NSO_GC_USB;
-	if (vid != NS2_VID || pid != ns2UsbPid(gc) ||
-	    udcLe16(dev + 2) != NS2_USB_BCD_USB ||
-	    info->devClass != NS2_USB_DEV_CLASS ||
-	    info->devSub != NS2_USB_DEV_SUBCLASS ||
-	    info->devProto != NS2_USB_DEV_PROTOCOL ||
-	    total != NS2_USB_CFG_LEN || cfg[4] != NS2_USB_NUM_ITF ||
-	    cfg[7] != NS2_USB_CFG_ATTR ||
-	    memcmp(cfg + 9, NS2_USB_FUNC_DESC, NS2_USB_FUNC_DESC_LEN) != 0)
+	// both Pro Controller 2 layouts (USB audio on: 268 bytes, off: 80)
+	(void)vid;
+	(void)pid;
+	(void)total;
+	(void)info;
+	if (ns2UsbCheckLayout(dev, cfg, gc, g_jc2Set[J2_PRO2_AUDIO] != 0))
 		return UDC_NINTENDO_LAYOUT;
 	uint8_t vendor = 0;
 	int r = udcReadMsos1String(&vendor);
