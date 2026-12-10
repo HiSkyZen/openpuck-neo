@@ -241,13 +241,12 @@ static uint16_t ns2uOpen(uint8_t rhport, const tusb_desc_interface_t *itf,
 			g_ns2u.hidOutRearm = true;
 		return NS2_USB_IF0_LEN;
 	}
-	if (g_ns2Audio && !g_ns2u.audioOpen &&
-	    maxLen >= NS2_USB_AUDIO_AC_ALL &&
+	if (g_ns2Audio && !g_ns2u.audioOpen && maxLen >= NS2_USB_AUDIO_AC_ALL &&
 	    memcmp(p, NS2_USB_AUDIO_DESC + NS2_USB_AUDIO_AC_OFF,
 		   NS2_USB_AUDIO_AC_ALL) == 0) {
 		// the IAD binds IF2..IF4 to this driver: claim all three
-		if (!ns2uOpenEp(rhport, NS2_USB_AUDIO_DESC +
-						NS2_USB_AUDIO_EP_OUT_OFF))
+		if (!ns2uOpenEp(rhport,
+				NS2_USB_AUDIO_DESC + NS2_USB_AUDIO_EP_OUT_OFF))
 			return 0;
 		if (!ns2uOpenEp(rhport,
 				NS2_USB_AUDIO_DESC + NS2_USB_AUDIO_EP_IN_OFF)) {
@@ -347,8 +346,8 @@ static bool ns2uAudioControl(uint8_t rhport, uint8_t stage,
 	case 0x83: // GET_MAX
 	case 0x84: // GET_RES
 		return tud_control_xfer(
-			rhport, req,
-			(void *)&s_range[u][req->bRequest - 0x82], 2);
+			rhport, req, (void *)&s_range[u][req->bRequest - 0x82],
+			2);
 	default:
 		return false;
 	}
@@ -530,9 +529,8 @@ class Adafruit_USBD_Ns2 : public Adafruit_USBD_Interface {
 	uint16_t getInterfaceDescriptor(uint8_t, uint8_t *buf,
 					uint16_t bufsize) override
 	{
-		const uint16_t len =
-			NS2_USB_FUNC_DESC_LEN +
-			(g_ns2Audio ? NS2_USB_AUDIO_DESC_LEN : 0u);
+		const uint16_t len = NS2_USB_FUNC_DESC_LEN +
+				     (g_ns2Audio ? NS2_USB_AUDIO_DESC_LEN : 0u);
 		if (!buf)
 			return len;
 		if (bufsize < len)

@@ -75,8 +75,8 @@ static inline int ep0PackXfer(Ep0Pack *s, uint8_t ep, bool dataIn,
 // usbd_control_xfer_cb on EP0 with n bytes moved. Returns PASS (not ours),
 // ISSUE (the next packet, or the closing zero-length packet when *len is 0),
 // or REPORT (the piece's whole length in *len).
-static inline int ep0PackDone(Ep0Pack *s, uint8_t ep, uint32_t n,
-			      uint8_t **buf, uint16_t *len)
+static inline int ep0PackDone(Ep0Pack *s, uint8_t ep, uint32_t n, uint8_t **buf,
+			      uint16_t *len)
 {
 	const bool in = (ep & 0x80u) != 0;
 	if (!s->active || in != s->in)
