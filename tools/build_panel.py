@@ -16,7 +16,10 @@ evaluates them (depth-first post-order of the imports, starting at app.js).
 """
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,6 +159,22 @@ def manifests():
     return out
 
 
+def syntax_check(script):
+    """Parse the bundle with `node --check` so a syntax error (say a raw line break inside a string) fails the
+    build instead of shipping a page whose whole script dies on load. Skipped, with a warning, without node."""
+    node = shutil.which("node")
+    if not node:
+        print("build_panel: warning: node not found, bundle syntax not checked", file=sys.stderr)
+        return
+    body = re.sub(r"^<script>\n|</script>$", "", script)
+    with tempfile.TemporaryDirectory() as d:
+        js = Path(d) / "bundle.js"
+        js.write_text(body, encoding="utf-8")
+        r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, encoding="utf-8")
+    if r.returncode:
+        fail("the bundled panel script does not parse:\n" + (r.stderr or r.stdout).strip())
+
+
 def main():
     check = "--check" in sys.argv[1:]
     for path, text in manifests().items():
@@ -171,7 +190,9 @@ def main():
     )
     if not m:
         fail("no generated <script> block found in panel/index.html")
-    out = html[: m.start()] + bundle() + html[m.end():]
+    script = bundle()
+    syntax_check(script)
+    out = html[: m.start()] + script + html[m.end():]
     if "--check" in sys.argv[1:]:
         if out != html:
             fail("panel/index.html is out of date with panel/*.js -- run `make panel`")

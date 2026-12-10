@@ -19270,9 +19270,7 @@ async function resetJc2Defaults(){
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 async function resetGcDefaults(){
-  if(!confirm(i18nDialog("Reset the GameCube button mapping to its defaults?
-
-All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use."))) return;
+  if(!confirm(i18nDialog("Reset the GameCube button mapping to its defaults?\n\nAll three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use."))) return;
   mapResetBusy=true; $("#mapReset").disabled=true;
   try{
     for(let i=0;i<3;i++) await profileOp([0x2F,GC_TYPE,i]);
