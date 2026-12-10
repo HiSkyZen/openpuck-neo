@@ -20,7 +20,11 @@ for src, name in ((hid, 'sc2hid.js'), (dev, 'devslots.js')):
 assert 'sendFeatureReport' not in dev and 'receiveFeatureReport' not in dev, 'devslots.js talks to the controller through sc2hid.js'
 for fn in ('sc2Serial', 'sc2Bonds', 'sc2PickSlot', 'sc2Bond'):
     assert fn + '(' in dev, f'devslots.js must use {fn}'
-assert '"esb/bond", "esb/bond_2"' in hid and '"user/wireless_transport"' in hid
+assert '"esb/bond", "esb/bond_2"' in hid
+# the bond can be picked on the page (Auto = sc2PickSlot); index.html carries the control
+html = (root / 'panel/index.html').read_text(encoding='utf-8')
+assert '<select id="devPairBond"><option value="-1">Auto</option><option value="0">Bond 1</option><option value="1">Bond 2</option></select>' in html
+assert '$("#devPairBond")' in dev and '"user/wireless_transport"' in hid
 
 node = shutil.which('node')
 if not node:

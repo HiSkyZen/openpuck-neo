@@ -823,7 +823,7 @@
     <div class="card" id="devSlotsCard">
       <div class="card-head"><h2>Controller slots</h2><span class="note" id="devSlotsSum" style="margin:0" data-i18n-skip></span></div>
       <div class="dslots" id="devSlots"></div>
-      <div class="row" id="devPairBlock"><label for="devPairSlot">Pair over USB into</label><select id="devPairSlot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devPair" type="button">Pair a controller</button></div>
+      <div class="row" id="devPairBlock"><label for="devPairSlot">Pair over USB into</label><select id="devPairSlot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><label for="devPairBond">Controller bond</label><select id="devPairBond"><option value="-1">Auto</option><option value="0">Bond 1</option><option value="1">Bond 2</option></select><button id="devPair" type="button">Pair a controller</button></div>
       <div class="row"><label for="devSwapA">Move pairing</label><select id="devSwapA"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><select id="devSwapB" aria-label="Swap with"><option value="0">Slot 1</option><option value="1" selected>Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devSwap" type="button">Swap</button></div>
       <div class="row"><label for="devDelSlot">Delete pairing</label><select id="devDelSlot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option><option value="3">Slot 4</option></select><button id="devDel" type="button" class="danger">Remove</button></div>
       <div class="note"><span class="note-lead">The puck keeps up to four paired controllers, one per slot. A new pairing takes the first empty slot.</span><ul class="note-list"><li>Pair a controller pairs one plugged into this computer with a USB cable, without Steam: close Steam first so it does not hold the controller. The controller then restarts wireless and the puck reboots.</li><li>The slot sets the player number. Swap exchanges two slots' pairings (or moves one into an empty slot) and reboots the puck; the controllers stay paired.</li><li>Pairing over USB needs a browser with WebHID (Chrome or Edge).</li></ul></div>
@@ -2879,6 +2879,9 @@ const i18nEn = {
   "Digital press at": "Digital press at",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.",
   "Pair over USB into": "Pair over USB into",
+  "Controller bond": "Controller bond",
+  "Bond 1": "Bond 1",
+  "Bond 2": "Bond 2",
   "Pair a controller": "Pair a controller",
   "Move pairing": "Move pairing",
   "Swap with": "Swap with",
@@ -2887,7 +2890,7 @@ const i18nEn = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Pairing over USB needs a browser with WebHID (Chrome or Edge).",
   "Pair controller {0} into slot {1} of this puck?": "Pair controller {0} into slot {1} of this puck?",
   "The controller in that slot now loses its pairing.": "The controller in that slot now loses its pairing.",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "The controller forgets its pairing with {0} (it keeps one other puck).",
+  "The controller bond {0} forgets its pairing with {1}.": "The controller bond {0} forgets its pairing with {1}.",
   "The controller restarts wireless and the puck reboots.": "The controller restarts wireless and the puck reboots.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.",
@@ -4785,6 +4788,9 @@ const i18nKo = {
   "Digital press at": "디지털 눌림 지점",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Xbox와 PlayStation 유형에서는 디지털 트리거를 켜면 각 트리거가 이 지점을 기준으로 완전히 놓임 또는 끝까지 당김으로만 읽힙니다.",
   "Pair over USB into": "USB로 페어링할 슬롯",
+  "Controller bond": "컨트롤러 본딩",
+  "Bond 1": "본딩 1",
+  "Bond 2": "본딩 2",
   "Pair a controller": "컨트롤러 페어링",
   "Move pairing": "페어링 이동",
   "Swap with": "교환할 슬롯",
@@ -4793,7 +4799,7 @@ const i18nKo = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "USB 페어링에는 WebHID를 지원하는 브라우저(Chrome 또는 Edge)가 필요합니다.",
   "Pair controller {0} into slot {1} of this puck?": "컨트롤러 {0}을(를) 이 수신기의 슬롯 {1}에 페어링하시겠습니까?",
   "The controller in that slot now loses its pairing.": "그 슬롯에 있던 컨트롤러는 페어링이 해제됩니다.",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "컨트롤러는 {0}와(과)의 페어링을 잊습니다(다른 수신기 하나는 유지).",
+  "The controller bond {0} forgets its pairing with {1}.": "컨트롤러 본딩 {0}에 있던 {1}와(과)의 페어링이 지워집니다.",
   "The controller restarts wireless and the puck reboots.": "컨트롤러는 무선으로 다시 시작하고 수신기는 재부팅됩니다.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "슬롯 {0}과 슬롯 {1}의 페어링을 교환하시겠습니까? 완료 후 수신기가 재부팅됩니다.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "단일 HID Xbox Series X: GIP 데이터 인터페이스만 사용합니다. 인터페이스가 여러 개인 장치를 거부하는 호스트나 게임용입니다.",
@@ -6691,6 +6697,9 @@ const i18nJa = {
   "Digital press at": "デジタル押下位置",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Xbox と PlayStation のタイプでは、デジタルトリガーをオンにすると各トリガーはこの位置を境に「離した」か「最後まで引いた」のどちらかになります。",
   "Pair over USB into": "USB でペアリングする先",
+  "Controller bond": "コントローラーのボンド",
+  "Bond 1": "ボンド 1",
+  "Bond 2": "ボンド 2",
   "Pair a controller": "コントローラーをペアリング",
   "Move pairing": "ペアリングの移動",
   "Swap with": "入れ替え先",
@@ -6699,7 +6708,7 @@ const i18nJa = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "USB でのペアリングには WebHID 対応ブラウザー（Chrome または Edge）が必要です。",
   "Pair controller {0} into slot {1} of this puck?": "コントローラー {0} をこのレシーバーのスロット {1} にペアリングしますか？",
   "The controller in that slot now loses its pairing.": "そのスロットのコントローラーはペアリングが外れます。",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "コントローラーは {0} とのペアリングを忘れます（もう1台のレシーバーは保持します）。",
+  "The controller bond {0} forgets its pairing with {1}.": "コントローラーのボンド {0} にある {1} とのペアリングは消えます。",
   "The controller restarts wireless and the puck reboots.": "コントローラーはワイヤレスで再起動し、レシーバーは再起動します。",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "スロット {0} とスロット {1} のペアリングを入れ替えますか？その後レシーバーは再起動します。",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "単一HID の Xbox Series X：GIP データインターフェイスのみを使用します。複数のインターフェイスを持つデバイスを受け付けないホストやゲーム向けです。",
@@ -8597,6 +8606,9 @@ const i18nZhHans = {
   "Digital press at": "数字按下位置",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "在 Xbox 和 PlayStation 类型上，数字扳机会让每个扳机以此位置为界只读作松开或完全按下。",
   "Pair over USB into": "通过 USB 配对到",
+  "Controller bond": "手柄绑定",
+  "Bond 1": "绑定 1",
+  "Bond 2": "绑定 2",
   "Pair a controller": "配对手柄",
   "Move pairing": "移动配对",
   "Swap with": "交换对象",
@@ -8605,7 +8617,7 @@ const i18nZhHans = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "通过 USB 配对需要支持 WebHID 的浏览器（Chrome 或 Edge）。",
   "Pair controller {0} into slot {1} of this puck?": "将手柄 {0} 配对到此接收器的槽位 {1}？",
   "The controller in that slot now loses its pairing.": "该槽位原有的手柄将失去配对。",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "手柄将忘记与 {0} 的配对（保留另一个接收器）。",
+  "The controller bond {0} forgets its pairing with {1}.": "手柄绑定 {0} 中与 {1} 的配对将被清除。",
   "The controller restarts wireless and the puck reboots.": "手柄将以无线方式重启，接收器也会重启。",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "交换槽位 {0} 和槽位 {1} 的配对？之后接收器会重启。",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "单 HID Xbox Series X：只使用 GIP 数据接口，适用于拒绝多接口设备的主机或游戏。",
@@ -10503,6 +10515,9 @@ const i18nEs = {
   "Digital press at": "Pulsación digital al",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "En los tipos Xbox y PlayStation, Gatillos digitales hace que cada gatillo se lea como suelto o pulsado a fondo a partir de este punto.",
   "Pair over USB into": "Emparejar por USB en",
+  "Controller bond": "Vínculo del mando",
+  "Bond 1": "Vínculo 1",
+  "Bond 2": "Vínculo 2",
   "Pair a controller": "Emparejar un mando",
   "Move pairing": "Mover emparejamiento",
   "Swap with": "Intercambiar con",
@@ -10511,7 +10526,7 @@ const i18nEs = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Emparejar por USB requiere un navegador con WebHID (Chrome o Edge).",
   "Pair controller {0} into slot {1} of this puck?": "¿Emparejar el mando {0} en la ranura {1} de este receptor?",
   "The controller in that slot now loses its pairing.": "El mando de esa ranura pierde su emparejamiento.",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "El mando olvida su emparejamiento con {0} (conserva otro receptor).",
+  "The controller bond {0} forgets its pairing with {1}.": "El vínculo {0} del mando olvida su emparejamiento con {1}.",
   "The controller restarts wireless and the puck reboots.": "El mando se reinicia en modo inalámbrico y el receptor se reinicia.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "¿Intercambiar los emparejamientos de la ranura {0} y la ranura {1}? Después el receptor se reinicia.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Xbox Series X de HID único: solo la interfaz de datos GIP, para hosts o juegos que rechazan un dispositivo con varias interfaces.",
@@ -12409,6 +12424,9 @@ const i18nDe = {
   "Digital press at": "Digital gedrückt bei",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Bei den Typen Xbox und PlayStation lässt Digitale Trigger jeden Trigger ab diesem Punkt nur als losgelassen oder voll durchgezogen gelten.",
   "Pair over USB into": "Per USB koppeln in",
+  "Controller bond": "Controller-Bindung",
+  "Bond 1": "Bindung 1",
+  "Bond 2": "Bindung 2",
   "Pair a controller": "Controller koppeln",
   "Move pairing": "Kopplung verschieben",
   "Swap with": "Tauschen mit",
@@ -12417,7 +12435,7 @@ const i18nDe = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Koppeln per USB braucht einen Browser mit WebHID (Chrome oder Edge).",
   "Pair controller {0} into slot {1} of this puck?": "Controller {0} in Steckplatz {1} dieses Pucks koppeln?",
   "The controller in that slot now loses its pairing.": "Der Controller in diesem Steckplatz verliert seine Kopplung.",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "Der Controller vergisst seine Kopplung mit {0} (einen anderen Puck behält er).",
+  "The controller bond {0} forgets its pairing with {1}.": "Die Controller-Bindung {0} vergisst ihre Kopplung mit {1}.",
   "The controller restarts wireless and the puck reboots.": "Der Controller startet kabellos neu und der Puck startet neu.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Kopplungen von Steckplatz {0} und Steckplatz {1} tauschen? Der Puck startet danach neu.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Xbox Series X als Single-HID: nur die GIP-Datenschnittstelle, für Hosts oder Spiele, die ein Gerät mit mehreren Schnittstellen ablehnen.",
@@ -14315,6 +14333,9 @@ const i18nFr = {
   "Digital press at": "Appui numérique à",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Sur les types Xbox et PlayStation, Gâchettes numériques fait lire chaque gâchette soit relâchée, soit enfoncée à fond à partir de ce point.",
   "Pair over USB into": "Appairer en USB dans",
+  "Controller bond": "Lien de la manette",
+  "Bond 1": "Lien 1",
+  "Bond 2": "Lien 2",
   "Pair a controller": "Appairer une manette",
   "Move pairing": "Déplacer l'appairage",
   "Swap with": "Échanger avec",
@@ -14323,7 +14344,7 @@ const i18nFr = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "L'appairage en USB nécessite un navigateur avec WebHID (Chrome ou Edge).",
   "Pair controller {0} into slot {1} of this puck?": "Appairer la manette {0} dans l'emplacement {1} de ce récepteur ?",
   "The controller in that slot now loses its pairing.": "La manette de cet emplacement perd son appairage.",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "La manette oublie son appairage avec {0} (elle garde un autre récepteur).",
+  "The controller bond {0} forgets its pairing with {1}.": "Le lien {0} de la manette oublie son appairage avec {1}.",
   "The controller restarts wireless and the puck reboots.": "La manette redémarre en sans-fil et le récepteur redémarre.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Échanger les appairages des emplacements {0} et {1} ? Le récepteur redémarre ensuite.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Xbox Series X en HID unique : seule l'interface de données GIP, pour les hôtes ou jeux qui refusent un appareil à plusieurs interfaces.",
@@ -16221,6 +16242,9 @@ const i18nPtBR = {
   "Digital press at": "Pressão digital em",
   "On the Xbox and PlayStation types, Digital triggers makes each trigger read either released or fully pulled at this point.": "Nos tipos Xbox e PlayStation, Gatilhos digitais faz cada gatilho ser lido como solto ou totalmente puxado a partir deste ponto.",
   "Pair over USB into": "Parear por USB em",
+  "Controller bond": "Vínculo do controle",
+  "Bond 1": "Vínculo 1",
+  "Bond 2": "Vínculo 2",
   "Pair a controller": "Parear um controle",
   "Move pairing": "Mover pareamento",
   "Swap with": "Trocar com",
@@ -16229,7 +16253,7 @@ const i18nPtBR = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Parear por USB exige um navegador com WebHID (Chrome ou Edge).",
   "Pair controller {0} into slot {1} of this puck?": "Parear o controle {0} no slot {1} deste receptor?",
   "The controller in that slot now loses its pairing.": "O controle desse slot perde o pareamento.",
-  "The controller forgets its pairing with {0} (it keeps one other puck).": "O controle esquece o pareamento com {0} (mantém outro receptor).",
+  "The controller bond {0} forgets its pairing with {1}.": "O vínculo {0} do controle esquece o pareamento com {1}.",
   "The controller restarts wireless and the puck reboots.": "O controle reinicia no modo sem fio e o receptor reinicia.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Trocar os pareamentos do slot {0} e do slot {1}? O receptor reinicia em seguida.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Xbox Series X de HID único: apenas a interface de dados GIP, para hosts ou jogos que rejeitam um dispositivo com várias interfaces.",
@@ -23424,11 +23448,13 @@ async function pairOverUsb(){
     }
     try{
       const st = await sc2Bonds(dev);
-      const cslot = sc2PickSlot(st, ps);
+      // the controller's bond slot: the one picked on the page, or Auto (this puck's bond, an empty one, the unused one)
+      const want = +(($("#devPairBond") || {}).value ?? -1);
+      const cslot = want === 0 || want === 1 ? want : sc2PickSlot(st, ps);
       const lost = st.bonds[cslot] && st.bonds[cslot].name !== ps ? st.bonds[cslot].name : "";
       if(!confirm(i18nDialog("Pair controller " + cs + " into slot " + (slot + 1) + " of this puck?"
         + (slots[slot] ? "\n\nThe controller in that slot now loses its pairing." : "")
-        + (lost ? "\n\nThe controller forgets its pairing with " + lost + " (it keeps one other puck)." : "")
+        + (lost ? "\n\nThe controller bond " + (cslot + 1) + " forgets its pairing with " + lost + "." : "")
         + "\n\nThe controller restarts wireless and the puck reboots."))) return;
       const uuids = Array.from(crypto.getRandomValues(new Uint8Array(8)));
       // the puck side first: a controller bonded to a slot the puck never saved would beacon for nothing

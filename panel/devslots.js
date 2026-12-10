@@ -120,11 +120,13 @@ export async function pairOverUsb(){
     }
     try{
       const st = await sc2Bonds(dev);
-      const cslot = sc2PickSlot(st, ps);
+      // the controller's bond slot: the one picked on the page, or Auto (this puck's bond, an empty one, the unused one)
+      const want = +(($("#devPairBond") || {}).value ?? -1);
+      const cslot = want === 0 || want === 1 ? want : sc2PickSlot(st, ps);
       const lost = st.bonds[cslot] && st.bonds[cslot].name !== ps ? st.bonds[cslot].name : "";
       if(!confirm(i18nDialog("Pair controller " + cs + " into slot " + (slot + 1) + " of this puck?"
         + (slots[slot] ? "\n\nThe controller in that slot now loses its pairing." : "")
-        + (lost ? "\n\nThe controller forgets its pairing with " + lost + " (it keeps one other puck)." : "")
+        + (lost ? "\n\nThe controller bond " + (cslot + 1) + " forgets its pairing with " + lost + "." : "")
         + "\n\nThe controller restarts wireless and the puck reboots."))) return;
       const uuids = Array.from(crypto.getRandomValues(new Uint8Array(8)));
       // the puck side first: a controller bonded to a slot the puck never saved would beacon for nothing
