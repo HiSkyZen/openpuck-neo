@@ -87,14 +87,20 @@ uint16_t jc2_profile_appearance(void)
 const uint8_t *jc2_profile_cache_key(void)
 {
 	/*
-	 * 0x0007 (00c5af5d-...): the Pro Controller 2's, from ndeadly's
-	 * capture of a factory-firmware pad (the GATT layout mode 17 serves).
-	 * The GameCube controller's is not known: NULL keeps the derived one.
+	 * 0x0007 (00c5af5d-...): the GameCube controller's read from the
+	 * owner's pad by Read By Type (2026-12-10, the same before and after
+	 * pairing). The Pro Controller 2's is ndeadly's capture of a
+	 * factory-firmware pad, provisional until the owner's 2.x pad is read:
+	 * replace PRO2 then.
 	 */
 	static const uint8_t PRO2[8] = { 0x44, 0x3D, 0xD0, 0x15,
 					 0xF8, 0x9E, 0x93, 0x2E };
+	static const uint8_t GC[8] = { 0xE4, 0xA4, 0xD3, 0x2C,
+				       0x23, 0xC1, 0x19, 0x2E };
 
-	return s_profile == JC2_PROFILE_PRO2 ? PRO2 : NULL;
+	if (s_profile == JC2_PROFILE_PRO2)
+		return PRO2;
+	return s_profile == JC2_PROFILE_NSO_GC ? GC : NULL;
 }
 
 const uint8_t *jc2_profile_uuid(uint16_t handle)

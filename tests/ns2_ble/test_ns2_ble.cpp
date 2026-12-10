@@ -14,6 +14,7 @@
 #include "src/libjoycon2/jc2_ll_loopback.h"
 #include "src/libjoycon2/jc2_profile.h"
 #include "src/libjoycon2/joycon2.h"
+#include "gc_fixture.h"
 
 typedef std::vector<uint8_t> Bytes;
 
@@ -60,6 +61,16 @@ static Bytes uuidLe(const char *s)
 		p++;
 	}
 	return Bytes(b.rbegin(), b.rend());
+}
+
+static Bytes hexBytes(const char *s)
+{
+	Bytes b;
+	for (; s[0] && s[1]; s += 2) {
+		char h[3] = { s[0], s[1], 0 };
+		b.push_back((uint8_t)strtol(h, nullptr, 16));
+	}
+	return b;
 }
 
 struct Link {
@@ -296,16 +307,82 @@ static void testProfile(uint8_t profile)
 	Bytes ap = att(L, { 0x0A, 0x2F, 0x00 });
 	assert(ap.size() == 3 && ap[0] == 0x0B);
 	assert((ap[1] | ap[2] << 8) == (gc ? 0x0A82 : 0x03C4));
-	// 0x0007 GATT cache key: the Pro Controller 2's captured one; the
-	// GameCube controller's is unknown and stays a derived one
-	Bytes ck = att(L, { 0x0A, 0x07, 0x00 });
-	assert(ck.size() == 9 && ck[0] == 0x0B);
-	const uint8_t pro2Key[8] = { 0x44, 0x3D, 0xD0, 0x15,
-				     0xF8, 0x9E, 0x93, 0x2E };
-	if (gc)
-		assert(memcmp(ck.data() + 1, pro2Key, 8) != 0);
-	else
-		assert(memcmp(ck.data() + 1, pro2Key, 8) == 0);
+	// 0x0007 GATT cache key, as the console reads it: Read By Type of
+	// 00c5af5d-...-bd283, answered with the declaration's handle 0x0006 as
+	// every genuine pad does. GameCube: the owner's pad (fixture); Pro
+	// Controller 2: ndeadly's capture (0x0006 there too)
+	Bytes rbt = { 0x08, 0x01, 0x00, 0xFF, 0xFF };
+	Bytes c3u = uuidLe("00c5af5d-1964-4e30-8f51-1956f96bd283");
+	rbt.insert(rbt.end(), c3u.begin(), c3u.end());
+	Bytes ck = att(L, rbt);
+	assert(ck.size() == 12 && ck[0] == 0x09 && ck[1] == 10);
+	assert((ck[2] | ck[3] << 8) == 0x0006);
+	if (gc) {
+		assert(GC_CK_HANDLE == 0x0006);
+		assert(Bytes(ck.begin() + 4, ck.end()) == hexBytes(GC_CK_HEX));
+	} else {
+		assert(Bytes(ck.begin() + 4, ck.end()) ==
+		       hexBytes("443dd015f89e932e"));
+	}
+	// no Database Hash (0x2B2A): Attribute Not Found at the start handle
+	Bytes dh = att(L, { 0x08, 0x01, 0x00, 0xFF, 0xFF, 0x2A, 0x2B });
+	assert(dh == Bytes({ 0x01, 0x08, 0x01, 0x00, 0x0A }));
+	// a plain Read of each handle answers as the genuine GameCube
+	// controller's did (fixture): CCCDs and the GAP name / appearance,
+	// their declarations included; Read Not Permitted for the rest
+	for (const GcAttr &g : GC_ATTRS) {
+		Bytes r = att(L, { 0x0A, (uint8_t)g.h, (uint8_t)(g.h >> 8) });
+		if (g.len < 0) {
+			assert(r == Bytes({ 0x01, 0x0A, (uint8_t)g.h,
+					    (uint8_t)(g.h >> 8), 0x02 }));
+			continue;
+		}
+		assert(r.size() >= 1 && r[0] == 0x0B);
+		Bytes v(r.begin() + 1, r.end());
+		if (gc || g.h < 0x002C || g.h > 0x002F)
+			assert(v == hexBytes(g.hex));
+	}
+	// the attribute table: every handle 0x0001..0x0030 with the type the
+	// genuine pad shows (values and descriptors by their own UUID; the
+	// probe labels a declaration with its characteristic's / service's)
+	{
+		std::vector<Bytes> type(0x31);
+		uint16_t s = 1;
+		while (s <= 0x30) {
+			Bytes fi = att(L, { 0x04, (uint8_t)s, (uint8_t)(s >> 8),
+					    0x30, 0x00 });
+			if (fi[0] != 0x05)
+				break;
+			const size_t step = fi[1] == 1 ? 4 : 18;
+			uint16_t last = s;
+			for (size_t i = 2; i + step <= fi.size(); i += step) {
+				last = (uint16_t)(fi[i] | fi[i + 1] << 8);
+				type[last] = Bytes(fi.begin() + i + 2,
+						   fi.begin() + i + step);
+			}
+			s = (uint16_t)(last + 1);
+		}
+		for (const GcAttr &g : GC_ATTRS) {
+			const Bytes &t = type[g.h];
+			assert(!t.empty());
+			const bool decl = t == Bytes({ 0x00, 0x28 }) ||
+					  t == Bytes({ 0x03, 0x28 });
+			if (decl)
+				continue;
+			Bytes want = g.label[0] == '0' && g.label[1] == 'x' ?
+					     Bytes({ (uint8_t)strtol(g.label + 4,
+								     nullptr, 16),
+						     (uint8_t)strtol(
+							     std::string(g.label + 2, 2)
+								     .c_str(),
+							     nullptr, 16) }) :
+					     uuidLe(g.label);
+			if (gc || (g.h != 0x000D && g.h != 0x000E && g.h != 0x0011 &&
+				   g.h != 0x0012 && g.h != 0x0015 && g.h != 0x0016 &&
+				   g.h != 0x001D && g.h != 0x001E))
+				assert(t == want);
+		}
+	}
 
 	// commands on 0x0014, answers on 0x001A with the Bluetooth header
 	Bytes r = att(L, { 0x12, 0x1B, 0x00, 0x01, 0x00 }); // CCCD 0x001B

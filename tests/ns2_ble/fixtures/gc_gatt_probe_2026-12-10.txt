@@ -1,0 +1,131 @@
+connected to the probe
+SCAN for PID 0x2073 - press the controller's sync button now (60 s)
+SEEN e0:ef:bf:54:2e:82 type 0 PID 0x2073 rssi -43
+CONNECTED (handle 0)
+RESULT plain.cache_c3 read_by_type handle=0x0006 len=8 value=e4a4d32c23c1192e
+RESULT plain.db_hash read_by_type ATT error 0x0a Attribute Not Found (handle 0x0001)
+RESULT plain.h0007 read 0x0007: ATT error 0x02 Read Not Permitted
+MTU 23
+DUMP 48 attributes
+ATTR 0x0001 00c5af5d-1964-4e30-8f51-1956f96bd280 read: 0x02 Read Not Permitted
+ATTR 0x0002 00c5af5d-1964-4e30-8f51-1956f96bd281 read: 0x02 Read Not Permitted
+ATTR 0x0003 00c5af5d-1964-4e30-8f51-1956f96bd281 read: 0x02 Read Not Permitted
+ATTR 0x0004 00c5af5d-1964-4e30-8f51-1956f96bd282 read: 0x02 Read Not Permitted
+ATTR 0x0005 00c5af5d-1964-4e30-8f51-1956f96bd282 read: 0x02 Read Not Permitted
+ATTR 0x0006 00c5af5d-1964-4e30-8f51-1956f96bd283 read: 0x02 Read Not Permitted
+ATTR 0x0007 00c5af5d-1964-4e30-8f51-1956f96bd283 read: 0x02 Read Not Permitted
+ATTR 0x0008 ab7de9be-89fe-49ad-828f-118f09df7fd0 read: 0x02 Read Not Permitted
+ATTR 0x0009 ab7de9be-89fe-49ad-828f-118f09df7fd2 read: 0x02 Read Not Permitted
+ATTR 0x000a ab7de9be-89fe-49ad-828f-118f09df7fd2 read: 0x02 Read Not Permitted
+ATTR 0x000b 0x2902 len=2 0000
+ATTR 0x000c 679d5510-5a24-4dee-9557-95df80486ecb read: 0x02 Read Not Permitted
+ATTR 0x000d 8261cba1-9435-420c-84d6-f0c75a2c8e4d read: 0x02 Read Not Permitted
+ATTR 0x000e 8261cba1-9435-420c-84d6-f0c75a2c8e4d read: 0x02 Read Not Permitted
+ATTR 0x000f 0x2902 len=2 0000
+ATTR 0x0010 679d5510-5a24-4dee-9557-95df80486ecb read: 0x02 Read Not Permitted
+ATTR 0x0011 3f8fb670-ab25-45bf-b540-38c72834d064 read: 0x02 Read Not Permitted
+ATTR 0x0012 3f8fb670-ab25-45bf-b540-38c72834d064 read: 0x02 Read Not Permitted
+ATTR 0x0013 649d4ac9-8eb7-4e6c-af44-1ea54fe5f005 read: 0x02 Read Not Permitted
+ATTR 0x0014 649d4ac9-8eb7-4e6c-af44-1ea54fe5f005 read: 0x02 Read Not Permitted
+ATTR 0x0015 af95885e-44b3-4a24-9cf0-483cc129469a read: 0x02 Read Not Permitted
+ATTR 0x0016 af95885e-44b3-4a24-9cf0-483cc129469a read: 0x02 Read Not Permitted
+ATTR 0x0017 4147423d-fdae-4df7-a4f7-d23e5df59f8d read: 0x02 Read Not Permitted
+ATTR 0x0018 4147423d-fdae-4df7-a4f7-d23e5df59f8d read: 0x02 Read Not Permitted
+ATTR 0x0019 c765a961-d9d8-4d36-a20a-5315b111836a read: 0x02 Read Not Permitted
+ATTR 0x001a c765a961-d9d8-4d36-a20a-5315b111836a read: 0x02 Read Not Permitted
+ATTR 0x001b 0x2902 len=2 0000
+ATTR 0x001c b746df8c-f358-495b-9cd2-e3bbeda4f979 read: 0x02 Read Not Permitted
+ATTR 0x001d 46f6ad29-cdaf-4569-a2fe-339020b94604 read: 0x02 Read Not Permitted
+ATTR 0x001e 46f6ad29-cdaf-4569-a2fe-339020b94604 read: 0x02 Read Not Permitted
+ATTR 0x001f 0x2902 len=2 0000
+ATTR 0x0020 b746df8c-f358-495b-9cd2-e3bbeda4f979 read: 0x02 Read Not Permitted
+ATTR 0x0021 d3bd69d2-841c-4241-ab15-f86f406d2a80 read: 0x02 Read Not Permitted
+ATTR 0x0022 d3bd69d2-841c-4241-ab15-f86f406d2a80 read: 0x02 Read Not Permitted
+ATTR 0x0023 0x2902 len=2 0000
+ATTR 0x0024 b746df8c-f358-495b-9cd2-e3bbeda4f979 read: 0x02 Read Not Permitted
+ATTR 0x0025 ab7de9be-89fe-49ad-828f-118f09df7fde read: 0x02 Read Not Permitted
+ATTR 0x0026 ab7de9be-89fe-49ad-828f-118f09df7fde read: 0x02 Read Not Permitted
+ATTR 0x0027 0x2902 len=2 0000
+ATTR 0x0028 679d5510-5a24-4dee-9557-95df80486ecb read: 0x02 Read Not Permitted
+ATTR 0x0029 ab7de9be-89fe-49ad-828f-118f09df7fdf read: 0x02 Read Not Permitted
+ATTR 0x002a ab7de9be-89fe-49ad-828f-118f09df7fdf read: 0x02 Read Not Permitted
+ATTR 0x002b 0x1800 read: 0x02 Read Not Permitted
+ATTR 0x002c 0x2a00 len=10 4465766963654e616d65
+ATTR 0x002d 0x2a00 len=10 4465766963654e616d65
+ATTR 0x002e 0x2a01 len=2 820a
+ATTR 0x002f 0x2a01 len=2 820a
+ATTR 0x0030 0x1801 read: 0x02 Read Not Permitted
+DONE
+SCAN for PID 0x2073 - press the controller's sync button now (60 s)
+SEEN e0:ef:bf:54:2e:82 type 0 PID 0x2073 rssi -40
+CONNECTED (handle 0)
+RESULT plain.cache_c3 read_by_type handle=0x0006 len=8 value=e4a4d32c23c1192e
+RESULT plain.db_hash read_by_type ATT error 0x0a Attribute Not Found (handle 0x0001)
+RESULT plain.h0007 read 0x0007: ATT error 0x02 Read Not Permitted
+MTU 23
+DUMP 48 attributes
+ATTR 0x0001 00c5af5d-1964-4e30-8f51-1956f96bd280 read: 0x02 Read Not Permitted
+ATTR 0x0002 00c5af5d-1964-4e30-8f51-1956f96bd281 read: 0x02 Read Not Permitted
+ATTR 0x0003 00c5af5d-1964-4e30-8f51-1956f96bd281 read: 0x02 Read Not Permitted
+ATTR 0x0004 00c5af5d-1964-4e30-8f51-1956f96bd282 read: 0x02 Read Not Permitted
+ATTR 0x0005 00c5af5d-1964-4e30-8f51-1956f96bd282 read: 0x02 Read Not Permitted
+ATTR 0x0006 00c5af5d-1964-4e30-8f51-1956f96bd283 read: 0x02 Read Not Permitted
+ATTR 0x0007 00c5af5d-1964-4e30-8f51-1956f96bd283 read: 0x02 Read Not Permitted
+ATTR 0x0008 ab7de9be-89fe-49ad-828f-118f09df7fd0 read: 0x02 Read Not Permitted
+ATTR 0x0009 ab7de9be-89fe-49ad-828f-118f09df7fd2 read: 0x02 Read Not Permitted
+ATTR 0x000a ab7de9be-89fe-49ad-828f-118f09df7fd2 read: 0x02 Read Not Permitted
+ATTR 0x000b 0x2902 len=2 0000
+ATTR 0x000c 679d5510-5a24-4dee-9557-95df80486ecb read: 0x02 Read Not Permitted
+ATTR 0x000d 8261cba1-9435-420c-84d6-f0c75a2c8e4d read: 0x02 Read Not Permitted
+ATTR 0x000e 8261cba1-9435-420c-84d6-f0c75a2c8e4d read: 0x02 Read Not Permitted
+ATTR 0x000f 0x2902 len=2 0000
+ATTR 0x0010 679d5510-5a24-4dee-9557-95df80486ecb read: 0x02 Read Not Permitted
+ATTR 0x0011 3f8fb670-ab25-45bf-b540-38c72834d064 read: 0x02 Read Not Permitted
+ATTR 0x0012 3f8fb670-ab25-45bf-b540-38c72834d064 read: 0x02 Read Not Permitted
+ATTR 0x0013 649d4ac9-8eb7-4e6c-af44-1ea54fe5f005 read: 0x02 Read Not Permitted
+ATTR 0x0014 649d4ac9-8eb7-4e6c-af44-1ea54fe5f005 read: 0x02 Read Not Permitted
+ATTR 0x0015 af95885e-44b3-4a24-9cf0-483cc129469a read: 0x02 Read Not Permitted
+ATTR 0x0016 af95885e-44b3-4a24-9cf0-483cc129469a read: 0x02 Read Not Permitted
+ATTR 0x0017 4147423d-fdae-4df7-a4f7-d23e5df59f8d read: 0x02 Read Not Permitted
+ATTR 0x0018 4147423d-fdae-4df7-a4f7-d23e5df59f8d read: 0x02 Read Not Permitted
+ATTR 0x0019 c765a961-d9d8-4d36-a20a-5315b111836a read: 0x02 Read Not Permitted
+ATTR 0x001a c765a961-d9d8-4d36-a20a-5315b111836a read: 0x02 Read Not Permitted
+ATTR 0x001b 0x2902 len=2 0000
+ATTR 0x001c b746df8c-f358-495b-9cd2-e3bbeda4f979 read: 0x02 Read Not Permitted
+ATTR 0x001d 46f6ad29-cdaf-4569-a2fe-339020b94604 read: 0x02 Read Not Permitted
+ATTR 0x001e 46f6ad29-cdaf-4569-a2fe-339020b94604 read: 0x02 Read Not Permitted
+ATTR 0x001f 0x2902 len=2 0000
+ATTR 0x0020 b746df8c-f358-495b-9cd2-e3bbeda4f979 read: 0x02 Read Not Permitted
+ATTR 0x0021 d3bd69d2-841c-4241-ab15-f86f406d2a80 read: 0x02 Read Not Permitted
+ATTR 0x0022 d3bd69d2-841c-4241-ab15-f86f406d2a80 read: 0x02 Read Not Permitted
+ATTR 0x0023 0x2902 len=2 0000
+ATTR 0x0024 b746df8c-f358-495b-9cd2-e3bbeda4f979 read: 0x02 Read Not Permitted
+ATTR 0x0025 ab7de9be-89fe-49ad-828f-118f09df7fde read: 0x02 Read Not Permitted
+ATTR 0x0026 ab7de9be-89fe-49ad-828f-118f09df7fde read: 0x02 Read Not Permitted
+ATTR 0x0027 0x2902 len=2 0000
+ATTR 0x0028 679d5510-5a24-4dee-9557-95df80486ecb read: 0x02 Read Not Permitted
+ATTR 0x0029 ab7de9be-89fe-49ad-828f-118f09df7fdf read: 0x02 Read Not Permitted
+ATTR 0x002a ab7de9be-89fe-49ad-828f-118f09df7fdf read: 0x02 Read Not Permitted
+ATTR 0x002b 0x1800 read: 0x02 Read Not Permitted
+ATTR 0x002c 0x2a00 len=10 4465766963654e616d65
+ATTR 0x002d 0x2a00 len=10 4465766963654e616d65
+ATTR 0x002e 0x2a01 len=2 820a
+ATTR 0x002f 0x2a01 len=2 820a
+ATTR 0x0030 0x1801 read: 0x02 Read Not Permitted
+PAIR cmd write 0x0013, response 0x0019 (CCCD 0x001b)
+PAIR -> 15910101000e000000029769d661a4d39769d661a4d3
+PAIR <- 0x001a 1501010110780000010401822e54bfefe0
+PAIR -> 15910104001100000032581bbeec37073cc8eb10a8f52ca828
+PAIR <- 0x001a 1501010410780000015cf6ee792cdf05e1ba2b6325c41a5f10
+PAIR B1 = 5cf6ee792cdf05e1ba2b6325c41a5f
+PAIR LTK = 6eaef5c7c0e802dd72c0738d3136f7
+PAIR -> 15910102001100000071acf81c2b25eb6bf0a334188f4cdbb0
+PAIR <- 0x001a 150101021078000001331b60ebe23c5d110fb907eef1dfe834
+PAIR challenge answer matches
+PAIR -> 159101030001000000
+PAIR <- 0x001a 150101031078000001
+ENC link security level 2
+RESULT encrypted.cache_c3 read_by_type handle=0x0006 len=8 value=e4a4d32c23c1192e
+RESULT encrypted.db_hash read_by_type ATT error 0x0a Attribute Not Found (handle 0x0001)
+RESULT encrypted.h0007 read 0x0007: ATT error 0x02 Read Not Permitted
+DONE

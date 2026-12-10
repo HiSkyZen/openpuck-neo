@@ -606,7 +606,17 @@ static void att_handle_read_by_type(jc2_ll_conn_t *c, const uint8_t *att,
 			break;
 		if (rpos + elen > max_rsp)
 			break;
-		jc2_write_u16_le(&rsp[rpos], a->handle);
+		/*
+		 * OpenPuck-Neo local patch: every genuine Switch 2 controller
+		 * answers Read By Type of the cache service's values with the
+		 * characteristic declaration's handle (0x0002 / 0x0006 in
+		 * ndeadly's captures and the owner's GameCube controller)
+		 */
+		jc2_write_u16_le(&rsp[rpos],
+				 (jc2_profile_get() != JC2_PROFILE_JOYCON &&
+				  a->kind == ATTR_VAL128 && a->handle <= 0x0007u) ?
+					 (uint16_t)(a->handle - 1u) :
+					 a->handle);
 		memcpy(&rsp[rpos + 2u], aval, avlen);
 		rpos = (uint16_t)(rpos + elen);
 	}
@@ -699,6 +709,25 @@ static void att_handle_read(jc2_ll_conn_t *c, const uint8_t *att, uint16_t len,
 		return;
 	}
 	a = &JC2_GATT_TABLE[hdl - 1u];
+	if (jc2_profile_get() != JC2_PROFILE_JOYCON) {
+		/*
+		 * OpenPuck-Neo local patch: a plain Read / Read Blob on the
+		 * genuine Pro Controller 2 / GameCube controller answers only
+		 * the CCCDs and the GAP name / appearance, each characteristic
+		 * declaration there reading as its value; every other handle
+		 * is Read Not Permitted (the owner's pads, 2026-12-10, a
+		 * central's full table read). The console reads with Read By
+		 * Type, which is unchanged.
+		 */
+		if (a->kind == ATTR_CHAR_DECL16 &&
+		    hdl + 1u <= JC2_GATT_ATTR_COUNT &&
+		    JC2_GATT_TABLE[hdl].kind == ATTR_VAL16)
+			a = &JC2_GATT_TABLE[hdl];
+		else if (a->kind != ATTR_CCCD && a->kind != ATTR_VAL16) {
+			send_att_error(c, op, hdl, ATT_ERR_READ_NOT_PERM);
+			return;
+		}
+	}
 	err = read_attr_value(c, a, cbs, aval, &avlen);
 	if (err != 0u) {
 		send_att_error(c, op, hdl, err);
