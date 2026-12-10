@@ -59,8 +59,11 @@ EXTRA_FLAGS ?=
 # string must survive a multi-packet GET that the Adafruit core truncates at 32 characters.
 # flash_nrf5x_write / flash_nrf5x_flush are wrapped by flash_yield.cpp: the controller poll runs between the flash
 # page write-backs of a settings save instead of stopping for the whole ~700 ms (every save dropped the controller).
+# dcd_edpt_xfer and tud_control_xfer are wrapped by mode_gc_adapter.cpp (GameCube adapter, mode 19), with
+# usbd_control_xfer_cb above: the genuine adapter's bMaxPacketSize0 is 8, and the core's EP0 runs at 64, so the
+# wraps send each EP0 data piece as 8-byte packets (ep0_pack.h, tests/ep0_pack).
 RF_JOURNAL_BASE ?= 0x86000
-OPENPUCK_LINK_FLAGS ?= -Wl,--wrap=tud_vendor_control_xfer_cb -Wl,--wrap=tud_descriptor_device_cb -Wl,--wrap=tud_descriptor_string_cb -Wl,--wrap=tud_descriptor_bos_cb -Wl,--wrap=usbd_control_xfer_cb -Wl,--wrap=xTaskCreate -Wl,--wrap=flash_nrf5x_write -Wl,--wrap=flash_nrf5x_flush -Wl,--section-start=.rf_journal_guard=$(RF_JOURNAL_BASE)
+OPENPUCK_LINK_FLAGS ?= -Wl,--wrap=tud_vendor_control_xfer_cb -Wl,--wrap=tud_descriptor_device_cb -Wl,--wrap=tud_descriptor_string_cb -Wl,--wrap=tud_descriptor_bos_cb -Wl,--wrap=usbd_control_xfer_cb -Wl,--wrap=xTaskCreate -Wl,--wrap=flash_nrf5x_write -Wl,--wrap=flash_nrf5x_flush -Wl,--wrap=dcd_edpt_xfer -Wl,--wrap=tud_control_xfer -Wl,--section-start=.rf_journal_guard=$(RF_JOURNAL_BASE)
 # Size over speed. The core's default -Ofast (with its raised inline limit) made the image ~100 KB larger, and a
 # WebUSB update caps the app at 368 KB (FWUP_MAX_IMG in fw_update.cpp). -ffast-math keeps the float semantics
 # -Ofast had. The timing-sensitive files opt back into -O2 with a pragma at their top (rf_link, radio, haptics,

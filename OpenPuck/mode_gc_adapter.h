@@ -16,3 +16,8 @@ extern GcAdapterController g_gcAdapterCtl;
 
 // mode 19's IF0 descriptor block as served (guard + host test)
 const uint8_t *gcAdapterFuncDesc(uint16_t *len);
+
+// EP0 at 8 bytes (ep0_pack.h): usbd_control_xfer_cb's wrap (xinput_usb.cpp)
+// asks this first. true = an inner packet's completion, kept from TinyUSB;
+// otherwise *length is the piece's whole length.
+bool gcAdapterEp0Done(uint8_t rhport, uint8_t ep, uint32_t *length);

@@ -1,4 +1,5 @@
 #include "xinput_auth.h"
+#include "mode_gc_adapter.h"
 
 static uint32_t g_received;
 static bool g_receiveOk;
@@ -16,6 +17,11 @@ extern "C" bool __wrap_usbd_control_xfer_cb(uint8_t rhport, uint8_t ep,
 					    xfer_result_t result,
 					    uint32_t length)
 {
+	// mode 19 moves EP0 data in 8-byte packets (ep0_pack.h)
+	if (ep == 0 || ep == 0x80) {
+		if (gcAdapterEp0Done(rhport, ep, &length))
+			return true;
+	}
 	// TinyUSB's DATA callback omits actual length and also runs for a short
 	// OUT packet. XSM3 challenges fit in one EP0 packet (34/22 < 64).
 	g_received = length;

@@ -871,6 +871,42 @@ static void stringDescriptors()
 					CHECK(descriptor[1] == 'M' &&
 					      descriptor[7] == '0' &&
 					      descriptor[8] == 0x0001);
+				} else if (modeIsNs2Usb(mode) &&
+					   (index == 0 || index >= 4)) {
+					// ... and the genuine pads' other
+					// strings (ns2_usb_desc.h): three
+					// LANGIDs, 4 "Config_0", 5 "If_Hid",
+					// 6 the product; past 6 none
+					CHECK(stringDelegations == before);
+					static const char *const want[7] = {
+						nullptr, nullptr, nullptr,
+						nullptr, "Config_0", "If_Hid",
+						nullptr
+					};
+					if (index == 0) {
+						CHECK(descriptor &&
+						      descriptor[0] == 0x0308 &&
+						      descriptor[1] == 0x0409 &&
+						      descriptor[2] == 0x0402 &&
+						      descriptor[3] == 0x0801);
+					} else if (index > 6) {
+						CHECK(descriptor == nullptr);
+					} else {
+						const char *w =
+							index == 6 ?
+								(mode == MODE_NSO_GC_USB ?
+									 "Nintendo GameCube Controller" :
+									 "Switch 2 Pro Controller") :
+								want[index];
+						const size_t n = strlen(w);
+						CHECK(descriptor &&
+						      descriptor[0] ==
+							      (0x0300 |
+							       (2 + 2 * n)));
+						for (size_t i = 0; i < n; i++)
+							CHECK(descriptor[1 + i] ==
+							      (uint8_t)w[i]);
+					}
 				} else {
 					CHECK(stringDelegations == before + 1);
 					CHECK(delegatedIndex == index);

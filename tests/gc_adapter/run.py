@@ -2,8 +2,9 @@
 OpenPuck/gc_adapter_proto.h against HIDMaestro's gamecube-adapter profile
 (fixtures/, MIT), a genuine adapter's descriptors and protocol rules.
 
-  - device descriptor: the genuine one except bMaxPacketSize0 (8 on the
-    adapter; the nRF52840 core's EP0 is fixed at 64);
+  - device descriptor: the genuine one byte for byte, bMaxPacketSize0 8
+    included (the firmware sends EP0 in 8-byte packets, tests/ep0_pack), and
+    the firmware's guard requires exactly it;
   - configuration (41 B), report descriptor (214 B), strings, attributes and
     power: byte for byte;
   - the validator the firmware runs before attach passes (wTotalLength,
@@ -58,14 +59,9 @@ typedef std::vector<uint8_t> Bytes;
 
 int main()
 {
-	// device: the header holds the genuine one; the core serves it with
-	// bMaxPacketSize0 64 (nRF52840 EP0), the only difference
+	// device: the header holds the genuine one, bMaxPacketSize0 8 included
 	assert(memcmp(GC_ADAPTER_DEVICE_DESC, G_DEV, 18) == 0);
-	uint8_t core[18];
-	memcpy(core, GC_ADAPTER_DEVICE_DESC, 18);
-	core[7] = 64;
 	assert(G_DEV[7] == 8);
-	assert(udcCheckDevice(core, 18) == UDC_OK);
 	assert(udcCheckDevice(GC_ADAPTER_DEVICE_DESC, 18) == UDC_OK);
 
 	// configuration + report descriptor: byte for byte
@@ -82,7 +78,7 @@ int main()
 	assert(c.size() == sizeof G_CFG && memcmp(c.data(), G_CFG, c.size()) == 0);
 	UdcInfo info;
 	memset(&info, 0, sizeof info);
-	assert(udcCheckConfig(core, c.data(),
+	assert(udcCheckConfig(GC_ADAPTER_DEVICE_DESC, c.data(),
 			      (uint16_t)c.size(), &info) == UDC_OK);
 	assert(info.numIf == 1 && !info.composite && info.if0Class == 3);
 	assert(info.epUsedIn == (1u << 1) && info.epUsedOut == (1u << 2));
