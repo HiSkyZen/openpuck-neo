@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenPuck NS2 GATT Probe</title>
+<style>
+  :root{color-scheme:light dark;--bg:#111418;--fg:#e6e6e6;--mut:#9aa3ad;--acc:#4aa3ff;--ok:#3fbf6f;--bad:#e05a5a;--card:#1a1f25;--line:#2a313a}
+  @media (prefers-color-scheme:light){:root{--bg:#f6f7f9;--fg:#15191e;--mut:#5b6570;--card:#fff;--line:#dde1e6}}
+  body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+  main{max-width:980px;margin:0 auto;padding:20px}
+  h1{font-size:20px;margin:0 0 4px} p{color:var(--mut);margin:4px 0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button{font:inherit;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.warn{border-color:var(--bad);color:var(--bad)}
+  button:disabled{opacity:.45;cursor:default}
+  .pill{padding:2px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+  .up{color:var(--ok);border-color:var(--ok)} .dn{color:var(--bad);border-color:var(--bad)}
+  pre{margin:0;white-space:pre-wrap;word-break:break-all;font:12px/1.4 ui-monospace,Consolas,monospace;max-height:420px;overflow:auto}
+  #results pre{max-height:none} .hit{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>OpenPuck NS2 GATT Probe</h1>
+  <p>Firmware for a <b>spare</b> nRF52840 board (tools/ns2_gatt_probe). It connects to a genuine Switch 2 controller in sync
+    mode as a BLE central and reads the GATT cache key at handle 0x0007 with ATT Read By Type, the way the console does.
+    Chrome or Edge, over https or localhost.</p>
+
+  <div class="card">
+    <div class="row">
+      <button id="connect" class="pri">Connect</button>
+      <span id="state" class="pill dn">disconnected</span>
+      <span id="devname" style="color:var(--mut)"></span>
+      <span style="flex:1"></span>
+      <button id="boot" class="warn" disabled title="Reboots the board into the UF2 bootloader (sends 0x0C, which OpenPuck firmware also accepts)">Reboot to UF2 bootloader</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="probe" disabled>Probe GameCube (no pairing)</button>
+      <button id="probePair" disabled>Probe GameCube + Nintendo pairing</button>
+      <button id="probePro" disabled>Probe Pro Controller 2 (no pairing)</button>
+      <button id="probeProPair" disabled>Probe Pro Controller 2 + Nintendo pairing</button>
+      <button id="probeJcL" disabled>Probe Joy-Con 2 (L)</button>
+      <button id="probeJcR" disabled>Probe Joy-Con 2 (R)</button>
+      <button id="probeAny" disabled>Probe any Switch 2 controller</button>
+      <button id="abort" disabled>Abort</button>
+      <button id="replay" disabled>Replay device log</button>
+      <button id="dl">Download log</button>
+    </div>
+    <p style="margin-top:10px">Click a probe button, then press the controller's sync button within 60 s.
+      "Nintendo pairing" may make the controller remember this board instead of the console: sync it with the Switch 2 again afterwards.</p>
+  </div>
+
+  <div class="card" id="results"><b>Results</b><pre id="res">—</pre></div>
+  <div class="card"><b>Log</b><pre id="log"></pre></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let dev=null, ifNum=0, epIn=0, epOut=0, reading=false, isProbe=false, text="", buf="";
+const results=[];
+function log(m){ text+=m+"\n"; const l=$("#log"); l.textContent=text.slice(-60000); l.scrollTop=l.scrollHeight; }
+function line(s){
+  log(s);
+  if(/^(RESULT|PAIR B1|PAIR LTK|ENC|MTU|SEEN|CONNECTED|DISCONNECTED|NOTE|DONE)/.test(s)){
+    results.push(s);
+    $("#res").innerHTML=results.map(r=>{
+      const e=r.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+      return /value=/.test(r)?`<span class="hit">${e}</span>`:e;
+    }).join("\n");
+  }
+}
+function setUi(on){
+  $("#state").textContent=on?"connected":"disconnected"; $("#state").className="pill "+(on?"up":"dn");
+  $("#boot").disabled=!on;
+  for(const id of ["probe","probePair","probePro","probeProPair","probeJcL","probeJcR","probeAny","abort","replay"]) $("#"+id).disabled=!(on&&isProbe);
+}
+async function connect(){
+  try{
+    dev=await navigator.usb.requestDevice({filters:[{vendorId:0x239A},{vendorId:0x28DE},{vendorId:0x1209}]});
+    await dev.open();
+    if(dev.configuration===null) await dev.selectConfiguration(1);
+    let found=null;
+    for(const itf of dev.configuration.interfaces){
+      const a=itf.alternate; if(a.interfaceClass!==0xFF) continue;
+      let bin=0,bout=0;
+      for(const e of a.endpoints){ if(e.type==="bulk"||e.type==="interrupt"){ if(e.direction==="in")bin=e.endpointNumber; else bout=e.endpointNumber; } }
+      if(bout){ found={ifNum:itf.interfaceNumber,epIn:bin,epOut:bout}; break; }
+    }
+    if(!found){ log("No WebUSB vendor interface on this device."); return; }
+    ({ifNum,epIn,epOut}=found);
+    await dev.claimInterface(ifNum);
+    isProbe=/GATT Probe/i.test(dev.productName||"");
+    $("#devname").textContent=`${dev.productName||"?"} (${dev.vendorId.toString(16).padStart(4,"0")}:${dev.productId.toString(16).padStart(4,"0")})`;
+    if(isProbe){
+      await dev.controlTransferOut({requestType:"class",recipient:"interface",request:0x22,value:0x01,index:ifNum});
+      reading=true; readLoop();
+      log("connected to the probe");
+    }else{
+      log("connected to a non-probe device: only the bootloader button applies (OpenPuck firmware takes 0x0C as 'reboot to UF2').");
+    }
+    setUi(true);
+  }catch(e){ log("connect failed: "+e.message); }
+}
+async function readLoop(){
+  const dec=new TextDecoder();
+  while(reading&&dev){
+    try{
+      const r=await dev.transferIn(epIn,512);
+      if(r.data&&r.data.byteLength){
+        buf+=dec.decode(r.data,{stream:true});
+        let i; while((i=buf.indexOf("\n"))>=0){ line(buf.slice(0,i)); buf=buf.slice(i+1); }
+      }
+    }catch(e){ if(reading) log("read stopped: "+e.message); break; }
+  }
+}
+async function send(b){ if(!dev) return; try{ await dev.transferOut(epOut,new Uint8Array(b)); }catch(e){ log("write err: "+e.message); } }
+function gone(){ reading=false; dev=null; setUi(false); log("device disconnected"); }
+navigator.usb&&navigator.usb.addEventListener("disconnect",e=>{ if(e.device===dev) gone(); });
+
+$("#connect").onclick=connect;
+$("#probe").onclick=()=>send([0x73]);
+$("#probePair").onclick=()=>{ if(confirm("The controller may forget its Switch 2 pairing and need syncing to the console again afterwards. Continue?")) send([0x70]); };
+$("#probePro").onclick=()=>send([0x6F]);
+$("#probeProPair").onclick=()=>{ if(confirm("The controller may forget its Switch 2 pairing and need syncing to the console again afterwards. Continue?")) send([0x6B]); };
+$("#probeJcL").onclick=()=>send([0x6C]);
+$("#probeJcR").onclick=()=>send([0x6A]);
+$("#probeAny").onclick=()=>send([0x61]);
+$("#abort").onclick=()=>send([0x78]);
+$("#replay").onclick=()=>send([0x72]);
+$("#boot").onclick=async()=>{ await send([0x0C]); log("bootloader reboot sent: a UF2 drive should appear in a few seconds"); };
+$("#dl").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"})); a.download="ns2_gatt_probe_"+new Date().toISOString().replace(/[:.]/g,"-")+".txt"; a.click(); };
+if(!navigator.usb) log("This browser has no WebUSB. Use Chrome or Edge over https or localhost.");
+</script>
+</body>
+</html>
