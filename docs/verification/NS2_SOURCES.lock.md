@@ -13,7 +13,7 @@ Recorded 2026-12-10.
 | [HIDMaestro](https://hidmaestro.org) | `5cf23115` | MIT | Captured descriptors used as golden fixtures: `tests/ns2_usb/fixtures/hidmaestro_switch2_pro.json`, `tests/gc_adapter/fixtures/hidmaestro_gamecube_adapter.json` |
 | libjoycon2 (vendored, `OpenPuck/src/libjoycon2`) | see its `NOTICE.md` | MIT | Link layer, ATT, pairing (fixed B1, LTK = A1 ^ B1); the Pro 2 / GameCube profile is an OpenPuck-Neo local patch listed in that `NOTICE.md` |
 | esp-cpp espp `switch2_pro` example | reference | MIT | Pairing exchange and the console's command list (cross-check) |
-| Owner's genuine pads (Pro Controller 2 fw 2.x, NSO GameCube controller) | read 2026-12-10 | measurements | USB device / configuration descriptors and strings (`tests/ns2_usb/fixtures/genuine_usb_2026-12-10.json`); Bluetooth advertising, GAP name and appearance |
+| Owner's genuine pads (Pro Controller 2 fw 2.x, NSO GameCube controller) | read 2026-12-10 | measurements | USB device / configuration descriptors and strings (`tests/ns2_usb/fixtures/genuine_usb_2026-12-10.json`); Bluetooth advertising, GAP name and appearance; the NSO GameCube controller's full GATT table, ATT read behaviour and `0x0007` cache key (`tests/ns2_ble/fixtures/gc_gatt_probe_2026-12-10.txt`, read with `tools/ns2_gatt_probe`) |
 | [jmonster/Switch2Kit](https://github.com/jmonster/Switch2Kit) | `1372b433` | facts only | GameCube Bluetooth rumble write form (cross-check) |
 | BlueRetro `br_wl_sw2.c` / `br_hidp_sw2.c` (darthcloud) | fetched 2026-12-10 | Apache-2.0, facts only | GameCube Bluetooth rumble write form (cross-check) |
 | [trevlars/switch2-controllers-linux](https://github.com/trevlars/switch2-controllers-linux) | `a0a36e6b` | MIT, facts only | Bluetooth command / GATT cross-check |

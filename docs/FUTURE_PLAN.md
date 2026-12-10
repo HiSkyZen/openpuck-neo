@@ -80,7 +80,7 @@ Still open:
 
 - All five modes are unverified on real consoles and need testing on a Switch 2 / Switch / Wii U / Dolphin.
 - NFC / amiibo (long-term plan), controller firmware update, and headset audio streaming (the Pro 2 USB audio interfaces carry silence) are not supported.
-- The NSO GameCube controller's Bluetooth GATT cache key (handle `0x0007`) is unknown and is derived.
+- The Pro Controller 2's Bluetooth GATT cache key (`0x0007`) is ndeadly's factory-firmware value, provisional until the owner's 2.x pad is read.
 - Pro Controller 2 USB audio endpoints are `0x08`/`0x88`, not `0x03`/`0x83` (nRF52840 hardware).
 
 References and licenses (exact revisions recorded in [verification/NS2_SOURCES.lock.md](verification/NS2_SOURCES.lock.md)):
