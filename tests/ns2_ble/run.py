@@ -4,7 +4,10 @@ through libjoycon2's loopback link layer as a virtual Switch 2.
 
 Checks per profile: the advertisement (the Pro Controller 2's equals the
 captured standard one, ndeadly bluetooth_interface.md), the four per-device
-characteristic UUIDs and the shared ones (same source), GAP name, the
+characteristic UUIDs and the shared ones (same source), the empty scan
+response, GAP name and appearance and the Pro Controller 2's 0x0007 cache key
+(the owner's genuine pads, 2026-12-10; ndeadly's capture), the GameCube
+controller's command after its 4 rumble bytes on 0x0016, the
 Bluetooth command header, the pairing exchange (15/01 answers the advertised
 address, 15/04 the fixed B1, 15/03 saves host + LTK = A1 ^ B1), 63-byte native
 input after the CCCD write, and rumble writes reaching the decoders. The

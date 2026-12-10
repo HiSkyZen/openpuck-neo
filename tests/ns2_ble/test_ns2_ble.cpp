@@ -202,6 +202,13 @@ static void start(uint8_t profile, Link &L, uint8_t mac[6], uint8_t adv[31])
 	assert(alen == 31);
 	if (profile)
 		assert(side == JC2_SIDE_RIGHT);
+	// the genuine Pro Controller 2 / GameCube controller answer a scan
+	// request with AdvA alone (owner's pads, 2026-12-10); the Joy-Con pair
+	// keeps its name there
+	if (profile)
+		assert(slen == 0);
+	else
+		assert(slen > 2 && srsp[1] == 0x09);
 	// CONNECT_IND from a console
 	uint8_t pay[34] = {};
 	const uint8_t console[6] = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66 };
@@ -281,11 +288,24 @@ static void testProfile(uint8_t profile)
 			       uuidLe("c765a961-d9d8-4d36-a20a-5315b111836a"));
 	}
 	assert(found == 4);
-	// GAP name
+	// GAP name and appearance: the genuine pads' (2026-12-10)
 	Bytes nm = att(L, { 0x0A, 0x2D, 0x00 });
 	assert(nm[0] == 0x0B);
 	assert(std::string(nm.begin() + 1, nm.end()) ==
-	       (gc ? "GameCube Controller" : "Pro Controller"));
+	       (gc ? "DeviceName" : "Nintendo Switch 2 Pro Controller"));
+	Bytes ap = att(L, { 0x0A, 0x2F, 0x00 });
+	assert(ap.size() == 3 && ap[0] == 0x0B);
+	assert((ap[1] | ap[2] << 8) == (gc ? 0x0A82 : 0x03C4));
+	// 0x0007 GATT cache key: the Pro Controller 2's captured one; the
+	// GameCube controller's is unknown and stays a derived one
+	Bytes ck = att(L, { 0x0A, 0x07, 0x00 });
+	assert(ck.size() == 9 && ck[0] == 0x0B);
+	const uint8_t pro2Key[8] = { 0x44, 0x3D, 0xD0, 0x15,
+				     0xF8, 0x9E, 0x93, 0x2E };
+	if (gc)
+		assert(memcmp(ck.data() + 1, pro2Key, 8) != 0);
+	else
+		assert(memcmp(ck.data() + 1, pro2Key, 8) == 0);
 
 	// commands on 0x0014, answers on 0x001A with the Bluetooth header
 	Bytes r = att(L, { 0x12, 0x1B, 0x00, 0x01, 0x00 }); // CCCD 0x001B
@@ -362,6 +382,30 @@ static void testProfile(uint8_t profile)
 		assert(ns2BlePro2Rumble(g_rumble.data(),
 					(uint16_t)g_rumble.size(), l, rr));
 		assert(l[0] == 0x50 && rr[0] == 0x50);
+	}
+	if (gc) {
+		// the Bluetooth writers' form [00][5x][motor][00][00]
+		// (BlueRetro, Switch2Kit): 1 runs, 2 stops, 0 is off
+		const uint8_t on[5] = { 0x00, 0x51, 0x01, 0x00, 0x00 };
+		const uint8_t stop[5] = { 0x00, 0x52, 0x02, 0x00, 0x00 };
+		const uint8_t off[5] = { 0x00, 0x53, 0x00, 0x00, 0x00 };
+		assert(ns2BleGcRumble(on, 5) == 1);
+		assert(ns2BleGcRumble(stop, 5) == 0);
+		assert(ns2BleGcRumble(off, 5) == 0);
+		// 0x0016: [00][4 rumble bytes][command] -- the command is
+		// answered and the rumble prefix reaches the app
+		g_rumble.clear();
+		L.notes.clear();
+		Bytes w16 = { 0x52, 0x16, 0x00, 0x00, 0x54, 0x01, 0x00, 0x00 };
+		Bytes c = cmd(0x10, 0x01, {});
+		w16.insert(w16.end(), c.begin(), c.end());
+		att(L, w16, false);
+		pump(L, 6);
+		jc2_poll(&g_dev, 600u);
+		Bytes a16 = lastNote(L, 0x001A);
+		assert(a16.size() >= 8 && a16[0] == 0x10 && a16[1] == 0x01);
+		assert(g_rumble.size() == 5 &&
+		       ns2BleGcRumble(g_rumble.data(), 5) == 1);
 	}
 	printf("ns2_ble: %s profile ok\n", gc ? "GameCube" : "Pro Controller 2");
 }

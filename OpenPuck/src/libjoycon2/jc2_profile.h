@@ -38,8 +38,12 @@ jc2_profile_t jc2_profile_get(void);
 
 /* The advertised / USB product ID of a side under the current profile. */
 uint16_t jc2_profile_pid(uint8_t side);
-/* GAP device name. */
+/* GAP device name (0x2A00). */
 const char *jc2_profile_name(uint8_t side);
+/* GAP appearance (0x2A01); 0 for the Joy-Con pair, as before. */
+uint16_t jc2_profile_appearance(void);
+/* The 8-byte 0x0007 GATT cache key the profile serves, or NULL for the derived one. */
+const uint8_t *jc2_profile_cache_key(void);
 /*
  * The 128-bit UUID (little-endian) the profile puts on handle, or NULL when
  * the handle keeps libjoycon2's Joy-Con UUID.

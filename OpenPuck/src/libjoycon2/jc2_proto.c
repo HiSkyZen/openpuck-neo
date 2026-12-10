@@ -413,6 +413,16 @@ const uint8_t *jc2_proto_unwrap_cmd(const uint8_t *buf, uint16_t *io_len)
 	len = *io_len;
 	if (is_valid_cmd_hdr(buf, len))
 		return buf;
+	/*
+	 * OpenPuck-Neo local patch: the NSO GameCube controller's 0x0016 is
+	 * [00][4 rumble bytes] ahead of the command (ndeadly
+	 * switch2_controller_research, bluetooth_interface.md)
+	 */
+	if (jc2_profile_get() == JC2_PROFILE_NSO_GC && len >= 13u &&
+	    is_valid_cmd_hdr(buf + 5u, (uint16_t)(len - 5u))) {
+		*io_len = (uint16_t)(len - 5u);
+		return buf + 5u;
+	}
 	if (len >= 25u && is_valid_cmd_hdr(buf + 17u, (uint16_t)(len - 17u))) {
 		*io_len = (uint16_t)(len - 17u);
 		return buf + 17u;
@@ -1083,17 +1093,24 @@ void jc2_proto_build_adv(const jc2_proto_state_t *st, uint8_t side,
 			      0x00, 0x00, 0x00, 0x00, 0x00,   0x00, 0x00, 0x0F,
 			      0x00, 0x00, 0x00, 0x00, 0x00,   0x00, 0x00 };
 	const char *nm = jc2_profile_name(s);
-	uint8_t nlen = (uint8_t)strlen(nm);
+	/*
+	 * OpenPuck-Neo local patch: the genuine Pro Controller 2 and NSO
+	 * GameCube controller answer a scan request with AdvA alone (owner's
+	 * pads, 2026-12-10: no name in the scan response)
+	 */
+	uint8_t nlen = jc2_profile_get() == JC2_PROFILE_JOYCON ?
+			       (uint8_t)strlen(nm) :
+			       0u;
 
 	if (st && reconnect && st->bond.has_host && st->bond.has_ltk[s])
 		memcpy(&adv31[17], st->bond.host_addr, 6);
 	if (adv_out)
 		memcpy(adv_out, adv31, sizeof(adv31));
-	if (scan_rsp_out) {
+	if (scan_rsp_out && nlen) {
 		scan_rsp_out[0] = (uint8_t)(nlen + 1u);
 		scan_rsp_out[1] = 0x09u;
 		memcpy(&scan_rsp_out[2], nm, nlen);
 	}
 	if (scan_rsp_len)
-		*scan_rsp_len = (uint8_t)(nlen + 2u);
+		*scan_rsp_len = nlen ? (uint8_t)(nlen + 2u) : 0u;
 }
