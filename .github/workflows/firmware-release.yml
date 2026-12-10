@@ -148,29 +148,18 @@ jobs:
             echo "- \`OpenPuck-${VERSION}-debug.uf2\`: same, diagnostic build for bug reports"
             echo "- \`.hex\` files for direct flashing; \`SHA256SUMS.txt\` and \`BUILDINFO.txt\` (commit, upstream base, toolchain)"
           } > notes.md
-          # Update the nightly in place: deleting and re-creating it left the Releases page without a nightly for
-          # minutes on every push. Move the tag, upload the new files, then drop the previous build's files.
+          # A fresh release every time, so its date is this build's (the panel shows the release date). Delete the
+          # old nightly release and tag first, then create both again on this commit.
+          gh release delete nightly --yes --cleanup-tag >/dev/null 2>&1 || true
+          git push origin :refs/tags/nightly >/dev/null 2>&1 || true
           git tag -f nightly "$SHA"
-          git push -f origin refs/tags/nightly
-          if gh release view nightly >/dev/null 2>&1; then
-            gh release upload nightly release_assets/* --clobber
-            gh release edit nightly \
-              --prerelease \
-              --latest=false \
-              --title "OpenPuck-Neo nightly ($VERSION, experimental)" \
-              --notes-file notes.md
-            NEWNAMES="$(cd release_assets && ls -1)"
-            gh release view nightly --json assets --jq '.assets[].name' | while read -r A; do
-              printf '%s\n' "$NEWNAMES" | grep -qxF "$A" || gh release delete-asset nightly "$A" --yes
-            done
-          else
-            gh release create nightly release_assets/* \
-              --verify-tag \
-              --prerelease \
-              --latest=false \
-              --title "OpenPuck-Neo nightly ($VERSION, experimental)" \
-              --notes-file notes.md
-          fi
+          git push origin refs/tags/nightly
+          gh release create nightly release_assets/* \
+            --verify-tag \
+            --prerelease \
+            --latest=false \
+            --title "OpenPuck-Neo nightly ($VERSION, experimental)" \
+            --notes-file notes.md
 
       - name: Publish the release
         if: steps.v.outputs.channel == 'release'
