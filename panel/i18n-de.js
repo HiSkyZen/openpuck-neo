@@ -1841,6 +1841,7 @@ export const i18nDe = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Koppeln per USB braucht einen Browser mit WebHID (Chrome oder Edge).",
   "Pair controller {0} into slot {1} of this puck?": "Controller {0} in Steckplatz {1} dieses Pucks koppeln?",
   "The controller in that slot now loses its pairing.": "Der Controller in diesem Steckplatz verliert seine Kopplung.",
+  "The controller forgets its pairing with {0} (it keeps one other puck).": "Der Controller vergisst seine Kopplung mit {0} (einen anderen Puck behält er).",
   "The controller restarts wireless and the puck reboots.": "Der Controller startet kabellos neu und der Puck startet neu.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Kopplungen von Steckplatz {0} und Steckplatz {1} tauschen? Der Puck startet danach neu.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Xbox Series X als Single-HID: nur die GIP-Datenschnittstelle, für Hosts oder Spiele, die ein Gerät mit mehreren Schnittstellen ablehnen.",

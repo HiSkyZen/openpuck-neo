@@ -1841,6 +1841,7 @@ export const i18nEn = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "Pairing over USB needs a browser with WebHID (Chrome or Edge).",
   "Pair controller {0} into slot {1} of this puck?": "Pair controller {0} into slot {1} of this puck?",
   "The controller in that slot now loses its pairing.": "The controller in that slot now loses its pairing.",
+  "The controller forgets its pairing with {0} (it keeps one other puck).": "The controller forgets its pairing with {0} (it keeps one other puck).",
   "The controller restarts wireless and the puck reboots.": "The controller restarts wireless and the puck reboots.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.",

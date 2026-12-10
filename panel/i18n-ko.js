@@ -1841,6 +1841,7 @@ export const i18nKo = {
   "Pairing over USB needs a browser with WebHID (Chrome or Edge).": "USB 페어링에는 WebHID를 지원하는 브라우저(Chrome 또는 Edge)가 필요합니다.",
   "Pair controller {0} into slot {1} of this puck?": "컨트롤러 {0}을(를) 이 수신기의 슬롯 {1}에 페어링하시겠습니까?",
   "The controller in that slot now loses its pairing.": "그 슬롯에 있던 컨트롤러는 페어링이 해제됩니다.",
+  "The controller forgets its pairing with {0} (it keeps one other puck).": "컨트롤러는 {0}와(과)의 페어링을 잊습니다(다른 수신기 하나는 유지).",
   "The controller restarts wireless and the puck reboots.": "컨트롤러는 무선으로 다시 시작하고 수신기는 재부팅됩니다.",
   "Swap the pairings of slot {0} and slot {1}? The puck reboots afterwards.": "슬롯 {0}과 슬롯 {1}의 페어링을 교환하시겠습니까? 완료 후 수신기가 재부팅됩니다.",
   "Single-HID Xbox Series X: only the GIP data interface, for hosts or games that reject a device with several interfaces.": "단일 HID Xbox Series X: GIP 데이터 인터페이스만 사용합니다. 인터페이스가 여러 개인 장치를 거부하는 호스트나 게임용입니다.",
