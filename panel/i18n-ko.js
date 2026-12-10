@@ -1895,5 +1895,9 @@ export const i18nKo = {
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "GameCube의 L 또는 R 트리거가 클릭되기까지 LT 또는 RT를 얼마나 당겨야 하는지 설정합니다.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "트리거는 끝까지 아날로그로 유지되며, 클릭은 눌린 지점보다 약간 앞에서 해제됩니다.",
   "One setting for all three GameCube modes.": "세 가지 GameCube 모드 모두에 공통으로 적용되는 설정입니다.",
-  "This puck's firmware keeps no binds for this controller. Update it to add them.": "이 수신기의 펌웨어는 이 컨트롤러의 바인드를 지원하지 않습니다. 추가하려면 펌웨어를 업데이트하세요."
+  "This puck's firmware keeps no binds for this controller. Update it to add them.": "이 수신기의 펌웨어는 이 컨트롤러의 바인드를 지원하지 않습니다. 추가하려면 펌웨어를 업데이트하세요.",
+  "USB audio": "USB 오디오",
+  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "유선 Switch 2 Pro Controller는 실제 컨트롤러와 마찬가지로 헤드셋 오디오 장치를 포함합니다. PC에서는 기본 스피커와 마이크로 설정될 수 있습니다.",
+  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "꺼짐: 수신기가 오디오 없는 컨트롤러로 연결됩니다. 그러면 Windows가 이 장치로 소리를 보내지 않습니다.",
+  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "다음에 수신기가 Switch 2 Pro Controller (USB) 모드에서 USB로 연결될 때 적용됩니다."
 };

@@ -1895,5 +1895,9 @@ export const i18nEn = {
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "The trigger stays analog all the way; the click lets go a little before the point it pressed.",
   "One setting for all three GameCube modes.": "One setting for all three GameCube modes.",
-  "This puck's firmware keeps no binds for this controller. Update it to add them.": "This puck's firmware keeps no binds for this controller. Update it to add them."
+  "This puck's firmware keeps no binds for this controller. Update it to add them.": "This puck's firmware keeps no binds for this controller. Update it to add them.",
+  "USB audio": "USB audio",
+  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.",
+  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "Off: the puck connects as a controller without audio. Windows then sends no sound to it.",
+  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode."
 };

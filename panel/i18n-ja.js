@@ -1895,5 +1895,9 @@ export const i18nJa = {
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "GameCubeのLまたはRトリガーがクリックされるまで、LTまたはRTをどれだけ引くかを設定します。",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "トリガーは最後までアナログのまま動作し、クリックは押された位置より少し手前で解除されます。",
   "One setting for all three GameCube modes.": "3つのGameCubeモードすべてに共通の設定です。",
-  "This puck's firmware keeps no binds for this controller. Update it to add them.": "このレシーバーのファームウェアはこのコントローラーのバインドに対応していません。追加するにはファームウェアを更新してください。"
+  "This puck's firmware keeps no binds for this controller. Update it to add them.": "このレシーバーのファームウェアはこのコントローラーのバインドに対応していません。追加するにはファームウェアを更新してください。",
+  "USB audio": "USBオーディオ",
+  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "有線Switch 2 Pro Controllerには、実機のコントローラーと同様にヘッドセット用オーディオデバイスが含まれます。PCではデフォルトのスピーカーとマイクとして選ばれることがあります。",
+  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "オフ：レシーバーはオーディオなしのコントローラーとして接続されます。これにより、Windowsから音声が送られなくなります。",
+  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "次回レシーバーがSwitch 2 Pro Controller（USB）モードでUSB接続されたときに反映されます。"
 };

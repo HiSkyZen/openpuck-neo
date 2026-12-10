@@ -1895,5 +1895,9 @@ export const i18nFr = {
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "Définit jusqu'où enfoncer LT ou RT avant que la gâchette L ou R GameCube ne clique.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "La gâchette reste analogique sur toute sa course ; le clic se relâche légèrement avant le point d'enfoncement.",
   "One setting for all three GameCube modes.": "Un seul réglage pour les trois modes GameCube.",
-  "This puck's firmware keeps no binds for this controller. Update it to add them.": "Le firmware de ce récepteur ne conserve aucune assignation pour cette manette. Mettez-le à jour pour les ajouter."
+  "This puck's firmware keeps no binds for this controller. Update it to add them.": "Le firmware de ce récepteur ne conserve aucune assignation pour cette manette. Mettez-le à jour pour les ajouter.",
+  "USB audio": "Audio USB",
+  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "La Switch 2 Pro Controller filaire inclut un périphérique audio pour casque, comme la vraie manette. Sur PC, elle peut devenir le haut-parleur et le microphone par défaut.",
+  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "Désactivé : le récepteur se connecte comme une manette sans audio. Windows n'y envoie alors aucun son.",
+  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "Prend effet lors de la prochaine connexion du récepteur en USB dans le mode Switch 2 Pro Controller (USB)."
 };
