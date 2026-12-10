@@ -23,13 +23,15 @@ Five firmware modes emulate Nintendo wired USB and Bluetooth LE controllers:
 
 Source: `OpenPuck/mode_ns2_usb.cpp`, `ns2_usb_desc.h`, `ns2_proto.cpp`.
 
-- **USB configuration:** 80 bytes, two interfaces:
-  - HID interface with a 97-byte report descriptor, interrupt IN `0x81` / OUT `0x01`, 64 bytes, 4 ms.
-  - Vendor bulk interface (`0x02` / `0x82`, 64 bytes) carrying console commands; Windows binds WinUSB to it through MS OS 1.0 descriptors.
+- **USB configuration:**
+  - **NSO GameCube Controller (26):** `bcdDevice` 1.01, 80-byte two-interface configuration (HID with 97-byte report descriptor, interrupt IN `0x81` / OUT `0x01`, 64 bytes, 4 ms; vendor bulk `0x02` / `0x82`, 64 bytes carrying console commands), matching the genuine controller byte for byte.
+  - **Pro Controller 2 (18) with USB audio on (default):** `bcdDevice` 2.01 (2.x firmware), 268-byte five-interface configuration: HID (IF0) and vendor bulk (IF1) plus a USB Audio 1.0 headset function (IF2 Audio Control with headphone-out and mic-in mute/volume; IF3/IF4 Audio Streaming, alt 0 no endpoint, alt 1 48 kHz stereo 16-bit isochronous, 192 bytes per 1 ms). Matches the genuine pad byte for byte except the two isochronous endpoint addresses: genuine `0x03`/`0x83`, puck `0x08`/`0x88` (the nRF52840's only isochronous endpoint is EP8).
+  - **Pro Controller 2 (18) with USB audio off:** `bcdDevice` 1.01 (factory-firmware pad), 80-byte two-interface configuration, so Windows gets no audio device to route sound to.
+- **Strings and descriptors:** both modes use device class `EF/02/01`, `bMaxPacketSize0` 64, LANGIDs `0x0409` `0x0402` `0x0801`, MS OS 1.0 string `0xEE` (vendor code `0x01`; Windows binds WinUSB to the vendor bulk interface), no BOS, and strings 1 `"Nintendo"`, 2 product name, 3 serial `"00"`, 4 `"Config_0"` (`iConfiguration`), 5 `"If_Hid"` (HID interface), 6 product name (vendor interface).
 - **Protocol:** the console's init commands (`0x03`), feature/LED/SPI-read commands, and the Pro 2's GL/GR command (`0x08`/`0x02`) are answered by `ns2_proto`, a transport-independent module shared with the Bluetooth modes.
 - **Input:** common report `0x05`, then the native report (`0x09` for the Pro Controller 2, `0x0A` for the GameCube controller). Pro Controller 2 reports include the motion block (gyro/accel).
 - **Rumble:** Pro Controller 2 HD rumble (output report `0x02`) is decoded and played on the Steam Controller's grips. The GameCube controller's single motor (output report `0x03`) is on/off and played on both grips.
-- **Not emulated:** the genuine Pro Controller 2's headset audio interfaces (the real device has more interfaces), so the descriptor differs from a genuine one there.
+- **USB audio setting (Pro Controller 2):** no audio is played or recorded — the puck discards what the host plays and sends silence, while mute/volume requests are accepted and remembered. Configured on the panel's **Joy-Con 2** tab under the **Pro Controller 2** card (**USB audio**: On by default, or Off; firmware setting `J2_PRO2_AUDIO`, Joy-Con 2 settings field 196). Read at boot and takes effect the next time the puck enumerates in mode 18; older firmware (21 entries in frame `0xBD`) does not show it. The descriptor guard (`usb_safety.cpp`, `ns2UsbCheckLayout` in `ns2_usb_desc.h`) accepts exactly the variant the setting selects, byte for byte.
 
 ## GameCube Adapter (19)
 
@@ -38,7 +40,7 @@ Source: `OpenPuck/mode_gc_adapter.cpp`, `gc_adapter_proto.h`.
 - Enumerates as `057E:0337` (the WUP-028 adapter) for Switch, Switch 2, Wii U or Dolphin, supporting up to four controllers, one per port (port N = controller slot N).
 - Sends nothing until the host sends `0x13`; after that it sends 37-byte input reports (`0x21`: one status byte plus 8 bytes per port). A port with no controller reads as unplugged, and neutral analog values are `0x80`.
 - Rumble command `0x11` turns each port's motor on or off, played on that controller.
-- Deviation from genuine hardware: the control endpoint reports 64 bytes where a genuine adapter reports 8.
+- `bMaxPacketSize0` is 8 like the genuine WUP-028 (the device descriptor matches byte for byte, and the descriptor guard requires it). Because TinyUSB on this core runs EP0 at 64 bytes, the firmware wraps `dcd_edpt_xfer`, `tud_control_xfer` and `usbd_control_xfer_cb` (`OpenPuck/ep0_pack.h`) to send every control transfer data stage as packets of at most 8 bytes, with a zero-length packet when a data stage ends on a full 8-byte packet short of `wLength`.
 
 ## Bluetooth modes (17, 27)
 
@@ -47,12 +49,18 @@ Source: `OpenPuck/mode_joycon2_ble.cpp`, `ns2_ble.cpp`, and a local patch to the
 - Uses the same Bluetooth stack as Joy-Con 2 mode (14), parameterized by a profile: a single link (not a left/right pair), advertised product ID `0x2069` (Pro 2) or `0x2073` (GameCube), the four per-device GATT characteristic UUIDs of the real controller, its own Bluetooth address, and its own bond file (`/ns2p_bond.bin` or `/ns2g_bond.bin`) so pairing one mode does not disturb the others.
 - Pairing uses the same fixed-key exchange as Joy-Con 2 (`LTK = A1 XOR B1`). Pair from the Switch 2's controller pairing screen while the puck advertises; the panel's **Advanced > Joy-Con 2** card works in these modes as well.
 - Uses the same commands and reports as the wired modes (with the Bluetooth command header), and decodes Bluetooth rumble writes the same way.
+- **Genuine-device details (checked against the owner's pads on 2026-12-10):**
+  - GAP Device Name is `"Nintendo Switch 2 Pro Controller"` (17) and `"DeviceName"` (27 — the genuine NSO GameCube controller reports that literal string); GAP Appearance is `0x03C4` (Pro 2) and `0x0A82` (GameCube).
+  - Scan response is empty (address only), matching both genuine pads (Joy-Con 2 mode keeps its name there). Advertising data (including the reconnect form carrying the console address) matches both genuine pads.
+  - GATT cache key (handle `0x0007`): Pro Controller 2 serves `44 3D D0 15 F8 9E 93 2E` from ndeadly's capture of a factory-firmware pad (mode 17 serves that factory GATT layout). The GameCube controller's value is still unknown and stays a derived one (ndeadly's captures have no GameCube Bluetooth session, web searches found none, and Windows' BLE API cannot send ATT Read By Type while genuine pads answer plain ATT Read with Read Not Permitted).
+  - GameCube rumble and `0x0016` writes: the USB form is `[03][5x][a][b]` while Bluetooth writers (BlueRetro, Switch2Kit) put the motor state in byte `a`; the decoder reads either byte (2 stops, 1 runs, 0/0 is off), as PicoSwitch2 does. GameCube `0x0016` writes carry `[00][4 rumble bytes]` ahead of a command, and the command at offset 5 is answered (`ndeadly` `bluetooth_interface.md`).
 
 ## Settings and storage
 
-- **Joy-Con 2 tab (modes 14, 17, 18):** the Switch 2 modes share the Joy-Con 2 profiles and settings on the panel's Joy-Con 2 tab. Its **Pro Controller 2** card configures GL / GR:
+- **Joy-Con 2 tab (modes 14, 17, 18):** the Switch 2 modes share the Joy-Con 2 profiles and settings on the panel's Joy-Con 2 tab. Its **Pro Controller 2** card configures GL / GR and wired USB audio:
   - **Pressed by their own buttons** (default): selects the GL button source (default L4) and GR button source (default R4).
   - **Follow the button map**: the back buttons do what the button map says and nothing presses GL or GR.
+  - **USB audio** (`J2_PRO2_AUDIO`, Joy-Con 2 settings field 196): On (default, 268-byte five-interface 2.x descriptor) or Off (80-byte two-interface factory descriptor, no Windows audio device). Read at boot; takes effect on the next enumeration in mode 18. Older firmware (21 entries in frame `0xBD`) does not show it.
 - **GameCube tab (modes 19, 26, 27):** these modes share the GameCube profiles (a new profile kind with three profiles, like the other kinds) on the panel's GameCube tab:
   - **Default map:** RB → Z, LB → ZL, LT / RT → analog L / R, A/B/X/Y, D-pad, Start → Start, Steam → Home, View (Select) → Capture, QAM → C.
   - **Targets offered:** A, B, X, Y, L (digital), R (digital), L / R (full pull), Z, ZL, C, Start, Home, Capture, D-pad. There is no gyro and no stick clicks (the controller has none).
@@ -65,8 +73,9 @@ All tests are host tests (no hardware required):
 
 - `tests/ns2_proto`: captured console exchanges
 - `tests/ns2_reports`
-- `tests/ns2_usb`
+- `tests/ns2_usb`: checks all three wired variants (Pro 2 audio on, Pro 2 audio off, GameCube) with the validator (total length, interfaces, endpoints, no endpoint collisions) and against the owner's genuine readings (`tests/ns2_usb/fixtures/genuine_usb_2026-12-10.json`)
 - `tests/gc_adapter`
+- `tests/ep0_pack`: drives `OpenPuck/ep0_pack.h` against a model of TinyUSB's control layer and a host with an 8-byte EP0 for every data length
 - `tests/ns2_ble`: Bluetooth modes exercised through `libjoycon2`'s loopback link layer as a virtual console
 - `tests/mode_lockout`
 
@@ -75,10 +84,9 @@ All tests are host tests (no hardware required):
 ## Not implemented / open
 
 - All five modes are unverified on real consoles.
-- Headset audio (Pro 2 USB), NFC / amiibo, and controller firmware update are not supported.
-- The Bluetooth GAP device names (`Pro Controller`, `GameCube Controller`) are inferred, not captured.
-- The GATT database cache key (handle `0x0007`) differs from a genuine controller's (its real values are unknown).
-- The GameCube rumble byte layout over Bluetooth is inferred from the USB one.
+- NFC / amiibo (long-term plan), controller firmware update, and headset audio streaming (the Pro 2 USB audio interfaces exist when enabled, but carry silence) are not supported.
+- The NSO GameCube controller's Bluetooth GATT cache key (handle `0x0007`) is unknown (ndeadly's captures have no GameCube Bluetooth session, web searches found none, and Windows' BLE API cannot send ATT Read By Type) and is derived.
+- Pro Controller 2 USB audio endpoints are `0x08`/`0x88`, not `0x03`/`0x83` (nRF52840 hardware).
 
 ## Sources
 
