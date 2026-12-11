@@ -8,7 +8,7 @@ Build helpers, CI scripts and the side tools that are not part of the puck firmw
 | `gen_uf2.sh` | `.hex` → `.uf2` for drag-and-drop flashing (`make uf2` calls it). |
 | `ci_build_firmware.sh` | Builds every published image with hashes and BUILDINFO ([docs/RELEASES.md](../docs/RELEASES.md)). |
 | `firmware_mirror.py` | Writes `manifest.json` / `releases.json` on the `firmware` branch. |
-| `build_panel.py` | Bundles `panel/*.js` into `panel/index.html` and writes the PWA manifests (`make panel`). |
+| `build_panel.py` | Builds the panel site (`index.html` + modules under `js/<build>/`, `sw.js`, `pwa/`) and writes the PWA manifests (`make panel`; `--out DIR` for Pages, `--check` for CI). |
 | `build_pwa_icons.py`, `export_glyphs.mjs`, `sc2_mesh.py` | Panel icons, README glyphs, the 3D controller mesh. |
 | `i18n_check.py` | Translation catalog check (CI gate). |
 | `check-trailing-comments.py` | The 80-column trailing-comment rule from AGENTS.md. |

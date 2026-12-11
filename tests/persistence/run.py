@@ -157,7 +157,7 @@ def journal():
     files = re.findall(r'\{ "(/[\w.]+)", (SJ_CAP_\w+) \}', src)
     snap = sum(3 * 4 + (cap[c] + 3) // 4 * 4 for _, c in files)
     bank = 16 * 1024
-    assert cap['SJ_CAP_BTNMAP'] == 640 and cap['SJ_CAP_BINDS'] == 1696 and cap['SJ_CAP_PROFSET'] == 1440, cap
+    assert cap['SJ_CAP_BTNMAP'] == 640 and cap['SJ_CAP_BINDS'] == 1696 and cap['SJ_CAP_PROFSET'] == 1792, cap
     assert snap <= bank - 2048, (snap, bank)
     print(f'persistence: journal worst-case snapshot {snap} B <= {bank - 2048} B ({len(files)} files)')
     bm = (O / 'btnmap.cpp').read_text()

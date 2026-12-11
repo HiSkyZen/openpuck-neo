@@ -1,5 +1,6 @@
 #include "profset.h"
 #include "config.h"
+#include "gc_octagon.h"
 #include "pressure.h"
 #include <string.h>
 
@@ -62,6 +63,12 @@ void profsetDefaults(uint8_t kind, ProfSetRec *r)
 	r->v[PSF_M_FRIC] = 94;
 	r->v[PSF_EXT_NATIVE] = 1;
 	r->v[PSF_IMP_GAIN] = IMP_GAIN_DEFAULT;
+	// the octagonal gate (every kind carries the bytes; only the GameCube kind uses them)
+	static const GcoSettings kGo = GCO_DEFAULT_SETTINGS;
+	static_assert(sizeof kGo == GCO_FIELDS,
+		      "GcoSettings is the field block");
+	memcpy(&r->v[PSF_GO_M], &kGo, GCO_FIELDS);
+	memcpy(&r->v[PSF_GO_C], &kGo, GCO_FIELDS);
 	if (kind == PS_XBSX) {
 		// Elite 2 default: L4=P3(UL), R4=P1(UR), L5=P4(LL), R5=P2(LR)
 		r->v[PSF_EXT_BACK_L4] = 3;
@@ -120,6 +127,9 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 {
 	if (kind >= PS_KINDS || id >= PSF_COUNT)
 		return false;
+	// the virtual octagonal gate is the GameCube controller's
+	if (id >= PSF_GO_M)
+		return kind == PS_GC;
 	// the Switch kinds' ZL/ZR are digital already
 	if (id == PSF_DT_ON)
 		return kind != PS_LIZARD && kind != ET_SWITCH &&
@@ -144,10 +154,40 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 	return true;
 }
 
+// one octagonal gate field: on/off switches, the entry angle under the exit angle, and the percent / ms ranges
+static bool goFieldValid(uint8_t id, uint8_t v, const ProfSetRec &r)
+{
+	const uint8_t base = id >= PSF_GO_C ? PSF_GO_C : PSF_GO_M;
+	switch (id - base) {
+	case GOF_GATE:
+	case GOF_SNAP:
+	case GOF_NHAP:
+	case GOF_EHAP:
+	case GOF_XHAP:
+		return v <= 1;
+	case GOF_ENTER:
+		return v >= GCO_ENTER_MIN && v < r.v[base + GOF_EXIT];
+	case GOF_EXIT:
+		return v > r.v[base + GOF_ENTER] && v <= GCO_ANGLE_MAX;
+	case GOF_RADIUS:
+		return v >= GCO_RADIUS_MIN && v <= GCO_RADIUS_MAX;
+	case GOF_DIAG:
+		return v >= GCO_DIAG_MIN && v <= GCO_DIAG_MAX;
+	case GOF_EDGE:
+		return v >= GCO_EDGE_MIN && v <= GCO_EDGE_MAX;
+	case GOF_STR:
+		return v >= GCO_STRENGTH_MIN && v <= GCO_STRENGTH_MAX;
+	default: // GOF_DUR
+		return v >= GCO_DUR_MIN && v <= GCO_DUR_MAX;
+	}
+}
+
 bool profsetFieldValid(uint8_t kind, uint8_t id, uint8_t v, const ProfSetRec &r)
 {
 	if (!profsetFieldApplies(kind, id))
 		return false;
+	if (id >= PSF_GO_M)
+		return goFieldValid(id, v, r);
 	switch (id) {
 	case PSF_TRIG_IN:
 		return v < r.v[PSF_TRIG_OUT];
@@ -235,6 +275,15 @@ void profsetSanitize(uint8_t kind, ProfSetRec *r)
 	    r->v[PSF_TRIG_IN] >= r->v[PSF_TRIG_OUT]) {
 		r->v[PSF_TRIG_IN] = def.v[PSF_TRIG_IN];
 		r->v[PSF_TRIG_OUT] = def.v[PSF_TRIG_OUT];
+	}
+	// the gate's angle pair the same way
+	for (uint8_t base = PSF_GO_M; base <= PSF_GO_C; base += GCO_FIELDS) {
+		const uint8_t en = r->v[base + GOF_ENTER],
+			      ex = r->v[base + GOF_EXIT];
+		if (en < GCO_ENTER_MIN || ex > GCO_ANGLE_MAX || en >= ex) {
+			r->v[base + GOF_ENTER] = def.v[base + GOF_ENTER];
+			r->v[base + GOF_EXIT] = def.v[base + GOF_EXIT];
+		}
 	}
 	for (uint8_t i = PSF_GATE; i < PSF_COUNT; i++)
 		if (!profsetFieldValid(kind, i, r->v[i], *r))

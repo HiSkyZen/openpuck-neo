@@ -3,6 +3,7 @@
 #include "bonds.h"
 #include "config.h"
 #include "gamepad_util.h"
+#include "gc_octagon_fw.h"
 #include "mode_joycon2_ble.h"
 #include "remap.h"
 #include "triton.h"
@@ -125,5 +126,13 @@ jc2_input_t gcInputFromSlot(uint8_t slot)
 	out.buttons = b;
 	out.left_trigger = lt;
 	out.right_trigger = rt;
+	// the sticks through the virtual octagonal gate: a touched trackpad assigned to a stick drives it with its
+	// whole vector (not slotSticks' per-axis blend), and the notch / edge ticks play on the trackpads
+	int16_t lx, ly, rx, ry;
+	gcOctApply(slot, &lx, &ly, &rx, &ry);
+	out.lx = lx;
+	out.ly = ly;
+	out.rx = rx;
+	out.ry = ry;
 	return out;
 }

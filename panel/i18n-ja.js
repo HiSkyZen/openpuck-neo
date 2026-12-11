@@ -1895,5 +1895,19 @@ export const i18nJa = {
   "Trackpad feedback settings for the Switch 2 modes.": "Switch 2モード用のトラックパッドフィードバック設定です。",
   "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Switch 2モードでグリップがHD振動をどのように再現するかを選択します。",
   "Over Bluetooth, Wave plays as Tone.": "Bluetooth接続では、波形は単音として再生されます。",
-  "Does not apply to the Bluetooth modes.": "Bluetoothモードには適用されません。"
+  "Does not apply to the Bluetooth modes.": "Bluetoothモードには適用されません。",
+  "Octagonal Gate": "八角ゲート",
+  "Main Stick": "メインスティック",
+  "C-Stick": "Cスティック",
+  "Virtual Notches": "仮想ノッチ",
+  "Notch Haptics": "ノッチハプティクス",
+  "Edge Haptics": "エッジハプティクス",
+  "Exit Haptics": "離脱ハプティクス",
+  "Notch Snap Angle": "ノッチスナップ角度",
+  "Notch Release Angle": "ノッチ解除角度",
+  "Snap Activation Radius": "スナップ有効半径",
+  "Diagonal Radius": "斜め半径",
+  "Edge Contact Point": "エッジ接触点",
+  "Haptic Strength": "ハプティクスの強さ",
+  "Haptic Duration": "ハプティクス持続時間"
 };

@@ -3,6 +3,7 @@
 #include "binds_fw.h"
 #include "btnmap.h"
 #include "config.h"
+#include "gc_octagon_fw.h"
 #include "haptics.h"
 #include "pressure.h"
 #include "settings_journal.h"
@@ -325,6 +326,7 @@ void profsetApplyLive()
 		g_padTickGain = r.v[PSF_HAP + HAP_TICKGAIN];
 		g_dpadClick = r.v[PSF_HAP + HAP_DPAD];
 		g_gyroGate = r.v[PSF_GATE];
+		gcOctConfigure(&r.v[PSF_GO_M], &r.v[PSF_GO_C]);
 	} else if (g_etype == ET_DS5 && g_profileActive[ET_DS5] < PS_PROFILES) {
 		const ProfSetRec &r =
 			g_profset[ET_DS5][g_profileActive[ET_DS5]];

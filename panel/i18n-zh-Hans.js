@@ -1895,5 +1895,19 @@ export const i18nZhHans = {
   "Trackpad feedback settings for the Switch 2 modes.": "Switch 2 模式的触控板反馈设置。",
   "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "选择握把在 Switch 2 模式下再现 HD 振动的方式。",
   "Over Bluetooth, Wave plays as Tone.": "通过 Bluetooth 连接时，波形会以单音播放。",
-  "Does not apply to the Bluetooth modes.": "不适用于 Bluetooth 模式。"
+  "Does not apply to the Bluetooth modes.": "不适用于 Bluetooth 模式。",
+  "Octagonal Gate": "八角限位",
+  "Main Stick": "主摇杆",
+  "C-Stick": "C摇杆",
+  "Virtual Notches": "虚拟凹槽",
+  "Notch Haptics": "凹槽触觉反馈",
+  "Edge Haptics": "边缘触觉反馈",
+  "Exit Haptics": "脱离触觉反馈",
+  "Notch Snap Angle": "凹槽吸附角度",
+  "Notch Release Angle": "凹槽释放角度",
+  "Snap Activation Radius": "吸附激活半径",
+  "Diagonal Radius": "对角半径",
+  "Edge Contact Point": "边缘接触点",
+  "Haptic Strength": "触觉反馈强度",
+  "Haptic Duration": "触觉反馈时长"
 };

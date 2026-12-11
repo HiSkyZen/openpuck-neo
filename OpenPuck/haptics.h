@@ -201,6 +201,14 @@ bool hapticAudioRumble(uint16_t lowFreq, uint16_t highFreq, uint8_t slot = 0);
 // a stream that stops refreshing it ends on its own; gainDb -128 cuts a playing tone within ~25-50 ms.
 bool hapticAudioTone(uint8_t side, int8_t gainDb, uint16_t freqHz,
 		     uint16_t durMs, uint8_t slot = 0);
+// A low-priority one-shot 0x83 tone on one trackpad (HSIDE_LPAD / HSIDE_RPAD), for the GameCube modes' virtual
+// notches (gc_octagon_fw.cpp). It yields to everything else: dropped (false) while the slot's link is down or its
+// post-connect block holds, while the relay is off or USB is suspended, and while the slot's relay queue already
+// holds HAPTIC_LOWPRI_MAX_QUEUED messages, so it never evicts a queued message (a full queue drops its oldest)
+// and never delays rumble, a profile-switch pulse or a Steam haptic by more than its own one frame.
+#define HAPTIC_LOWPRI_MAX_QUEUED 2u
+bool hapticLowPriTone(uint8_t slot, uint8_t side, int8_t gainDb,
+		      uint16_t freqHz, uint16_t durMs);
 // Actuator select byte of OUTPUT 0x82 / 0x83 (as the controller firmware routes it): trackpads 0 left, 1 right,
 // 2 both; grips 3 left, 4 right, 5 both. 0x81 swaps 0 and 1. 0x80 rumble always plays on both grips.
 #define HSIDE_LPAD 0

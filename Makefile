@@ -150,7 +150,7 @@ format-check:
 ## Everything CI gates on.
 check: format-check panel-check
 
-## Rebuild the config panel's inline script in panel/index.html from panel/*.js.
+## Write the PWA manifests and build the config panel site (index.html + js/<build>/ modules) into build/panel.
 panel:
 	python3 tools/build_panel.py
 
@@ -158,7 +158,7 @@ panel:
 glyphs:
 	node tools/export_glyphs.mjs
 
-## Fail if panel/index.html is out of date with panel/*.js.
+## Fail if a manifest is out of date or a panel module does not parse / is not imported.
 panel-check:
 	python3 tools/build_panel.py --check
 

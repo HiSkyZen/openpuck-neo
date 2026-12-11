@@ -8,6 +8,7 @@ import { glyphSelect, repaintGlyphSelects } from './glyphselect.js';
 import { lzIsDirty, lzV2Load } from './lizard.js';
 import { JC2_QAM_FIELD, jc2SetSend } from './jc2set.js';
 import { tagCard } from './profnav.js';
+import { renderOct } from './octagon.js';
 
 // ---- Mapping profiles (firmware status v30+: ops 0x2C..0x33, frame 0xB0) ----
 // Each emulated type keeps three profiles; one is active. A profile gives every button (a "source") the button it
@@ -483,6 +484,7 @@ export function renderProfiles(et){
   // the trackpad -> stick selects of this type's Trackpads card show the selected profile's
   const pads = padEls(et);
   if(pads && pads.padStick) pads.padStick.forEach((s, pad) => { if(!held(s)) s.value = st.pads[sel][pad]; });
+  if(et === GC_TYPE) renderOct();
   padClickLock(et);
   renderGesture();
 }

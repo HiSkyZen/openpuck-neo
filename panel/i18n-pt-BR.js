@@ -1895,5 +1895,19 @@ export const i18nPtBR = {
   "Trackpad feedback settings for the Switch 2 modes.": "Configurações de feedback do trackpad para os modos Switch 2.",
   "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Escolhe como as empunhaduras reproduzem a vibração HD nos modos Switch 2.",
   "Over Bluetooth, Wave plays as Tone.": "Via Bluetooth, Onda é reproduzido como Tom.",
-  "Does not apply to the Bluetooth modes.": "Não se aplica aos modos Bluetooth."
+  "Does not apply to the Bluetooth modes.": "Não se aplica aos modos Bluetooth.",
+  "Octagonal Gate": "Guia octogonal",
+  "Main Stick": "Analógico principal",
+  "C-Stick": "Analógico C",
+  "Virtual Notches": "Entalhes virtuais",
+  "Notch Haptics": "Resposta tátil dos entalhes",
+  "Edge Haptics": "Resposta tátil da borda",
+  "Exit Haptics": "Resposta tátil de saída",
+  "Notch Snap Angle": "Ângulo de encaixe do entalhe",
+  "Notch Release Angle": "Ângulo de liberação do entalhe",
+  "Snap Activation Radius": "Raio de ativação do encaixe",
+  "Diagonal Radius": "Raio diagonal",
+  "Edge Contact Point": "Ponto de contato da borda",
+  "Haptic Strength": "Intensidade da resposta tátil",
+  "Haptic Duration": "Duração da resposta tátil"
 };

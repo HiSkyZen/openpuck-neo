@@ -1,6 +1,7 @@
 name: Panel (GitHub Pages)
 
-# Publishes the WebUSB settings panel (panel/index.html, one self-contained page) to GitHub Pages, so it opens at
+# Publishes the WebUSB settings panel (panel/index.html and its ES modules panel/*.js, built by tools/build_panel.py) to
+# GitHub Pages, so it opens at
 #   https://<owner>.github.io/<repo>/
 # in Chrome / Edge (WebUSB needs HTTPS, which Pages provides).
 # The page's firmware list reads releases.json from this repository's `firmware` branch (docs/RELEASES.md).
@@ -47,27 +48,27 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Check the panel bundle
-        # panel/index.html carries the bundle of panel/*.js; a push that changed panel/ without
-        # `python3 tools/build_panel.py` fails here instead of publishing a page that misses the change.
+      - name: Check the panel
+        # manifests up to date, every module parses (node --check), every module imported, the entry tag present
         run: python3 tools/build_panel.py --check
 
       - name: Assemble the site
         run: |
           set -eu
-          mkdir -p build/site
           # The site root keeps the layout the public URL has always had: index.html, sw.js and pwa/ side by side
-          # (the service worker's scope and the manifests' start_url "../" depend on it), plus sniffer.html and gatt_probe.html.
-          cp panel/index.html build/site/index.html
+          # (the service worker's scope and the manifests' start_url "../" depend on it). The modules go to
+          # js/<build>/, named after a hash of the panel's files, so a cached index.html from an earlier deploy
+          # never loads this deploy's modules (tools/build_panel.py); the service worker's cache takes the same name.
+          python3 tools/build_panel.py --out build/site
+          BUILD="$(sed -n 's/.*<meta name="opk-build" content="\([0-9a-f]*\)">.*/\1/p' build/site/index.html)"
+          test -n "$BUILD" && test -f "build/site/js/$BUILD/app.js"
+          grep -q "openpuck-neo-config-$BUILD" build/site/sw.js
+          if grep -q "__BUILD__\|__MODULES__" build/site/sw.js; then echo "::error::sw.js placeholders left"; exit 1; fi
+          echo "panel build $BUILD" >> "$GITHUB_STEP_SUMMARY"
           cp tools/puck_sniffer/sniffer.html build/site/sniffer.html
           cp tools/ns2_gatt_probe/gatt_probe.html build/site/gatt_probe.html
-          # installable app: icons + per-language manifests, and the service worker stamped with this commit so
-          # each deploy gets a fresh cache (panel/sw.js)
-          cp -r panel/pwa build/site/pwa
-          sed "s/__BUILD__/${GITHUB_SHA}/" panel/sw.js > build/site/sw.js
-          grep -q "${GITHUB_SHA}" build/site/sw.js
           touch build/site/.nojekyll
-          ls -la build/site | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -la build/site "build/site/js/$BUILD" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

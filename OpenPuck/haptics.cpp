@@ -481,6 +481,29 @@ static void hapticCancelPendingOn(int slot)
 	__set_PRIMASK(pm);
 }
 
+// Low-priority tone for the GC octagonal gate: dropped, never queued deep, so it cannot delay game rumble.
+bool hapticLowPriTone(uint8_t slot, uint8_t side, int8_t gainDb,
+		      uint16_t freqHz, uint16_t durMs)
+{
+	if (slot >= NSLOT || side > HSIDE_RPAD || haptic82Blocked(slot) ||
+	    !hapticLinkUp(slot) || !g_hapticRelay || USBDevice.suspended())
+		return false;
+	const uint8_t queued =
+		(uint8_t)((g_rqHead[slot] + RELAY_QLEN - g_rqTail[slot]) %
+			  RELAY_QLEN);
+	if (queued >= HAPTIC_LOWPRI_MAX_QUEUED)
+		return false;
+	const uint8_t p[9] = { side,
+			       (uint8_t)gainDb,
+			       (uint8_t)(freqHz & 0xFF),
+			       (uint8_t)(freqHz >> 8),
+			       (uint8_t)(durMs & 0xFF),
+			       (uint8_t)(durMs >> 8),
+			       0,
+			       0,
+			       0 };
+	return relayEnqueue(0x83, p, sizeof p, true, slot);
+}
 // Integer square root (binary restoring). Used by RUMBLE_STYLE_SOFT; avoids pulling float math into the USB
 // OUT callback that calls hapticSteamRumble().
 static uint32_t isqrt32(uint32_t v)
