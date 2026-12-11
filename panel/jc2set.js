@@ -3,6 +3,7 @@ import { $, held, log, N, setNote } from './util.js';
 import { readFrame, send } from './protocol.js';
 import { DIG_TRIG_DEFAULT, DIG_TRIG_RANGE, HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD_TICK_LABELS, RUMBLE_RANGE, clickDb, jc2El } from './types.js';
 import { makeStepper } from './stepper.js';
+import { makeOnOff } from './onoff.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { tagCard } from './profnav.js';
 import { PS_JC2, psCapable, psCtx, psJc2Field, psOverlayJc2, psSet } from './profset.js';
@@ -89,6 +90,7 @@ export function buildJc2Settings(sec, after){
   row(gPad, "Trackpad haptics", j2Els.pad);
   j2Els.dpad = select([[1, "On (default)"], [0, "Off"]], J2_FIELD[j2Hap(HAP.DPAD)]);
   row(gPad, "D-pad feedback", j2Els.dpad);
+  makeOnOff(j2Els.dpad);
   j2Els.click = range(0, 31, J2_FIELD[j2Hap(HAP.CLICK)], fmtGain(J2_DFLT.click));
   row(gPad, "Click strength", j2Els.click[0], j2Els.click[1]);
   j2Els.tick = range(0, 4, J2_FIELD[j2Hap(HAP.TICK)], t => PAD_TICK_LABELS[t] || t);
@@ -104,6 +106,7 @@ export function buildJc2Settings(sec, after){
   const gTrig = group("Triggers");
   j2Els.dtClick = select([[1, "On"], [0, "Off"]], J2_FIELD[J2I.DTCLICK], 1);
   row(gTrig, "Trigger click", j2Els.dtClick);
+  makeOnOff(j2Els.dtClick);
   j2Els.dtPct = document.createElement("input");
   row(gTrig, "ZL/ZR press at", makeStepper(j2Els.dtPct, {...DIG_TRIG_RANGE, label:"ZL/ZR press at", dflt:DIG_TRIG_DEFAULT}));
   j2Els.dtPct.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.DTPCT], +j2Els.dtPct.value));

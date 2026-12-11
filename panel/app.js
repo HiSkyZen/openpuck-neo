@@ -20,8 +20,9 @@ import { initLangMenu } from './langmenu.js';
 import { initLogView } from './logview.js';
 import { initDevSlots } from './devslots.js';
 import { renderSlotTabs } from './slots.js';
-import { initProfset, psDimDigTrig, psSetDigTrig, psWriteField } from './profset.js';
+import { PSF, initProfset, onProfset, psCtx, psCtxRec, psDimDigTrig, psSet, psSetDigTrig, psWriteField } from './profset.js';
 import { initProfNav } from './profnav.js';
+import { makeOnOff } from './onoff.js';
 
 initDiag();
 initIcons();
@@ -126,12 +127,23 @@ for(const id of ["mDiv","mFric"]){
   $("#"+id).addEventListener("input", ()=>{ $("#"+id+"V").textContent=fmtSlider(id,$("#"+id).value); });
   $("#"+id).addEventListener("change", ()=>psWriteField(field, +$("#"+id).value, setField));
 }
+// the Xbox profile's left-trackpad scroll wheel (firmware whose records carry PSF.X_SCROLL)
+function renderPadScroll(){
+  const c=psCtx(), r=psCtxRec(), ok=c.kind===0 && !!r && r.length>PSF.X_SCROLL, on=ok && !!r[PSF.X_SCROLL];
+  $("#mScrollRow").classList.toggle("hide",!ok);
+  $("#mScroll").textContent=on?"on":"off"; $("#mScroll").classList.toggle("active",on);
+}
+$("#mScroll").onclick=()=>{ const c=psCtx(), r=psCtxRec(); if(c.kind===0 && r) psSet(0,c.prof,PSF.X_SCROLL,r[PSF.X_SCROLL]?0:1); };
+onProfset(renderPadScroll);
+document.addEventListener("profctx", renderPadScroll);
 // per-type back/QAM/A-B-swap/haptics handlers are wired in buildTypeCfgs()
 $("#rumbleTest").onclick=async()=>{ if(S.dev){ await send([0x16]); log("test rumble sent"); } };
 $("#rumbleHdTest").onclick=async()=>{ if(S.dev){ await send([0x36]); log("HD pan test sent"); } };
 for(const [id,bit] of SC_BITS){ const el=$('#'+id); if(el) el.onclick=()=>{if(S.lastSw)setField(240,S.lastSw[46]^bit);}; }
 $("#hdPadScale").addEventListener("change",()=>psWriteField(231,+$("#hdPadScale").value/2,setField));
 // the Triggers card: the shown profile's record on firmware that keeps one per profile (profset.js)
+// the on/off settings written in the page itself (the rest are made where they are built)
+for(const id of ["digTrigOn","swDigTrigClick","swClickFeedback"]) makeOnOff($("#"+id));
 $("#swDigTrigClick").addEventListener("change",()=>psWriteField(190,+$("#swDigTrigClick").value,setField));
 $("#swDigTrigPct").addEventListener("change",()=>psWriteField(191,+$("#swDigTrigPct").value,setField));
 $("#digTrigOn").addEventListener("change",()=>{ psDimDigTrig(!+$("#digTrigOn").value); psSetDigTrig(+$("#digTrigOn").value); });

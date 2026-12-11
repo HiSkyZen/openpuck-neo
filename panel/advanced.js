@@ -4,6 +4,7 @@ import { $, log } from './util.js';
 import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
 import { applyBlob, syncRfCard } from './status.js';
 import { syncNav } from './nav.js';
+import { makeOnOff } from './onoff.js';
 import { JC2_GATE_FIELD, jc2SetSend } from './jc2set.js';
 import { PSF, PS_GC, PS_JC2, PS_XBSX, fieldPsf, onProfset, pressModeOf, psCapable, psCtx, psCtxRec, psSet, psWriteField } from './profset.js';
 
@@ -556,7 +557,8 @@ export function initAdvanced() {
   slider("advLzMix", 180, v => (v - 100 > 0 ? "+" : "") + (v - 100) + "%");
   slider("advLzDz", 181, v => (v / 10).toFixed(1) + "°/s");
   slider("advLzPrec", 182, v => v ? (v / 10).toFixed(1) + "°/s" : "off");
-  opt($("#advHitch"), ["Off (default): switch only on low delivery", "On: also switch on input stutter"]);
+  opt($("#advHitch"), ["Off", "On"]);
+  makeOnOff($("#advHitch"));
   $("#advHitch").onchange = () => setAdv(183, +$("#advHitch").value);
   $("#advHitchRead").onclick = hitchRead;
   $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };
@@ -576,6 +578,7 @@ export function initAdvanced() {
   $("#advJc2Read").onclick = jc2Status;
   for (let m = 0; m < 2; m++) {
     opt($("#advPress" + m + "on"), ["Off", "On"]);
+    makeOnOff($("#advPress" + m + "on"));
     opt($("#advPress" + m + "src"), ["Left trigger", "Right trigger", "Trackpads"]);
     opt($("#advPress" + m + "tgt"), PRESS_TARGETS[m]);
     [["on", 0], ["src", 1], ["tgt", 2]].forEach(([k, i]) => { const s = $("#advPress" + m + k); s.onchange = () => setPressure(m, i, +s.value); });
