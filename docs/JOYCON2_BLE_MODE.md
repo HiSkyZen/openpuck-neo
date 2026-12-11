@@ -66,8 +66,9 @@ hardware. See [VERIFICATION.md](VERIFICATION.md).
   left side now uses +X +Y +Z; its rail-down pose stays −X. Not yet checked
   on a console.
 - **Joy-Con 2 profiles.** Mode 14 has three button-map profiles of its own
-  (`btnmap.h` `BM_JC2`, type 5 in the profile ops; the panel's Joy-Con 2 tab),
-  separate from the Switch type's, which Switch Pro keeps using. They add the
+  (`btnmap.h` `BM_JC2`, type 5 in the profile ops; the panel's Switch 2 tab,
+  shared with modes 17 and 18), separate from the Switch type's, which Switch
+  Pro keeps using. They add the
   buttons only a Joy-Con 2 has as targets: each rail's SL/SR and GameChat
   (`remap.h` `REMAP_CODE_JC2_*`), which any source can take. The defaults put
   R4 on the right SR, R5 on the right SL, L4 on the left SL, L5 on the left SR

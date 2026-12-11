@@ -4,7 +4,7 @@ Host test suites (`tests/*/run.py`) and firmware builds run in CI, but host test
 
 ## Per-mode verification status
 
-Mode IDs match `OpenPuck/config.h`. IDs 17 to 19 are reserved and never reused.
+Mode IDs match `OpenPuck/config.h`.
 
 | ID | Mode | WebUSB | Hardware status | Notes / limits |
 |---|---|---|---|---|
@@ -25,18 +25,23 @@ Mode IDs match `OpenPuck/config.h`. IDs 17 to 19 are reserved and never reused.
 | 14 | Joy-Con 2 (BLE) | yes | Verified | Core BLE mode verified on hardware; HD Rumble 2 remains unverified ([JOYCON2_BLE_MODE.md](JOYCON2_BLE_MODE.md)). |
 | 15 | Xbox 360 console | no | Verified (PC only) | Verified on a PC only; acceptance by a real Xbox 360 console is NOT verified ([XBOX360.md](XBOX360.md)); disconnects panel. |
 | 16 | Wake Keyboard | no | Unverified | One-shot BIOS power-on keyboard; returns to previous mode after typing hotkey ([WAKE_MODE.md](WAKE_MODE.md)); disconnects panel. |
+| 17 | Switch 2 Pro Controller (Bluetooth) | yes | Unverified | Switch 2 Pro Controller over Bluetooth ([NINTENDO_MODES.md](NINTENDO_MODES.md)). |
+| 18 | Switch 2 Pro Controller (USB) | no | Unverified | Wired `057E:2069` with optional USB audio ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
+| 19 | GameCube Adapter | no | Unverified | WUP-028 (`057E:0337`), 4 ports ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
 | 20 | Xbox Series X\|S (GIP) | no | Verified | Genuine wired pad over GIP with impulse triggers; listed by Steam as "Xbox One" (see Known limits); disconnects panel ([XBOX_GIP.md](XBOX_GIP.md)). |
 | 21 | Xbox Elite Series 2 (GIP) | no | Partially verified | Works on hardware; not every Elite feature confirmed ([XBOX_GIP.md](XBOX_GIP.md)); disconnects panel. |
 | 22 | DualSense Edge | yes | Unverified | Gyro, split trackpad, Fn buttons, paddles, and USB audio. |
 | 23 | DualSense Edge (single HID) | no | Unverified | Single-HID Edge with USB audio; one controller; disconnects panel. |
 | 24 | Xbox Series X\|S (single HID) | no | Unverified | GIP data interface alone (one interface instead of three); disconnects panel. |
 | 25 | Xbox Elite Series 2 (single HID) | no | Unverified | GIP data interface alone (one interface instead of three); disconnects panel. |
+| 26 | NSO GameCube Controller (USB) | no | Unverified | Wired `057E:2073` for Switch 2 ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
+| 27 | NSO GameCube Controller (Bluetooth) | yes | Unverified | NSO GameCube Controller over Bluetooth ([NINTENDO_MODES.md](NINTENDO_MODES.md)). |
 
 ## Known limits
 
 - **Steam lists Xbox Series X|S modes (20, 24) as an "Xbox One" controller:** every GIP mode sends a Hello device ID with the `7E ED 8x` prefix, which the Xbox Accessories app requires; without it, the app reports the pad as needing an update ("firmware corrupt"). This is an accepted trade-off.
 - **In-panel firmware updates require Steam mode:** a transfer in PS5 mode stalled, so the panel asks you to switch to Steam mode first.
-- **Modes without WebUSB disconnect the panel:** modes 7, 8, 9, 13, 15, 16, 20, 21, 23, 24, and 25 do not expose the WebUSB interface. Return to Steam mode with the shortcut modifier + A.
+- **Modes without WebUSB disconnect the panel:** modes 7, 8, 9, 13, 15, 16, 18, 19, 20, 21, 23, 24, 25, and 26 do not expose the WebUSB interface. Return to Steam mode with the shortcut modifier + A.
 - **Single-HID PlayStation and GIP modes present one controller:** the single-HID PlayStation modes (7, 8, 23) and the GIP modes (20, 21, 24, 25) present one controller rather than multi-slot dynamic mounting.
 - **Console hardware requirements and limits:** Xbox 360 console acceptance (mode 15) is unverified on a real console. PS5 console mode (13) requires an external MAX3421E USB host shield and a P5General auth adapter ([PS5_AUTH.md](PS5_AUTH.md)).
 - **Mode 16 is one-shot:** Wake Keyboard returns to the previous mode automatically after typing its hotkey sequence.
