@@ -6,7 +6,7 @@ import { makeStepper } from './stepper.js';
 import { makeOnOff } from './onoff.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { tagCard } from './profnav.js';
-import { PS_JC2, psCapable, psCtx, psJc2Field, psOverlayJc2, psSet } from './profset.js';
+import { PSF, PS_GC, PS_JC2, onProfset, psCapable, psCtx, psJc2Field, psOverlayJc2, psRec, psSet } from './profset.js';
 
 // ---- Joy-Con 2 mode's own settings (firmware WB_CAP2 bit4: ops 0x46 / 0x47, frame 0xBD) ----
 // Mode 14 is a Switch controller to the firmware, but plays these instead of the Switch type's haptics, gyro and
@@ -21,6 +21,9 @@ export const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
 const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16, GCCLICK:17, GLGR:18, GLSRC:19, GRSRC:20, PRO2AUDIO:21};
 const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191, 192, 193, 194, 195, 196];
 const CAP4_NINTENDO_SET = 0x04;
+// the GameCube profiles' trigger click pulse (PSF.DT_CLICK of kind PS_GC): firmware WB_CAP4 bit 4
+const CAP4_GC_TRIG_HAP = 0x10;
+const GC_TYPE = 7;
 const nintendoSet = s => !!s && s.length > J2I.GRSRC && !!(S.cap4 & CAP4_NINTENDO_SET);
 // the firmware's GC_CLICK_PCT_* (config.h)
 const GC_CLICK_RANGE = {min:5, max:100, step:1}, GC_CLICK_DEFAULT = 90;
@@ -156,6 +159,13 @@ export function buildJc2Settings(sec, after){
   return cards;
 }
 
+// the Click haptic row: firmware with WB_CAP4 bit 4, from the shown GameCube profile's record
+function gcHapApply(){
+  if(!j2Els.gcHapRow) return;
+  const r = psCapable() && (S.cap4 & CAP4_GC_TRIG_HAP) ? psRec(PS_GC, S.profileSel[GC_TYPE] | 0) : null;
+  j2Els.gcHapRow.classList.toggle("hide", !r);
+  if(r && !held(j2Els.gcHap)) j2Els.gcHap.value = r[PSF.DT_CLICK] ? 1 : 0;
+}
 const j2Range = ([r, v, fmt], val) => { if(!held(r)){ r.value = val; v.textContent = fmt(val); } };
 export function jc2SetApply(){
   if(!j2Els.cards) return;
@@ -164,6 +174,7 @@ export function jc2SetApply(){
   if(j2Els.gcCard){
     j2Els.gcCard.classList.toggle("hide", !nintendoSet(s));
     if(nintendoSet(s) && !held(j2Els.gcClick)) j2Els.gcClick.value = s[J2I.GCCLICK];
+    gcHapApply();
   }
   if(nintendoSet(s)){
     const onOff = (b, on) => { b.textContent = on ? "on" : "off"; b.classList.toggle("active", !!on); };
@@ -214,8 +225,17 @@ export function buildGcSettings(sec, after){
   r.append(l, makeStepper(j2Els.gcClick, {...GC_CLICK_RANGE, label:"L / R click at", dflt:GC_CLICK_DEFAULT}));
   g.appendChild(r);
   j2Els.gcClick.addEventListener("change", () => j2Op([0x46, J2_FIELD[J2I.GCCLICK], +j2Els.gcClick.value]));
+  // the click's trackpad pulse, a setting of the GameCube profile shown
+  const hr = document.createElement("div"); hr.className = "row"; const hl = document.createElement("label"); hl.textContent = "Click haptic";
+  j2Els.gcHap = document.createElement("select");
+  for(const [v, lbl] of [[1, "On"], [0, "Off"]]){ const o = document.createElement("option"); o.value = v; o.textContent = lbl; j2Els.gcHap.appendChild(o); }
+  j2Els.gcHap.addEventListener("change", () => psSet(PS_GC, S.profileSel[GC_TYPE] | 0, PSF.DT_CLICK, +j2Els.gcHap.value));
+  hr.append(hl, j2Els.gcHap); g.appendChild(hr); j2Els.gcHapRow = hr;
+  makeOnOff(j2Els.gcHap);
+  onProfset(gcHapApply);
+  document.addEventListener("profctx", gcHapApply);
   const n = document.createElement("p"); n.className = "note";
-  setNote(n, N("Sets how far you pull LT or RT before the GameCube L or R trigger clicks.", ["The trigger stays analog all the way; the click lets go a little before the point it pressed.", "One setting for all three GameCube modes."]));
+  setNote(n, N("Sets how far you pull LT or RT before the GameCube L or R trigger clicks.", ["The trigger stays analog all the way; the click lets go a little before the point it pressed.", "One setting for all three GameCube modes.", "Click haptic pulses the trackpad on that side as the trigger clicks."]));
   g.appendChild(n);
   after.after(g);
   j2Els.gcCard = g;
