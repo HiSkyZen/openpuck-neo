@@ -12,6 +12,7 @@ unsigned long millis(){return now;}
 bool modeValid(uint8_t m){return m<17;}
 bool modeSwitchable(uint8_t m){return modeValid(m);}
 bool modeIsWake(uint8_t m){return m==16;}
+bool modeHasWebUsb(uint8_t m){return m!=16 && m!=19 && m!=7;}
 struct {bool sleep=false;bool suspended(){return sleep;}} USBDevice;
 int pulses=0,reboots=0;uint8_t target=255;
 void hapticShortcutFeedback(uint8_t slot,uint8_t count){assert(slot<4 && count==1);++pulses;}
@@ -28,7 +29,12 @@ body='''int main(){
  // MODE_WAKE: a suspended bus does not block a switch into wake mode, nor out of it
  USBDevice.sleep=true;now+=10;shortcutModeRequest(16,0);now+=350;shortcutModeTask();assert(reboots==4 && target==16);
  g_usbMode=16;now+=10;shortcutModeRequest(0,0);now+=350;shortcutModeTask();assert(reboots==5 && target==0);
- g_usbMode=4;now+=10;shortcutModeRequest(1,0);assert(g_shortcutMode==255);USBDevice.sleep=false;
+ g_usbMode=4;now+=10;shortcutModeRequest(1,0);assert(g_shortcutMode==255);
+ // a mode without WebUSB (19, the GameCube adapter): the chord is its only exit, so a suspended bus (a host with
+ // no driver for it suspends the port) does not block it
+ g_usbMode=19;now+=10;shortcutModeRequest(0,0);assert(pulses>0 && g_shortcutMode==0);now+=350;shortcutModeTask();assert(reboots==6 && target==0);
+ g_usbMode=7;now+=10;shortcutModeRequest(4,0);now+=350;shortcutModeTask();assert(reboots==7 && target==4);
+ g_usbMode=4;USBDevice.sleep=false;
 }'''
 with tempfile.TemporaryDirectory() as td:
  p=Path(td)/'test.cpp';p.write_text(head+s[a:b]+body)

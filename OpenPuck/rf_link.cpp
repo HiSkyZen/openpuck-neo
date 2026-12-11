@@ -3604,10 +3604,14 @@ bool rfRecoveryRequestHop(uint8_t channel)
 }
 
 static uint8_t g_shortcutMode = 0xFF;
-// a mode switch involving MODE_WAKE (either direction) is allowed on a suspended bus, see shortcutModeRequest
+// A mode switch is allowed on a suspended bus when it involves MODE_WAKE (either direction), or when the running
+// mode has no WebUSB (config.h modeHasWebUsb): there the chord is the only way out, and a host with no driver for
+// the device suspends it for good (mode 19 on Windows without Zadig: Code 10, then a suspended port; the chord
+// was refused and the sealed puck sat dark until it was unplugged). See shortcutModeRequest.
 static bool wakeSwitchOk(uint8_t mode)
 {
-	return modeIsWake(mode) || modeIsWake(g_usbMode);
+	return modeIsWake(mode) || modeIsWake(g_usbMode) ||
+	       !modeHasWebUsb(g_usbMode);
 }
 static unsigned long g_shortcutModeAt;
 static uint16_t g_shortcutModeDelay;
@@ -3616,7 +3620,8 @@ void shortcutModeRequest(uint8_t mode, uint8_t slot)
 {
 	// No switch while suspended, so a sleeping host never resumes to a different device -- except into or out
 	// of MODE_WAKE: a suspended bus is that mode's normal environment (host off), and the chord is its only
-	// exit (no WebUSB, no CDC) and the only panel-less way in once the machine is already off.
+	// exit (no WebUSB, no CDC) and the only panel-less way in once the machine is already off -- and out of any
+	// mode without WebUSB, whose only exit is the chord (wakeSwitchOk).
 	if (!modeSwitchable(mode) ||
 	    (USBDevice.suspended() && !wakeSwitchOk(mode)))
 		return;
