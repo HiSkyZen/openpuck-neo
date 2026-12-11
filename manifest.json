@@ -7,5 +7,14 @@
  },
  "OpenPuck-26.12.0-standard.uf2": {
   "panelUpdate": true
+ },
+ "OpenPuck-neo-5ca0a2eb-debug.uf2": {
+  "panelUpdate": true
+ },
+ "OpenPuck-neo-5ca0a2eb-factory-reset.uf2": {
+  "panelUpdate": true
+ },
+ "OpenPuck-neo-5ca0a2eb-standard.uf2": {
+  "panelUpdate": true
  }
 }

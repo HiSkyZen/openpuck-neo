@@ -1,7 +1,33 @@
 {
  "repo": "HiSkyZen/openpuck-neo",
- "generated": "2026-12-08T15:59:33Z",
+ "generated": "2026-12-11T17:07:17Z",
  "releases": [
+  {
+   "id": 478541771,
+   "tag_name": "nightly",
+   "name": "OpenPuck-Neo nightly (neo-5ca0a2eb, experimental)",
+   "published_at": "2026-12-11T17:07:15Z",
+   "prerelease": true,
+   "body": "**Experimental nightly build. Not tested on hardware.** Replaced by every firmware push to main.\n\nCommit: 5ca0a2eba0e7090c1a231bc1004a4115e37c9a41 (GC modes: the trigger clicks once, at the GameCube end click)\nFirmware version: `neo-5ca0a2eb`\n\n- `OpenPuck-neo-5ca0a2eb-standard.uf2`: Adafruit Feather nRF52840 class boards, drag onto the UF2 drive\n- `OpenPuck-neo-5ca0a2eb-factory-reset.uf2`: same, wipes all settings and the controller pairing on first boot\n- `OpenPuck-neo-5ca0a2eb-debug.uf2`: same, diagnostic build for bug reports\n- `.hex` files for direct flashing; `SHA256SUMS.txt` and `BUILDINFO.txt` (commit, upstream base, toolchain)\n",
+   "html_url": "https://github.com/HiSkyZen/openpuck-neo/releases/tag/nightly",
+   "assets": [
+    {
+     "name": "OpenPuck-neo-5ca0a2eb-debug.uf2",
+     "size": 656896,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/nightly/OpenPuck-neo-5ca0a2eb-debug.uf2"
+    },
+    {
+     "name": "OpenPuck-neo-5ca0a2eb-factory-reset.uf2",
+     "size": 651264,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/nightly/OpenPuck-neo-5ca0a2eb-factory-reset.uf2"
+    },
+    {
+     "name": "OpenPuck-neo-5ca0a2eb-standard.uf2",
+     "size": 650752,
+     "browser_download_url": "https://github.com/HiSkyZen/openpuck-neo/releases/download/nightly/OpenPuck-neo-5ca0a2eb-standard.uf2"
+    }
+   ]
+  },
   {
    "id": 473978035,
    "tag_name": "26.12.0",
