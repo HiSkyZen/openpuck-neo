@@ -320,7 +320,7 @@ export async function importBackup(file){
       }
       await send([0x14]); // commit + persist to flash
       await readLizard(); // drain the 0xAA echo so the pipe is clean for bond writes
-      log("lizard map restored — "+map.length+" bindings");
+      log("Lizard map restored — "+map.length+" bindings");
     }
     // per-profile settings last: the older fields above land in the active profile's record, which this sets
     if(Array.isArray(c.profileSettings)){

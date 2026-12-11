@@ -26,8 +26,10 @@ let i18nRoot = null;
 let i18nPatterns = [];
 let i18nPhrases = [];
 const i18nCache = new Map();
-const i18nReverse = new Map();
-function i18nIndex(table) {
+const i18nReverse = new Map(); // language -> (text shown in it -> English key)
+let i18nShown = []; // languages the page has been shown in, the latest first
+const i18nKeys = new Set(); // every English key (the same in every catalog)
+function i18nIndex(language, table) {
   const keys = Object.keys(table);
   if (!i18nPhrases.length) {
     i18nPatterns = keys.filter(k => /\{\d+\}/.test(k)
@@ -44,9 +46,35 @@ function i18nIndex(table) {
       });
     i18nPhrases = keys.filter(k => !/\{\d+\}/.test(k)).sort((a, b) => b.length - a.length);
   }
-  // text already shown in this language maps back to its English key (a node copied from a translated one)
-  for (const key of i18nPhrases)
-    if (table[key] !== key && !i18nReverse.has(table[key])) i18nReverse.set(table[key], key);
+  for (const key of keys) i18nKeys.add(key);
+  // Text already shown in this language maps back to its English key (a node copied from a translated one). A
+  // translation that is itself an English key is not reverse-mapped: de "steam" -> "Steam" must not turn the English
+  // label "Steam" back into "steam". Two keys with the same translation ("Controller" / "controllers") keep the one
+  // whose first letter has the translation's case, or for scripts without case the capitalized one (labels over
+  // fragments); tools/i18n_check.py runs tools/i18n_roundtrip.mjs to hold all of this for every catalog.
+  // Keyed by normalized text, as i18nText looks it up (fr writes a no-break space before ':' and '?').
+  const reverse = new Map();
+  for (const key of i18nPhrases) {
+    const value = i18nNormalize(table[key]);
+    if (value === key || i18nKeys.has(value)) continue;
+    const held = reverse.get(value);
+    if (held === undefined || i18nCaseRank(key, value) > i18nCaseRank(held, value)) reverse.set(value, key);
+  }
+  i18nReverse.set(language, reverse);
+}
+// The English key for text shown in another language: the language it is most likely in first.
+function i18nReverseKey(text) {
+  for (const language of [i18nLanguage, ...i18nShown]) {
+    const key = i18nReverse.get(language)?.get(text);
+    if (key !== undefined) return key;
+  }
+  return undefined;
+}
+function i18nCaseRank(key, value) {
+  const k = key[0], v = value[0];
+  const upper = c => c !== c.toLowerCase() && c === c.toUpperCase();
+  const cased = c => c.toLowerCase() !== c.toUpperCase();
+  return cased(v) ? (upper(k) === upper(v) ? 2 : 0) : (upper(k) ? 1 : 0);
 }
 
 // Fetch a language's catalog once. Resolves true when it is ready, false when it could not be loaded.
@@ -58,7 +86,7 @@ function i18nLoad(language) {
     const table = Object.values(mod).find(v => v && typeof v === 'object');
     if (!table) throw new Error('empty catalog');
     i18nTables[language] = table;
-    i18nIndex(table);
+    i18nIndex(language, table);
     return true;
   }).catch(e => {
     console.warn('i18n: ' + language + ' could not be loaded, staying in English', e);
@@ -113,8 +141,9 @@ export function i18nText(source) {
   const raw = String(source);
   const normalized = i18nNormalize(raw);
   const table = i18nTables[i18nLanguage];
-  const key = (table && Object.hasOwn(table, normalized)) ? normalized
-    : (i18nReverse.get(normalized) || normalized);
+  // English source text is never reverse-mapped, only text shown in another language is
+  const key = (i18nKeys.has(normalized) || (table && Object.hasOwn(table, normalized))) ? normalized
+    : (i18nReverseKey(normalized) || normalized);
   if (i18nLanguage === 'en') return key === normalized ? raw : key;
   let rendered = i18nCache.get(key);
   if (rendered === undefined) {
@@ -200,6 +229,7 @@ export async function i18nSetLanguage(language, remember = true) {
 function i18nApply(language) {
   if (i18nObserver) i18nMutations(i18nObserver.takeRecords());
   i18nLanguage = language;
+  if (language !== 'en') i18nShown = [language, ...i18nShown.filter(l => l !== language)];
   i18nCache.clear();
   document.documentElement.lang = language;
   if (i18nObserver) i18nObserver.disconnect();

@@ -6,6 +6,8 @@ from collections import Counter
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +15,11 @@ LANGUAGES = ("en", "ko", "ja", "zh-Hans", "es", "de", "fr", "pt-BR")
 PLACEHOLDER = re.compile(r"\{\d+\}")
 FORBIDDEN_LIZARD = re.compile(r"도마뱀|トカゲ|蜥蜴|eidechse|lagarto|l[eé]zard", re.I)
 PROTECTED_TOKEN = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b|0x[0-9A-Fa-f]*")
+# Names the English UI always capitalizes. English shows the key itself, so a key that writes one in lowercase
+# ("the lizard map") shows it that way; a lone lowercase key such as "steam" is a glyph/id fragment and is exempt.
+PROPER_NAMES = ("Lizard", "Steam", "Xbox", "DualSense", "DualShock", "PlayStation", "Nintendo", "Joy-Con",
+                "GameCube", "WebUSB", "Windows", "SInput", "DirectInput")
+LOWERCASE_NAME = re.compile(r"(?<![\w./-])(" + "|".join(re.escape(n.lower()) for n in PROPER_NAMES) + r")(?![\w])")
 
 # Keys whose uppercase English tokens are prose emphasis or translated UI status labels,
 # not protocol/hardware identifiers. Every entry has a one-line reason.
@@ -78,6 +85,21 @@ def load_table(language):
     return match[1], json.loads(match[2], object_pairs_hook=unique_object)
 
 
+def roundtrip():
+    """Run panel/i18n.js itself over every catalog (tools/i18n_roundtrip.mjs): English must show every key as
+    written after any language was shown, and text copied in another language must map back to the right key."""
+    node = shutil.which("node")
+    if not node:
+        print("i18n_check: warning: node not found, English round trip not checked", file=sys.stderr)
+        return []
+    r = subprocess.run([node, str(ROOT / "tools" / "i18n_roundtrip.mjs")], capture_output=True,
+                       text=True, encoding="utf-8")
+    if r.returncode:
+        return [line for line in (r.stderr or r.stdout).splitlines() if line.strip()] or ["i18n roundtrip failed"]
+    print(r.stdout.strip())
+    return []
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", action="store_true", help="print coverage for every language")
@@ -95,6 +117,13 @@ def main():
     source = tables.get("en", {})
     if not source:
         errors.append("English source table is missing or empty")
+    for key, value in source.items():
+        if value != key:
+            errors.append(f"en: English shows its key; value differs: {key!r}")
+        if " " in key or "-" in key:
+            match = LOWERCASE_NAME.search(key)
+            if match:
+                errors.append(f"en: lowercase {match.group(1)!r} in English text: {key!r}")
     for key in sorted(TOKEN_ALLOWLIST.keys() - source.keys()):
         errors.append(f"TOKEN_ALLOWLIST: obsolete key: {key!r}")
     for language, table in tables.items():
@@ -128,6 +157,8 @@ def main():
             percent = 100 * covered / len(source) if source else 0
             print(f"{language:7} {covered}/{len(source)} ({percent:.1f}%)"
                   f"; missing={len(missing)}, obsolete={len(extra)}, placeholders={len(bad)}")
+    if not errors:
+        errors += roundtrip()
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
