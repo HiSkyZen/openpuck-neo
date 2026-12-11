@@ -1909,5 +1909,19 @@ export const i18nJa = {
   "Diagonal Radius": "斜め半径",
   "Edge Contact Point": "エッジ接触点",
   "Haptic Strength": "ハプティクスの強さ",
-  "Haptic Duration": "ハプティクス持続時間"
+  "Haptic Duration": "ハプティクス持続時間",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "スティック入力をゲームキューブ風の八角形に整え、8方向スナップやハプティクスにも対応します。初期設定で多くのゲームに合いますが、円形入力にするには八角ゲートをオフにします。",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "スティックの可動範囲をゲームキューブ風の八角形に制限します。オフにすると完全な円形範囲になります。",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "端付近の入力を8つの主要方向にスナップします。オフにするとハプティクスを残したままスナップを無効にします。",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "スティックが8方向のいずれかに入ると軽く1回振動します（Main：左トラックパッド、C：右トラックパッド、または触れているトラックパッド）。",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "トラックパッド専用：指がゲートの端に届くと、より軽い振動を1回鳴らします。",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "スティックが8方向のいずれかから離れると、かすかに1回振動します。",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "ノッチが反応する角度の範囲です。高いほど入りやすく、中間の角度を保ちにくくなります。",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "ノッチから抜けるのに必要な角度です。高いほど方向を長く維持します（外れにくくなります）。",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "ノッチが作動する外側の位置です。低いほど小さな傾きでスナップし、高いほど端のみで反応します。",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "4つの斜め角の届き方です。100%で正八角形、低くすると斜めが短くなります。",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "トラックパッドで端の振動が鳴る位置です。低いほど端より手前で感じます。",
+  "Strength of all these ticks. Higher = stronger feedback.": "これらすべての振動の強さです。高いほど強いフィードバックになります。",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "各ハプティクス振動の長さです。低いほど歯切れよいクリック感、高いほどブザー感が増します。",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "各トラックパッドで操作するスティックを選びます（「トラックパッド」タブと同期します）。"
 };

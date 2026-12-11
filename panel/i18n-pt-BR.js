@@ -1909,5 +1909,19 @@ export const i18nPtBR = {
   "Diagonal Radius": "Raio diagonal",
   "Edge Contact Point": "Ponto de contato da borda",
   "Haptic Strength": "Intensidade da resposta tátil",
-  "Haptic Duration": "Duração da resposta tátil"
+  "Haptic Duration": "Duração da resposta tátil",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "Molda a entrada do analógico em um octógono estilo GameCube, com encaixe em 8 direções e resposta tátil opcionais. O padrão serve para quase todos os jogos, ou desative Guia octogonal para entrada circular completa.",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "Limita o alcance do analógico a um octógono estilo GameCube. Desativado mantém o alcance circular completo.",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "Encaixa entradas perto da borda nas 8 direções principais. Desativado remove o encaixe, mas mantém a resposta tátil.",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "Dá um toque único quando o analógico entra em uma das 8 direções (Main: trackpad esquerdo, C: trackpad direito, ou o trackpad que você tocar).",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "Apenas trackpad: dá um toque mais leve uma vez quando seu dedo chega à borda da guia.",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "Dá um toque suave quando o analógico sai de uma das 8 direções.",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "Faixa de ângulo que ativa um entalhe. Maior = encaixa mais fácil, mais difícil segurar no meio.",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "Ângulo necessário para sair de um entalhe. Maior = segura a direção por mais tempo (mais firme).",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "O quão perto da borda os entalhes ativam. Menor = encaixa com inclinações pequenas; maior = só na borda.",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "Alcance dos quatro cantos diagonais. 100% = octógono regular; menor = diagonais mais curtas.",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "Onde o toque de borda dispara no trackpad. Menor = sentido mais cedo, antes da borda.",
+  "Strength of all these ticks. Higher = stronger feedback.": "Intensidade de todos esses toques. Maior = resposta mais forte.",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "Duração de cada toque tátil. Menor = clique seco; maior = sensação mais vibrante.",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "Escolha qual analógico cada trackpad controla (sincronizado com a aba Trackpads)."
 };

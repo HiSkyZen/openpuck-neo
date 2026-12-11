@@ -1909,5 +1909,19 @@ export const i18nEs = {
   "Diagonal Radius": "Radio diagonal",
   "Edge Contact Point": "Punto de contacto del borde",
   "Haptic Strength": "Intensidad háptica",
-  "Haptic Duration": "Duración háptica"
+  "Haptic Duration": "Duración háptica",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "Da forma de octágono estilo GameCube a la entrada del stick, con ajuste de 8 direcciones y háptica opcionales. Los valores por defecto sirven para casi todos los juegos, o desactiva Guía octagonal para entrada circular completa.",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "Limita el rango del stick a un octágono estilo GameCube. Desactivado mantiene el rango circular completo.",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "Ajusta las entradas cerca del borde a las 8 direcciones principales. Desactivado quita el ajuste pero mantiene la háptica.",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "Emite un toque al entrar el stick en una de las 8 direcciones (Main: trackpad izquierdo, C: trackpad derecho, o el trackpad que toques).",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "Solo trackpad: emite un toque más suave una vez cuando tu dedo llega al borde de la guía.",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "Emite un toque tenue cuando el stick sale de una de las 8 direcciones.",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "Rango de ángulo que activa una muesca. Más alto = engancha más fácil, cuesta más mantener ángulos intermedios.",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "Ángulo necesario para salir de una muesca. Más alto = mantiene la dirección más tiempo (más pegajoso).",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "Qué tan afuera se activan las muescas. Más bajo = ajusta con inclinaciones menores; más alto = solo en el borde.",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "Alcance de las cuatro esquinas diagonales. 100% = octágono regular; más bajo = diagonales más cortas.",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "Dónde se activa el toque de borde en el trackpad. Más bajo = se siente antes de llegar al borde.",
+  "Strength of all these ticks. Higher = stronger feedback.": "Intensidad de todos estos toques. Más alto = respuesta más fuerte.",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "Duración de cada toque háptico. Más bajo = clic nítido; más alto = sensación más vibrante.",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "Elige qué stick controla cada trackpad (sincronizado con la pestaña Trackpads)."
 };

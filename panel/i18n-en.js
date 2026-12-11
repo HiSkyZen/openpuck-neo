@@ -1909,5 +1909,19 @@ export const i18nEn = {
   "Diagonal Radius": "Diagonal Radius",
   "Edge Contact Point": "Edge Contact Point",
   "Haptic Strength": "Haptic Strength",
-  "Haptic Duration": "Haptic Duration"
+  "Haptic Duration": "Haptic Duration",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "Limits stick range to a GameCube-style octagon. Off keeps the full round range.",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "Plays a faint tick when the stick leaves one of the 8 directions.",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "Angle needed to leave a notch. Higher = holds the direction longer (stickier).",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.",
+  "Strength of all these ticks. Higher = stronger feedback.": "Strength of all these ticks. Higher = stronger feedback.",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "Choose which stick each trackpad controls (synced with the Trackpads tab)."
 };

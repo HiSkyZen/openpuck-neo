@@ -1909,5 +1909,19 @@ export const i18nKo = {
   "Diagonal Radius": "대각선 반경",
   "Edge Contact Point": "가장자리 접촉점",
   "Haptic Strength": "햅틱 강도",
-  "Haptic Duration": "햅틱 지속 시간"
+  "Haptic Duration": "햅틱 지속 시간",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "스틱 입력을 게임큐브 스타일의 팔각형으로 맞추고 8방향 스냅과 햅틱 피드백을 제공합니다. 기본값이 대부분 게임에 적합하며, 둥근 입력이 필요하면 팔각 스틱을 끌 수 있습니다.",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "스틱 입력 범위를 게임큐브처럼 팔각형으로 제한합니다. 끄면 원래의 둥근 범위로 동작합니다.",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "가장자리 근처에서 8방향에 가까우면 해당 방향으로 정확히 맞춥니다. 꺼도 햅틱은 유지됩니다.",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "8방향 중 하나에 진입할 때 짧은 진동을 한 번 울립니다 (메인: 왼쪽 트랙패드, C: 오른쪽 트랙패드, 또는 터치 중인 트랙패드).",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "트랙패드 조작 시 손가락이 팔각 가장자리에 닿을 때 가벼운 진동을 한 번 울립니다.",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "스틱이 8방향 중 하나에서 벗어날 때 약한 진동을 울립니다.",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "노치가 작동하는 각도 범위입니다. 높을수록 쉽게 걸리지만 사이 각도는 유지하기 어렵습니다.",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "노치에서 벗어나는 데 필요한 각도입니다. 높을수록 방향이 더 오래 유지됩니다.",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "노치가 작동하는 최소 기울기입니다. 낮을수록 작게 기울여도, 높을수록 끝에서만 작동합니다.",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "네 대각선 모서리의 길이입니다. 100%는 정팔각형이며, 낮을수록 대각선이 짧아집니다.",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "트랙패드에서 가장자리 햅틱이 울리는 위치입니다. 낮을수록 끝에 닿기 전에 미리 느껴집니다.",
+  "Strength of all these ticks. Higher = stronger feedback.": "이 모든 햅틱 진동의 세기입니다. 높을수록 진동이 강해집니다.",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "각 햅틱 진동의 길이입니다. 낮을수록 또렷한 클릭감, 높을수록 긴 울림이 됩니다.",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "각 트랙패드가 조작할 스틱(메인 스틱, C 스틱, 없음)을 선택합니다. 트랙패드 탭과 연동됩니다."
 };
