@@ -10,6 +10,7 @@ import { openNav } from './nav.js';
 import { iconEl } from './icons.js';
 import { glyphSelect } from './glyphselect.js';
 import { makeStepper } from './stepper.js';
+import { makeOnOff } from './onoff.js';
 import { GC_TYPE, JC2_TYPE, XBSX_TYPE, buildPadClick, buildProfileCards, gcProfilesCapable, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick, xbsxProfilesCapable } from './profiles.js';
 import { buildGcSettings, buildJc2Settings, jc2SetCapable } from './jc2set.js';
 import { tagCard } from './profnav.js';
@@ -241,6 +242,8 @@ export function setTab(et){
   // the trackpad mouse card is one setting shared by the Xbox and Lizard profiles: show it in whichever is open
   if(et===0) typeEls[0].mouseHost.appendChild($("#mouseCard"));
   else if(et===LIZARD_TAB) $("#mapLizardPane").appendChild($("#mouseCard"));
+  // Steam mode's desktop fallback runs the Lizard profile's trackpad mouse
+  $("#mouseSteamNote").classList.toggle("hide", et!==LIZARD_TAB);
   if(et===LIZARD_TAB) return;
   if(et===JC2_TYPE){
     $("#mapTypeName").textContent="· "+JC2_DEF.name;
@@ -485,6 +488,7 @@ export function initTypes(){
         const note=document.createElement("p"); note.className="note";
         setNote(note, N("Pulses a D-pad trackpad each time your thumb crosses into a new direction.", ["Also pulses on click when Trackpad haptics is Off."], "When Trackpad haptics is On, clicks already pulse."));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gPadH,"D-pad feedback",sel),note); gPadH.appendChild(wrap);
+        makeOnOff(sel);
         rec.dpad=sel; rec.dpadWrap=wrap; }
       // Click strength (protocol v30): the slider position is the firmware's step, weak -> strong.
       // Movement ticks: the controller plays its own at a fixed strength (spacing 0); any other spacing has the puck play them at the tick strength.
@@ -579,7 +583,7 @@ export function initTypes(){
         for(const v of [50,60,70,80,85,90,95,100]){ const o=document.createElement("option"); o.value=v; o.textContent=v===100?"Off (hard clip)":v+"%"+(v===85?" (default)":""); sel.appendChild(o); }
         sel.addEventListener("change",()=>typeField(perTypeHaptics()?hapField(HAP.KNEE,et):115,+sel.value));
         const note=document.createElement("p"); note.className="note";
-        setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips.", "Saved with each profile."]));
+        setNote(note, N("Softly rounds off loud grip vibrations before they clip and pop.", ["Lower values feel smoother on strong hits; higher values keep more punch.", "Applies to Wave style and DualSense speaker audio on the grips."]));
         const wrap=document.createElement("div"); wrap.className="hide"; wrap.append(row(gHapt,"Grip limiter",sel),note); gHapt.appendChild(wrap);
         rec.limiter=sel; rec.limiterWrap=wrap;
       }
@@ -683,6 +687,7 @@ export function initTypes(){
       const dpadSel=document.createElement("select");
       for(const [v,lbl] of [[1,"On (default)"],[0,"Off"]]){ const o=document.createElement("option"); o.value=v; o.textContent=lbl; dpadSel.appendChild(o); }
       mkRow(gPadH,"D-pad feedback",dpadSel);
+      makeOnOff(dpadSel);
       dpadSel.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.HAP+HAP.DPAD,+dpadSel.value));
       const fmtClick=(pos,key="click")=>{ const db=clickDb(pos); return (db>0?"+":"")+db+" dB"+(pos===typeDefaults(XBSX_DEF)[key]?" (default)":""); };
       const click=document.createElement("input"); click.type="range"; click.min=0; click.max=31; click.step=1;

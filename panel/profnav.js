@@ -12,13 +12,14 @@ const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], [
   ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"], ["pro2", "Pro Controller 2"], ["octo", "Octagonal Gate"]];
 // per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Switch 2, 6 Xbox Series X, 7 GameCube): the categories it has
 const KIND_CATS = {
-  0: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
+  // no Xbox mode reports gyro
+  0: ["map", "pads", "trig", "sticks", "press", "binds", "feel"],
   1: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
   2: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "edge"],
   4: ["map", "pads", "gyro"],
   5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "pro2"],
-  6: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "elite2"],
+  6: ["map", "pads", "trig", "sticks", "binds", "feel", "elite2"],
   // the GameCube controller has no gyro
   7: ["map", "pads", "trig", "sticks", "binds", "feel", "octo"],
 };
