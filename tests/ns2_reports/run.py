@@ -28,6 +28,7 @@ Rumble:
   python3 tests/ns2_reports/run.py
 """
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -325,6 +326,19 @@ def main():
             bad.append("gc capture has no run command")
         if not any(r.startswith("pro2 1") and r.split()[2] != "0" for r in res):
             bad.append("no audible Pro2 rumble in the capture decoded")
+
+    # the GameCube triggers click once, at J2_GC_CLICK: gcInputFromSlot pulses its end click, and the Switch 2
+    # builder it starts from (jc2InputFromSlotEx) must not press / pulse the Switch ZL / ZR point too (it did, at
+    # 16 %, so a pull clicked twice)
+    j = (fw / "mode_joycon2_ble.cpp").read_text(encoding="utf-8")
+    body = j[j.index("jc2_input_t jc2InputFromSlotEx("):]
+    body = body[:body.index("\n}\n") if "\n}\n" in body else body.index("\r\n}\r\n")]
+    if "digTrigButtons(" in body and not re.search(r"modeIsGc\(g_usbMode\)\s*\?\s*0u\s*:\s*digTrigButtons\(", body):
+        bad.append("jc2InputFromSlotEx clicks the Switch ZL / ZR in the GameCube modes")
+    n = (fw / "nintendo_input.cpp").read_text(encoding="utf-8")
+    g = n[n.index("jc2_input_t gcInputFromSlot("):]
+    if g.count("digTrigPulse(") != 1 or "digTrigButtons(" in g:
+        bad.append("gcInputFromSlot: the end click must pulse exactly once")
 
     if bad:
         print("\n".join(bad))
