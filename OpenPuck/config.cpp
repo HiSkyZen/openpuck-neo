@@ -452,8 +452,9 @@ void applyActiveType()
 	g_digTrigOn = 0;
 	uint8_t dt[3];
 	if (modeIsGc(g_usbMode)) {
-		// analog triggers with their own end click (J2_GC_CLICK), no trackpad click
-		g_digTrigClick = 0;
+		// analog triggers with their own end click point (J2_GC_CLICK); the click pulses the trackpad on its
+		// side as the Switch ZL/ZR do, unless the active GameCube profile turns it off
+		g_digTrigClick = profsetGcTrigClick();
 		g_digTrigPct = DTRIG_PCT_DEFAULT;
 	} else if (modeIsSw2(g_usbMode)) {
 		g_digTrigClick = g_jc2Set[J2_DTRIG_CLICK];

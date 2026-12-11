@@ -138,8 +138,9 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 	if (id == PSF_DT_ON)
 		return kind != PS_LIZARD && kind != ET_SWITCH &&
 		       kind != PS_JC2 && kind != PS_GC;
-	// the GameCube triggers stay analog, with their own end click (cfg gcClickPct)
-	if (kind == PS_GC && (id == PSF_DT_CLICK || id == PSF_DT_PCT))
+	// the GameCube triggers stay analog, with their own end click point (J2_GC_CLICK); PSF_DT_CLICK is
+	// whether that click pulses the trackpad on its side
+	if (kind == PS_GC && id == PSF_DT_PCT)
 		return false;
 	// impulse triggers exist in the GIP modes only
 	if (id == PSF_IMP_GAIN)

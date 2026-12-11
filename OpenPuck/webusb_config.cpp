@@ -179,10 +179,11 @@ static uint8_t webusbCap2Bits(void)
 // 192..195: GameCube end click, Pro Controller 2 GL / GR native and their sources; 196, the Pro Controller 2's
 // USB audio interfaces, is the 22nd entry of frame 0xBD, so a panel finds it by the count) in ops 0x46 / 0x47;
 // bit 3 = the GameCube kind's virtual octagonal gate (profset.h PSF_GO_M / PSF_GO_C, 74-field records; 75 with
-// PSF_X_SCROLL, the Xbox left-trackpad scroll, which the panel finds by the field count).
+// PSF_X_SCROLL, the Xbox left-trackpad scroll, which the panel finds by the field count); bit 4 = the GameCube
+// kind takes PSF_DT_CLICK (the L / R end click pulses its trackpad).
 static uint8_t webusbCap4Bits(void)
 {
-	return 0x0Fu;
+	return 0x1Fu;
 }
 
 // WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /

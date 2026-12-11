@@ -7,7 +7,6 @@
 // which the core's HID class gives.
 #include "mode_gc_adapter.h"
 #include "gc_adapter_proto.h"
-#include "ep0_pack.h"
 #include "nintendo_input.h"
 #include "bonds.h"
 #include "config.h"
@@ -319,64 +318,14 @@ void GcAdapterController::usbIdentity()
 	USBDevice.setSerialDescriptor(GC_ADAPTER_SERIAL);
 	USBDevice.setConfigurationAttribute(GC_ADAPTER_CFG_ATTR);
 	USBDevice.setConfigurationMaxPower(GC_ADAPTER_MAX_POWER_MA);
-	// device class 00 (the core's default is the IAD composite EF/02/01)
-	// and bMaxPacketSize0 8: the wraps below send EP0 in 8-byte packets
+	// device class 00 (the core's default is the IAD composite EF/02/01);
+	// bMaxPacketSize0 is the core's 64, the genuine unit's (gc_adapter_proto.h)
 	tusb_desc_device_t *dev =
 		(tusb_desc_device_t *)tud_descriptor_device_cb();
 	dev->bDeviceClass = 0;
 	dev->bDeviceSubClass = 0;
 	dev->bDeviceProtocol = 0;
-	dev->bMaxPacketSize0 = EP0_PACK_MPS;
-}
-
-// ---- EP0 in 8-byte packets (ep0_pack.h) ----
-// All three run in the usbd task: TinyUSB starts every EP0 transfer and
-// takes every EP0 completion there.
-static Ep0Pack s_ep0;
-
-extern "C" bool __real_dcd_edpt_xfer(uint8_t rhport, uint8_t ep, uint8_t *buf,
-				     uint16_t len);
-extern "C" bool __real_tud_control_xfer(uint8_t rhport,
-					const tusb_control_request_t *req,
-					void *buf, uint16_t len);
-
-extern "C" bool __wrap_tud_control_xfer(uint8_t rhport,
-					const tusb_control_request_t *req,
-					void *buf, uint16_t len)
-{
-	if (g_usbMode == MODE_GC_ADAPTER && req)
-		ep0PackBegin(&s_ep0, req->wLength);
-	return __real_tud_control_xfer(rhport, req, buf, len);
-}
-
-extern "C" bool __wrap_dcd_edpt_xfer(uint8_t rhport, uint8_t ep, uint8_t *buf,
-				     uint16_t len)
-{
-	// a data piece starts with its first packet; status stages and
-	// zero-length packets pass as they are
-	if (g_usbMode == MODE_GC_ADAPTER && (ep & 0x7Fu) == 0)
-		ep0PackXfer(&s_ep0, ep, (ep & 0x80u) != 0, &buf, &len);
-	return __real_dcd_edpt_xfer(rhport, ep, buf, len);
-}
-
-bool gcAdapterEp0Done(uint8_t rhport, uint8_t ep, uint32_t *length)
-{
-	if (g_usbMode != MODE_GC_ADAPTER)
-		return false;
-	uint8_t *buf = nullptr;
-	uint16_t len = 0;
-	switch (ep0PackDone(&s_ep0, ep, *length, &buf, &len)) {
-	case EP0_PACK_ISSUE:
-		if (__real_dcd_edpt_xfer(rhport, ep, buf, len))
-			return true;
-		ep0PackReset(&s_ep0);
-		return false; // could not start it: report what moved
-	case EP0_PACK_REPORT:
-		*length = len;
-		return false;
-	default:
-		return false;
-	}
+	dev->bMaxPacketSize0 = GC_ADAPTER_DEVICE_DESC[7];
 }
 
 void GcAdapterController::begin()

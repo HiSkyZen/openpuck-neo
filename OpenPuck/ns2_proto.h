@@ -119,6 +119,21 @@ void ns2BuildCommonReport(const struct Ns2Dev *d, uint32_t counter,
 // The three button bytes of 0x09 / 0x0A (host tests)
 void ns2PadButtons(uint8_t pad, uint32_t jc2Buttons, uint8_t out[3]);
 
+// GameCube analog triggers. A host reads each one against the zero point in
+// flash 0x13140 (L, R) and full at 232: value = (raw - zero) / (232 - zero),
+// clamped to 0..1 (SDL SDL_hidapi_switch2.c MapTriggerAxis, Linux
+// hid-switch2 switch2_report_trigger). The zero points are the captured
+// controller's (02/04 reply for 0x13140: 24 25), and a trigger's 0..255
+// pull is sent as zero..232, so the host reads it back linearly 0..1.
+#define NS2_GC_TRIG_ZERO_L 0x24u
+#define NS2_GC_TRIG_ZERO_R 0x25u
+#define NS2_GC_TRIG_FULL 232u
+static inline uint8_t ns2GcTriggerRaw(uint8_t v, uint8_t zero)
+{
+	return (uint8_t)(zero + ((uint32_t)v * (NS2_GC_TRIG_FULL - zero) +
+				 127u) / 255u);
+}
+
 // Rumble output reports. GameCube 0x03: [0x50|seq][stop 2][run 1] -> motor
 // on (1) / off (0), -1 when the write is not a rumble command. Pro
 // Controller 2 0x02: two 16-byte HD Rumble 2 blocks (left, right actuator);

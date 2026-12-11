@@ -11,9 +11,11 @@ and that this firmware deliberately does not copy:
   - 15/02: the pairing challenge answer (keyed by an LTK from a pairing the
     capture does not hold)
   - 02/04 flash reads of the factory calibration (0x13040, 0x13080, 0x130C0,
-    0x13100, 0x13140) and the identity block's serial: the reply's length,
-    address echo and layout must match, the data is ours (HIDMaestro's
-    synthetic full-range calibration)
+    0x13100, and 0x13140 on the Pro Controller 2) and the identity block's
+    serial: the reply's length, address echo and layout must match, the data
+    is ours (HIDMaestro's synthetic full-range calibration). The GameCube's
+    0x13140 (trigger zero points) must be the captured bytes: a host scales
+    the analog triggers against them (ns2GcTriggerRaw)
   - 0C/06: the sensor reading in the configure-feature reply
   - 11/03 on the Pro Controller 2: that unit's own 29 bytes differ from the
     value libjoycon2, HIDMaestro and the captured GameCube controller share
@@ -194,7 +196,8 @@ def masks(cmd, real, pad):
         for i in range(n):
             a = addr + i
             unit = (0x13040 <= a < 0x13060 or 0x13080 <= a < 0x13100 or
-                    0x13100 <= a < 0x13140 or 0x13140 <= a < 0x13150 or
+                    0x13100 <= a < 0x13140 or
+                    (pad == 0 and 0x13140 <= a < 0x13150) or
                     0x13002 <= a < 0x13012)
             if unit:
                 m.add(16 + i)

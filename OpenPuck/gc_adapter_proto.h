@@ -7,7 +7,7 @@
 // 5cf231155c50f6d49248d9a23d10c70f7bb30182, docs/verification/NS2_SOURCES.lock.md):
 // a real adapter's descriptors byte for byte and the command rules Dolphin,
 // SDL and loopj's firmware rely on.
-//  - USB 2.00, class 00, bMaxPacketSize0 8, bcdDevice 1.00, strings
+//  - USB 2.00, class 00, bMaxPacketSize0 64, bcdDevice 1.00, strings
 //    "Nintendo" / "WUP-028" / "15/07/2014" (every unit carries that serial)
 //  - one HID interface (bcdHID 1.10, 214-byte report descriptor), interrupt
 //    IN 0x81 of 37 bytes and interrupt OUT 0x02 of 5 bytes, both at 8 ms
@@ -24,6 +24,16 @@
 // Windows' HID parser rejects this report descriptor (as it does a real
 // adapter's), so on Windows the interface has no HID collection: Dolphin /
 // Slippi / SDL read it through WinUSB (Zadig), as with the real adapter.
+// Before Zadig, Device Manager shows a real adapter with Code 10 ("A top
+// level collection was declared without a usage or with more than one
+// usage"); a Code 43 is an enumeration failure, which a real one never has.
+//
+// bMaxPacketSize0: HIDMaestro's profile reads 8, a genuine WUP-028 (strings
+// "WUP-028" / "15/07/2014") read by macOS ioreg reads 64 (node-hid issue
+// #241). The core runs EP0 at 64 (CFG_TUD_ENDPOINT0_SIZE); the earlier 8 was
+// served by repacking every EP0 data stage into 8-byte packets, and that
+// build enumerated with Code 43 on Windows. 64 is a genuine unit's value and
+// needs nothing under the stack.
 #pragma once
 #include <stdint.h>
 #include <string.h>
@@ -49,9 +59,9 @@
 // longest reply: 0x22 + 4 ports x 6 origin bytes
 #define GC_ADAPTER_REPLY_MAX 25u
 
-// Device descriptor (18 B), genuine
+// Device descriptor (18 B), genuine (bMaxPacketSize0 64, see above)
 static const uint8_t GC_ADAPTER_DEVICE_DESC[18] = {
-	0x12, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x08, 0x7E,
+	0x12, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x40, 0x7E,
 	0x05, 0x37, 0x03, 0x00, 0x01, 0x01, 0x02, 0x03, 0x01,
 };
 

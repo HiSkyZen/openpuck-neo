@@ -114,10 +114,16 @@ jc2_input_t gcInputFromSlot(uint8_t slot)
 	if (m & TB_R2)
 		rt = 0xFF;
 	const uint8_t pct = g_jc2Set[J2_GC_CLICK];
+	const uint8_t was = (uint8_t)((s_clickHeld[slot][0] ? 1u : 0u) |
+				      (s_clickHeld[slot][1] ? 2u : 0u));
 	s_clickHeld[slot][0] =
 		gcClickStep(s_clickHeld[slot][0], lt, pct, GC_CLICK_HYST_PCT);
 	s_clickHeld[slot][1] =
 		gcClickStep(s_clickHeld[slot][1], rt, pct, GC_CLICK_HYST_PCT);
+	const uint8_t now = (uint8_t)((s_clickHeld[slot][0] ? 1u : 0u) |
+				      (s_clickHeld[slot][1] ? 2u : 0u));
+	// the end click on the trackpad of its side, as the Switch ZL/ZR click (profile setting, PSF_DT_CLICK)
+	digTrigPulse(slot, now & ~was, now ^ was);
 	if (s_clickHeld[slot][0])
 		b |= JC2_BTN_L;
 	if (s_clickHeld[slot][1])

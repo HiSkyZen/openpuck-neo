@@ -104,6 +104,10 @@ void padDpadClickFeedback(uint8_t slot);
 // The digital ZL/ZR of a Switch mode from the analog triggers (bit0 left, bit1 right): pressed at g_digTrigPct,
 // let go a little under it, and with g_digTrigClick that side's trackpad clicks on each press and release.
 uint8_t digTrigButtons(uint8_t slot, uint8_t lt, uint8_t rt);
+// The click of a digital trigger on the trackpads (bit0 left, bit1 right): edge = the sides that changed, press =
+// those that went down (full strength; a release is 6 dB softer). Nothing unless g_digTrigClick. The GameCube
+// modes call it for their L / R end click.
+void digTrigPulse(uint8_t slot, uint8_t press, uint8_t edge);
 // The Xbox and PlayStation modes' digital triggers (g_digTrigOn): each analog trigger reads 0 or full, pressed
 // at g_digTrigPct with the same hysteresis and click as the Switch ZL/ZR. Nothing when they are off.
 void digTrigAnalog(uint8_t slot, uint8_t *lt, uint8_t *rt);
