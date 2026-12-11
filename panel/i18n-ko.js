@@ -1895,5 +1895,19 @@ export const i18nKo = {
   "Trackpad feedback settings for the Switch 2 modes.": "Switch 2 모드의 트랙패드 피드백 설정입니다.",
   "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Switch 2 모드에서 그립이 HD 진동을 재현하는 방식을 선택합니다.",
   "Over Bluetooth, Wave plays as Tone.": "Bluetooth에서는 파형이 톤으로 재생됩니다.",
-  "Does not apply to the Bluetooth modes.": "Bluetooth 모드에는 적용되지 않습니다."
+  "Does not apply to the Bluetooth modes.": "Bluetooth 모드에는 적용되지 않습니다.",
+  "Octagonal Gate": "팔각 스틱",
+  "Main Stick": "메인 스틱",
+  "C-Stick": "C 스틱",
+  "Virtual Notches": "가상 노치",
+  "Notch Haptics": "노치 햅틱",
+  "Edge Haptics": "가장자리 햅틱",
+  "Exit Haptics": "이탈 햅틱",
+  "Notch Snap Angle": "노치 스냅 각도",
+  "Notch Release Angle": "노치 해제 각도",
+  "Snap Activation Radius": "스냅 활성 반경",
+  "Diagonal Radius": "대각선 반경",
+  "Edge Contact Point": "가장자리 접촉점",
+  "Haptic Strength": "햅틱 강도",
+  "Haptic Duration": "햅틱 지속 시간"
 };

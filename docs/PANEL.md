@@ -1,17 +1,30 @@
 # The configurator (WebUSB panel)
 
-The configurator is one self-contained page, `panel/index.html`, published at
+The configurator is `panel/index.html` and its ES modules `panel/*.js`, published at
 https://hiskyzen.github.io/openpuck-neo/ by `.github/workflows/pages-deploy.yml`. It talks to the puck over
 WebUSB (Chrome or Edge). Protocol: [PROTOCOL.md](PROTOCOL.md) section 10.
 
 ## Source and build
 
-- Source: `panel/*.js` (ES modules). `python tools/build_panel.py` inlines them into `panel/index.html`;
-  `--check` fails when the page is stale. CI checks this in `tests.yml` and again before Pages publishes.
+- Source: `panel/*.js` (ES modules, entry `app.js`). `panel/index.html` loads `app.js` with one
+  `<script type="module">` tag, so `panel/` runs as it is from any local web server (not from disk: browsers refuse
+  modules over `file://`).
+- Site build: `python tools/build_panel.py --out build/site` (the Pages workflow) copies the modules into
+  `js/<build>/`, `<build>` being a hash of the panel's files, and points `index.html` at that folder with a
+  `modulepreload` per module. A deploy never reuses a folder name, so a browser holding an earlier `index.html` asks
+  for a folder the site no longer has instead of running new modules under old markup; the page's inline boot guard
+  then reloads it once from the network (and says so if that fails too). `--check` (CI in `tests.yml` and before
+  Pages publishes) runs `node --check` on every module, fails on a module nothing imports, and builds into a
+  temporary folder like the deploy.
+- Translations load per language: startup fetches only the catalog of the language in use (English needs none),
+  a switch fetches the new one, and a fetched catalog is kept. A catalog that does not load leaves the page in
+  English; nothing else waits on it, so connecting, mode recovery and the bootloader / firmware update work without
+  one.
 - Installable app: `panel/pwa/` (icons, per-language manifests, written by `build_panel.py` and
-  `tools/build_pwa_icons.py`) and `panel/sw.js`, which the Pages workflow stamps with the commit so every deploy gets
-  a fresh cache. The workflow copies `index.html`, `sw.js` and `pwa/` to the site root unchanged, so the public URL,
-  the service worker's scope and the manifests' `start_url` (`../` from `pwa/`) stay what they were.
+  `tools/build_pwa_icons.py`) and `panel/sw.js`, whose cache `build_panel.py` names after the build and fills with
+  the modules (catalogs are cached when first used). The site root keeps `index.html`, `sw.js` and `pwa/` side by
+  side, so the public URL, the service worker's scope and the manifests' `start_url` (`../` from `pwa/`) stay what
+  they were.
 - `tools/puck_sniffer/sniffer.html` is the RF sniffer's page ([puck_sniffer](../tools/puck_sniffer/README.md)); it is published
   next to the panel.
 - `tools/ns2_gatt_probe/gatt_probe.html` is the Switch 2 controller GATT probe's page ([ns2_gatt_probe](../tools/ns2_gatt_probe/README.md)),

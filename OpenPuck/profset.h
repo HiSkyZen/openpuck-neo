@@ -73,8 +73,31 @@ enum {
 	PSF_DT_ON,
 	// the Xbox Series X / Elite 2 impulse trigger strength, % / 25 (1..IMP_GAIN_MAX = 25..300 %, 4 = 100 %)
 	PSF_IMP_GAIN,
-	PSF_COUNT
+	// the GameCube kind's virtual octagonal gate (gc_octagon.h), Main Stick then C-Stick: GCO_FIELDS bytes each,
+	// in GcoSettings order (gate, snap, notch / edge / exit haptics, entry and exit angle, snap radius, diagonal
+	// corner, edge point, haptic strength and length)
+	PSF_GO_M,
+	PSF_GO_C = PSF_GO_M + 12,
+	PSF_COUNT = PSF_GO_C + 12
 };
+#define GCO_FIELDS 12
+// offsets inside a stick's block
+enum {
+	GOF_GATE,
+	GOF_SNAP,
+	GOF_NHAP,
+	GOF_EHAP,
+	GOF_XHAP,
+	GOF_ENTER,
+	GOF_EXIT,
+	GOF_RADIUS,
+	GOF_DIAG,
+	GOF_EDGE,
+	GOF_STR,
+	GOF_DUR,
+	GOF_COUNT
+};
+static_assert(GOF_COUNT == GCO_FIELDS, "one byte per GcoSettings member");
 #define IMP_GAIN_DEFAULT 4
 #define IMP_GAIN_MAX 12
 // the first field of the feedback block: a file written before it fills these from the settings in force
@@ -103,8 +126,8 @@ uint8_t profsetPressMode(uint8_t kind);
 #define PROFSET_MAGIC 0x50
 #define PROFSET_VERSION 1
 #define PROFSET_FILE_BYTES (4 + PS_KINDS * PS_PROFILES * PSF_COUNT + 2)
-static_assert(PROFSET_FILE_BYTES == 1206,
-	      "profset.bin size (8 kinds x 3 x 50)");
+static_assert(PROFSET_FILE_BYTES == 1782,
+	      "profset.bin size (8 kinds x 3 x 74)");
 size_t profsetSerialize(const ProfSetRec (*recs)[PS_PROFILES], uint8_t *buf,
 			size_t cap);
 // Fill recs from a file image. False (recs untouched) for a bad header, length or sum; a field holding a value

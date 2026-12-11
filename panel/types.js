@@ -13,6 +13,7 @@ import { makeStepper } from './stepper.js';
 import { GC_TYPE, JC2_TYPE, XBSX_TYPE, buildPadClick, buildProfileCards, gcProfilesCapable, jc2ProfilesCapable, padClickLock, profileOp, profilesCapable, setPadStick, xbsxProfilesCapable } from './profiles.js';
 import { buildGcSettings, buildJc2Settings, jc2SetCapable } from './jc2set.js';
 import { tagCard } from './profnav.js';
+import { buildOctCard, renderOct } from './octagon.js';
 
 // Per-emulated-type config (must match firmware ET_* order: Xbox=0, Switch=1, DS4=2, DS5=3). Each type lists
 // only the remap targets that exist on that controller. Field id sent to firmware = 40 + et*9 + k
@@ -801,9 +802,13 @@ export function initTypes(){
       gRum.appendChild(rumNote);
       Object.assign(gcEl,{rumble:rumBtn,rumbleScl:rumScl});
       buildGcSettings(sec,gPad);
+      // the Octagonal Gate tab (octagon.js)
+      buildOctCard(sec,gcEl.padStick);
       host.appendChild(sec); }
     onProfset(renderGc);
     document.addEventListener("profctx", renderGc);
+    onProfset(renderOct);
+    document.addEventListener("profctx", renderOct);
     const lzTab=mkTab("Lizard (desktop)",LIZARD_TAB); lzTab.id="mapTabLizard";
     // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Switch 2 | GameCube | Lizard (desktop)
     for(const tab of [typeEls[0].tab, xbsxEl.tab, typeEls[2].tab, typeEls[3].tab, typeEls[1].tab, jc2El.tab, gcEl.tab, lzTab]){

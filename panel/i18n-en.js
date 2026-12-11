@@ -1895,5 +1895,19 @@ export const i18nEn = {
   "Trackpad feedback settings for the Switch 2 modes.": "Trackpad feedback settings for the Switch 2 modes.",
   "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Chooses how the grips reproduce HD rumble in the Switch 2 modes.",
   "Over Bluetooth, Wave plays as Tone.": "Over Bluetooth, Wave plays as Tone.",
-  "Does not apply to the Bluetooth modes.": "Does not apply to the Bluetooth modes."
+  "Does not apply to the Bluetooth modes.": "Does not apply to the Bluetooth modes.",
+  "Octagonal Gate": "Octagonal Gate",
+  "Main Stick": "Main Stick",
+  "C-Stick": "C-Stick",
+  "Virtual Notches": "Virtual Notches",
+  "Notch Haptics": "Notch Haptics",
+  "Edge Haptics": "Edge Haptics",
+  "Exit Haptics": "Exit Haptics",
+  "Notch Snap Angle": "Notch Snap Angle",
+  "Notch Release Angle": "Notch Release Angle",
+  "Snap Activation Radius": "Snap Activation Radius",
+  "Diagonal Radius": "Diagonal Radius",
+  "Edge Contact Point": "Edge Contact Point",
+  "Haptic Strength": "Haptic Strength",
+  "Haptic Duration": "Haptic Duration"
 };

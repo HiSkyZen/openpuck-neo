@@ -19,7 +19,9 @@ export const PSF = {TRIG_IN:0, TRIG_OUT:1, GATE:2, DAMP_BTNS:3, DAMP_PCT:4, DAMP
   // the Xbox and PlayStation kinds' digital triggers (49 fields, WB_CAP3 bit 7)
   DT_ON:48,
   // the Xbox Series X / Elite 2 impulse trigger strength, 25 % steps (50 fields)
-  IMP_GAIN:49};
+  IMP_GAIN:49,
+  // the GameCube virtual octagonal gate, Main Stick then C-Stick, 12 fields each (74 fields, WB_CAP4 bit 3; octagon.js)
+  GO_M:50, GO_C:62};
 // HAP_* (config.h): the order of the per-type haptic settings inside PSF.HAP
 const H_CLICK = 2, H_TICK = 3, H_TICKGAIN = 4, H_DPAD = 7;
 // the records carry the feedback block: read from any kind's frame (the field count is the firmware's)

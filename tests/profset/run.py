@@ -127,6 +127,36 @@ int main()
 		assert(x.v[PSF_M_DIV] == 64 && x.v[PSF_M_FRIC] == 94 && s.v[PSF_HD_PAD2] == 50);
 	}
 
+	{
+		// the GameCube octagonal gate: two 12-field blocks (Main, C) on the GameCube kind only,
+		// on by default (gate, notches, notch and edge haptics; exit off), +-4/7 degrees, 90 %, 35 %, 18 ms
+		for (uint8_t k = 0; k < PS_KINDS; k++)
+			for (uint8_t i = PSF_GO_M; i < PSF_COUNT; i++)
+				assert(profsetFieldApplies(k, i) == (k == PS_GC));
+		ProfSetRec g;
+		profsetDefaults(PS_GC, &g);
+		const uint8_t want[GCO_FIELDS] = { 1, 1, 1, 1, 0, 4, 7, 90, 100, 100, 35, 18 };
+		assert(!memcmp(&g.v[PSF_GO_M], want, GCO_FIELDS) && !memcmp(&g.v[PSF_GO_C], want, GCO_FIELDS));
+		// toggles are 0/1, the entry angle stays under the release angle, ranges hold
+		assert(profsetFieldValid(PS_GC, PSF_GO_M + GOF_GATE, 1, g) && !profsetFieldValid(PS_GC, PSF_GO_M + GOF_GATE, 2, g));
+		assert(profsetFieldValid(PS_GC, PSF_GO_C + GOF_ENTER, 6, g) && !profsetFieldValid(PS_GC, PSF_GO_C + GOF_ENTER, 7, g));
+		assert(!profsetFieldValid(PS_GC, PSF_GO_C + GOF_ENTER, 0, g));
+		assert(profsetFieldValid(PS_GC, PSF_GO_M + GOF_EXIT, 22, g) && !profsetFieldValid(PS_GC, PSF_GO_M + GOF_EXIT, 23, g));
+		assert(!profsetFieldValid(PS_GC, PSF_GO_M + GOF_EXIT, 4, g));
+		assert(!profsetFieldValid(PS_GC, PSF_GO_M + GOF_RADIUS, 49, g) && profsetFieldValid(PS_GC, PSF_GO_M + GOF_RADIUS, 50, g));
+		assert(!profsetFieldValid(PS_GC, PSF_GO_M + GOF_STR, 101, g) && !profsetFieldValid(PS_GC, PSF_GO_M + GOF_DUR, 61, g));
+		// Main and C are stored apart
+		g.v[PSF_GO_C + GOF_GATE] = 0;
+		g.v[PSF_GO_C + GOF_STR] = 80;
+		profsetSanitize(PS_GC, &g);
+		assert(g.v[PSF_GO_M + GOF_GATE] == 1 && g.v[PSF_GO_C + GOF_GATE] == 0 && g.v[PSF_GO_C + GOF_STR] == 80);
+		// a crossed angle pair from a file falls back to the defaults
+		g.v[PSF_GO_M + GOF_ENTER] = 9;
+		g.v[PSF_GO_M + GOF_EXIT] = 5;
+		profsetSanitize(PS_GC, &g);
+		assert(g.v[PSF_GO_M + GOF_ENTER] == 4 && g.v[PSF_GO_M + GOF_EXIT] == 7);
+	}
+
 	// ranges
 	ProfSetRec r;
 	profsetDefaults(ET_XBOX, &r);

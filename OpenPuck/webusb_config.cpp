@@ -177,10 +177,11 @@ static uint8_t webusbCap2Bits(void)
 // Switch 2 Pro Controller, GameCube Adapter, NSO GameCube controller); bit 1 = map kind BM_GC / PS_GC (7) in
 // the profile ops and frames 0xB0 / 0xBE; bit 2 = the Nintendo entries of the Joy-Con 2 settings (fields
 // 192..195: GameCube end click, Pro Controller 2 GL / GR native and their sources; 196, the Pro Controller 2's
-// USB audio interfaces, is the 22nd entry of frame 0xBD, so a panel finds it by the count) in ops 0x46 / 0x47.
+// USB audio interfaces, is the 22nd entry of frame 0xBD, so a panel finds it by the count) in ops 0x46 / 0x47;
+// bit 3 = the GameCube kind's virtual octagonal gate (profset.h PSF_GO_M / PSF_GO_C, 74-field records).
 static uint8_t webusbCap4Bits(void)
 {
-	return 0x07u;
+	return 0x0Fu;
 }
 
 // WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /
