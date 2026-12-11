@@ -1909,5 +1909,19 @@ export const i18nDe = {
   "Diagonal Radius": "Diagonalradius",
   "Edge Contact Point": "Rand-Kontaktpunkt",
   "Haptic Strength": "Haptik-Stärke",
-  "Haptic Duration": "Haptik-Dauer"
+  "Haptic Duration": "Haptik-Dauer",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "Formt die Stick-Eingabe zu einem GameCube-Achteck mit optionalem 8-Wege-Einrasten und Haptik. Die Standardwerte passen für fast alle Spiele; für volle runde Eingabe einfach Achteck-Gate ausschalten.",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "Begrenzt den Stick-Bereich auf ein GameCube-Achteck. Aus behält den vollen runden Bereich bei.",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "Rastet Eingaben am Rand auf die 8 Hauptrichtungen ein. Aus deaktiviert das Einrasten, behält aber die Haptik.",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "Gibt einen kurzen Impuls, wenn der Stick eine der 8 Richtungen erreicht (Main: linkes Trackpad, C: rechtes Trackpad oder das berührte Trackpad).",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "Nur Trackpad: gibt einmalig einen leichteren Impuls, wenn dein Finger den Gate-Rand erreicht.",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "Gibt einen schwachen Impuls, wenn der Stick eine der 8 Richtungen verlässt.",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "Winkelbereich, der eine Kerbe auslöst. Höher = rastet leichter ein, Zwischenwinkel schwerer zu halten.",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "Nötiger Winkel zum Verlassen einer Kerbe. Höher = hält die Richtung länger (stärkeres Einrasten).",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "Wie weit außen Kerben aktiv werden. Niedriger = rastet bei kleinerer Neigung ein; höher = nur am Rand.",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "Reichweite der vier diagonalen Ecken. 100% = regelmäßiges Achteck; niedriger = kürzere Diagonalen.",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "Wo der Rand-Impuls am Trackpad auslöst. Niedriger = schon früher vor dem Rand spürbar.",
+  "Strength of all these ticks. Higher = stronger feedback.": "Stärke all dieser Impulse. Höher = stärkeres Feedback.",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "Dauer jedes Haptik-Impulses. Niedriger = knackiger Klick; höher = summenderes Gefühl.",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "Wähle, welchen Stick jedes Trackpad steuert (synchronisiert mit dem Tab Trackpads)."
 };

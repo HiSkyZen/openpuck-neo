@@ -1909,5 +1909,19 @@ export const i18nFr = {
   "Diagonal Radius": "Rayon diagonal",
   "Edge Contact Point": "Point de contact du bord",
   "Haptic Strength": "Intensité du retour haptique",
-  "Haptic Duration": "Durée du retour haptique"
+  "Haptic Duration": "Durée du retour haptique",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "Donne à l'entrée du stick une forme octogonale façon GameCube, avec accroche sur 8 directions et retour haptique en option. Les réglages par défaut conviennent à la plupart des jeux, ou désactivez Grille octogonale pour une entrée ronde complète.",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "Limite la course du stick à un octogone façon GameCube. Désactivé conserve toute la plage ronde.",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "Accroche les entrées près du bord sur les 8 directions principales. Désactivé coupe l'accroche tout en gardant le retour haptique.",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "Émet une impulsion quand le stick entre dans l'une des 8 directions (Main : trackpad gauche, C : trackpad droit, ou le trackpad touché).",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "Trackpad uniquement : émet une impulsion plus légère une fois quand votre doigt atteint le bord de la grille.",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "Émet une légère impulsion quand le stick quitte l'une des 8 directions.",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "Plage d'angle qui déclenche un cran. Plus élevé = accroche plus facilement, plus dur de rester entre deux.",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "Angle nécessaire pour quitter un cran. Plus élevé = maintient la direction plus longtemps (plus collant).",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "Distance à partir de laquelle les crans s'activent. Plus bas = accroche dès une faible inclinaison ; plus haut = bord uniquement.",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "Portée des quatre coins diagonaux. 100% = octogone régulier ; plus bas = diagonales plus courtes.",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "Endroit où l'impulsion de bord se déclenche sur le trackpad. Plus bas = ressenti plus tôt avant le bord.",
+  "Strength of all these ticks. Higher = stronger feedback.": "Intensité de toutes ces impulsions. Plus élevé = retour plus fort.",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "Durée de chaque impulsion haptique. Plus bas = clic sec ; plus haut = sensation plus vibrante.",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "Choisissez quel stick contrôle chaque trackpad (synchronisé avec l'onglet Trackpads)."
 };

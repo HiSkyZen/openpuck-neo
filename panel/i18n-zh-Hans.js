@@ -1909,5 +1909,19 @@ export const i18nZhHans = {
   "Diagonal Radius": "对角半径",
   "Edge Contact Point": "边缘接触点",
   "Haptic Strength": "触觉反馈强度",
-  "Haptic Duration": "触觉反馈时长"
+  "Haptic Duration": "触觉反馈时长",
+  "Shapes stick input into a GameCube-style octagon with optional 8-way snapping and haptic feedback. The defaults fit most games, or turn Octagonal Gate off for full round input.": "将摇杆输入塑形为 GameCube 风格的八边形，可选 8 向吸附与触觉反馈。默认设置适合多数游戏，关闭八角限位即可恢复完整圆形输入。",
+  "Limits stick range to a GameCube-style octagon. Off keeps the full round range.": "将摇杆范围限制为 GameCube 风格的八边形。关闭后保持完整圆形范围。",
+  "Snaps near-edge input onto the 8 main directions. Off disables snapping while keeping haptics.": "将靠近边缘的输入吸附到 8 个主要方向。关闭后取消吸附，但保留触觉反馈。",
+  "Plays a single tick when the stick enters one of the 8 directions (Main: left trackpad, C: right trackpad, or the trackpad you touch).": "摇杆进入 8 个方向之一时轻震一下（Main：左触控板，C：右触控板，或当前触摸的触控板）。",
+  "Trackpad only: plays a lighter tick once when your finger reaches the gate edge.": "仅限触控板：手指触及限位边缘时轻震一下，力度更轻。",
+  "Plays a faint tick when the stick leaves one of the 8 directions.": "摇杆离开 8 个方向之一时发出轻微震动。",
+  "Angle range that triggers a notch. Higher = catches easier, harder to hold in-between.": "触发凹槽的角度范围。数值越高越容易吸附，也越难停在中间角度。",
+  "Angle needed to leave a notch. Higher = holds the direction longer (stickier).": "脱离凹槽所需的角度。数值越高方向保持越久（吸附更牢）。",
+  "How far out notches activate. Lower = snaps at smaller tilts; higher = edge only.": "凹槽在多靠外的位置生效。数值越低小幅推动即可吸附，越高则仅在边缘生效。",
+  "Reach of the four diagonal corners. 100% = regular octagon; lower = shorter diagonals.": "四个对角顶点的延伸距离。100% 为正八边形，越低则对角越短。",
+  "Where the edge tick triggers on a trackpad. Lower = felt earlier before the edge.": "触控板边缘震动的触发位置。数值越低，越早在到达边缘前触发。",
+  "Strength of all these ticks. Higher = stronger feedback.": "以上所有震动的强度。数值越高反馈越强。",
+  "Length of each haptic tick. Lower = crisp click; higher = buzzier feel.": "每次触觉震动的持续时间。数值越低越清脆，越高则嗡鸣感更强。",
+  "Choose which stick each trackpad controls (synced with the Trackpads tab).": "选择每个触控板控制的摇杆（与“触控板”选项卡同步）。"
 };
