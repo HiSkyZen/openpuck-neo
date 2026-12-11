@@ -248,7 +248,7 @@ function qamSelectRow(et, def, rec){
   for(const [v, lbl, glyph] of targetOptions(def)){
     if(v > 20 && !(et === JC2_TYPE && v >= 23)) continue;
     const o = document.createElement("option"); o.value = v;
-    o.textContent = v === 18 && (def.key === "SWITCH" || def.key === "JC2") ? "Take screenshot" : lbl;
+    o.textContent = v === 18 && def.nintendo ? "Take screenshot" : lbl;
     if(glyph) o.dataset.glyph = glyph;
     s.appendChild(o);
   }
@@ -459,8 +459,9 @@ export function renderProfiles(et){
   const map = st.maps[sel];
   // one op does both: it reverts when the four face buttons are already exchanged
   const swapped = isSwapped(map);
-  // Switch and Joy-Con 2: undoing the swap puts the buttons where an Xbox controller has them
-  const nin = rec.def.key === "SWITCH" || rec.def.key === "JC2";
+  // the Nintendo-layout types (TYPE_DEFS / JC2_DEF / GC_DEF nintendo: Switch, Switch 2, GameCube) start swapped:
+  // undoing the swap puts the buttons where an Xbox controller has them
+  const nin = !!rec.def.nintendo;
   rec.nintendo.textContent = swapped ? (nin ? "Apply Xbox layout" : "Revert Nintendo layout") : "Apply Nintendo layout";
   const faces = rec.ps ? "Cross and Circle, and Square and Triangle (A and B, X and Y trade places)" : "A and B, and X and Y";
   rec.nintendo.title = swapped ? (nin ?

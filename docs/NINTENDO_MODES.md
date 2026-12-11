@@ -58,10 +58,10 @@ Source: `OpenPuck/mode_joycon2_ble.cpp`, `ns2_ble.cpp`, and a local patch to the
 
 ## Settings and storage
 
-- **Joy-Con 2 tab (modes 14, 17, 18):** the Switch 2 modes share the Joy-Con 2 profiles and settings on the panel's Joy-Con 2 tab. Its **Pro Controller 2** card configures GL / GR and wired USB audio:
-  - **Pressed by their own buttons** (default): selects the GL button source (default L4) and GR button source (default R4).
-  - **Follow the button map**: the back buttons do what the button map says and nothing presses GL or GR.
-  - **USB audio** (`J2_PRO2_AUDIO`, Joy-Con 2 settings field 196): On (default, 268-byte five-interface 2.x descriptor) or Off (80-byte two-interface factory descriptor, no Windows audio device). Read at boot; takes effect on the next enumeration in mode 18. Older firmware (21 entries in frame `0xBD`) does not show it.
+- **Switch 2 tab (modes 14, 17, 18):** the Switch 2 modes share profiles and settings on the panel's **Switch 2** tab (Wave haptic style is offered here; over Bluetooth it plays as Tone). Under it, **Pro Controller 2** is its own tab (like the Elite 2 and DualSense Edge tabs), shown when the firmware reports Nintendo settings:
+  - **Native GL / GR** (on/off toggle, default on): when on, GL and GR are pressed by their source buttons; when off, the back buttons follow the button map and nothing presses GL or GR.
+  - **GL** and **GR** source selects: L4, R4, L5, R5, or QAM (defaults L4 and R4); disabled while **Native GL / GR** is off.
+  - **USB audio** (on/off, `J2_PRO2_AUDIO`, settings field 196): on = genuine 268-byte five-interface descriptor with UAC1, off = 80-byte two-interface descriptor without audio. Takes effect on the next enumeration in mode 18; hidden on older firmware that sends 21 entries in frame `0xBD`.
 - **GameCube tab (modes 19, 26, 27):** these modes share the GameCube profiles (a new profile kind with three profiles, like the other kinds) on the panel's GameCube tab:
   - **Default map:** RB → Z, LB → ZL, LT / RT → analog L / R, A/B/X/Y, D-pad, Start → Start, Steam → Home, View (Select) → Capture, QAM → C.
   - **Targets offered:** A, B, X, Y, L (digital), R (digital), L / R (full pull), Z, ZL, C, Start, Home, Capture, D-pad. There is no gyro and no stick clicks (the controller has none).

@@ -68,7 +68,7 @@ The profiles build on Froggerdog's Switch Pro back-button profiles ([pull reques
 
 ## Button binds and macros
 
-The binds card on the Advanced page lists only the binds you add, per controller type, plus one table for Joy-Con 2 mode. Each bind is one button, or two buttons held together, and what it does: a button combo, a macro, a keyboard key or a mouse button / wheel notch (keyboard and mouse need a PC host). A one-button bind takes the button over in every mode of that type. A two-button bind takes both buttons only while both are held: each button still works alone (it passes through until the second arrives), and a one-button bind on either waits while the pair is held. Up to 16 binds per type. Binds saved by older firmware load as one-button binds. Untested on hardware: two-button binds and the Joy-Con 2 table.
+The binds card on the Advanced page lists only the binds you add, per controller type, plus one table for the Switch 2 modes (14, 17, 18) and one for the GameCube modes (19, 26, 27). Each bind is one button, or two buttons held together, and what it does: a button combo, a macro, a keyboard key or a mouse button / wheel notch (keyboard and mouse need a PC host). A one-button bind takes the button over in every mode of that type. A two-button bind takes both buttons only while both are held: each button still works alone (it passes through until the second arrives), and a one-button bind on either waits while the pair is held. Up to 16 binds per type. Binds saved by older firmware load as one-button binds. Untested on hardware: two-button binds and the Switch 2 and GameCube tables.
 
 ## Mode notes
 

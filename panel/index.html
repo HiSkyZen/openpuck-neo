@@ -644,7 +644,7 @@
       <div class="row"><label>Switch</label><select id="advGate1"></select></div>
       <div class="row"><label>DualShock 4</label><select id="advGate2"></select></div>
       <div class="row"><label>DualSense</label><select id="advGate3"></select></div>
-      <div class="row hide"><label>Joy-Con 2</label><select id="advGateJc2"></select></div>
+      <div class="row hide"><label>Switch 2</label><select id="advGateJc2"></select></div>
       <div class="row hide"><label>Xbox Series X</label><select id="advGateXbsx"></select></div>
       <div class="note"><span class="note-lead">Pauses gyro output unless you are touching the selected grip(s).</span><ul class="note-list"><li>Accelerometer data still passes through so games keep gravity tracking.</li></ul></div>
       </div>
@@ -760,7 +760,7 @@
       <h3 class="sub">Hitch-aware channel moves</h3>
       <div id="advHitchSet">
         <div class="row"><label>Move on stutter</label><select id="advHitch"></select></div>
-        <div class="note"><span class="note-lead">Lets the puck change 2.4 GHz channels when a single controller's input repeatedly stutters.</span><ul class="note-list"><li>Automatic recovery already switches channels when average delivery drops.</li><li>Stutter detection runs only with one controller connected and a good signal.</li><li>Off by default to avoid brief handoff pauses from unnecessary moves.</li><li>Does not apply to Joy-Con 2 mode (Bluetooth).</li></ul><details class="note-more"><summary>Details</summary><span>Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.</span></details></div>
+        <div class="note"><span class="note-lead">Lets the puck change 2.4 GHz channels when a single controller's input repeatedly stutters.</span><ul class="note-list"><li>Automatic recovery already switches channels when average delivery drops.</li><li>Stutter detection runs only with one controller connected and a good signal.</li><li>Off by default to avoid brief handoff pauses from unnecessary moves.</li><li>Does not apply to the Bluetooth modes.</li></ul><details class="note-more"><summary>Details</summary><span>Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.</span></details></div>
       </div>
       <div class="row"><button id="advHitchRead">Read connection quality</button><button id="advHitchReset">Reset counters</button></div>
       <div class="adv-out" id="advHitchQ">—</div>
@@ -2136,6 +2136,7 @@ const i18nEn = {
   "offset resync": "offset resync",
   "ok": "ok",
   "on": "on",
+  "off": "off",
   "on the puck": "on the puck",
   "open the releases page": "open the releases page",
   "or all four back paddles": "or all four back paddles",
@@ -2369,7 +2370,6 @@ const i18nEn = {
   "SR (right Joy-Con)": "SR (right Joy-Con)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "Left mouse click (L, or L-Stick without the mouse)",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "Reset the Joy-Con 2 button mapping to its defaults?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.",
   "Decrease": "Decrease",
   "Increase": "Increase",
@@ -2468,8 +2468,6 @@ const i18nEn = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "The controller buzzes once, twice, or three times to confirm the profile number.",
   "Both buttons are hidden from the game while the modifier is held.": "Both buttons are hidden from the game while the modifier is held.",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.",
   "Bindings are checked from top to bottom.": "Bindings are checked from top to bottom.",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "Does not affect Steam mode's built-in desktop fallback when Steam is closed.",
@@ -2497,7 +2495,6 @@ const i18nEn = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "Pulses a D-pad trackpad each time your thumb crosses into a new direction.",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "Plays one short pulse when you click a trackpad set to a D-pad mode.",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "Controls the strength and spacing of trackpad clicks and movement ticks.",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "Trackpad feedback settings for Joy-Con 2 mode only.",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "Grips play both HD rumble bands; trackpads play the high band as tones.",
@@ -2505,7 +2502,6 @@ const i18nEn = {
   "Chooses how the grips reproduce Switch HD rumble.": "Chooses how the grips reproduce Switch HD rumble.",
   "Rumble: plays the stronger band as standard motor rumble.": "Rumble: plays the stronger band as standard motor rumble.",
   "The trackpads always play the high band as tones regardless of grip style.": "The trackpads always play the high band as tones regardless of grip style.",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.",
   "Chooses how the grips play DualSense audio haptics.": "Chooses how the grips play DualSense audio haptics.",
   "Rumble: converts audio haptics to standard motor rumble.": "Rumble: converts audio haptics to standard motor rumble.",
   "Scales Switch HD rumble strength on the grips.": "Scales Switch HD rumble strength on the grips.",
@@ -2581,7 +2577,6 @@ const i18nEn = {
   "Automatic recovery already switches channels when average delivery drops.": "Automatic recovery already switches channels when average delivery drops.",
   "Stutter detection runs only with one controller connected and a good signal.": "Stutter detection runs only with one controller connected and a good signal.",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "Off by default to avoid brief handoff pauses from unnecessary moves.",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "Does not apply to Joy-Con 2 mode (Bluetooth).",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.",
   "Send Grip/Order press": "Send Grip/Order press",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "Manages Bluetooth pairing for Joy-Con 2 mode.",
@@ -2758,7 +2753,6 @@ const i18nEn = {
   "Tone: plays each side as a smooth tone.": "Tone: plays each side as a smooth tone.",
   "Tone: plays each side's stronger band as a smooth tone.": "Tone: plays each side's stronger band as a smooth tone.",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "Wave caps at 100% to prevent the grips from distorting or grinding.",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.",
   "Wave: streams both bands as a full waveform.": "Wave: streams both bands as a full waveform.",
   "Wave: streams the audio track directly, closest to a real DualSense.": "Wave: streams the audio track directly, closest to a real DualSense.",
   "Rumble test": "Rumble test",
@@ -2918,7 +2912,6 @@ const i18nEn = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.",
   "Pair it from the console's Controllers menu while the puck advertises.": "Pair it from the console's Controllers menu while the puck advertises.",
   "This panel stays connected over USB.": "This panel stays connected over USB.",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.",
   "Uses the GameCube profile.": "Uses the GameCube profile.",
@@ -2933,23 +2926,22 @@ const i18nEn = {
   "Reset the GameCube button mapping to its defaults?": "Reset the GameCube button mapping to its defaults?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "Pressed by their own buttons",
-  "Follow the button map": "Follow the button map",
-  "GL / GR": "GL / GR",
-  "GL button": "GL button",
-  "GR button": "GR button",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.",
-  "Applies to the Switch 2 Pro Controller modes only.": "Applies to the Switch 2 Pro Controller modes only.",
   "L / R click at": "L / R click at",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "The trigger stays analog all the way; the click lets go a little before the point it pressed.",
   "One setting for all three GameCube modes.": "One setting for all three GameCube modes.",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "This puck's firmware keeps no binds for this controller. Update it to add them.",
   "USB audio": "USB audio",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "Off: the puck connects as a controller without audio. Windows then sends no sound to it.",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode."
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "Native GL / GR",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "Uses the Switch 2 profile.",
+  "Reset the Switch 2 button mapping to its defaults?": "Reset the Switch 2 button mapping to its defaults?",
+  "Trackpad feedback settings for the Switch 2 modes.": "Trackpad feedback settings for the Switch 2 modes.",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Chooses how the grips reproduce HD rumble in the Switch 2 modes.",
+  "Over Bluetooth, Wave plays as Tone.": "Over Bluetooth, Wave plays as Tone.",
+  "Does not apply to the Bluetooth modes.": "Does not apply to the Bluetooth modes."
 };
 
 // ---- panel/i18n-ko.js ----
@@ -4045,6 +4037,7 @@ const i18nKo = {
   "offset resync": "오프셋 재동기화",
   "ok": "정상",
   "on": "켜짐",
+  "off": "꺼짐",
   "on the puck": "수신기에서",
   "open the releases page": "릴리스 페이지 열기",
   "or all four back paddles": "또는 후면 패들 4개 모두",
@@ -4278,7 +4271,6 @@ const i18nKo = {
   "SR (right Joy-Con)": "SR (오른쪽 Joy-Con)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "왼쪽 마우스 클릭 (L, 마우스가 아니면 L-Stick)",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "Joy-Con 2 버튼 매핑을 기본값으로 초기화하시겠습니까?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "매핑 프로필 3개와 각 프로필의 트랙패드 설정이 공장 기본값으로 돌아가고 프로필 1이 사용됩니다. Switch 컨트롤러 유형의 설정은 그대로 유지됩니다.",
   "Decrease": "줄이기",
   "Increase": "늘리기",
@@ -4377,8 +4369,6 @@ const i18nKo = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "단축키 보조 버튼을 누른 상태에서 프로필 전환 버튼을 누르면 프로필이 순환됩니다.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "컨트롤러가 한 번, 두 번 또는 세 번 진동하여 프로필 번호를 알려 줍니다.",
   "Both buttons are hidden from the game while the modifier is held.": "보조 버튼을 누르고 있는 동안 두 버튼은 게임에 전달되지 않습니다.",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "Joy-Con 2 모드에는 Joy-Con 2 프로필 내에 고유한 버튼, 트랙패드, 햅틱, 조명 및 자이로 설정이 있습니다.",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "Joy-Con 2 모드에는 Joy-Con 2 프로필 내에 고유한 버튼과 트랙패드 설정이 있으며, 여기의 햅틱 및 자이로 설정을 공유합니다.",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "Lizard 모드에서 컨트롤러 입력을 키보드, 마우스 및 미디어 동작에 매핑합니다.",
   "Bindings are checked from top to bottom.": "바인드는 위에서 아래 순서로 확인됩니다.",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "Steam이 닫혀 있을 때 Steam 모드의 기본 데스크톱 폴백에는 영향을 주지 않습니다.",
@@ -4406,7 +4396,6 @@ const i18nKo = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "엄지가 새 방향으로 넘어갈 때마다 D-패드 트랙패드에 진동 펄스를 보냅니다.",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "D-패드 모드로 설정된 트랙패드를 클릭할 때 짧은 진동 펄스를 한 번 재생합니다.",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "트랙패드 클릭 및 이동 틱의 강도와 간격을 제어합니다.",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "Joy-Con 2 모드 전용 트랙패드 피드백 설정입니다.",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "HD 트랙패드 강도는 트랙패드에서 재생되는 고주파 HD 진동 톤의 크기를 조절합니다.",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "Switch Pro 모드에서 트랙패드로 재생되는 고주파 HD 진동 톤의 강도를 조절합니다.",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "그립은 두 HD 진동 대역을 모두 재생하고, 트랙패드는 고주파 대역을 톤으로 재생합니다.",
@@ -4414,7 +4403,6 @@ const i18nKo = {
   "Chooses how the grips reproduce Switch HD rumble.": "그립에서 Switch HD 진동을 재현하는 방식을 선택합니다.",
   "Rumble: plays the stronger band as standard motor rumble.": "진동: 더 강한 대역을 일반 모터 진동으로 재생합니다.",
   "The trackpads always play the high band as tones regardless of grip style.": "트랙패드는 그립 스타일과 관계없이 항상 고주파 대역을 톤으로 재생합니다.",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "Joy-Con 2 모드에서 그립이 HD 진동을 재현하는 방식을 선택합니다.",
   "Chooses how the grips play DualSense audio haptics.": "그립에서 DualSense 오디오 햅틱을 재생하는 방식을 선택합니다.",
   "Rumble: converts audio haptics to standard motor rumble.": "진동: 오디오 햅틱을 일반 모터 진동으로 변환합니다.",
   "Scales Switch HD rumble strength on the grips.": "그립의 Switch HD 진동 강도를 조절합니다.",
@@ -4490,7 +4478,6 @@ const i18nKo = {
   "Automatic recovery already switches channels when average delivery drops.": "평균 수신률이 떨어지면 자동 복구 기능이 이미 채널을 전환합니다.",
   "Stutter detection runs only with one controller connected and a good signal.": "끊김 감지는 컨트롤러가 하나만 연결되어 있고 신호가 양호할 때만 작동합니다.",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "불필요한 이동으로 인한 짧은 전환 지연을 피하기 위해 기본적으로 꺼져 있습니다.",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "Joy-Con 2 모드(Bluetooth)에는 적용되지 않습니다.",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "아래 연결 품질 수치에서도 확인되는 주기적인 끊김이 느껴지면 이 옵션을 켜세요.",
   "Send Grip/Order press": "그립/순서 변경 입력 전송",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "Joy-Con 2 모드의 Bluetooth 페어링을 관리합니다.",
@@ -4667,7 +4654,6 @@ const i18nKo = {
   "Tone: plays each side as a smooth tone.": "톤: 각 측면을 부드러운 톤으로 재생합니다.",
   "Tone: plays each side's stronger band as a smooth tone.": "톤: 각 측면의 더 강한 대역을 부드러운 톤으로 재생합니다.",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "그립의 왜곡이나 긁히는 소리를 방지하기 위해 파형은 100%로 제한됩니다.",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "Joy-Con 2 모드에서는 Bluetooth가 PCM 스트리밍을 위한 무선 대역 여유를 남기지 않으므로 파형 스타일을 사용할 수 없으며, 파형은 톤으로 대체됩니다.",
   "Wave: streams both bands as a full waveform.": "파형: 두 대역을 모두 전체 파형으로 스트리밍합니다.",
   "Wave: streams the audio track directly, closest to a real DualSense.": "파형: 오디오 트랙을 직접 스트리밍하며 실제 DualSense에 가장 가깝습니다.",
   "Rumble test": "진동 테스트",
@@ -4827,7 +4813,6 @@ const i18nKo = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "Switch 2 콘솔용 Bluetooth LE 기반 Switch 2 Pro Controller 모드입니다.",
   "Pair it from the console's Controllers menu while the puck advertises.": "수신기가 페어링 신호를 보낼 때 콘솔의 컨트롤러 메뉴에서 페어링합니다.",
   "This panel stays connected over USB.": "이 패널은 USB를 통해 연결 상태를 유지합니다.",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "Joy-Con 2 프로필을 사용하며, GL과 GR은 해당 프로필의 Pro Controller 2 카드에서 설정합니다.",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "Switch 2 콘솔용 유선 Switch 2 Pro Controller(057E:2069) 모드입니다. 자이로, HD 진동, GL / GR을 지원합니다.",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "Switch, Switch 2, Wii U, Dolphin용 GameCube 컨트롤러 어댑터(057E:0337)입니다. 4개 포트에 컨트롤러가 연결됩니다.",
   "Uses the GameCube profile.": "GameCube 프로필을 사용합니다.",
@@ -4842,23 +4827,22 @@ const i18nKo = {
   "Reset the GameCube button mapping to its defaults?": "GameCube 버튼 매핑을 기본값으로 초기화하시겠습니까?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "매핑 프로필 3개와 각 프로필의 트랙패드 설정이 공장 기본값으로 돌아가고 프로필 1이 사용됩니다.",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "전용 버튼으로 입력",
-  "Follow the button map": "버튼 맵 따르기",
-  "GL / GR": "GL / GR",
-  "GL button": "GL 버튼",
-  "GR button": "GR 버튼",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "Switch 2 Pro Controller의 후면 GL 및 GR 버튼을 누를 Steam Controller 버튼을 선택합니다.",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "버튼 맵 따르기: 후면 버튼이 버튼 맵 카드의 설정대로 작동하며, GL이나 GR은 눌리지 않습니다.",
-  "Applies to the Switch 2 Pro Controller modes only.": "Switch 2 Pro Controller 모드에만 적용됩니다.",
   "L / R click at": "L / R 클릭 지점",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "GameCube의 L 또는 R 트리거가 클릭되기까지 LT 또는 RT를 얼마나 당겨야 하는지 설정합니다.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "트리거는 끝까지 아날로그로 유지되며, 클릭은 눌린 지점보다 약간 앞에서 해제됩니다.",
   "One setting for all three GameCube modes.": "세 가지 GameCube 모드 모두에 공통으로 적용되는 설정입니다.",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "이 수신기의 펌웨어는 이 컨트롤러의 바인드를 지원하지 않습니다. 추가하려면 펌웨어를 업데이트하세요.",
   "USB audio": "USB 오디오",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "유선 Switch 2 Pro Controller는 실제 컨트롤러와 마찬가지로 헤드셋 오디오 장치를 포함합니다. PC에서는 기본 스피커와 마이크로 설정될 수 있습니다.",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "꺼짐: 수신기가 오디오 없는 컨트롤러로 연결됩니다. 그러면 Windows가 이 장치로 소리를 보내지 않습니다.",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "다음에 수신기가 Switch 2 Pro Controller (USB) 모드에서 USB로 연결될 때 적용됩니다."
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "네이티브 GL / GR",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "Switch 2 프로필을 사용합니다.",
+  "Reset the Switch 2 button mapping to its defaults?": "Switch 2 버튼 매핑을 기본값으로 초기화하시겠습니까?",
+  "Trackpad feedback settings for the Switch 2 modes.": "Switch 2 모드의 트랙패드 피드백 설정입니다.",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Switch 2 모드에서 그립이 HD 진동을 재현하는 방식을 선택합니다.",
+  "Over Bluetooth, Wave plays as Tone.": "Bluetooth에서는 파형이 톤으로 재생됩니다.",
+  "Does not apply to the Bluetooth modes.": "Bluetooth 모드에는 적용되지 않습니다."
 };
 
 // ---- panel/i18n-ja.js ----
@@ -5954,6 +5938,7 @@ const i18nJa = {
   "offset resync": "オフセット再同期",
   "ok": "OK",
   "on": "オン",
+  "off": "オフ",
   "on the puck": "レシーバー上",
   "open the releases page": "リリースページ",
   "or all four back paddles": "または4つの背面パドルすべて",
@@ -6187,7 +6172,6 @@ const i18nJa = {
   "SR (right Joy-Con)": "SR（右Joy-Con）",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "左マウスクリック（L。マウスでないときはL-Stick）",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "Joy-Con 2のボタン割り当てを初期設定に戻しますか？",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "3つの割り当てプロファイルとそのトラックパッド設定が工場出荷時に戻り、プロファイル1が使用されます。Switchコントローラータイプの設定はそのままです。",
   "Decrease": "減らす",
   "Increase": "増やす",
@@ -6286,8 +6270,6 @@ const i18nJa = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "ショートカット修飾キーを押しながらプロファイル切替ボタンを押すと、プロファイルを順番に切り替えられます。",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "コントローラーが1回、2回、または3回振動してプロファイル番号を通知します。",
   "Both buttons are hidden from the game while the modifier is held.": "修飾キーを押している間、両方のボタン入力はゲームに送信されません。",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "Joy-Con 2 モードでは、Joy-Con 2 プロファイル内に独自のボタン、トラックパッド、ハプティクス、ライト、ジャイロ設定があります。",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "Joy-Con 2 モードでは、Joy-Con 2 プロファイル内に独自のボタンとトラックパッド設定があり、ここのハプティクスとジャイロ設定を共有します。",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "Lizard モードでコントローラー入力をキーボード、マウス、メディア操作に割り当てます。",
   "Bindings are checked from top to bottom.": "割り当ては上から順に評価されます。",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "Steam が終了しているときの Steam モード標準のデスクトップフォールバックには影響しません。",
@@ -6315,7 +6297,6 @@ const i18nJa = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "親指が別の方向に切り替わるたびに、十字キートラックパッドを振動させます。",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "十字キーモードに設定されたトラックパッドをクリックしたとき、短い振動を1回再生します。",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "トラックパッドのクリックと移動ティックの強度および間隔を制御します。",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "Joy-Con 2 モード専用のトラックパッドフィードバック設定です。",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "HD トラックパッド強度は、トラックパッドで再生される高周波 HD 振動トーンの強さを調整します。",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "Switch Pro モードでトラックパッドに再生される高周波 HD 振動トーンの強さを調整します。",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "グリップは両方の HD 振動帯域を再生し、トラックパッドは高周波帯域をトーンとして再生します。",
@@ -6323,7 +6304,6 @@ const i18nJa = {
   "Chooses how the grips reproduce Switch HD rumble.": "グリップで Switch HD 振動をどのように再現するかを選択します。",
   "Rumble: plays the stronger band as standard motor rumble.": "ランブル：強い方の帯域を標準のモーター振動として再生します。",
   "The trackpads always play the high band as tones regardless of grip style.": "グリップのスタイルに関係なく、トラックパッドは常に高周波帯域をトーンとして再生します。",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "Joy-Con 2 モードでグリップが HD 振動をどのように再現するかを選択します。",
   "Chooses how the grips play DualSense audio haptics.": "グリップで DualSense オーディオハプティクスをどのように再生するかを選択します。",
   "Rumble: converts audio haptics to standard motor rumble.": "ランブル：オーディオハプティクスを標準のモーター振動に変換します。",
   "Scales Switch HD rumble strength on the grips.": "グリップの Switch HD 振動の強度を調整します。",
@@ -6399,7 +6379,6 @@ const i18nJa = {
   "Automatic recovery already switches channels when average delivery drops.": "平均到達率が低下した場合は、自動復旧機能がすでにチャンネルを切り替えます。",
   "Stutter detection runs only with one controller connected and a good signal.": "スタッター検出は、コントローラーが1台だけ接続され信号が良好な場合にのみ動作します。",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "不要なチャンネル移動による一時的な途切れを避けるため、既定ではオフになっています。",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "Joy-Con 2 モード（Bluetooth）には適用されません。",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "下の接続品質の数値でも確認できる周期的な引っかかりを感じる場合は、これをオンにしてください。",
   "Send Grip/Order press": "持ちかた／順番を変える操作を送信",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "Joy-Con 2 モードの Bluetooth ペアリングを管理します。",
@@ -6576,7 +6555,6 @@ const i18nJa = {
   "Tone: plays each side as a smooth tone.": "単音：左右それぞれを滑らかなトーンとして再生します。",
   "Tone: plays each side's stronger band as a smooth tone.": "単音：左右それぞれの強い方の帯域を滑らかなトーンとして再生します。",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "グリップの歪みや異音を防ぐため、波形の上限は 100% に制限されます。",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "Joy-Con 2 モードでは Bluetooth の無線帯域に PCM ストリーミング用の余裕がないため波形スタイルは使用できず、単音にフォールバックします。",
   "Wave: streams both bands as a full waveform.": "波形：両方の帯域をフル波形としてストリーミングします。",
   "Wave: streams the audio track directly, closest to a real DualSense.": "波形：オーディオトラックを直接ストリーミングし、実際の DualSense に最も近い感覚になります。",
   "Rumble test": "振動テスト",
@@ -6736,7 +6714,6 @@ const i18nJa = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "Switch 2本体向けのBluetooth LE経由Switch 2 Pro Controllerモードです。",
   "Pair it from the console's Controllers menu while the puck advertises.": "レシーバーがアドバタイズ中に、本体のコントローラーメニューからペアリングしてください。",
   "This panel stays connected over USB.": "このパネルはUSB経由で接続を維持します。",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "Joy-Con 2プロファイルを使用し、GLとGRはそのPro Controller 2カードで設定します。",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "Switch 2本体向けの有線Switch 2 Pro Controller（057E:2069）です。ジャイロ、HD振動、GL / GRに対応します。",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "Switch、Switch 2、Wii U、Dolphin向けのGameCubeコントローラーアダプター（057E:0337）です。4つのポートにコントローラーが割り当てられます。",
   "Uses the GameCube profile.": "GameCubeプロファイルを使用します。",
@@ -6751,23 +6728,22 @@ const i18nJa = {
   "Reset the GameCube button mapping to its defaults?": "GameCubeのボタン割り当てを初期設定に戻しますか？",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "3つの割り当てプロファイルとそのトラックパッド設定が工場出荷時に戻り、プロファイル1が使用されます。",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "専用ボタンで押す",
-  "Follow the button map": "ボタンマップに従う",
-  "GL / GR": "GL / GR",
-  "GL button": "GL ボタン",
-  "GR button": "GR ボタン",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "Switch 2 Pro Controller背面のGLおよびGRボタンを押すSteam Controllerのボタンを選びます。",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "ボタンマップに従う：背面ボタンはボタンマップカードの設定どおりに動作し、GLとGRは押されません。",
-  "Applies to the Switch 2 Pro Controller modes only.": "Switch 2 Pro Controllerモードにのみ適用されます。",
   "L / R click at": "L / R クリック位置",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "GameCubeのLまたはRトリガーがクリックされるまで、LTまたはRTをどれだけ引くかを設定します。",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "トリガーは最後までアナログのまま動作し、クリックは押された位置より少し手前で解除されます。",
   "One setting for all three GameCube modes.": "3つのGameCubeモードすべてに共通の設定です。",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "このレシーバーのファームウェアはこのコントローラーのバインドに対応していません。追加するにはファームウェアを更新してください。",
   "USB audio": "USBオーディオ",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "有線Switch 2 Pro Controllerには、実機のコントローラーと同様にヘッドセット用オーディオデバイスが含まれます。PCではデフォルトのスピーカーとマイクとして選ばれることがあります。",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "オフ：レシーバーはオーディオなしのコントローラーとして接続されます。これにより、Windowsから音声が送られなくなります。",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "次回レシーバーがSwitch 2 Pro Controller（USB）モードでUSB接続されたときに反映されます。"
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "ネイティブ GL / GR",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "Switch 2プロファイルを使用します。",
+  "Reset the Switch 2 button mapping to its defaults?": "Switch 2のボタン割り当てを初期設定に戻しますか？",
+  "Trackpad feedback settings for the Switch 2 modes.": "Switch 2モード用のトラックパッドフィードバック設定です。",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Switch 2モードでグリップがHD振動をどのように再現するかを選択します。",
+  "Over Bluetooth, Wave plays as Tone.": "Bluetooth接続では、波形は単音として再生されます。",
+  "Does not apply to the Bluetooth modes.": "Bluetoothモードには適用されません。"
 };
 
 // ---- panel/i18n-zh-Hans.js ----
@@ -7863,6 +7839,7 @@ const i18nZhHans = {
   "offset resync": "偏移重同步",
   "ok": "ok",
   "on": "开启",
+  "off": "关闭",
   "on the puck": "在接收器上",
   "open the releases page": "打开 Releases 页面",
   "or all four back paddles": "或全部四个背键",
@@ -8096,7 +8073,6 @@ const i18nZhHans = {
   "SR (right Joy-Con)": "SR（右 Joy-Con）",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "鼠标左键（L；不是鼠标时为 L-Stick）",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "将 Joy-Con 2 按键映射恢复为默认值？",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "其三个映射配置及各自的触控板设置恢复为出厂设置，并启用配置 1。Switch 控制器类型的设置保持不变。",
   "Decrease": "减少",
   "Increase": "增加",
@@ -8195,8 +8171,6 @@ const i18nZhHans = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "按住快捷键修饰键并按下配置文件切换按钮即可循环切换配置文件。",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "手柄会震动一次、两次或三次，以确认配置文件编号。",
   "Both buttons are hidden from the game while the modifier is held.": "按住修饰键时，这两个按钮不会传递给游戏。",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "Joy-Con 2 模式在 Joy-Con 2 配置文件中拥有独立的按键、触控板、触觉反馈、灯光和陀螺仪设置。",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "Joy-Con 2 模式在 Joy-Con 2 配置文件中拥有独立的按键和触控板设置，并共享此处的触觉反馈和陀螺仪设置。",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "在 Lizard 模式下将手柄输入映射到键盘、鼠标和媒体操作。",
   "Bindings are checked from top to bottom.": "绑定按从上到下的顺序检查。",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "不会影响 Steam 关闭时 Steam 模式内置的桌面回退功能。",
@@ -8224,7 +8198,6 @@ const i18nZhHans = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "拇指滑入新方向时，在十字键触控板上发出一次脉冲反馈。",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "点击设为十字键模式的触控板时，播放一次短促脉冲反馈。",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "控制触控板点击和移动刻度感的强度与间距。",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "仅适用于 Joy-Con 2 模式的触控板反馈设置。",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "HD 触控板强度用于调节在触控板上播放的高频 HD 震动音调强度。",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "调节 Switch Pro 模式下在触控板上播放的高频 HD 震动音调强度。",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "握把播放两个 HD 震动频段；触控板将高频段以音调形式播放。",
@@ -8232,7 +8205,6 @@ const i18nZhHans = {
   "Chooses how the grips reproduce Switch HD rumble.": "选择握把再现 Switch HD 震动的方式。",
   "Rumble: plays the stronger band as standard motor rumble.": "震动：将较强的频段作为标准马达震动播放。",
   "The trackpads always play the high band as tones regardless of grip style.": "无论握把风格如何设置，触控板始终将高频段以音调形式播放。",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "选择 Joy-Con 2 模式下握把再现 HD 震动的方式。",
   "Chooses how the grips play DualSense audio haptics.": "选择握把播放 DualSense 音频触觉反馈的方式。",
   "Rumble: converts audio haptics to standard motor rumble.": "震动：将音频触觉反馈转换为标准马达震动。",
   "Scales Switch HD rumble strength on the grips.": "调节握把上的 Switch HD 震动强度。",
@@ -8308,7 +8280,6 @@ const i18nZhHans = {
   "Automatic recovery already switches channels when average delivery drops.": "平均传输率下降时，自动恢复功能已会自动切换信道。",
   "Stutter detection runs only with one controller connected and a good signal.": "卡顿检测仅在连接单个手柄且信号良好时运行。",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "默认关闭，以避免不必要的信道切换造成短暂中断。",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "不适用于 Joy-Con 2 模式（Bluetooth）。",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "如果您感到周期性卡顿，且下方的连接质量数据也证实了这一点，请开启此项。",
   "Send Grip/Order press": "发送更改握法/顺序按键",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "管理 Joy-Con 2 模式的 Bluetooth 配对。",
@@ -8485,7 +8456,6 @@ const i18nZhHans = {
   "Tone: plays each side as a smooth tone.": "单音：将每侧作为平滑音调播放。",
   "Tone: plays each side's stronger band as a smooth tone.": "单音：将每侧较强的频段作为平滑音调播放。",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "波形上限为 100%，以防握把出现失真或杂音。",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "在 Joy-Con 2 模式下，由于 Bluetooth 没有为 PCM 流式传输留出无线电时间片，因此无法使用波形风格；选择波形时将回退为单音。",
   "Wave: streams both bands as a full waveform.": "波形：将两个频段作为完整波形流式传输。",
   "Wave: streams the audio track directly, closest to a real DualSense.": "波形：直接流式传输音频轨道，最接近真实的 DualSense。",
   "Rumble test": "Rumble 测试",
@@ -8645,7 +8615,6 @@ const i18nZhHans = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "通过 Bluetooth LE 模拟 Switch 2 Pro Controller，适用于 Switch 2 主机。",
   "Pair it from the console's Controllers menu while the puck advertises.": "当接收器广播时，在主机的控制器菜单中进行配对。",
   "This panel stays connected over USB.": "此面板通过 USB 保持连接。",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "使用 Joy-Con 2 配置文件，并在其 Pro Controller 2 卡片中设置 GL 和 GR。",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "适用于 Switch 2 主机的有线 Switch 2 Pro Controller（057E:2069），支持陀螺仪、HD 振动以及 GL / GR。",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "适用于 Switch、Switch 2、Wii U 或 Dolphin 的 GameCube 控制器适配器（057E:0337），将您的控制器映射到其四个端口上。",
   "Uses the GameCube profile.": "使用 GameCube 配置文件。",
@@ -8660,23 +8629,22 @@ const i18nZhHans = {
   "Reset the GameCube button mapping to its defaults?": "将 GameCube 按键映射恢复为默认值？",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "其三个映射配置文件及各自的触控板设置都会恢复为出厂默认值，并启用配置文件 1。",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "由独立按键触发",
-  "Follow the button map": "遵循按钮映射表",
-  "GL / GR": "GL / GR",
-  "GL button": "GL 按键",
-  "GR button": "GR 按键",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "选择由哪些 Steam Controller 按键来按下 Switch 2 Pro Controller 背面的 GL 和 GR 按键。",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "遵循按钮映射表：背键按“按钮映射表”卡片中的设置工作，不会触发 GL 或 GR。",
-  "Applies to the Switch 2 Pro Controller modes only.": "仅适用于 Switch 2 Pro Controller 模式。",
   "L / R click at": "L / R 点击位置",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "设置按下 LT 或 RT 多深时触发 GameCube 的 L 或 R 扳机点击。",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "扳机全程保持模拟输出；点击会在略早于按下位置处松开。",
   "One setting for all three GameCube modes.": "所有三种 GameCube 模式共用此设置。",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "此接收器的固件不保留此控制器的绑定。请更新固件以添加它们。",
   "USB audio": "USB 音频",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "有线 Switch 2 Pro Controller 与原装控制器一样包含耳机音频设备。在 PC 上，它可能会成为默认扬声器和麦克风。",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "关闭：接收器将作为无音频的控制器连接，Windows 便不会向其发送声音。",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "下次接收器在 Switch 2 Pro Controller（USB）模式下通过 USB 连接时生效。"
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "原生 GL / GR",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "使用 Switch 2 配置文件。",
+  "Reset the Switch 2 button mapping to its defaults?": "将 Switch 2 按键映射恢复为默认值？",
+  "Trackpad feedback settings for the Switch 2 modes.": "Switch 2 模式的触控板反馈设置。",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "选择握把在 Switch 2 模式下再现 HD 振动的方式。",
+  "Over Bluetooth, Wave plays as Tone.": "通过 Bluetooth 连接时，波形会以单音播放。",
+  "Does not apply to the Bluetooth modes.": "不适用于 Bluetooth 模式。"
 };
 
 // ---- panel/i18n-es.js ----
@@ -9772,6 +9740,7 @@ const i18nEs = {
   "offset resync": "resincronización de desplazamiento",
   "ok": "ok",
   "on": "activado",
+  "off": "desactivado",
   "on the puck": "en el receptor",
   "open the releases page": "abre la página de versiones",
   "or all four back paddles": "o las cuatro palancas traseras",
@@ -10005,7 +9974,6 @@ const i18nEs = {
   "SR (right Joy-Con)": "SR (Joy-Con derecho)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "Clic izquierdo del ratón (L, o L-Stick sin el ratón)",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "¿Restablecer la asignación de botones del Joy-Con 2 a sus valores predeterminados?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Sus tres perfiles de asignación, con sus ajustes de paneles táctiles, vuelven a los de fábrica y se usa el perfil 1. Los ajustes del tipo de mando Switch se quedan como están.",
   "Decrease": "Reducir",
   "Increase": "Aumentar",
@@ -10104,8 +10072,6 @@ const i18nEs = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Mantenga pulsado el modificador de atajo y pulse los botones de cambio de perfil para alternar entre perfiles.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "El mando vibra una, dos o tres veces para confirmar el número de perfil.",
   "Both buttons are hidden from the game while the modifier is held.": "Ambos botones quedan ocultos para el juego mientras se mantiene pulsado el modificador.",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "El modo Joy-Con 2 tiene sus propios ajustes de botones, trackpads, háptica, luces y giroscopio en el perfil de Joy-Con 2.",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "El modo Joy-Con 2 tiene sus propios ajustes de botones y trackpads en el perfil de Joy-Con 2, y comparte aquí los ajustes de háptica y giroscopio.",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "Asigna las entradas del mando a acciones de teclado, ratón y multimedia en modo Lizard.",
   "Bindings are checked from top to bottom.": "Las asignaciones se comprueban de arriba abajo.",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "No afecta al modo de escritorio integrado del modo Steam cuando Steam está cerrado.",
@@ -10133,7 +10099,6 @@ const i18nEs = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "Emite un pulso en el trackpad en modo cruceta cada vez que el pulgar pasa a una nueva dirección.",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "Reproduce un pulso breve al hacer clic en un trackpad configurado en modo cruceta.",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "Controla la intensidad y el espaciado de los clics y ticks de movimiento del trackpad.",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "Ajustes de respuesta del trackpad solo para el modo Joy-Con 2.",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "La intensidad HD del trackpad escala los tonos de vibración HD de alta frecuencia reproducidos en los trackpads.",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "Escala los tonos de vibración HD de alta frecuencia reproducidos en los trackpads en modo Switch Pro.",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "Los agarres reproducen ambas bandas de vibración HD; los trackpads reproducen la banda alta como tonos.",
@@ -10141,7 +10106,6 @@ const i18nEs = {
   "Chooses how the grips reproduce Switch HD rumble.": "Elige cómo reproducen los agarres la vibración HD de Switch.",
   "Rumble: plays the stronger band as standard motor rumble.": "Vibración: reproduce la banda más fuerte como vibración de motor estándar.",
   "The trackpads always play the high band as tones regardless of grip style.": "Los trackpads siempre reproducen la banda alta como tonos independientemente del estilo de agarre.",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "Elige cómo reproducen los agarres la vibración HD en modo Joy-Con 2.",
   "Chooses how the grips play DualSense audio haptics.": "Elige cómo reproducen los agarres la háptica de audio de DualSense.",
   "Rumble: converts audio haptics to standard motor rumble.": "Vibración: convierte la háptica de audio en vibración de motor estándar.",
   "Scales Switch HD rumble strength on the grips.": "Escala la intensidad de la vibración HD de Switch en los agarres.",
@@ -10217,7 +10181,6 @@ const i18nEs = {
   "Automatic recovery already switches channels when average delivery drops.": "La recuperación automática ya cambia de canal cuando cae la entrega media.",
   "Stutter detection runs only with one controller connected and a good signal.": "La detección de tirones solo funciona con un mando conectado y buena señal.",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "Desactivado de forma predeterminada para evitar breves pausas de traspaso por cambios innecesarios.",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "No se aplica al modo Joy-Con 2 (Bluetooth).",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "Actívelo si nota tirones periódicos confirmados por los valores de calidad de conexión de abajo.",
   "Send Grip/Order press": "Enviar pulsación de Grip/Order",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "Gestiona el emparejamiento Bluetooth para el modo Joy-Con 2.",
@@ -10394,7 +10357,6 @@ const i18nEs = {
   "Tone: plays each side as a smooth tone.": "Tono: reproduce cada lado como un tono suave.",
   "Tone: plays each side's stronger band as a smooth tone.": "Tono: reproduce la banda más fuerte de cada lado como un tono suave.",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "Onda tiene un límite del 100% para evitar que los agarres distorsionen o chirríen.",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "El estilo Onda no está disponible en modo Joy-Con 2 porque Bluetooth no deja tiempo de transmisión de radio para el flujo PCM; Onda cambia automáticamente a Tono.",
   "Wave: streams both bands as a full waveform.": "Onda: transmite ambas bandas como una forma de onda completa.",
   "Wave: streams the audio track directly, closest to a real DualSense.": "Onda: transmite la pista de audio directamente, lo más cercano a un DualSense real.",
   "Rumble test": "Prueba de Rumble",
@@ -10554,7 +10516,6 @@ const i18nEs = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "Switch 2 Pro Controller por Bluetooth LE, para una consola Switch 2.",
   "Pair it from the console's Controllers menu while the puck advertises.": "Emparéjalo desde el menú Mandos de la consola mientras el receptor se anuncia.",
   "This panel stays connected over USB.": "Este panel permanece conectado por USB.",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "Usa el perfil de Joy-Con 2, con GL y GR configurados en su tarjeta Pro Controller 2.",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "Switch 2 Pro Controller con cable (057E:2069) para una consola Switch 2, con giroscopio, vibración HD y GL / GR.",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "Adaptador de mandos de GameCube (057E:0337) para Switch, Switch 2, Wii U o Dolphin, con tus mandos en sus cuatro puertos.",
   "Uses the GameCube profile.": "Usa el perfil de GameCube.",
@@ -10569,23 +10530,22 @@ const i18nEs = {
   "Reset the GameCube button mapping to its defaults?": "¿Restablecer la asignación de botones de GameCube a sus valores predeterminados?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "Sus tres perfiles de asignación, con sus ajustes de paneles táctiles, vuelven a los de fábrica y se usa el perfil 1.",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "Pulsados por sus propios botones",
-  "Follow the button map": "Seguir el mapa de botones",
-  "GL / GR": "GL / GR",
-  "GL button": "Botón GL",
-  "GR button": "Botón GR",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "Elige qué botones del Steam Controller pulsan los botones traseros GL y GR del Switch 2 Pro Controller.",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "Seguir el mapa de botones: los botones traseros hacen lo que indica la tarjeta Mapa de botones y nada pulsa GL ni GR.",
-  "Applies to the Switch 2 Pro Controller modes only.": "Se aplica solo a los modos de Switch 2 Pro Controller.",
   "L / R click at": "Clic de L / R al",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "Define cuánto debes pulsar LT o RT antes de que haga clic el gatillo L o R de GameCube.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "El gatillo sigue siendo analógico en todo su recorrido; el clic se suelta un poco antes del punto en que se pulsó.",
   "One setting for all three GameCube modes.": "Un único ajuste para los tres modos de GameCube.",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "El firmware de este receptor no guarda asignaciones para este mando. Actualízalo para añadirlas.",
   "USB audio": "Audio USB",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "El Switch 2 Pro Controller con cable incluye un dispositivo de audio para auriculares, igual que el mando real. En un PC puede convertirse en el altavoz y el micrófono predeterminados.",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "Desactivado: el receptor se conecta como un mando sin audio. Así Windows no le envía sonido.",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "Surte efecto la próxima vez que el receptor se conecte por USB en el modo Switch 2 Pro Controller (USB)."
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "GL / GR nativos",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "Usa el perfil de Switch 2.",
+  "Reset the Switch 2 button mapping to its defaults?": "¿Restablecer la asignación de botones de Switch 2 a sus valores predeterminados?",
+  "Trackpad feedback settings for the Switch 2 modes.": "Ajustes de respuesta del trackpad para los modos Switch 2.",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Elige cómo reproducen los agarres la vibración HD en los modos Switch 2.",
+  "Over Bluetooth, Wave plays as Tone.": "Por Bluetooth, Onda se reproduce como Tono.",
+  "Does not apply to the Bluetooth modes.": "No se aplica a los modos Bluetooth."
 };
 
 // ---- panel/i18n-de.js ----
@@ -11681,6 +11641,7 @@ const i18nDe = {
   "offset resync": "Offset-Resync",
   "ok": "OK",
   "on": "ein",
+  "off": "aus",
   "on the puck": "auf dem Empfänger",
   "open the releases page": "Release-Seite öffnen",
   "or all four back paddles": "oder alle vier Rückseitentasten",
@@ -11914,7 +11875,6 @@ const i18nDe = {
   "SR (right Joy-Con)": "SR (rechter Joy-Con)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "Linke Maustaste (L, ohne Maus L-Stick)",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "Die Joy-Con-2-Tastenbelegung auf die Standardwerte zurücksetzen?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Alle drei Belegungsprofile samt ihren Trackpad-Einstellungen kehren zu den Werkseinstellungen zurück, und Profil 1 wird verwendet. Die Einstellungen des Controllertyps Switch bleiben, wie sie sind.",
   "Decrease": "Verringern",
   "Increase": "Erhöhen",
@@ -12013,8 +11973,6 @@ const i18nDe = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Halten Sie den Kurzbefehl-Modifikator gedrückt und drücken Sie die Profilwechsel-Tasten, um durch die Profile zu wechseln.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "Der Controller vibriert ein-, zwei- oder dreimal, um die Profilnummer zu bestätigen.",
   "Both buttons are hidden from the game while the modifier is held.": "Beide Tasten werden vor dem Spiel verborgen, solange der Modifikator gedrückt gehalten wird.",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "Der Joy-Con 2-Modus hat eigene Tasten-, Trackpad-, Haptik-, Licht- und Gyro-Einstellungen im Joy-Con 2-Profil.",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "Der Joy-Con 2-Modus hat eigene Tasten- und Trackpad-Einstellungen im Joy-Con 2-Profil und teilt sich die Haptik- und Gyro-Einstellungen hier.",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "Ordnet Controller-Eingaben im Lizard-Modus Tastatur-, Maus- und Medienaktionen zu.",
   "Bindings are checked from top to bottom.": "Belegungen werden von oben nach unten geprüft.",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "Beeinflusst nicht den integrierten Desktop-Fallback des Steam-Modus, wenn Steam geschlossen ist.",
@@ -12042,7 +12000,6 @@ const i18nDe = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "Gibt bei einem Steuerkreuz-Trackpad jedes Mal einen Impuls aus, wenn Ihr Daumen in eine neue Richtung wechselt.",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "Gibt einen kurzen Impuls aus, wenn Sie ein auf einen Steuerkreuz-Modus eingestelltes Trackpad klicken.",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "Steuert Stärke und Abstand der Trackpad-Klicks und Bewegungsticks.",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "Trackpad-Feedback-Einstellungen nur für den Joy-Con 2-Modus.",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "Die HD-Trackpad-Stärke skaliert die hochfrequenten HD-Rumble-Töne auf den Trackpads.",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "Skaliert die hochfrequenten HD-Rumble-Töne auf den Trackpads im Switch Pro-Modus.",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "Die Griffe geben beide HD-Rumble-Bänder wieder; die Trackpads spielen das hohe Band als Töne ab.",
@@ -12050,7 +12007,6 @@ const i18nDe = {
   "Chooses how the grips reproduce Switch HD rumble.": "Legt fest, wie die Griffe Switch HD-Rumble wiedergeben.",
   "Rumble: plays the stronger band as standard motor rumble.": "Vibration: Spielt das stärkere Band als normale Motorvibration ab.",
   "The trackpads always play the high band as tones regardless of grip style.": "Die Trackpads spielen das hohe Band unabhängig vom Griffstil immer als Töne ab.",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "Legt fest, wie die Griffe im Joy-Con 2-Modus HD-Rumble wiedergeben.",
   "Chooses how the grips play DualSense audio haptics.": "Legt fest, wie die Griffe DualSense-Audio-Haptik wiedergeben.",
   "Rumble: converts audio haptics to standard motor rumble.": "Vibration: Wandelt Audio-Haptik in normale Motorvibration um.",
   "Scales Switch HD rumble strength on the grips.": "Skaliert die Switch HD-Rumble-Stärke an den Griffen.",
@@ -12126,7 +12082,6 @@ const i18nDe = {
   "Automatic recovery already switches channels when average delivery drops.": "Die automatische Wiederherstellung wechselt bereits den Kanal, wenn die durchschnittliche Zustellrate sinkt.",
   "Stutter detection runs only with one controller connected and a good signal.": "Die Aussetzererkennung läuft nur bei einem verbundenen Controller und gutem Signal.",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "Standardmäßig aus, um kurze Umschaltpausen durch unnötige Wechsel zu vermeiden.",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "Gilt nicht für den Joy-Con 2-Modus (Bluetooth).",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "Aktivieren Sie dies, wenn Sie periodische Aussetzer spüren, die durch die Verbindungsqualitätswerte unten bestätigt werden.",
   "Send Grip/Order press": "Griffweise/Reihenfolge senden",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "Verwaltet die Bluetooth-Kopplung für den Joy-Con 2-Modus.",
@@ -12303,7 +12258,6 @@ const i18nDe = {
   "Tone: plays each side as a smooth tone.": "Ton: Spielt jede Seite als gleichmäßigen Ton ab.",
   "Tone: plays each side's stronger band as a smooth tone.": "Ton: Spielt das stärkere Band jeder Seite als gleichmäßigen Ton ab.",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "„Welle“ ist auf 100% begrenzt, um Verzerrungen oder Kratzen an den Griffen zu vermeiden.",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "Der Stil „Welle“ ist im Joy-Con 2-Modus nicht verfügbar, da Bluetooth keine Funkzeit für PCM-Streaming übrig lässt; „Welle“ fällt auf „Ton“ zurück.",
   "Wave: streams both bands as a full waveform.": "Welle: Streamt beide Bänder als vollständige Wellenform.",
   "Wave: streams the audio track directly, closest to a real DualSense.": "Welle: Streamt die Audiospur direkt – am nächsten an einem echten DualSense.",
   "Rumble test": "Vibrationstest",
@@ -12463,7 +12417,6 @@ const i18nDe = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "Switch 2 Pro Controller über Bluetooth LE für eine Switch 2-Konsole.",
   "Pair it from the console's Controllers menu while the puck advertises.": "Koppeln Sie ihn im Controller-Menü der Konsole, während der Empfänger sichtbar ist.",
   "This panel stays connected over USB.": "Dieses Panel bleibt über USB verbunden.",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "Verwendet das Joy-Con 2-Profil, wobei GL und GR auf dessen Karte „Pro Controller 2“ eingestellt werden.",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "Kabelgebundener Switch 2 Pro Controller (057E:2069) für eine Switch 2-Konsole, mit Gyroskop, HD-Vibration und GL / GR.",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "GameCube-Controller-Adapter (057E:0337) für Switch, Switch 2, Wii U oder Dolphin, mit Ihren Controllern an seinen vier Ports.",
   "Uses the GameCube profile.": "Verwendet das GameCube-Profil.",
@@ -12478,23 +12431,22 @@ const i18nDe = {
   "Reset the GameCube button mapping to its defaults?": "Die GameCube-Tastenbelegung auf die Standardwerte zurücksetzen?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "Alle drei Belegungsprofile samt ihren Trackpad-Einstellungen kehren zu den Werkseinstellungen zurück, und Profil 1 wird verwendet.",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "Über eigene Tasten gedrückt",
-  "Follow the button map": "Tastenbelegung folgen",
-  "GL / GR": "GL / GR",
-  "GL button": "GL-Taste",
-  "GR button": "GR-Taste",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "Wählt aus, welche Tasten des Steam Controller die hinteren Tasten GL und GR des Switch 2 Pro Controller drücken.",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "Tastenbelegung folgen: Die Rückseitentasten tun, was auf der Karte „Tastenbelegung“ eingestellt ist, und nichts drückt GL oder GR.",
-  "Applies to the Switch 2 Pro Controller modes only.": "Gilt nur für die Switch 2 Pro Controller-Modi.",
   "L / R click at": "L / R klickt bei",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "Legt fest, wie weit LT oder RT durchgezogen werden, bevor der GameCube-Trigger L oder R klickt.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "Der Trigger bleibt über den gesamten Weg analog; der Klick löst sich kurz vor dem Druckpunkt.",
   "One setting for all three GameCube modes.": "Eine Einstellung für alle drei GameCube-Modi.",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "Die Firmware dieses Empfängers speichert keine Belegungen für diesen Controller. Aktualisieren Sie sie, um sie hinzuzufügen.",
   "USB audio": "USB-Audio",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "Der kabelgebundene Switch 2 Pro Controller enthält wie der echte Controller ein Headset-Audiogerät. An einem PC kann er dadurch zum Standard-Lautsprecher und -Mikrofon werden.",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "Aus: Der Empfänger verbindet sich als Controller ohne Audio. Windows sendet dann keinen Ton dorthin.",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "Wird wirksam, wenn sich der Empfänger das nächste Mal im Modus Switch 2 Pro Controller (USB) über USB verbindet."
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "Native GL / GR",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "Verwendet das Switch 2-Profil.",
+  "Reset the Switch 2 button mapping to its defaults?": "Die Switch 2-Tastenbelegung auf die Standardwerte zurücksetzen?",
+  "Trackpad feedback settings for the Switch 2 modes.": "Trackpad-Feedback-Einstellungen für die Switch 2-Modi.",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Legt fest, wie die Griffe HD-Rumble in den Switch 2-Modi wiedergeben.",
+  "Over Bluetooth, Wave plays as Tone.": "Über Bluetooth wird Welle als Ton wiedergegeben.",
+  "Does not apply to the Bluetooth modes.": "Gilt nicht für die Bluetooth-Modi."
 };
 
 // ---- panel/i18n-fr.js ----
@@ -13590,6 +13542,7 @@ const i18nFr = {
   "offset resync": "resynchronisation du décalage",
   "ok": "ok",
   "on": "activé",
+  "off": "désactivé",
   "on the puck": "sur le récepteur",
   "open the releases page": "ouvrir la page des versions",
   "or all four back paddles": "ou les quatre palettes arrière",
@@ -13823,7 +13776,6 @@ const i18nFr = {
   "SR (right Joy-Con)": "SR (Joy-Con droit)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "Clic gauche de la souris (L, ou L-Stick sans la souris)",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "Réinitialiser l'association des boutons du Joy-Con 2 à ses valeurs par défaut ?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Ses trois profils d'association, avec leurs réglages de pavés tactiles, reviennent aux réglages d'usine et le profil 1 est utilisé. Les réglages du type de manette Switch restent tels quels.",
   "Decrease": "Diminuer",
   "Increase": "Augmenter",
@@ -13922,8 +13874,6 @@ const i18nFr = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Maintenez le modificateur de raccourci et appuyez sur les boutons de changement de profil pour faire défiler les profils.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "La manette vibre une, deux ou trois fois pour confirmer le numéro du profil.",
   "Both buttons are hidden from the game while the modifier is held.": "Les deux boutons sont masqués au jeu tant que le modificateur est maintenu.",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "Le mode Joy-Con 2 dispose de ses propres réglages de boutons, trackpads, haptique, voyants et gyroscope dans le profil Joy-Con 2.",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "Le mode Joy-Con 2 dispose de ses propres réglages de boutons et de trackpads dans le profil Joy-Con 2, et partage les réglages haptiques et gyroscopiques ici.",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "Associe les entrées de la manette à des actions clavier, souris et multimédia en mode Lizard.",
   "Bindings are checked from top to bottom.": "Les affectations sont vérifiées de haut en bas.",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "N'affecte pas le mode bureau intégré du mode Steam lorsque Steam est fermé.",
@@ -13951,7 +13901,6 @@ const i18nFr = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "Déclenche une impulsion sur le trackpad en mode croix directionnelle chaque fois que votre pouce passe dans une nouvelle direction.",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "Joue une courte impulsion lorsque vous cliquez sur un trackpad réglé en mode croix directionnelle.",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "Contrôle l'intensité et l'espacement des clics et des crans de mouvement du trackpad.",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "Réglages de retour du trackpad pour le mode Joy-Con 2 uniquement.",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "L'intensité HD du trackpad ajuste le niveau des tonalités de vibration HD haute fréquence jouées sur les trackpads.",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "Ajuste le niveau des tonalités de vibration HD haute fréquence jouées sur les trackpads en mode Switch Pro.",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "Les poignées jouent les deux bandes de vibration HD ; les trackpads jouent la bande haute sous forme de tonalités.",
@@ -13959,7 +13908,6 @@ const i18nFr = {
   "Chooses how the grips reproduce Switch HD rumble.": "Choisit la façon dont les poignées reproduisent les vibrations HD de Switch.",
   "Rumble: plays the stronger band as standard motor rumble.": "Vibration : joue la bande la plus forte comme une vibration moteur standard.",
   "The trackpads always play the high band as tones regardless of grip style.": "Les trackpads jouent toujours la bande haute en tonalités quel que soit le style des poignées.",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "Choisit la façon dont les poignées reproduisent les vibrations HD en mode Joy-Con 2.",
   "Chooses how the grips play DualSense audio haptics.": "Choisit la façon dont les poignées jouent l'haptique audio DualSense.",
   "Rumble: converts audio haptics to standard motor rumble.": "Vibration : convertit l'haptique audio en vibration moteur standard.",
   "Scales Switch HD rumble strength on the grips.": "Ajuste l'intensité des vibrations HD de Switch sur les poignées.",
@@ -14035,7 +13983,6 @@ const i18nFr = {
   "Automatic recovery already switches channels when average delivery drops.": "La récupération automatique change déjà de canal lorsque la réception moyenne chute.",
   "Stutter detection runs only with one controller connected and a good signal.": "La détection des saccades ne fonctionne qu'avec une seule manette connectée et un bon signal.",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "Désactivé par défaut pour éviter de brèves coupures dues à des changements inutiles.",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "Ne s'applique pas au mode Joy-Con 2 (Bluetooth).",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "Activez cette option si vous ressentez des saccades périodiques confirmées par les chiffres de qualité de connexion ci-dessous.",
   "Send Grip/Order press": "Envoyer Changer le style/l'ordre",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "Gère l'appairage Bluetooth pour le mode Joy-Con 2.",
@@ -14212,7 +14159,6 @@ const i18nFr = {
   "Tone: plays each side as a smooth tone.": "Tonalité : joue chaque côté sous forme de tonalité douce.",
   "Tone: plays each side's stronger band as a smooth tone.": "Tonalité : joue la bande la plus forte de chaque côté sous forme de tonalité douce.",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "Le mode Onde est plafonné à 100% afin d'éviter la distorsion ou les grincements dans les poignées.",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "Le style Onde n'est pas disponible en mode Joy-Con 2 car Bluetooth ne laisse pas de temps d'antenne radio pour le flux PCM ; Onde bascule sur Tonalité.",
   "Wave: streams both bands as a full waveform.": "Onde : diffuse les deux bandes sous forme d'onde complète.",
   "Wave: streams the audio track directly, closest to a real DualSense.": "Onde : diffuse directement la piste audio, au plus proche d'une vraie DualSense.",
   "Rumble test": "Test de vibration",
@@ -14372,7 +14318,6 @@ const i18nFr = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "Switch 2 Pro Controller via Bluetooth LE, pour une console Switch 2.",
   "Pair it from the console's Controllers menu while the puck advertises.": "Appairez-la depuis le menu Manettes de la console pendant que le récepteur s'annonce.",
   "This panel stays connected over USB.": "Ce panneau reste connecté en USB.",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "Utilise le profil Joy-Con 2, avec GL et GR configurés dans sa carte Pro Controller 2.",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "Switch 2 Pro Controller filaire (057E:2069) pour une console Switch 2, avec gyroscope, vibrations HD et GL / GR.",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "Adaptateur de manettes GameCube (057E:0337) pour Switch, Switch 2, Wii U ou Dolphin, avec vos manettes sur ses quatre ports.",
   "Uses the GameCube profile.": "Utilise le profil GameCube.",
@@ -14387,23 +14332,22 @@ const i18nFr = {
   "Reset the GameCube button mapping to its defaults?": "Réinitialiser l'association des boutons GameCube à ses valeurs par défaut ?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "Ses trois profils d'association, avec leurs réglages de pavés tactiles, reviennent aux réglages d'usine et le profil 1 est utilisé.",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "Actionnés par leurs propres boutons",
-  "Follow the button map": "Suivre le mappage des boutons",
-  "GL / GR": "GL / GR",
-  "GL button": "Bouton GL",
-  "GR button": "Bouton GR",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "Choisit quels boutons du Steam Controller actionnent les boutons arrière GL et GR de la Switch 2 Pro Controller.",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "Suivre le mappage des boutons : les boutons arrière font ce qu'indique la carte Mappage des boutons, et rien n'actionne GL ni GR.",
-  "Applies to the Switch 2 Pro Controller modes only.": "S'applique uniquement aux modes Switch 2 Pro Controller.",
   "L / R click at": "Clic L / R à",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "Définit jusqu'où enfoncer LT ou RT avant que la gâchette L ou R GameCube ne clique.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "La gâchette reste analogique sur toute sa course ; le clic se relâche légèrement avant le point d'enfoncement.",
   "One setting for all three GameCube modes.": "Un seul réglage pour les trois modes GameCube.",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "Le firmware de ce récepteur ne conserve aucune assignation pour cette manette. Mettez-le à jour pour les ajouter.",
   "USB audio": "Audio USB",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "La Switch 2 Pro Controller filaire inclut un périphérique audio pour casque, comme la vraie manette. Sur PC, elle peut devenir le haut-parleur et le microphone par défaut.",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "Désactivé : le récepteur se connecte comme une manette sans audio. Windows n'y envoie alors aucun son.",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "Prend effet lors de la prochaine connexion du récepteur en USB dans le mode Switch 2 Pro Controller (USB)."
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "GL / GR natifs",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "Utilise le profil Switch 2.",
+  "Reset the Switch 2 button mapping to its defaults?": "Réinitialiser l'association des boutons Switch 2 à ses valeurs par défaut ?",
+  "Trackpad feedback settings for the Switch 2 modes.": "Réglages du retour des trackpads pour les modes Switch 2.",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Choisit la façon dont les poignées reproduisent les vibrations HD dans les modes Switch 2.",
+  "Over Bluetooth, Wave plays as Tone.": "En Bluetooth, Onde est joué en Tonalité.",
+  "Does not apply to the Bluetooth modes.": "Ne s'applique pas aux modes Bluetooth."
 };
 
 // ---- panel/i18n-pt-BR.js ----
@@ -15499,6 +15443,7 @@ const i18nPtBR = {
   "offset resync": "ressincronização de deslocamento",
   "ok": "ok",
   "on": "ativado",
+  "off": "desativado",
   "on the puck": "no receptor",
   "open the releases page": "abra a página de versões",
   "or all four back paddles": "ou todos os quatro paddles traseiros",
@@ -15732,7 +15677,6 @@ const i18nPtBR = {
   "SR (right Joy-Con)": "SR (Joy-Con direito)",
   "GameChat (C)": "GameChat (C)",
   "Left mouse click (L, or L-Stick without the mouse)": "Clique esquerdo do mouse (L, ou L-Stick sem o mouse)",
-  "Reset the Joy-Con 2 button mapping to its defaults?": "Redefinir o mapeamento de botões do Joy-Con 2 para o padrão?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are.": "Os três perfis de mapeamento, com as configurações dos trackpads, voltam aos de fábrica e o perfil 1 passa a ser usado. As configurações do tipo de controle Switch ficam como estão.",
   "Decrease": "Diminuir",
   "Increase": "Aumentar",
@@ -15831,8 +15775,6 @@ const i18nPtBR = {
   "Hold the shortcut modifier and press the profile-switch buttons to cycle profiles.": "Segure o modificador de atalho e pressione os botões de troca de perfil para alternar entre os perfis.",
   "The controller buzzes once, twice, or three times to confirm the profile number.": "O controle vibra uma, duas ou três vezes para confirmar o número do perfil.",
   "Both buttons are hidden from the game while the modifier is held.": "Ambos os botões ficam ocultos para o jogo enquanto o modificador estiver pressionado.",
-  "Joy-Con 2 mode has its own buttons, trackpads, haptics, lights, and gyro in the Joy-Con 2 profile.": "O modo Joy-Con 2 tem seus próprios ajustes de botões, trackpads, háptica, luzes e giroscópio no perfil Joy-Con 2.",
-  "Joy-Con 2 mode has its own buttons and trackpads in the Joy-Con 2 profile, and shares the haptics and gyro settings here.": "O modo Joy-Con 2 tem seus próprios ajustes de botões e trackpads no perfil Joy-Con 2 e compartilha as configurações de háptica e giroscópio daqui.",
   "Maps controller inputs to keyboard, mouse, and media actions in Lizard mode.": "Mapeia as entradas do controle para ações de teclado, mouse e mídia no modo Lizard.",
   "Bindings are checked from top to bottom.": "As associações são verificadas de cima para baixo.",
   "Does not affect Steam mode's built-in desktop fallback when Steam is closed.": "Não afeta o modo de área de trabalho integrado do modo Steam quando o Steam está fechado.",
@@ -15860,7 +15802,6 @@ const i18nPtBR = {
   "Pulses a D-pad trackpad each time your thumb crosses into a new direction.": "Gera um pulso no trackpad em modo direcional toda vez que o polegar passa para uma nova direção.",
   "Plays one short pulse when you click a trackpad set to a D-pad mode.": "Reproduz um pulso curto ao clicar em um trackpad configurado em modo direcional.",
   "Controls the strength and spacing of trackpad clicks and movement ticks.": "Controla a intensidade e o espaçamento dos cliques e dos tiques de movimento do trackpad.",
-  "Trackpad feedback settings for Joy-Con 2 mode only.": "Configurações de resposta do trackpad apenas para o modo Joy-Con 2.",
   "HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads.": "A intensidade HD do trackpad ajusta a força dos tons de vibração HD de alta frequência reproduzidos nos trackpads.",
   "Scales the high-frequency HD rumble tones played on the trackpads in Switch Pro mode.": "Ajusta a força dos tons de vibração HD de alta frequência reproduzidos nos trackpads no modo Switch Pro.",
   "Grips play both HD rumble bands; trackpads play the high band as tones.": "As empunhaduras reproduzem ambas as bandas de vibração HD; os trackpads reproduzem a banda alta como tons.",
@@ -15868,7 +15809,6 @@ const i18nPtBR = {
   "Chooses how the grips reproduce Switch HD rumble.": "Escolhe como as empunhaduras reproduzem a vibração HD do Switch.",
   "Rumble: plays the stronger band as standard motor rumble.": "Vibração: reproduz a banda mais forte como vibração de motor padrão.",
   "The trackpads always play the high band as tones regardless of grip style.": "Os trackpads sempre reproduzem a banda alta como tons, independentemente do estilo das empunhaduras.",
-  "Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.": "Escolhe como as empunhaduras reproduzem a vibração HD no modo Joy-Con 2.",
   "Chooses how the grips play DualSense audio haptics.": "Escolhe como as empunhaduras reproduzem a háptica de áudio do DualSense.",
   "Rumble: converts audio haptics to standard motor rumble.": "Vibração: converte a háptica de áudio em vibração de motor padrão.",
   "Scales Switch HD rumble strength on the grips.": "Ajusta a intensidade da vibração HD do Switch nas empunhaduras.",
@@ -15944,7 +15884,6 @@ const i18nPtBR = {
   "Automatic recovery already switches channels when average delivery drops.": "A recuperação automática já troca de canal quando a entrega média cai.",
   "Stutter detection runs only with one controller connected and a good signal.": "A detecção de engasgos funciona apenas com um controle conectado e bom sinal.",
   "Off by default to avoid brief handoff pauses from unnecessary moves.": "Desativado por padrão para evitar breves pausas de transição causadas por trocas desnecessárias.",
-  "Does not apply to Joy-Con 2 mode (Bluetooth).": "Não se aplica ao modo Joy-Con 2 (Bluetooth).",
   "Turn this on if you feel periodic stutter confirmed by the connection quality numbers below.": "Ative esta opção se sentir engasgos periódicos confirmados pelos números de qualidade de conexão abaixo.",
   "Send Grip/Order press": "Enviar comando Alterar ordem/modo",
   "Manages Bluetooth pairing for Joy-Con 2 mode.": "Gerencia o pareamento Bluetooth para o modo Joy-Con 2.",
@@ -16121,7 +16060,6 @@ const i18nPtBR = {
   "Tone: plays each side as a smooth tone.": "Tom: reproduz cada lado como um tom suave.",
   "Tone: plays each side's stronger band as a smooth tone.": "Tom: reproduz a banda mais forte de cada lado como um tom suave.",
   "Wave caps at 100% to prevent the grips from distorting or grinding.": "O modo Onda é limitado a 100% para evitar que as empunhaduras distorçam ou façam ruído áspero.",
-  "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone.": "O estilo Onda não está disponível no modo Joy-Con 2 porque o Bluetooth não deixa tempo de rádio livre para streaming PCM; Onda reverte para Tom.",
   "Wave: streams both bands as a full waveform.": "Onda: transmite ambas as bandas como uma forma de onda completa.",
   "Wave: streams the audio track directly, closest to a real DualSense.": "Onda: transmite a faixa de áudio diretamente, o mais próximo de um DualSense real.",
   "Rumble test": "Teste de Rumble",
@@ -16281,7 +16219,6 @@ const i18nPtBR = {
   "Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.": "Switch 2 Pro Controller via Bluetooth LE, para um console Switch 2.",
   "Pair it from the console's Controllers menu while the puck advertises.": "Pareie-o pelo menu Controles do console enquanto o receptor estiver anunciando.",
   "This panel stays connected over USB.": "Este painel permanece conectado via USB.",
-  "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card.": "Usa o perfil Joy-Con 2, com GL e GR configurados no cartão Pro Controller 2.",
   "Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.": "Switch 2 Pro Controller com fio (057E:2069) para um console Switch 2, com giroscópio, vibração HD e GL / GR.",
   "GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.": "Adaptador de controle de GameCube (057E:0337) para Switch, Switch 2, Wii U ou Dolphin, com seus controles nas quatro portas.",
   "Uses the GameCube profile.": "Usa o perfil GameCube.",
@@ -16296,23 +16233,22 @@ const i18nPtBR = {
   "Reset the GameCube button mapping to its defaults?": "Redefinir o mapeamento de botões do GameCube para o padrão?",
   "All three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use.": "Os três perfis de mapeamento, com as configurações dos trackpads, voltam aos de fábrica e o perfil 1 passa a ser usado.",
   "Pro Controller 2": "Pro Controller 2",
-  "Pressed by their own buttons": "Acionados por botões próprios",
-  "Follow the button map": "Seguir o mapa de botões",
-  "GL / GR": "GL / GR",
-  "GL button": "Botão GL",
-  "GR button": "Botão GR",
-  "Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.": "Escolhe quais botões do Steam Controller pressionam os botões traseiros GL e GR do Switch 2 Pro Controller.",
-  "Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.": "Seguir o mapa de botões: os botões traseiros fazem o que o cartão Mapa de botões define, e nada pressiona GL ou GR.",
-  "Applies to the Switch 2 Pro Controller modes only.": "Aplica-se apenas aos modos Switch 2 Pro Controller.",
   "L / R click at": "Clique de L / R em",
   "Sets how far you pull LT or RT before the GameCube L or R trigger clicks.": "Define até onde puxar LT ou RT antes que o gatilho L ou R do GameCube dê o clique.",
   "The trigger stays analog all the way; the click lets go a little before the point it pressed.": "O gatilho permanece analógico por todo o curso; o clique solta um pouco antes do ponto em que foi pressionado.",
   "One setting for all three GameCube modes.": "Uma única configuração para todos os três modos GameCube.",
   "This puck's firmware keeps no binds for this controller. Update it to add them.": "O firmware deste receptor não mantém atribuições para este controle. Atualize-o para adicioná-las.",
   "USB audio": "Áudio USB",
-  "The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.": "O Switch 2 Pro Controller com fio inclui um dispositivo de áudio para headset, assim como o controle real. Em um PC, ele pode se tornar o alto-falante e o microfone padrão.",
-  "Off: the puck connects as a controller without audio. Windows then sends no sound to it.": "Desativado: o receptor se conecta como um controle sem áudio. Assim, o Windows não envia som para ele.",
-  "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode.": "Passa a valer na próxima vez que o receptor se conectar via USB no modo Switch 2 Pro Controller (USB)."
+  "Switch 2": "Switch 2",
+  "Native GL / GR": "GL / GR nativos",
+  "GL": "GL",
+  "GR": "GR",
+  "Uses the Switch 2 profile.": "Usa o perfil Switch 2.",
+  "Reset the Switch 2 button mapping to its defaults?": "Redefinir o mapeamento de botões do Switch 2 para o padrão?",
+  "Trackpad feedback settings for the Switch 2 modes.": "Configurações de feedback do trackpad para os modos Switch 2.",
+  "Chooses how the grips reproduce HD rumble in the Switch 2 modes.": "Escolhe como as empunhaduras reproduzem a vibração HD nos modos Switch 2.",
+  "Over Bluetooth, Wave plays as Tone.": "Via Bluetooth, Onda é reproduzido como Tom.",
+  "Does not apply to the Bluetooth modes.": "Não se aplica aos modos Bluetooth."
 };
 
 // ---- panel/i18n.js ----
@@ -18199,15 +18135,15 @@ function lzV2Reload(){
 // the shown profile's (profset.js), so no card says otherwise.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
   ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"],
-  ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"]];
-// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2, 6 Xbox Series X, 7 GameCube): the categories it has
+  ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"], ["pro2", "Pro Controller 2"]];
+// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Switch 2, 6 Xbox Series X, 7 GameCube): the categories it has
 const KIND_CATS = {
   0: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   1: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
   2: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "edge"],
   4: ["map", "pads", "gyro"],
-  5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "pro2"],
   6: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "elite2"],
   // the GameCube controller has no gyro
   7: ["map", "pads", "trig", "sticks", "binds", "feel"],
@@ -18220,7 +18156,7 @@ const TITLE_CAT = {
   "Impulse triggers": ["feel", "type"], "Lights": ["feel", "type"],
   "Switch Pro gyro": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
   "DualSense Edge": ["edge", "type"], "Elite Series 2": ["elite2", "type"],
-  "Pro Controller 2": ["map", "type"], "Trigger click": ["trig", "type"],
+  "Pro Controller 2": ["pro2", "type"], "Trigger click": ["trig", "type"],
 };
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);
@@ -18243,7 +18179,8 @@ function profNavApply(){
   if(!bar) return;
   const kind = S.mapKind | 0, lizard = kind === 4;
   const rawCats = KIND_CATS[kind] || KIND_CATS[0];
-  const cats = psExtCapable() ? rawCats : rawCats.filter(id => id !== "edge" && id !== "elite2");
+  // the Pro Controller 2 tab: firmware with the Nintendo modes' settings (WB_CAP4 bit 2)
+  const cats = rawCats.filter(id => ((id !== "edge" && id !== "elite2") || psExtCapable()) && (id !== "pro2" || !!(S.cap4 & 0x04)));
   const cat = cats.includes(cur) ? cur : cats[0];
   // the tabs
   bar.textContent = "";
@@ -18299,7 +18236,8 @@ const profNavSync = () => profNavApply();
 const CAP2_JC2_SET = 0x10;
 const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
 // firmware J2_* index -> the Switch type's field for it
-// 17..20: the Nintendo modes' entries (firmware WB_CAP4 bit 2), the GameCube end click and the Pro Controller 2's GL / GR;
+// 17..20: the Nintendo modes' entries (firmware WB_CAP4 bit 2), the GameCube end click and the Pro Controller 2's GL / GR
+// (on/off, then the RemapSource behind GL and behind GR);
 // 21: the Pro Controller 2's USB audio interfaces (firmware that sends 22 entries)
 const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16, GCCLICK:17, GLGR:18, GLSRC:19, GRSRC:20, PRO2AUDIO:21};
 const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191, 192, 193, 194, 195, 196];
@@ -18346,9 +18284,8 @@ const jc2SetBackup = () => (jc2SetCapable() && S.jc2Set) ? S.jc2Set.map((v, i) =
 const jc2SetFieldOk = f => J2_FIELD.includes(f);
 
 const j2Els = {};
-// The Joy-Con 2 tab's settings cards, after its Trackpads card: the Switch tab's, less what mode 14 cannot play.
-// Its grip haptics are tones (the radio time BLE leaves has no room for the Wave stream), so the Wave style and the
-// limiter and soft boost that shape that stream are not offered.
+// The Switch 2 tab's settings cards (modes 14 / 17 / 18), after its Trackpads card: the Switch tab's, less the limiter
+// and soft boost. Over Bluetooth the firmware plays the Wave style as Tone (no radio time for the PCM stream).
 function buildJc2Settings(sec, after){
   const cards = [];
   const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return tagCard(g, title, true); };
@@ -18383,7 +18320,7 @@ function buildJc2Settings(sec, after){
   j2Els.hdPad = document.createElement("input");
   row(gPad, "HD trackpad strength", makeStepper(j2Els.hdPad, {...HD_PAD_RANGE, label:"HD trackpad strength", dflt:J2_DFLT.hdPad}));
   j2Els.hdPad.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.HDPAD2], (+j2Els.hdPad.value) / 2));
-  note(gPad, N("Trackpad feedback settings for Joy-Con 2 mode only.", ["HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads."]));
+  note(gPad, N("Trackpad feedback settings for the Switch 2 modes.", ["HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads."]));
 
   // ZL/ZR: firmware that has them answers 17 entries
   const gTrig = group("Triggers");
@@ -18401,9 +18338,9 @@ function buildJc2Settings(sec, after){
   row(gRum, "Rumble", j2Els.rumble);
 
   const gHap = group("Haptics");
-  j2Els.style = select(HAPTIC_STYLES.filter(([v]) => v !== 3), J2_FIELD[j2Hap(HAP.STYLE)], 1);
+  j2Els.style = select(HAPTIC_STYLES, J2_FIELD[j2Hap(HAP.STYLE)], 1);
   row(gHap, "Style", j2Els.style);
-  note(gHap, N("Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.", ["Tone: plays each side's stronger band as a smooth tone.", "Split: plays low band as rumble and high band as a tone.", "Rumble: plays the stronger band as standard motor rumble."], "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone."));
+  note(gHap, N("Chooses how the grips reproduce HD rumble in the Switch 2 modes.", ["Tone: plays each side's stronger band as a smooth tone.", "Split: plays low band as rumble and high band as a tone.", "Rumble: plays the stronger band as standard motor rumble."], "Over Bluetooth, Wave plays as Tone."));
   j2Els.scale = document.createElement("input");
   row(gHap, "Strength", makeStepper(j2Els.scale, {...RUMBLE_RANGE, label:"Strength", dflt:J2_DFLT.rumble}));
   j2Els.scale.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.SCALE2], (+j2Els.scale.value) / 2));
@@ -18415,18 +18352,20 @@ function buildJc2Settings(sec, after){
 
   // Gyro active: the Joy-Con 2 row of the Gyro tab's "Gyro activation & dampening" card (advanced.js)
 
-  // the Pro Controller 2 (modes 17 / 18) shares these profiles; its rear GL / GR buttons are its own
-  const gPro = group("Pro Controller 2");
-  j2Els.glgr = select([[1, "Pressed by their own buttons"], [0, "Follow the button map"]], J2_FIELD[J2I.GLGR], 1);
-  row(gPro, "GL / GR", j2Els.glgr);
+  // The Pro Controller 2 tab (modes 17 / 18), like the Elite Series 2 / DualSense Edge tabs: native GL / GR on or off,
+  // the Steam Controller button behind each, and the wired mode's USB audio interfaces. Off = the button map.
+  const gPro = group("Pro Controller 2"); gPro.classList.add("span");
+  const toggle = (label, field) => {
+    const b = document.createElement("button"); b.textContent = "on";
+    b.onclick = () => jc2SetSend(field, b.classList.contains("active") ? 0 : 1);
+    return [b, row(gPro, label, b)];
+  };
+  [j2Els.glgr] = toggle("Native GL / GR", J2_FIELD[J2I.GLGR]);
   j2Els.glSrc = select(GLGR_SOURCES, J2_FIELD[J2I.GLSRC], 15);
-  row(gPro, "GL button", j2Els.glSrc);
+  row(gPro, "GL", j2Els.glSrc);
   j2Els.grSrc = select(GLGR_SOURCES, J2_FIELD[J2I.GRSRC], 16);
-  row(gPro, "GR button", j2Els.grSrc);
-  note(gPro, N("Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.", ["Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.", "Applies to the Switch 2 Pro Controller modes only."]));
-  j2Els.audio = select([[1, "On"], [0, "Off"]], J2_FIELD[J2I.PRO2AUDIO], 1);
-  j2Els.audioRow = row(gPro, "USB audio", j2Els.audio);
-  j2Els.audioNote = note(gPro, N("The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.", ["Off: the puck connects as a controller without audio. Windows then sends no sound to it.", "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode."]));
+  row(gPro, "GR", j2Els.grSrc);
+  [j2Els.audio, j2Els.audioRow] = toggle("USB audio", J2_FIELD[J2I.PRO2AUDIO]);
   j2Els.proCard = gPro;
 
   // after the Trackpads card, in the order of the other types' pages
@@ -18446,13 +18385,14 @@ function jc2SetApply(){
     if(nintendoSet(s) && !held(j2Els.gcClick)) j2Els.gcClick.value = s[J2I.GCCLICK];
   }
   if(nintendoSet(s)){
-    if(!held(j2Els.glgr)) j2Els.glgr.value = s[J2I.GLGR];
+    const onOff = (b, on) => { b.textContent = on ? "on" : "off"; b.classList.toggle("active", !!on); };
+    onOff(j2Els.glgr, s[J2I.GLGR]);
     if(!held(j2Els.glSrc)) j2Els.glSrc.value = s[J2I.GLSRC];
     if(!held(j2Els.grSrc)) j2Els.grSrc.value = s[J2I.GRSRC];
     j2Els.glSrc.disabled = j2Els.grSrc.disabled = !s[J2I.GLGR];
     const hasAudio = s.length > J2I.PRO2AUDIO;
-    for(const el of [j2Els.audioRow, j2Els.audioNote]) if(el) el.classList.toggle("hide", !hasAudio);
-    if(hasAudio && !held(j2Els.audio)) j2Els.audio.value = s[J2I.PRO2AUDIO];
+    j2Els.audioRow.classList.toggle("hide", !hasAudio);
+    if(hasAudio) onOff(j2Els.audio, s[J2I.PRO2AUDIO]);
   }
   const gate = $("#advGateJc2");
   // the Gyro card's Joy-Con 2 row: per-profile firmware keeps it in the profile's record, older firmware here
@@ -18470,8 +18410,8 @@ function jc2SetApply(){
   j2Els.click[0].disabled = pad === 0; j2Els.tick[0].disabled = pad !== 1; j2Els.tickG[0].disabled = pad !== 1 || s[j2Hap(HAP.TICK)] === 0;
   if(!held(j2Els.hdPad)) j2Els.hdPad.value = s[J2I.HDPAD2] * 2;
   j2Els.rumble.textContent = s[J2I.RUMBLE] ? "on" : "off"; j2Els.rumble.classList.toggle("active", !!s[J2I.RUMBLE]);
-  // the Wave style plays as Tone in this mode
-  if(!held(j2Els.style)) j2Els.style.value = s[j2Hap(HAP.STYLE)] === 3 ? 1 : s[j2Hap(HAP.STYLE)];
+  // Wave: played as Tone over Bluetooth (firmware haptics.cpp), as Wave by the wired Pro Controller 2
+  if(!held(j2Els.style)) j2Els.style.value = s[j2Hap(HAP.STYLE)];
   if(!held(j2Els.scale)) j2Els.scale.value = s[J2I.SCALE2] * 2;
   j2Range(j2Els.led, s[J2I.LED]);
   if(gate && !psCapable() && !held(gate)) gate.value = s[J2I.GATE];
@@ -18741,7 +18681,7 @@ function qamSelectRow(et, def, rec){
   for(const [v, lbl, glyph] of targetOptions(def)){
     if(v > 20 && !(et === JC2_TYPE && v >= 23)) continue;
     const o = document.createElement("option"); o.value = v;
-    o.textContent = v === 18 && (def.key === "SWITCH" || def.key === "JC2") ? "Take screenshot" : lbl;
+    o.textContent = v === 18 && def.nintendo ? "Take screenshot" : lbl;
     if(glyph) o.dataset.glyph = glyph;
     s.appendChild(o);
   }
@@ -18952,8 +18892,9 @@ function renderProfiles(et){
   const map = st.maps[sel];
   // one op does both: it reverts when the four face buttons are already exchanged
   const swapped = isSwapped(map);
-  // Switch and Joy-Con 2: undoing the swap puts the buttons where an Xbox controller has them
-  const nin = rec.def.key === "SWITCH" || rec.def.key === "JC2";
+  // the Nintendo-layout types (TYPE_DEFS / JC2_DEF / GC_DEF nintendo: Switch, Switch 2, GameCube) start swapped:
+  // undoing the swap puts the buttons where an Xbox controller has them
+  const nin = !!rec.def.nintendo;
   rec.nintendo.textContent = swapped ? (nin ? "Apply Xbox layout" : "Revert Nintendo layout") : "Apply Nintendo layout";
   const faces = rec.ps ? "Cross and Circle, and Square and Triangle (A and B, X and Y trade places)" : "A and B, and X and Y";
   rec.nintendo.title = swapped ? (nin ?
@@ -19039,7 +18980,7 @@ const PS_PADS = {21:["Touchpad click, left half","padClickL"],22:["Touchpad clic
 const TYPE_DEFS = [
   {key:"XBOX", name:"Xbox", labels:{1:"A",2:"B",3:"X",4:"Y",5:"LB",6:"RB",7:"L3",8:"R3",9:"Back",10:"Start",11:"Guide",19:"LT",20:"RT",...DPAD},
     padTargets:{21:["Mouse right click","mouseR"],22:["Mouse left click","mouseL"]}},
-  {key:"SWITCH", name:"Switch", labels:{1:"A",2:"B",3:"X",4:"Y",5:"L",6:"R",7:"L-Stick",8:"R-Stick",9:"Minus",10:"Plus",11:"Home",19:"ZL",20:"ZR",...DPAD,18:"Capture / Screenshot"}, padTargets:{},
+  {key:"SWITCH", name:"Switch", nintendo:true, labels:{1:"A",2:"B",3:"X",4:"Y",5:"L",6:"R",7:"L-Stick",8:"R-Stick",9:"Minus",10:"Plus",11:"Home",19:"ZL",20:"ZR",...DPAD,18:"Capture / Screenshot"}, padTargets:{},
     haptics:{rumble:100}},
   {key:"DS4", name:"DS4", labels:{1:"Cross",2:"Circle",3:"Square",4:"Triangle",5:"L1",6:"R1",7:"L3",8:"R3",9:"Create",10:"Options",11:"PS",19:"L2",20:"R2",...DPAD,16:"Touchpad Click"}, padTargets:PS_PADS},
   {key:"DS5", name:"DS5", labels:{1:"Cross",2:"Circle",3:"Square",4:"Triangle",5:"L1",6:"R1",7:"L3",8:"R3",9:"Create",10:"Options",11:"PS",19:"L2",20:"R2",...DPAD,16:"Touchpad Click",17:"Mute"}, padTargets:PS_PADS,
@@ -19048,7 +18989,7 @@ const TYPE_DEFS = [
 // Joy-Con 2 mode's own profiles (profiles.js JC2_TYPE): the Switch buttons plus the ones only a Joy-Con 2 has, the
 // SL/SR on each rail and GameChat (firmware REMAP_CODE_JC2_*). Its trackpad clicks are the Joy-Con 2 mouse buttons
 // while that pad is the mouse (L, R), the stick click on that side otherwise.
-const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
+const JC2_DEF = {key:"JC2", name:"Switch 2", nintendo:true,
   labels:{...TYPE_DEFS[1].labels, 23:"SL (left Joy-Con)", 24:"SR (left Joy-Con)", 25:"SL (right Joy-Con)", 26:"SR (right Joy-Con)", 27:"GameChat (C)"},
   padTargets:{21:["Left mouse click (L, or L-Stick without the mouse)","padClickL"], 22:["Right mouse click (R, or R-Stick without the mouse)","padClickR"]}};
 // what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
@@ -19062,7 +19003,7 @@ const xbsxEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
 // LB / RB press the digital L / R, LT / RT the analog L / R pulled all the way (with its end click); codes 27..29 are
 // C (the NSO controller's GameChat button), Z and ZL (firmware REMAP_CODE_JC2_CHAT, REMAP_CODE_GC_Z / _ZL). The
 // controller has no stick clicks and no Minus.
-const GC_DEF = {key:"GC", name:"GameCube",
+const GC_DEF = {key:"GC", name:"GameCube", nintendo:true,
   labels:{1:"A",2:"B",3:"X",4:"Y",5:"L (digital)",6:"R (digital)",10:"Start",11:"Home",19:"L (full pull)",20:"R (full pull)",...DPAD,18:"Capture",27:"C",28:"Z",29:"ZL"}, padTargets:{}};
 const gcEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
 function renderGc(){
@@ -19331,13 +19272,13 @@ async function resetTypeDefaults(et){
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 async function resetJc2Defaults(){
-  if(!confirm(i18nDialog("Reset the Joy-Con 2 button mapping to its defaults?\n\nAll three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are."))) return;
+  if(!confirm(i18nDialog("Reset the Switch 2 button mapping to its defaults?\n\nAll three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are."))) return;
   mapResetBusy=true; $("#mapReset").disabled=true;
   try{
     for(let i=0;i<3;i++) await profileOp([0x2F,JC2_TYPE,i]);
     await profileOp([0x30,JC2_TYPE,0]);
     S.profileSel[JC2_TYPE]=0;
-    log("Joy-Con 2 button mapping reset to defaults (3 profiles)");
+    log("Switch 2 button mapping reset to defaults (3 profiles)");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 async function resetGcDefaults(){
@@ -19811,7 +19752,7 @@ function initTypes(){
     onProfset(renderGc);
     document.addEventListener("profctx", renderGc);
     const lzTab=mkTab("Lizard (desktop)",LIZARD_TAB); lzTab.id="mapTabLizard";
-    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Joy-Con 2 | GameCube | Lizard (desktop)
+    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Switch 2 | GameCube | Lizard (desktop)
     for(const tab of [typeEls[0].tab, xbsxEl.tab, typeEls[2].tab, typeEls[3].tab, typeEls[1].tab, jc2El.tab, gcEl.tab, lzTab]){
       tabs.appendChild(tab);
     }
@@ -21585,8 +21526,8 @@ const MODE_DESC = [
   N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Joy-Con 2."]),
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
-  N("Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.", ["Pair it from the console's Controllers menu while the puck advertises.", "This panel stays connected over USB.", "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card."]),
-  N("Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the Joy-Con 2 profile, with GL and GR set on its Pro Controller 2 card."]),
+  N("Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.", ["Pair it from the console's Controllers menu while the puck advertises.", "This panel stays connected over USB.", "Uses the Switch 2 profile."]),
+  N("Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the Switch 2 profile."]),
   N("GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the GameCube profile."]),
   N("Xbox Series X controller over MS-GIPUSB (Windows.Gaming.Input) with Share button and 4-motor impulse trigger haptics.", ["Enumerates like a genuine wired pad, with three GIP interfaces.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Configure Share and impulse trigger actuators on the Xbox Series X profile tab."]),
   N("Xbox Elite Series 2 over MS-GIPUSB with 4 native back paddles (P1–P4) and 4-motor impulse trigger haptics.", ["Enumerates like a genuine wired pad, with three GIP interfaces.", "WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Configure native paddles and trackpad paddle shortcuts in the Xbox Series X > Elite Series 2 tab."]),

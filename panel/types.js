@@ -33,7 +33,7 @@ const PS_PADS = {21:["Touchpad click, left half","padClickL"],22:["Touchpad clic
 export const TYPE_DEFS = [
   {key:"XBOX", name:"Xbox", labels:{1:"A",2:"B",3:"X",4:"Y",5:"LB",6:"RB",7:"L3",8:"R3",9:"Back",10:"Start",11:"Guide",19:"LT",20:"RT",...DPAD},
     padTargets:{21:["Mouse right click","mouseR"],22:["Mouse left click","mouseL"]}},
-  {key:"SWITCH", name:"Switch", labels:{1:"A",2:"B",3:"X",4:"Y",5:"L",6:"R",7:"L-Stick",8:"R-Stick",9:"Minus",10:"Plus",11:"Home",19:"ZL",20:"ZR",...DPAD,18:"Capture / Screenshot"}, padTargets:{},
+  {key:"SWITCH", name:"Switch", nintendo:true, labels:{1:"A",2:"B",3:"X",4:"Y",5:"L",6:"R",7:"L-Stick",8:"R-Stick",9:"Minus",10:"Plus",11:"Home",19:"ZL",20:"ZR",...DPAD,18:"Capture / Screenshot"}, padTargets:{},
     haptics:{rumble:100}},
   {key:"DS4", name:"DS4", labels:{1:"Cross",2:"Circle",3:"Square",4:"Triangle",5:"L1",6:"R1",7:"L3",8:"R3",9:"Create",10:"Options",11:"PS",19:"L2",20:"R2",...DPAD,16:"Touchpad Click"}, padTargets:PS_PADS},
   {key:"DS5", name:"DS5", labels:{1:"Cross",2:"Circle",3:"Square",4:"Triangle",5:"L1",6:"R1",7:"L3",8:"R3",9:"Create",10:"Options",11:"PS",19:"L2",20:"R2",...DPAD,16:"Touchpad Click",17:"Mute"}, padTargets:PS_PADS,
@@ -42,7 +42,7 @@ export const TYPE_DEFS = [
 // Joy-Con 2 mode's own profiles (profiles.js JC2_TYPE): the Switch buttons plus the ones only a Joy-Con 2 has, the
 // SL/SR on each rail and GameChat (firmware REMAP_CODE_JC2_*). Its trackpad clicks are the Joy-Con 2 mouse buttons
 // while that pad is the mouse (L, R), the stick click on that side otherwise.
-const JC2_DEF = {key:"JC2", name:"Joy-Con 2",
+const JC2_DEF = {key:"JC2", name:"Switch 2", nintendo:true,
   labels:{...TYPE_DEFS[1].labels, 23:"SL (left Joy-Con)", 24:"SR (left Joy-Con)", 25:"SL (right Joy-Con)", 26:"SR (right Joy-Con)", 27:"GameChat (C)"},
   padTargets:{21:["Left mouse click (L, or L-Stick without the mouse)","padClickL"], 22:["Right mouse click (R, or R-Stick without the mouse)","padClickR"]}};
 // what touching a pad does in Joy-Con 2 mode: the firmware's PS_OFF, PS_MOUSE, PS_LEFT, PS_RIGHT
@@ -56,7 +56,7 @@ export const xbsxEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:nul
 // LB / RB press the digital L / R, LT / RT the analog L / R pulled all the way (with its end click); codes 27..29 are
 // C (the NSO controller's GameChat button), Z and ZL (firmware REMAP_CODE_JC2_CHAT, REMAP_CODE_GC_Z / _ZL). The
 // controller has no stick clicks and no Minus.
-const GC_DEF = {key:"GC", name:"GameCube",
+const GC_DEF = {key:"GC", name:"GameCube", nintendo:true,
   labels:{1:"A",2:"B",3:"X",4:"Y",5:"L (digital)",6:"R (digital)",10:"Start",11:"Home",19:"L (full pull)",20:"R (full pull)",...DPAD,18:"Capture",27:"C",28:"Z",29:"ZL"}, padTargets:{}};
 export const gcEl = {sec:null, tab:null, activeDot:null, padStick:[], prof:null};
 function renderGc(){
@@ -325,13 +325,13 @@ export async function resetTypeDefaults(et){
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 async function resetJc2Defaults(){
-  if(!confirm(i18nDialog("Reset the Joy-Con 2 button mapping to its defaults?\n\nAll three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are."))) return;
+  if(!confirm(i18nDialog("Reset the Switch 2 button mapping to its defaults?\n\nAll three of its mapping profiles, with their trackpad settings, go back to the factory ones and profile 1 is put in use. The Switch controller type's settings stay as they are."))) return;
   mapResetBusy=true; $("#mapReset").disabled=true;
   try{
     for(let i=0;i<3;i++) await profileOp([0x2F,JC2_TYPE,i]);
     await profileOp([0x30,JC2_TYPE,0]);
     S.profileSel[JC2_TYPE]=0;
-    log("Joy-Con 2 button mapping reset to defaults (3 profiles)");
+    log("Switch 2 button mapping reset to defaults (3 profiles)");
   }finally{ mapResetBusy=false; $("#mapReset").disabled=false; }
 }
 async function resetGcDefaults(){
@@ -805,7 +805,7 @@ export function initTypes(){
     onProfset(renderGc);
     document.addEventListener("profctx", renderGc);
     const lzTab=mkTab("Lizard (desktop)",LIZARD_TAB); lzTab.id="mapTabLizard";
-    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Joy-Con 2 | GameCube | Lizard (desktop)
+    // Order profile tabs by controller family: Xbox | Xbox Series X | DS4 | DS5 | Switch | Switch 2 | GameCube | Lizard (desktop)
     for(const tab of [typeEls[0].tab, xbsxEl.tab, typeEls[2].tab, typeEls[3].tab, typeEls[1].tab, jc2El.tab, gcEl.tab, lzTab]){
       tabs.appendChild(tab);
     }

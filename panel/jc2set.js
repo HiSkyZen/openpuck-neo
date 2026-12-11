@@ -14,7 +14,8 @@ import { PS_JC2, psCapable, psCtx, psJc2Field, psOverlayJc2, psSet } from './pro
 const CAP2_JC2_SET = 0x10;
 export const jc2SetCapable = () => !!(S.dev && (S.cap2 & CAP2_JC2_SET));
 // firmware J2_* index -> the Switch type's field for it
-// 17..20: the Nintendo modes' entries (firmware WB_CAP4 bit 2), the GameCube end click and the Pro Controller 2's GL / GR;
+// 17..20: the Nintendo modes' entries (firmware WB_CAP4 bit 2), the GameCube end click and the Pro Controller 2's GL / GR
+// (on/off, then the RemapSource behind GL and behind GR);
 // 21: the Pro Controller 2's USB audio interfaces (firmware that sends 22 entries)
 const J2I = {PAD:0, LED:1, RUMBLE:2, SCALE2:3, HAP:4, QAM:12, GATE:13, HDPAD2:14, DTCLICK:15, DTPCT:16, GCCLICK:17, GLGR:18, GLSRC:19, GRSRC:20, PRO2AUDIO:21};
 const J2_FIELD = [55, 56, 57, 109, 121, 125, 129, 133, 137, 141, 145, 149, 153, 171, 231, 190, 191, 192, 193, 194, 195, 196];
@@ -61,9 +62,8 @@ export const jc2SetBackup = () => (jc2SetCapable() && S.jc2Set) ? S.jc2Set.map((
 export const jc2SetFieldOk = f => J2_FIELD.includes(f);
 
 const j2Els = {};
-// The Joy-Con 2 tab's settings cards, after its Trackpads card: the Switch tab's, less what mode 14 cannot play.
-// Its grip haptics are tones (the radio time BLE leaves has no room for the Wave stream), so the Wave style and the
-// limiter and soft boost that shape that stream are not offered.
+// The Switch 2 tab's settings cards (modes 14 / 17 / 18), after its Trackpads card: the Switch tab's, less the limiter
+// and soft boost. Over Bluetooth the firmware plays the Wave style as Tone (no radio time for the PCM stream).
 export function buildJc2Settings(sec, after){
   const cards = [];
   const group = title => { const g = document.createElement("div"); g.className = "card hide"; const h = document.createElement("h2"); h.textContent = title; g.appendChild(h); cards.push(g); return tagCard(g, title, true); };
@@ -98,7 +98,7 @@ export function buildJc2Settings(sec, after){
   j2Els.hdPad = document.createElement("input");
   row(gPad, "HD trackpad strength", makeStepper(j2Els.hdPad, {...HD_PAD_RANGE, label:"HD trackpad strength", dflt:J2_DFLT.hdPad}));
   j2Els.hdPad.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.HDPAD2], (+j2Els.hdPad.value) / 2));
-  note(gPad, N("Trackpad feedback settings for Joy-Con 2 mode only.", ["HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads."]));
+  note(gPad, N("Trackpad feedback settings for the Switch 2 modes.", ["HD trackpad strength scales the high-frequency HD rumble tones played on the trackpads."]));
 
   // ZL/ZR: firmware that has them answers 17 entries
   const gTrig = group("Triggers");
@@ -116,9 +116,9 @@ export function buildJc2Settings(sec, after){
   row(gRum, "Rumble", j2Els.rumble);
 
   const gHap = group("Haptics");
-  j2Els.style = select(HAPTIC_STYLES.filter(([v]) => v !== 3), J2_FIELD[j2Hap(HAP.STYLE)], 1);
+  j2Els.style = select(HAPTIC_STYLES, J2_FIELD[j2Hap(HAP.STYLE)], 1);
   row(gHap, "Style", j2Els.style);
-  note(gHap, N("Chooses how the grips reproduce HD rumble in Joy-Con 2 mode.", ["Tone: plays each side's stronger band as a smooth tone.", "Split: plays low band as rumble and high band as a tone.", "Rumble: plays the stronger band as standard motor rumble."], "Wave style is not available in Joy-Con 2 mode because Bluetooth leaves no radio airtime for PCM streaming; Wave falls back to Tone."));
+  note(gHap, N("Chooses how the grips reproduce HD rumble in the Switch 2 modes.", ["Tone: plays each side's stronger band as a smooth tone.", "Split: plays low band as rumble and high band as a tone.", "Rumble: plays the stronger band as standard motor rumble."], "Over Bluetooth, Wave plays as Tone."));
   j2Els.scale = document.createElement("input");
   row(gHap, "Strength", makeStepper(j2Els.scale, {...RUMBLE_RANGE, label:"Strength", dflt:J2_DFLT.rumble}));
   j2Els.scale.addEventListener("change", () => jc2SetSend(J2_FIELD[J2I.SCALE2], (+j2Els.scale.value) / 2));
@@ -130,18 +130,20 @@ export function buildJc2Settings(sec, after){
 
   // Gyro active: the Joy-Con 2 row of the Gyro tab's "Gyro activation & dampening" card (advanced.js)
 
-  // the Pro Controller 2 (modes 17 / 18) shares these profiles; its rear GL / GR buttons are its own
-  const gPro = group("Pro Controller 2");
-  j2Els.glgr = select([[1, "Pressed by their own buttons"], [0, "Follow the button map"]], J2_FIELD[J2I.GLGR], 1);
-  row(gPro, "GL / GR", j2Els.glgr);
+  // The Pro Controller 2 tab (modes 17 / 18), like the Elite Series 2 / DualSense Edge tabs: native GL / GR on or off,
+  // the Steam Controller button behind each, and the wired mode's USB audio interfaces. Off = the button map.
+  const gPro = group("Pro Controller 2"); gPro.classList.add("span");
+  const toggle = (label, field) => {
+    const b = document.createElement("button"); b.textContent = "on";
+    b.onclick = () => jc2SetSend(field, b.classList.contains("active") ? 0 : 1);
+    return [b, row(gPro, label, b)];
+  };
+  [j2Els.glgr] = toggle("Native GL / GR", J2_FIELD[J2I.GLGR]);
   j2Els.glSrc = select(GLGR_SOURCES, J2_FIELD[J2I.GLSRC], 15);
-  row(gPro, "GL button", j2Els.glSrc);
+  row(gPro, "GL", j2Els.glSrc);
   j2Els.grSrc = select(GLGR_SOURCES, J2_FIELD[J2I.GRSRC], 16);
-  row(gPro, "GR button", j2Els.grSrc);
-  note(gPro, N("Chooses which Steam Controller buttons press the Switch 2 Pro Controller's rear GL and GR buttons.", ["Follow the button map: the back buttons do what the Button map card says, and nothing presses GL or GR.", "Applies to the Switch 2 Pro Controller modes only."]));
-  j2Els.audio = select([[1, "On"], [0, "Off"]], J2_FIELD[J2I.PRO2AUDIO], 1);
-  j2Els.audioRow = row(gPro, "USB audio", j2Els.audio);
-  j2Els.audioNote = note(gPro, N("The wired Switch 2 Pro Controller includes a headset audio device, as the real controller does. On a PC it can become the default speaker and microphone.", ["Off: the puck connects as a controller without audio. Windows then sends no sound to it.", "Takes effect the next time the puck connects over USB in the Switch 2 Pro Controller (USB) mode."]));
+  row(gPro, "GR", j2Els.grSrc);
+  [j2Els.audio, j2Els.audioRow] = toggle("USB audio", J2_FIELD[J2I.PRO2AUDIO]);
   j2Els.proCard = gPro;
 
   // after the Trackpads card, in the order of the other types' pages
@@ -161,13 +163,14 @@ export function jc2SetApply(){
     if(nintendoSet(s) && !held(j2Els.gcClick)) j2Els.gcClick.value = s[J2I.GCCLICK];
   }
   if(nintendoSet(s)){
-    if(!held(j2Els.glgr)) j2Els.glgr.value = s[J2I.GLGR];
+    const onOff = (b, on) => { b.textContent = on ? "on" : "off"; b.classList.toggle("active", !!on); };
+    onOff(j2Els.glgr, s[J2I.GLGR]);
     if(!held(j2Els.glSrc)) j2Els.glSrc.value = s[J2I.GLSRC];
     if(!held(j2Els.grSrc)) j2Els.grSrc.value = s[J2I.GRSRC];
     j2Els.glSrc.disabled = j2Els.grSrc.disabled = !s[J2I.GLGR];
     const hasAudio = s.length > J2I.PRO2AUDIO;
-    for(const el of [j2Els.audioRow, j2Els.audioNote]) if(el) el.classList.toggle("hide", !hasAudio);
-    if(hasAudio && !held(j2Els.audio)) j2Els.audio.value = s[J2I.PRO2AUDIO];
+    j2Els.audioRow.classList.toggle("hide", !hasAudio);
+    if(hasAudio) onOff(j2Els.audio, s[J2I.PRO2AUDIO]);
   }
   const gate = $("#advGateJc2");
   // the Gyro card's Joy-Con 2 row: per-profile firmware keeps it in the profile's record, older firmware here
@@ -185,8 +188,8 @@ export function jc2SetApply(){
   j2Els.click[0].disabled = pad === 0; j2Els.tick[0].disabled = pad !== 1; j2Els.tickG[0].disabled = pad !== 1 || s[j2Hap(HAP.TICK)] === 0;
   if(!held(j2Els.hdPad)) j2Els.hdPad.value = s[J2I.HDPAD2] * 2;
   j2Els.rumble.textContent = s[J2I.RUMBLE] ? "on" : "off"; j2Els.rumble.classList.toggle("active", !!s[J2I.RUMBLE]);
-  // the Wave style plays as Tone in this mode
-  if(!held(j2Els.style)) j2Els.style.value = s[j2Hap(HAP.STYLE)] === 3 ? 1 : s[j2Hap(HAP.STYLE)];
+  // Wave: played as Tone over Bluetooth (firmware haptics.cpp), as Wave by the wired Pro Controller 2
+  if(!held(j2Els.style)) j2Els.style.value = s[j2Hap(HAP.STYLE)];
   if(!held(j2Els.scale)) j2Els.scale.value = s[J2I.SCALE2] * 2;
   j2Range(j2Els.led, s[J2I.LED]);
   if(gate && !psCapable() && !held(gate)) gate.value = s[J2I.GATE];

@@ -8,15 +8,15 @@ import { onProfset, psCapable, psDigTrigCapable, psExtCapable } from './profset.
 // the shown profile's (profset.js), so no card says otherwise.
 const CATS = [["map", "Buttons"], ["pads", "Trackpads"], ["trig", "Triggers"], ["sticks", "Sticks"], ["gyro", "Gyro"],
   ["press", "Analog pressure"], ["binds", "Binds & macros"], ["feel", "Feedback"],
-  ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"]];
-// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Joy-Con 2, 6 Xbox Series X, 7 GameCube): the categories it has
+  ["edge", "DualSense Edge"], ["elite2", "Elite Series 2"], ["pro2", "Pro Controller 2"]];
+// per kind (0 Xbox, 1 Switch, 2 DS4, 3 DS5, 4 Lizard, 5 Switch 2, 6 Xbox Series X, 7 GameCube): the categories it has
 const KIND_CATS = {
   0: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   1: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
   2: ["map", "pads", "trig", "sticks", "gyro", "press", "binds", "feel"],
   3: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "edge"],
   4: ["map", "pads", "gyro"],
-  5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel"],
+  5: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "pro2"],
   6: ["map", "pads", "trig", "sticks", "gyro", "binds", "feel", "elite2"],
   // the GameCube controller has no gyro
   7: ["map", "pads", "trig", "sticks", "binds", "feel"],
@@ -29,7 +29,7 @@ const TITLE_CAT = {
   "Impulse triggers": ["feel", "type"], "Lights": ["feel", "type"],
   "Switch Pro gyro": ["gyro", "type"], "Triggers": ["trig", "type"], "Gyro": ["gyro", "type"],
   "DualSense Edge": ["edge", "type"], "Elite Series 2": ["elite2", "type"],
-  "Pro Controller 2": ["map", "type"], "Trigger click": ["trig", "type"],
+  "Pro Controller 2": ["pro2", "type"], "Trigger click": ["trig", "type"],
 };
 // Joy-Con 2's own Triggers and Gyro cards: on firmware with per-profile settings the shared cards carry them
 const PS_DUP = new Set(["Triggers", "Gyro"]);
@@ -52,7 +52,8 @@ export function profNavApply(){
   if(!bar) return;
   const kind = S.mapKind | 0, lizard = kind === 4;
   const rawCats = KIND_CATS[kind] || KIND_CATS[0];
-  const cats = psExtCapable() ? rawCats : rawCats.filter(id => id !== "edge" && id !== "elite2");
+  // the Pro Controller 2 tab: firmware with the Nintendo modes' settings (WB_CAP4 bit 2)
+  const cats = rawCats.filter(id => ((id !== "edge" && id !== "elite2") || psExtCapable()) && (id !== "pro2" || !!(S.cap4 & 0x04)));
   const cat = cats.includes(cur) ? cur : cats[0];
   // the tabs
   bar.textContent = "";

@@ -12,12 +12,13 @@ OpenPuck-Neo is nRF52840 firmware (Adafruit Feather nRF52840 class boards, Adafr
 
 ## Features
 
-- **23 device personalities from one puck:** switch between Steam, Xbox, PlayStation, Switch, Joy-Con 2, DirectInput, SInput, Lizard, and Wake Keyboard from the configurator or directly from the controller with mode shortcuts.
+- **28 device personalities from one puck:** switch between Steam, Xbox, PlayStation, Switch, Joy-Con 2, Switch 2 Pro Controller, GameCube, DirectInput, SInput, Lizard, and Wake Keyboard from the configurator or directly from the controller with mode shortcuts.
 - **DualSense audio and voice-coil haptics:** 4-channel USB audio (plus silent 2-channel mic) converts haptic channels 3 and 4 into Steam Controller haptic commands in real time (wave, rumble, tone, or split style). Includes controller speaker playback through the trackpads or grips, trigger haptics (adaptive-trigger effects felt on trackpads or grips), and DualSense Edge support. See [DUALSENSE_HAPTICS.md](docs/DUALSENSE_HAPTICS.md).
 - **Switch Pro HD rumble:** streams both HD rumble bands as waveforms to the grip actuators and plays the high band as tones on the trackpads, with per-mode rumble toggles, grip strength, soft boost, and a grip limiter.
 - **Xbox Series X|S and Elite Series 2 over GIP:** presents the genuine wired pad's USB descriptors and handshake with the MS-GIPUSB authentication opt-out (no `0x06` authentication needed on Windows), impulse triggers, Elite paddles, and Xbox Accessories app profiles applied on the puck (Quick Access + Start steps the profile). See [XBOX_GIP.md](docs/XBOX_GIP.md).
 - **Console modes:** PS5 with P5General authentication via a MAX3421E adapter ([mode 13](docs/PS5_AUTH.md)), Xbox 360 console with xSM3 authentication ([mode 15](docs/XBOX360.md)), PS3 (mode 9), Original Xbox (mode 10), and Switch HORIPAD (mode 2).
 - **Joy-Con 2 over BLE (mode 14):** pairs as a left and right Joy-Con 2 with trackpads as optical mice and HD Rumble 2 decoded to SC2 haptics (HD Rumble 2 is implemented, unverified on hardware). See [JOYCON2_BLE_MODE.md](docs/JOYCON2_BLE_MODE.md).
+- **Switch 2 Pro Controller and GameCube:** Switch 2 Pro Controller over BLE (mode 17) and wired USB (mode 18, optional USB audio), plus GameCube Adapter (mode 19) and NSO GameCube Controller over USB (mode 26) and BLE (mode 27) — all unverified on hardware. See [NINTENDO_MODES.md](docs/NINTENDO_MODES.md).
 - **Mapping profiles, binds, and tuning:** three mapping profiles per controller type and for Lizard mode (switchable on the controller), button binds, combos, macros (8 macros x 16 steps), keyboard and mouse binds, paddle profiles, trackpad D-pad, Quick Access + Select as any button, trigger deadzone and full-press point, inner and outer stick deadzones, gyro grip gates and dampening, Lizard gyro mouse, and analog pressure for PS3 and Original Xbox. See [CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md).
 - **Full-rate Steam haptics:** relays Steam's PCM haptic streams at full rate in Steam mode.
 - **Link-safe settings saves:** writes panel edits to an append-only flash journal while a controller is connected and flushes to LittleFS when idle, avoiding link drops during saves. See [SETTINGS_STORAGE.md](docs/SETTINGS_STORAGE.md).
@@ -26,7 +27,7 @@ OpenPuck-Neo is nRF52840 firmware (Adafruit Feather nRF52840 class boards, Adafr
 
 ## Modes
 
-Mode IDs match `OpenPuck/config.h`. IDs 17 to 19 are reserved (Switch 2 Pro BLE/USB, Joy-Con 2 USB) and never reused. Full hardware status and known limits are in [docs/VERIFICATION.md](docs/VERIFICATION.md), and per-mode notes (DirectInput, SInput, Lizard shortcuts, Switch console setup, and rumble/haptics settings) are in [docs/CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md#mode-notes).
+Mode IDs match `OpenPuck/config.h`. Full hardware status and known limits are in [docs/VERIFICATION.md](docs/VERIFICATION.md), and per-mode notes (DirectInput, SInput, Lizard shortcuts, Switch console setup, and rumble/haptics settings) are in [docs/CONTROLLER_FEATURES.md](docs/CONTROLLER_FEATURES.md#mode-notes).
 
 | ID | Mode | WebUSB | Hardware status | Notes |
 |---|---|---|---|---|
@@ -47,14 +48,19 @@ Mode IDs match `OpenPuck/config.h`. IDs 17 to 19 are reserved (Switch 2 Pro BLE/
 | 14 | Joy-Con 2 (BLE) | yes | Verified | BLE pair with trackpads as mouse; HD Rumble 2 unverified ([notes](docs/JOYCON2_BLE_MODE.md)) |
 | 15 | Xbox 360 console | no | Verified (PC only) | xSM3 auth; verified on PC only, console acceptance unverified ([setup](docs/XBOX360.md)) |
 | 16 | Wake Keyboard | no | Unverified | One-shot boot keyboard for a BIOS power-on hotkey ([guide](docs/WAKE_MODE.md)) |
+| 17 | Switch 2 Pro Controller (Bluetooth) | yes | Unverified | Switch 2 Pro Controller over Bluetooth ([details](docs/NINTENDO_MODES.md)) |
+| 18 | Switch 2 Pro Controller (USB) | no | Unverified | Wired `057E:2069` with optional USB audio ([details](docs/NINTENDO_MODES.md)) |
+| 19 | GameCube Adapter | no | Unverified | WUP-028 (`057E:0337`), 4 ports ([details](docs/NINTENDO_MODES.md)) |
 | 20 | Xbox Series X\|S (GIP) | no | Verified | Genuine wired pad over GIP with impulse triggers ([details](docs/XBOX_GIP.md)) |
 | 21 | Xbox Elite Series 2 (GIP) | no | Partially verified | Works; not every Elite feature confirmed ([details](docs/XBOX_GIP.md)) |
 | 22 | DualSense Edge | yes | Unverified | Gyro, split trackpad, Fn buttons, paddles, and USB audio |
 | 23 | DualSense Edge (single HID) | no | Unverified | Single-HID Edge with USB audio; one controller |
 | 24 | Xbox Series X\|S (single HID) | no | Unverified | GIP data interface alone (one interface instead of three) |
 | 25 | Xbox Elite Series 2 (single HID) | no | Unverified | GIP data interface alone (one interface instead of three) |
+| 26 | NSO GameCube Controller (USB) | no | Unverified | Wired `057E:2073` for Switch 2 ([details](docs/NINTENDO_MODES.md)) |
+| 27 | NSO GameCube Controller (Bluetooth) | yes | Unverified | NSO GameCube Controller over Bluetooth ([details](docs/NINTENDO_MODES.md)) |
 
-Modes without WebUSB (7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25) disconnect the configurator. Hold the shortcut modifier + A to return to Steam mode. Mode 16 also returns automatically after typing its hotkey.
+Modes without WebUSB (7, 8, 9, 13, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26) disconnect the configurator. Hold the shortcut modifier + A to return to Steam mode. Mode 16 also returns automatically after typing its hotkey.
 
 ## Mode shortcuts
 
@@ -126,7 +132,7 @@ It handles mode switching, button mapping profiles, macros and binds, rumble and
 
 `main` holds the mainline nRF52840 puck firmware (`OpenPuck/`), the configurator (`panel/`), host tests (`tests/`), side tools (`tools/`), and documentation (`docs/`). ReversePuck and the Raytac MDBT50Q-CX-40 target live on `side/reversepuck` and `side/raytac-mdbt50q` ([docs/BRANCHES.md](docs/BRANCHES.md)).
 
-See [docs/FUTURE_PLAN.md](docs/FUTURE_PLAN.md) for the roadmap. Joy-Con 2 HD Rumble 2 is implemented (unverified on hardware); NFC/amiibo and Switch 2 Pro (reserved modes 17 and 18) remain future work. For architecture and adding a new USB personality, start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/FUTURE_PLAN.md](docs/FUTURE_PLAN.md) for the roadmap. Joy-Con 2 HD Rumble 2 and the Switch 2 Pro and GameCube modes are implemented (unverified on hardware); NFC/amiibo remains future work. For architecture and adding a new USB personality, start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Acknowledgements
 

@@ -739,7 +739,8 @@ Messages:
     47 of the `0xAE` payload, so a switch made on the controller shows on the next poll.
 
     Joy-Con 2 profiles (type `5`, firmware with `WB_CAP2` bit2): mode 14 runs these instead of the Switch type's
-    profiles, map and trackpads both; its haptics, gyro and other per-type settings are its own (section 10.4). Every
+    profiles, map and trackpads both; its haptics, gyro and other per-type settings are its own (section 10.4); modes
+    17 and 18 use them too, and the panel calls the type "Switch 2". Every
     op above applies, with the Switch type's ranges, plus the Joy-Con 2 targets `23`-`27`, and a trackpad value
     of `6` (Mouse) makes that pad the Joy-Con 2 mouse of its side. In mode 14 target `22` presses R while the right pad is the mouse, R-Stick otherwise, and `21`
     presses L while the left pad is the mouse, L-Stick otherwise. The defaults (`0x2F`) are the Switch type's
