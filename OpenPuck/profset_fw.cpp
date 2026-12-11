@@ -48,7 +48,8 @@ static uint8_t psActive(uint8_t kind)
 
 static uint8_t psSharedKind()
 {
-	if (g_usbMode == MODE_LIZARD)
+	// Steam mode's desktop fallback (Steam closed) is Lizard's trackpad mouse, so it takes the Lizard profile
+	if (g_usbMode == MODE_LIZARD || g_usbMode == MODE_STEAM)
 		return PS_LIZARD;
 	if (modeIsSw2(g_usbMode))
 		return PS_JC2;
@@ -175,6 +176,8 @@ static void psLoadShared(uint8_t kind, const ProfSetRec &r)
 		g_mDiv = r.v[PSF_M_DIV];
 		g_mFric = r.v[PSF_M_FRIC];
 	}
+	if (kind == ET_XBOX)
+		g_padScroll = r.v[PSF_X_SCROLL];
 	g_trigInner = r.v[PSF_TRIG_IN];
 	g_trigOuter = r.v[PSF_TRIG_OUT];
 	g_gyroDampBtns = r.v[PSF_DAMP_BTNS];
@@ -200,6 +203,8 @@ static void psStoreShared(uint8_t kind, ProfSetRec &r)
 		r.v[PSF_M_DIV] = (uint8_t)(g_mDiv > 255 ? 255 : g_mDiv);
 		r.v[PSF_M_FRIC] = (uint8_t)g_mFric;
 	}
+	if (kind == ET_XBOX)
+		r.v[PSF_X_SCROLL] = g_padScroll;
 	r.v[PSF_TRIG_IN] = g_trigInner;
 	r.v[PSF_TRIG_OUT] = g_trigOuter;
 	r.v[PSF_DAMP_BTNS] = g_gyroDampBtns;

@@ -78,7 +78,12 @@ GyroRates gyroSlotRates(int slot)
 	r.gz = in.gz;
 
 	// Dampening: scale the rates while a selected button is down and for g_gyroDampHold x 10 ms after
-	// it's released (a trigger's release kicks the aim too).
+	// it's released (a trigger's release kicks the aim too). It belongs to the emulated types and the
+	// Lizard gyro mouse. The other ET_NONE modes (DirectInput, SInput) report the gyro as measured: they
+	// have no profile of their own, and the shared settings they would otherwise borrow are another
+	// mode's (profset_fw.cpp psSharedKind falls back to the Xbox kind).
+	if (g_etype == ET_NONE && g_usbMode != MODE_LIZARD)
+		return r;
 	if (!g_gyroDampBtns)
 		return r;
 	const uint32_t nowMs = millis();

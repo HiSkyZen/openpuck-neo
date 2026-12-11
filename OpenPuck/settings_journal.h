@@ -36,8 +36,8 @@
 #define SJ_BANK_PAGES 4u
 // the largest content each journaled file may have (a bigger one is written to LittleFS instead)
 #define SJ_CAP_CFG 320u
-// 8 kinds x 3 profiles x 74 fields + 6 (1782 B)
-#define SJ_CAP_PROFSET 1792u
+// 8 kinds x 3 profiles x 75 fields + 6 (1806 B)
+#define SJ_CAP_PROFSET 1808u
 #define SJ_CAP_BTNMAP 640u
 #define SJ_CAP_BINDS 1696u
 // bonds.bin: NSLOT x [used][24-byte record]

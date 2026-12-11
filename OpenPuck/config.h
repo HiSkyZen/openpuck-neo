@@ -182,6 +182,13 @@ static inline bool modeIsXboxGipSingle(uint8_t m)
 	return m == MODE_XBOX_SX_CLEAN || m == MODE_XBOX_ELITE2_CLEAN;
 }
 
+// DirectInput and SInput report the controller as it is: sticks, triggers, buttons and gyro reach the host
+// with no profile shaping (no trigger range, no gyro dampening) -- binding and tuning happen in the game / SDL.
+static inline bool modeIsRawInput(uint8_t m)
+{
+	return m == MODE_DINPUT || m == MODE_SINPUT;
+}
+
 static inline bool modeIsXboxElite2(uint8_t m)
 {
 	return m == MODE_XBOX_ELITE2 || m == MODE_XBOX_ELITE2_CLEAN;
@@ -354,6 +361,8 @@ void armDebugCdcNextBoot(); // persist the one-shot (caller reboots)
 
 // persisted, runtime-tunable config:
 extern int g_mDiv, g_mFric; // xbox/lizard mouse sensitivity divisor / friction%
+// Xbox mode's trackpad mouse: the left trackpad turns the scroll wheel (profile field PSF_X_SCROLL)
+extern uint8_t g_padScroll;
 
 // Per-emulated-type button config. One entry per ET_* type. back[] = paddle L4,R4,L5,R5 -> button codes
 // (0..15 standard, 16=PS Touch Click, 17=PS5 Mute, 18=Switch Capture/Screenshot). qamMap = QAM (3 dots)
@@ -676,6 +685,12 @@ static inline uint8_t trigShape(uint8_t v)
 	if (v >= hi)
 		return 255;
 	return (uint8_t)((uint16_t)(v - lo) * 255u / (hi - lo));
+}
+// The trigger the decode stores in g_in: shaped by the profile's range, except in DirectInput and SInput, which
+// report it as measured.
+static inline uint8_t trigInput(uint8_t v)
+{
+	return modeIsRawInput(g_usbMode) ? v : trigShape(v);
 }
 // LED brightness for the active emulated type (0 = no override, 1-100 = brightness %)
 extern uint8_t g_ledBright;

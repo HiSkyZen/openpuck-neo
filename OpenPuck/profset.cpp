@@ -69,6 +69,7 @@ void profsetDefaults(uint8_t kind, ProfSetRec *r)
 		      "GcoSettings is the field block");
 	memcpy(&r->v[PSF_GO_M], &kGo, GCO_FIELDS);
 	memcpy(&r->v[PSF_GO_C], &kGo, GCO_FIELDS);
+	r->v[PSF_X_SCROLL] = 1;
 	if (kind == PS_XBSX) {
 		// Elite 2 default: L4=P3(UL), R4=P1(UR), L5=P4(LL), R5=P2(LR)
 		r->v[PSF_EXT_BACK_L4] = 3;
@@ -127,6 +128,9 @@ bool profsetFieldApplies(uint8_t kind, uint8_t id)
 {
 	if (kind >= PS_KINDS || id >= PSF_COUNT)
 		return false;
+	// the left-trackpad scroll wheel belongs to the Xbox mode's trackpad mouse
+	if (id == PSF_X_SCROLL)
+		return kind == ET_XBOX;
 	// the virtual octagonal gate is the GameCube controller's
 	if (id >= PSF_GO_M)
 		return kind == PS_GC;
@@ -186,7 +190,7 @@ bool profsetFieldValid(uint8_t kind, uint8_t id, uint8_t v, const ProfSetRec &r)
 {
 	if (!profsetFieldApplies(kind, id))
 		return false;
-	if (id >= PSF_GO_M)
+	if (id >= PSF_GO_M && id < PSF_GO_C + GCO_FIELDS)
 		return goFieldValid(id, v, r);
 	switch (id) {
 	case PSF_TRIG_IN:
@@ -247,6 +251,7 @@ bool profsetFieldValid(uint8_t kind, uint8_t id, uint8_t v, const ProfSetRec &r)
 		return v <= 99;
 	case PSF_EXT_NATIVE:
 	case PSF_DT_ON:
+	case PSF_X_SCROLL:
 		return v <= 1;
 	case PSF_EXT_BACK_L4:
 	case PSF_EXT_BACK_R4:
