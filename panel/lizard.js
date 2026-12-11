@@ -246,7 +246,7 @@ async function lzV2ReadMap(op){
 	const deadline=Date.now()+3000;
 	for(;;){
 		const d=await readIn(256, deadline-Date.now());
-		if(!d) throw new Error("lizard-map read timed out");
+		if(!d) throw new Error("Lizard map read timed out");
 		for(const x of d) buf.push(x);
 		if(!expected){
 			let start=-1;
@@ -328,7 +328,7 @@ export async function lzV2Save(){
 export async function lzV2Reset(){
 	if(S.lizardBusy||!S.dev)return;
 	const prof=lizardProfileSel();
-	if(!confirm(i18nDialog("Reset "+(prof===null?"the lizard map":"Lizard profile "+(prof+1))+" to the built-in defaults? This saves to the puck immediately; your bindings are lost."))) return;
+	if(!confirm(i18nDialog("Reset "+(prof===null?"the Lizard map":"Lizard profile "+(prof+1))+" to the built-in defaults? This saves to the puck immediately; your bindings are lost."))) return;
 	S.lizardBusy=true;
 	try{
 		// runs from the first status blob, while that poll is still reading its Switch frame: wait for the pipe
@@ -346,6 +346,6 @@ export function lzV2Add(){
 	lzSetDirty(true); lzV2Render();
 }
 export function lzV2Reload(){
-	if(lzDirty && !confirm(i18nDialog("Discard your unsaved lizard map changes and reload it from the puck?"))) return;
+	if(lzDirty && !confirm(i18nDialog("Discard your unsaved Lizard map changes and reload it from the puck?"))) return;
 	lzV2Load();
 }
