@@ -404,7 +404,10 @@ jc2_input_t jc2InputFromSlotEx(uint8_t slot, uint32_t strip)
 		b |= JC2_BTN_L;
 	if (m & TB_RB)
 		b |= JC2_BTN_R;
-	const uint8_t zlr = digTrigButtons(slot, in.lt, in.rt);
+	// the GameCube modes (gcInputFromSlot builds on this) keep their triggers analog with their own end click
+	// and its pulse: the Switch ZL / ZR press point would click the trackpad a second time, near the top
+	const uint8_t zlr =
+		modeIsGc(g_usbMode) ? 0u : digTrigButtons(slot, in.lt, in.rt);
 	if ((m & TB_L2) || (zlr & 1u))
 		b |= JC2_BTN_ZL;
 	if ((m & TB_R2) || (zlr & 2u))
