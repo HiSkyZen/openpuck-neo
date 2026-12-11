@@ -3,6 +3,7 @@
 #include "triton.h"
 #include "config.h"
 #include "gyro_gate.h"
+#include "pad_scroll.h"
 #include "usb_tx.h"
 #include <string.h>
 #include <math.h>
@@ -275,8 +276,7 @@ static bool prt[PM_N][NSLOT] = {};
 static bool anch[PM_N]
 		[NSLOT] = {}; // a fresh coordinate has arrived since touch-down
 static float vx[PM_N][NSLOT] = {}, vy[PM_N][NSLOT] = {}, rmx = 0, rmy = 0;
-static int ply[NSLOT] = { 0 };
-static bool plt[NSLOT] = { false };
+static PadScrollPad lps[NSLOT] = {};
 static float sacc = 0;
 static uint32_t g_gyroLastUs =
 	0; // gyro dt baseline; 0 = no previous report (first dt reads 0)
@@ -490,25 +490,18 @@ void rfLizard(Adafruit_USBD_HID *mdev, Adafruit_USBD_HID *kdev, uint8_t mrid,
 		bool anyTouch = false;
 		for (int s = 0; s < NSLOT; s++) {
 			if (!g_slot[s].used) {
-				plt[s] = false;
+				lps[s].touch = false;
 				continue;
 			}
 			const PuckInput &in = g_in[s];
 			bool ltouch = !g_touchpadDisabled &&
 				      ((in.buttons & TB_LPADT) != 0);
-			int ly = in.lpy;
-			if (ltouch && plt[s])
-				sacc += (ly - ply[s]) / (float)(g_mDiv * 24);
-			if (ltouch) {
-				ply[s] = ly;
-				anyTouch = true;
-			}
-			plt[s] = ltouch;
+			sacc += padScrollStep(lps[s], ltouch, in.lpy, g_mDiv);
+			anyTouch |= ltouch;
 		}
 		if (!anyTouch)
 			sacc = 0;
-		dw = (int)sacc;
-		sacc -= dw;
+		dw = padScrollTake(sacc);
 	}
 	// A stick scrolls as a speed too: up is up, a held deflection keeps the wheel turning. Its carry is its
 	// own, so a pad scroll's reset (no finger down) does not eat it.
@@ -603,8 +596,7 @@ void rfLizardRelease(Adafruit_USBD_HID *mdev, Adafruit_USBD_HID *kdev,
 	memset(vx, 0, sizeof vx);
 	memset(vy, 0, sizeof vy);
 	for (int s = 0; s < NSLOT; s++) {
-		ply[s] = 0;
-		plt[s] = false;
+		lps[s] = PadScrollPad{};
 		g_gravInit[s] = false;
 	}
 	rmx = rmy = sacc = lsx = lsy = ssc = 0;

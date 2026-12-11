@@ -240,7 +240,7 @@ static void sinBuild(uint8_t bond, uint8_t out[SIN_REPLEN])
 	le16(out + 22, in.ax);
 	le16(out + 24, in.ay);
 	le16(out + 26, in.az);
-	// SDL binds gyro natively, so dampening / grip gating (Steam-side ideas) still shape it here
+	// The measured rates: SInput is ET_NONE, so gyroSlotRates() applies neither grip gating nor dampening.
 	const GyroRates gr = gyroSlotRates(bond);
 	le16(out + 28, gr.gx);
 	le16(out + 30, gr.gy);

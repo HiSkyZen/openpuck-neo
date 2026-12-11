@@ -110,6 +110,15 @@ int main()
 		assert(profsetFieldApplies(k, PSF_HD_PAD2) == (k == ET_SWITCH || k == PS_JC2));
 		assert(profsetFieldApplies(k, PSF_M_DIV) == (k == ET_XBOX || k == PS_LIZARD));
 		assert(profsetFieldApplies(k, PSF_M_FRIC) == (k == ET_XBOX || k == PS_LIZARD));
+		// the left-trackpad scroll wheel: the Xbox kind's trackpad mouse only (Lizard scrolls by binding)
+		assert(profsetFieldApplies(k, PSF_X_SCROLL) == (k == ET_XBOX));
+	}
+	{
+		ProfSetRec x;
+		profsetDefaults(ET_XBOX, &x);
+		assert(x.v[PSF_X_SCROLL] == 1 && PSF_X_SCROLL == 74 && PSF_COUNT == 75);
+		assert(profsetFieldValid(ET_XBOX, PSF_X_SCROLL, 0, x) && profsetFieldValid(ET_XBOX, PSF_X_SCROLL, 1, x));
+		assert(!profsetFieldValid(ET_XBOX, PSF_X_SCROLL, 2, x) && !profsetFieldValid(PS_LIZARD, PSF_X_SCROLL, 1, x));
 	}
 	{
 		// factory values: each type's (config.cpp g_typeDefault and friends)
@@ -131,7 +140,7 @@ int main()
 		// the GameCube octagonal gate: two 12-field blocks (Main, C) on the GameCube kind only,
 		// on by default (gate, notches, notch and edge haptics; exit off), +-4/7 degrees, 90 %, 35 %, 18 ms
 		for (uint8_t k = 0; k < PS_KINDS; k++)
-			for (uint8_t i = PSF_GO_M; i < PSF_COUNT; i++)
+			for (uint8_t i = PSF_GO_M; i < PSF_GO_C + GCO_FIELDS; i++)
 				assert(profsetFieldApplies(k, i) == (k == PS_GC));
 		ProfSetRec g;
 		profsetDefaults(PS_GC, &g);

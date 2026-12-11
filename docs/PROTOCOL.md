@@ -1151,8 +1151,10 @@ older fields `102`/`103`, `164..169`, `170..182`, `187`/`188`, `190`/`191`, `232
 in the table below and the Joy-Con 2 fields of section 10.4) are the active profile's: a profile switch or a
 mode change loads its record, and a write through an older field lands in the active record. The gyro gate,
 digital trigger, pressure and feedback follow each kind's active profile; the triggers, dampening, stick
-deadzones, the Lizard gyro mouse and the trackpad mouse follow the running mode's kind (Lizard in mode 3,
-Joy-Con 2 in mode 14, the emulated type, else the Xbox type).
+deadzones, the Lizard gyro mouse and the trackpad mouse follow the running mode's kind (Lizard in modes 0 and 3,
+so Steam mode's desktop fallback uses the Lizard profile's trackpad mouse; Joy-Con 2 in mode 14; the emulated
+type; else the Xbox type). DirectInput and SInput (modes 11, 12) report the controller as measured: no trigger
+range and no gyro dampening reach them.
 
 Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older field in brackets:
 
@@ -1183,10 +1185,11 @@ Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older
 | 49 | impulse trigger strength (`PSF_IMP_GAIN`: 25 % steps, `1..12` = 25..300 %, default `4` = 100 %); scales the trigger motors on the grips and the trackpad tones, whose ceiling rises from -3 dB to +6 dB above 100 % | Xbox Series X |
 | 50..61 | virtual octagonal gate, Main Stick (`PSF_GO_M`, `gc_octagon.h` `GcoSettings` order): `+0` gate on, `+1` virtual notches (snap) on, `+2` notch haptics, `+3` edge haptics, `+4` exit haptics (each 0/1); `+5` notch entry angle, degrees `1..21` (below `+6`); `+6` release angle `2..22`; `+7` snap radius % `50..100`; `+8` diagonal corner radius % `70..100`; `+9` edge contact point % `80..100`; `+10` haptic strength % `5..100`; `+11` haptic length ms `5..60`. Defaults `1 1 1 1 0 4 7 90 100 100 35 18` (`WB_CAP4` bit3) | GameCube |
 | 62..73 | the same for the C-Stick (`PSF_GO_C`) | GameCube |
+| 74 | left trackpad scroll wheel on the trackpad mouse (`PSF_X_SCROLL`, 0/1, default 1; Lizard mode's left-pad scroll, `pad_scroll.h`); off while the left pad drives a stick or the D-pad | Xbox |
 
 `0xBE` frame: `[0xBE][len][ver=1][kind][profiles=3][fields][active profile][3 × fields record bytes]`, with
 `fields` 21 on the first per-profile builds, 41 with the feedback block (fields 21..40), and 48 with the
-Elite 2 / DualSense Edge extension block (fields 41..47), 49 with the digital triggers (field 48), 50 with the impulse trigger strength (field 49), 74 with the GameCube octagonal gate (fields 50..73); read the count from the frame. A field that does
+Elite 2 / DualSense Edge extension block (fields 41..47), 49 with the digital triggers (field 48), 50 with the impulse trigger strength (field 49), 74 with the GameCube octagonal gate (fields 50..73), 75 with the Xbox left-trackpad scroll (field 74); read the count from the frame. A field that does
 nothing for the kind is refused and reads as its default.
 
 Profile reset (`0x2F`) and copy (`0x32`) also reset / copy the record and the kind's binds rules.

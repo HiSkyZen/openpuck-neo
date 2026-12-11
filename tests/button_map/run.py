@@ -36,6 +36,7 @@ head = r'''
 #include "rf_link.h"
 #include "usb_mount.h"
 #include "pressure.h" // the ps3 / xbox-og slices call the pressure hooks
+#include "pad_scroll.h" // the Xbox mouse's left-pad wheel
 
 // ---- globals the builders read ----
 PuckInput g_in[NSLOT];
@@ -86,14 +87,16 @@ struct Adafruit_USBD_HID { bool ready() { return true; } };
 struct hid_mouse_report_t { uint8_t buttons; int8_t x, y, wheel, pan; };
 Adafruit_USBD_HID g_mouse;
 int g_mDiv = 40, g_mFric = 90;
+uint8_t g_padScroll = 1;
 static uint8_t mouseButtons;
-static int mouseDx, mouseDy;
+static int mouseDx, mouseDy, mouseWheel;
 void usbTxHid(Adafruit_USBD_HID *, uint8_t, const void *d, size_t)
 {
 	const hid_mouse_report_t *m = (const hid_mouse_report_t *)d;
 	mouseButtons = m->buttons;
 	mouseDx += m->x;
 	mouseDy += m->y;
+	mouseWheel += m->wheel;
 }
 
 // the Xbox mode hands its result to the USB endpoint; capture it instead
@@ -346,6 +349,57 @@ static void putRight(int x, int y)
 	rep[24] = (uint8_t)y;
 	rep[25] = (uint8_t)(y >> 8);
 }
+// the left pad's Y (s16off(r, 18): the report body starts at byte 2)
+static void putLeftY(int y)
+{
+	rep[20] = (uint8_t)y;
+	rep[21] = (uint8_t)(y >> 8);
+}
+// the Xbox mouse's wheel: the left pad scrolls (finger up = wheel up) only with the profile switch on and the left
+// pad left at Off (a stick, the D-pad or disabled take it); the right pad's pointer is unaffected
+static int xboxScroll(uint8_t padScroll, uint8_t leftPad, int dy)
+{
+	g_padScroll = padScroll;
+	g_padStick[0] = leftPad;
+	g_padStick[1] = PS_OFF;
+	// let the pointer's glide from earlier cases run out first
+	load(0);
+	for (int i = 0; i < 300; i++)
+		rfXboxMouse(rep);
+	mouseWheel = mouseDx = mouseDy = 0;
+	for (int step = 0; step < 5; step++) {
+		load(TB_LPADT);
+		putLeftY(step * dy);
+		rfXboxMouse(rep);
+	}
+	load(0);
+	rfXboxMouse(rep);
+	assert(mouseDx == 0 && mouseDy == 0);
+	g_padScroll = 1;
+	g_padStick[0] = PS_OFF;
+	return mouseWheel;
+}
+static void scrollTest()
+{
+	const int notch = 40 * 24; // g_mDiv 40 in this harness
+	assert(xboxScroll(1, PS_OFF, notch) == 4); // touch-down + 4 moves of one notch each
+	assert(xboxScroll(1, PS_OFF, -notch) == -4);
+	assert(xboxScroll(0, PS_OFF, notch) == 0);
+	const uint8_t taken[] = { PS_LEFT, PS_RIGHT, PS_DPAD_TOUCH, PS_DPAD_CLICK, PS_DISABLED };
+	for (uint8_t v : taken)
+		assert(xboxScroll(1, v, notch) == 0);
+	// no wheel from a still finger, nor from the right pad
+	assert(xboxScroll(1, PS_OFF, 0) == 0);
+	mouseWheel = 0;
+	for (int step = 0; step < 4; step++) {
+		load(TB_RPADT);
+		putRight(0, step * 4000);
+		rfXboxMouse(rep);
+	}
+	load(0);
+	rfXboxMouse(rep);
+	assert(mouseWheel == 0);
+}
 static void padTest()
 {
 	g_shortcutFlags = 0;
@@ -416,6 +470,7 @@ int main()
 	selfTest();
 	mouseTest();
 	padTest();
+	scrollTest();
 	digTrigTest();
 	for (const auto &bd : BUILDERS) {
 		follow = bd.follow;

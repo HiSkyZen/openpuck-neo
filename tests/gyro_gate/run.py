@@ -25,6 +25,7 @@ test = r'''
 uint32_t s_now = 0;
 PuckInput g_in[NSLOT];
 uint8_t g_etype = ET_NONE;
+uint8_t g_usbMode = MODE_DINPUT;
 uint8_t g_gyroGateCfg[ET_COUNT] = {};
 uint8_t g_gyroGate = GYRO_ALWAYS;
 uint8_t g_gyroDampBtns = 0;
@@ -178,6 +179,23 @@ int main()
 		(void)gyroSlotRates(0);
 	assert(g_in[0].gx == 5000 && g_in[0].gy == -7000 && g_in[0].gz == 9000);
 	assert(g_in[0].buttons == TB_A);
+
+	// DirectInput / SInput (ET_NONE): the measured rates, never dampened, whatever the shared settings say
+	g_gyroDampPct = GYRO_DAMP_PCT_DEFAULT;
+	g_gyroDampHold = 0;
+	g_etype = ET_NONE;
+	g_usbMode = MODE_DINPUT;
+	gr = spin(TB_A | TB_LB);
+	assert(gr.gx == 5000 && gr.gy == -7000 && gr.gz == 9000);
+	g_usbMode = MODE_SINPUT;
+	gr = spin(TB_A | TB_LB);
+	assert(gr.gx == 5000 && gr.gy == -7000 && gr.gz == 9000);
+	// the Lizard gyro mouse keeps its dampening (and still has no grip gate)
+	g_usbMode = MODE_LIZARD;
+	gr = spin(TB_A);
+	assert(gr.gx == 1250 && gr.gy == -1750 && gr.gz == 2250);
+	g_etype = ET_DS5;
+	g_usbMode = MODE_PS5;
 	g_gyroDampBtns = 0;
 
 	// a slot index out of range reads as zeros

@@ -18,6 +18,7 @@
 #include "bonds.h"
 #include "usb_mount.h"
 #include "usb_tx.h"
+#include "pad_scroll.h"
 #include "usb_app_drivers.h"
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
@@ -351,8 +352,9 @@ static void rfXboxGamepad(uint8_t slot, const uint8_t *r)
 }
 // Right pad -> mouse on a second HID-mouse interface alongside the XInput gamepad. Same glide model as Lizard's
 // right pad. The buttons are the mapped ones: target 22 (the right pad click, by default) is the left button and
-// 21 (the left pad click) the right, so any source can click. SINGLE shared mouse: the desktop can only consume
-// one mouse. Slot 0's right-pad drives it; other slots' right-pad input is intentionally ignored here.
+// 21 (the left pad click) the right, so any source can click. With g_padScroll (profile PSF_X_SCROLL) the left
+// pad turns the wheel the way Lizard mode's left-pad scroll does (pad_scroll.h). SINGLE shared mouse: the
+// desktop can only consume one mouse. Slot 0's pads drive it; other slots' pad input is intentionally ignored.
 static void rfXboxMouse(const uint8_t *r)
 {
 	// slot 0 only (see the caller), so the parked mask is slot 0's
@@ -396,14 +398,28 @@ static void rfXboxMouse(const uint8_t *r)
 		vx = 0;
 	if (vy > -1 && vy < 1)
 		vy = 0; // friction = glide/decay
+	// Left pad -> scroll wheel, unless it drives a stick (or is disabled) like the right pad above. Lifting the
+	// finger drops the fraction, as in Lizard mode.
+	static PadScrollPad lps = {};
+	static float sacc = 0;
+	const bool ltouch = g_padScroll && g_padStick[0] == PS_OFF &&
+			    (b & TB_LPADT);
+	sacc += padScrollStep(lps, ltouch, s16off(r, 18), g_mDiv);
+	if (!ltouch)
+		sacc = 0;
+	int dw = padScrollTake(sacc);
+	if (dw > 15)
+		dw = 15;
+	if (dw < -15)
+		dw = -15;
 	uint8_t mb = ((b & TB_RPADC) ? 1 : 0) | ((b & TB_LPADC) ? 2 : 0);
-	if (dx || dy || mb != pmb) {
+	if (dx || dy || dw || mb != pmb) {
 		pmb = mb;
 		hid_mouse_report_t m;
 		m.buttons = mb;
 		m.x = (int8_t)dx;
 		m.y = (int8_t)dy;
-		m.wheel = 0;
+		m.wheel = (int8_t)dw;
 		m.pan = 0;
 		if (g_mouse.ready())
 			usbTxHid(&g_mouse, 0, &m, sizeof m);
