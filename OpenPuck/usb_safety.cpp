@@ -136,9 +136,8 @@ static int udcCheckNintendo(const uint8_t *dev, const uint8_t *cfg,
 	const uint16_t vid = udcLe16(dev + 8), pid = udcLe16(dev + 10);
 	const uint16_t total = udcLe16(cfg + 2);
 	if (g_usbMode == MODE_GC_ADAPTER) {
-		// the genuine device descriptor byte for byte: bMaxPacketSize0 8
-		// (mode_gc_adapter.cpp sends EP0 in 8-byte packets), bcdDevice,
-		// strings 1 / 2 / 3
+		// the genuine device descriptor byte for byte: bMaxPacketSize0 64
+		// (the core's EP0), bcdDevice, strings 1 / 2 / 3
 		if (vid != GC_ADAPTER_VID || pid != GC_ADAPTER_PID ||
 		    memcmp(dev, GC_ADAPTER_DEVICE_DESC, 18) != 0 ||
 		    total != 9u + GC_ADAPTER_FUNC_DESC_LEN || cfg[4] != 1 ||

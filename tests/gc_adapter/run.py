@@ -2,9 +2,12 @@
 OpenPuck/gc_adapter_proto.h against HIDMaestro's gamecube-adapter profile
 (fixtures/, MIT), a genuine adapter's descriptors and protocol rules.
 
-  - device descriptor: the genuine one byte for byte, bMaxPacketSize0 8
-    included (the firmware sends EP0 in 8-byte packets, tests/ep0_pack), and
-    the firmware's guard requires exactly it;
+  - device descriptor: the genuine one byte for byte, except
+    bMaxPacketSize0: HIDMaestro's profile reads 8, a genuine WUP-028 read by
+    macOS ioreg reads 64 (node-hid issue #241: "WUP-028", "15/07/2014",
+    bcdDevice 256, bMaxPacketSize0 64). Ours is 64, the core's own EP0 (the
+    8-byte repacking it replaced enumerated with Code 43 on Windows), and the
+    firmware's guard requires exactly this descriptor;
   - configuration (41 B), report descriptor (214 B), strings, attributes and
     power: byte for byte;
   - the validator the firmware runs before attach passes (wTotalLength,
@@ -59,9 +62,10 @@ typedef std::vector<uint8_t> Bytes;
 
 int main()
 {
-	// device: the header holds the genuine one, bMaxPacketSize0 8 included
-	assert(memcmp(GC_ADAPTER_DEVICE_DESC, G_DEV, 18) == 0);
-	assert(G_DEV[7] == 8);
+	// device: the genuine one; bMaxPacketSize0 the ioreg unit's 64, not HIDMaestro's 8
+	assert(memcmp(GC_ADAPTER_DEVICE_DESC, G_DEV, 7) == 0 &&
+	       memcmp(GC_ADAPTER_DEVICE_DESC + 8, G_DEV + 8, 10) == 0);
+	assert(G_DEV[7] == 8 && GC_ADAPTER_DEVICE_DESC[7] == 64);
 	assert(udcCheckDevice(GC_ADAPTER_DEVICE_DESC, 18) == UDC_OK);
 
 	// configuration + report descriptor: byte for byte

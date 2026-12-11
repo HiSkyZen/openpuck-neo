@@ -10,7 +10,13 @@ Input (0x09 Pro Controller 2, 0x0A GameCube; 63 bytes after the ID):
   - byte 0x0B is 0x30, or 0x38 once the console enabled feature 0x20, and
     the motion block appears (length 0x1E, type 0x0C at +3) only while
     feature 0x04 is on, in the capture and in ours;
-  - the GameCube's analog triggers at 0x0C / 0x0D;
+  - the GameCube's analog triggers at 0x0C / 0x0D (0x3C / 0x3D in 0x05),
+    swept over every pull 0..255 and read back the way SDL and Linux
+    hid-switch2 do, against the zero points our flash serves at 0x13140:
+    0 reads 0, 255 reads full, and each step in between rises and stays
+    within one count of v / 255 (a report checked only at its two ends let
+    an inverted ramp through: FF zero points read every pull under ~91 %
+    as full, and the rest falling to 0);
   - each button bit lands where ns2PadButtons puts it (one bit each, no
     overlap) and the GameCube report leaves L3 / R3 / GL / GR clear.
 Rumble:
@@ -114,6 +120,26 @@ int main(int argc, char **argv)
 			}
 		return 0;
 	}
+	if (argc > 1 && std::string(argv[1]) == "trig") {
+		// the zero points a host reads, then "v l0A r0A l05 r05" per pull
+		Ns2Dev d;
+		ns2Init(&d, NS2_PAD_GC, NS2_TRANSPORT_USB, serial, addr);
+		uint8_t z[2];
+		ns2ReadFlash(&d, 0x13140, 2, z);
+		hex(z, 2);
+		for (int v = 0; v < 256; v++) {
+			jc2_input_t in;
+			memset(&in, 0, sizeof in);
+			in.left_trigger = (uint8_t)v;
+			in.right_trigger = (uint8_t)v;
+			uint8_t a[NS2_REPORT_LEN], b[NS2_REPORT_LEN];
+			ns2BuildPadReport(&d, 0, &in, nullptr, a);
+			ns2BuildCommonReport(&d, 0, &in, b);
+			printf("%d %d %d %d %d\n", v, a[0x0C], a[0x0D], b[0x3C],
+			       b[0x3D]);
+		}
+		return 0;
+	}
 	if (argc > 1 && std::string(argv[1]) == "out") {
 		for (;;) {
 			std::string s = rd();
@@ -142,6 +168,16 @@ int main(int argc, char **argv)
 	return 1;
 }
 '''
+
+
+def trig_raw(v, zero):
+    # ns2GcTriggerRaw
+    return zero + (v * (232 - zero) + 127) // 255
+
+
+def host_trigger(raw, zero):
+    # SDL MapTriggerAxis / hid-switch2 switch2_report_trigger, as 0..1
+    return min(1.0, max(0.0, (raw - zero) / (232 - zero)))
 
 
 def stick(b):
@@ -209,14 +245,35 @@ def main():
                 bad.append(f"{name}: our idle report {idle.hex()}")
             if feat[0x0B] != 0x38 or feat[0x0E] != 0x1E or feat[0x12] != 0x0C:
                 bad.append(f"{name}: our feature report {feat.hex()}")
-            if pad == 1 and feat[0x0C:0x0E] != b"\x21\x22":
-                bad.append("gc: triggers not at 0x0C/0x0D")
+            if pad == 1 and feat[0x0C:0x0E] != bytes([trig_raw(0x21, 0x24), trig_raw(0x22, 0x25)]):
+                bad.append(f"gc: triggers not at 0x0C/0x0D: {feat[0x0C:0x0E].hex()}")
             if pad == 0 and feat[0x0C:0x0E] != b"\0\0":
                 bad.append("pro2: trigger bytes set")
             caps_btn_all[pad] = caps_btn
             # both capture states seen (motion off at first, on later)
             if not any(c[1 + 0x0E] == 0x1E for c in caps):
                 bad.append(f"{name}: capture never enabled motion")
+
+        # the GameCube triggers swept 0..255 and read as SDL / Linux read them
+        tr = subprocess.run([str(exe), "trig"], capture_output=True, text=True,
+                            check=True).stdout.split("\n")
+        zero = bytes.fromhex(tr[0])
+        if zero != bytes([0x24, 0x25]):
+            bad.append(f"gc: flash 0x13140 zero points {zero.hex()}, captured 2425")
+        prev = [-1.0] * 4
+        for l in tr[1:257]:
+            v, *raws = map(int, l.split())
+            for k, raw in enumerate(raws):
+                got = host_trigger(raw, zero[k % 2])
+                if got < prev[k]:
+                    bad.append(f"gc trigger {k} falls at {v}: {got:.3f} < {prev[k]:.3f}")
+                if abs(got * 255 - v) > 1.0:
+                    bad.append(f"gc trigger {k} at {v} reads {got * 255:.1f}")
+                prev[k] = got
+            if v == 0 and any(host_trigger(r, zero[k % 2]) != 0 for k, r in enumerate(raws)):
+                bad.append("gc trigger at rest is not 0")
+            if v == 255 and any(host_trigger(r, zero[k % 2]) != 1 for k, r in enumerate(raws)):
+                bad.append("gc trigger full pull is not full")
 
         # button bits: one bit each, no two buttons on one bit
         for pad in (0, 1):

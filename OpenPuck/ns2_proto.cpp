@@ -118,6 +118,12 @@ void ns2ReadFlash(const struct Ns2Dev *d, uint32_t addr, uint16_t len,
 			v = FLASH_STICK[a - 0x130E8];
 		else if (a >= 0x13100 && a < 0x13118)
 			v = FLASH_13100[a - 0x13100];
+		// the GameCube triggers' zero points (ns2GcTriggerRaw); unset
+		// (FF) they read as zero 255 and every pull inverted
+		else if (d->pad == NS2_PAD_GC && a == 0x13140)
+			v = NS2_GC_TRIG_ZERO_L;
+		else if (d->pad == NS2_PAD_GC && a == 0x13141)
+			v = NS2_GC_TRIG_ZERO_R;
 		out[i] = v;
 	}
 }
@@ -422,8 +428,10 @@ void ns2BuildPadReport(const struct Ns2Dev *d, uint8_t counter,
 	jc2_pack_stick(out + 0x08, in->rx, in->ry);
 	out[0x0B] = (d->featureEnabled & NS2_FEATURE_0x20) ? 0x38 : 0x30;
 	if (d->pad == NS2_PAD_GC) {
-		out[0x0C] = in->left_trigger;
-		out[0x0D] = in->right_trigger;
+		out[0x0C] =
+			ns2GcTriggerRaw(in->left_trigger, NS2_GC_TRIG_ZERO_L);
+		out[0x0D] =
+			ns2GcTriggerRaw(in->right_trigger, NS2_GC_TRIG_ZERO_R);
 	}
 	if (motion30 && ns2MotionOn(d)) {
 		out[0x0E] = NS2_MOTION_LEN;
@@ -509,8 +517,10 @@ void ns2BuildCommonReport(const struct Ns2Dev *d, uint32_t counter,
 		jc2_write_s16_le(out + 0x3A, in->gyro_z);
 	}
 	if (d->pad == NS2_PAD_GC) {
-		out[0x3C] = in->left_trigger;
-		out[0x3D] = in->right_trigger;
+		out[0x3C] =
+			ns2GcTriggerRaw(in->left_trigger, NS2_GC_TRIG_ZERO_L);
+		out[0x3D] =
+			ns2GcTriggerRaw(in->right_trigger, NS2_GC_TRIG_ZERO_R);
 	}
 }
 

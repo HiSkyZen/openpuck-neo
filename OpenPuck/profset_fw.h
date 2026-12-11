@@ -24,6 +24,9 @@ void profsetApplyLive();
 // The running Xbox / PlayStation kind's digital triggers from its active record: out = {on, click, percent}.
 // False in Lizard, the Switch modes and before profsetInit.
 bool profsetDigTrig(uint8_t out[3]);
+// The GameCube modes' trigger click pulse (PSF_DT_CLICK of the active PS_GC record): 1 = the L / R end click
+// pulses that side's trackpad. 1 before profsetInit.
+uint8_t profsetGcTrigClick();
 // Store the live settings into the records they came from.
 void profsetCapture();
 

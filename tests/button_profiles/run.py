@@ -639,6 +639,14 @@ int main()
 		assert(g.target[RS_QAM] == REMAP_CODE_JC2_CHAT && g.target[RS_SELECT] == REMAP_CODE_CAPTURE);
 		assert(g.target[RS_START] == 10 && g.target[RS_STEAM] == 11 && g.target[RS_L2] == 19 && g.target[RS_R2] == 20);
 		assert(g.target[RS_L4] == 0 && g.target[RS_R5] == 0);
+		// no stick clicks on a GameCube controller: L3 / R3 unmapped, and the codes it lacks refused
+		assert(g.target[RS_L3] == 0 && g.target[RS_R3] == 0);
+		for (uint8_t t : { 7, 8, 9, 16, 17, 23, 26, 30, 127 })
+			assert(!btnmapSetEntry(BM_GC, 2, RS_L3, t));
+		for (uint8_t t : { 0, 1, 5, 6, 10, 11, 12, 15, 18, 19, 20, 21, 22, 27, 28, 29, 128 })
+			assert(btnmapSetEntry(BM_GC, 2, RS_L3, t));
+		assert(btnmapSetEntry(BM_GC, 2, RS_L3, 0));
+		assert(btnmapSetEntry(ET_SWITCH, 0, RS_L3, 7)); // the other kinds keep theirs
 		assert(btnmapSetEntry(BM_GC, 2, RS_A, REMAP_CODE_GC_Z));
 		assert(!btnmapSetEntry(BM_GC, 2, RS_B, REMAP_CODE_JC2_R_SR)); // no rail button on a GameCube pad
 		assert(btnmapSetEntry(BM_GC, 2, RS_B, REMAP_CODE_JC2_CHAT)); // C
@@ -650,6 +658,16 @@ int main()
 		forget();
 		btnmapLoad();
 		assert(g_gcActive == 2 && g_gcProfile[2].map.target[RS_A] == REMAP_CODE_GC_Z && g_gcProfile[2].map.target[RS_B] == REMAP_CODE_JC2_CHAT);
+		// a file saved by the first GameCube defaults (L3 / R3 on their own codes 7 / 8) loads with them unmapped
+		g_gcProfile[2].map.target[RS_L3] = 7;
+		g_gcProfile[2].map.target[RS_R3] = 8;
+		g_gcProfile[2].map.target[RS_X] = 9;
+		assert(btnmapSelect(BM_GC, 2));
+		btnmapFlush();
+		forget();
+		btnmapLoad();
+		assert(g_gcProfile[2].map.target[RS_L3] == 0 && g_gcProfile[2].map.target[RS_R3] == 0 && g_gcProfile[2].map.target[RS_X] == 0);
+		assert(g_gcProfile[2].map.target[RS_A] == REMAP_CODE_GC_Z && g_gcProfile[2].map.target[RS_B] == REMAP_CODE_JC2_CHAT);
 		// a version 6 file (before the GameCube profiles) keeps everything and gets the GameCube defaults
 		std::vector<uint8_t> v6 = file();
 		v6.resize(BM_V6_FOR_TEST);

@@ -69,6 +69,14 @@ int main()
 	assert(profsetFieldApplies(ET_DS4, PSF_DT_CLICK) &&
 	       profsetFieldApplies(PS_XBSX, PSF_DT_PCT));
 	assert(!profsetFieldApplies(PS_LIZARD, PSF_DT_CLICK));
+	// GameCube: the L / R end click pulses the trackpad (PSF_DT_CLICK, default on); its point is J2_GC_CLICK
+	assert(profsetFieldApplies(PS_GC, PSF_DT_CLICK) && !profsetFieldApplies(PS_GC, PSF_DT_PCT));
+	{
+		ProfSetRec gc;
+		profsetDefaults(PS_GC, &gc);
+		assert(gc.v[PSF_DT_CLICK] == 1);
+		assert(profsetFieldValid(PS_GC, PSF_DT_CLICK, 0, gc) && !profsetFieldValid(PS_GC, PSF_DT_CLICK, 2, gc));
+	}
 	assert(profsetFieldApplies(ET_XBOX, PSF_DT_ON) &&
 	       profsetFieldApplies(ET_DS4, PSF_DT_ON) &&
 	       profsetFieldApplies(ET_DS5, PSF_DT_ON) &&

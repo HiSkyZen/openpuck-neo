@@ -133,12 +133,37 @@ void btnmapXbsxDefault(MapProfile *p)
 	p->padStick[0] = p->padStick[1] = PS_OFF;
 }
 
+// A GameCube profile's targets are the NSO GameCube controller's buttons: A B X Y, digital L / R (5 / 6), Start
+// (10), Home (11), the D-pad, Capture (18), the analog L / R pulled full (19 / 20), C / Z / ZL (27..29), the
+// trackpad clicks (21 / 22, kept and read as none) and macros. It has no stick clicks (7 / 8), no Minus (9) and
+// none of the PlayStation / Joy-Con 2 extras: those read as none in these modes, and the panel would show them as
+// an unnamed "Other (n)".
+static bool bmGcTargetOk(uint8_t t)
+{
+	return t <= 6 || (t >= 10 && t <= 15) ||
+	       (t >= REMAP_CODE_CAPTURE && t <= 22) ||
+	       t == REMAP_CODE_JC2_CHAT ||
+	       (t >= REMAP_CODE_GC_Z && t <= REMAP_CODE_GC_MAX) ||
+	       t >= REMAP_CODE_MACRO_BASE;
+}
+
+// A stored GameCube profile with a target its controller lacks (the first GameCube defaults left L3 / R3 on
+// their own codes 7 / 8) has that source unmapped.
+static void bmGcSanitize(MapProfile *p)
+{
+	for (uint8_t i = 0; i < RS_COUNT; i++)
+		if (!bmGcTargetOk(p->map.target[i]))
+			p->map.target[i] = 0;
+}
+
 void btnmapGcDefault(MapProfile *p)
 {
 	const TypeCfg &d = g_typeDefault[ET_SWITCH];
 	remapLegacyMap(&p->map, d.back, d.qamMap, d.abSwap, true);
 	for (uint8_t i = 0; i < 4; i++)
 		p->map.target[RS_L4 + i] = 0;
+	// no stick clicks on a GameCube controller
+	p->map.target[RS_L3] = p->map.target[RS_R3] = 0;
 	p->map.target[RS_RB] = REMAP_CODE_GC_Z;
 	p->map.target[RS_LB] = REMAP_CODE_GC_ZL;
 	p->map.target[RS_STEAM] = 11;
@@ -164,6 +189,8 @@ bool btnmapTargetAllowed(uint8_t et, uint8_t target)
 		       (et == BM_GC && target == REMAP_CODE_JC2_CHAT);
 	if (target >= REMAP_CODE_GC_Z && target <= REMAP_CODE_GC_MAX)
 		return et == BM_GC;
+	if (et == BM_GC)
+		return bmGcTargetOk(target);
 	return true;
 }
 
@@ -444,6 +471,7 @@ static bool bmParse(const uint8_t *d, size_t n)
 			gc += RS_COUNT;
 			g_gcProfile[i].padStick[0] = *gc++;
 			g_gcProfile[i].padStick[1] = *gc++;
+			bmGcSanitize(&g_gcProfile[i]);
 		}
 	} else {
 		bmGcDefaults();

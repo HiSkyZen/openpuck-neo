@@ -343,6 +343,13 @@ void profsetApplyLive()
 	}
 }
 
+uint8_t profsetGcTrigClick()
+{
+	if (!s_ready || g_gcActive >= PS_PROFILES)
+		return 1;
+	return g_profset[PS_GC][g_gcActive].v[PSF_DT_CLICK] ? 1 : 0;
+}
+
 bool profsetDigTrig(uint8_t out[3])
 {
 	if (!s_ready)
