@@ -128,6 +128,27 @@ jobs:
       - name: Build every image
         run: sh tools/ci_build_firmware.sh "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.channel }}" release_assets
 
+      # The baseline is what is published now: the current nightly, or for a release the latest release.
+      - name: Flash budget and size change
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG=""
+          if [ "$CHANNEL" = nightly ]; then TAG=nightly; fi
+          gh release download $TAG --pattern 'OpenPuck-*-standard.hex' --dir baseline || echo "no published image to compare with"
+          OLD="$(find baseline -name '*.hex' 2>/dev/null | head -n1 || true)"
+          {
+            echo '```'
+            python3 tools/firmware_budget.py ${OLD:+--baseline "$OLD"} \
+              "release_assets/OpenPuck-$VERSION-standard.hex" \
+              "release_assets/OpenPuck-$VERSION-factory-reset.hex" \
+              "release_assets/OpenPuck-$VERSION-debug.hex"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Publish the nightly
         if: steps.v.outputs.channel == 'nightly'
         env:

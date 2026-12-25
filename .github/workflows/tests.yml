@@ -1,8 +1,8 @@
 name: Host tests
 
 # Gates pushes to main and pull requests: clang-format 18 on the firmware sources, the panel bundle and translation
-# catalogs, and the host-side test suites (tests/*/run.py, g++ with ASan/UBSan). The firmware image itself is built
-# by firmware-release.yml. Push is limited to main so a PR branch is not checked twice. Skipped in safijari/openpuck and
+# catalogs, and the host-side test suites (tests/*/run.py, g++ with ASan/UBSan). On main the firmware image is built
+# and checked against the flash budget by firmware-release.yml; pull requests get the same check here. Push is limited to main so a PR branch is not checked twice. Skipped in safijari/openpuck and
 # ripps818/openpuck, which run their own checks.
 on:
   push:
@@ -38,3 +38,37 @@ jobs:
             python3 "$t"
             echo "::endgroup::"
           done
+
+  firmware-size:
+    if: github.event_name == 'pull_request' && github.repository != 'ripps818/openpuck' && github.repository != 'safijari/openpuck'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: pip install adafruit-nrfutil
+      - name: Install Adafruit nRF52 core
+        # same pin as firmware-release.yml
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config set board_manager.additional_urls https://adafruit.github.io/arduino-board-index/package_adafruit_index.json
+          arduino-cli core update-index
+          arduino-cli core install adafruit:nrf52@1.7.0
+      - name: Build the standard image
+        run: |
+          sh tools/gen_version.sh
+          make build BUILD_PATH=build/cache OUTPUT_DIR=build/openpuck
+      - name: Flash budget and size change against the nightly
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download nightly --pattern 'OpenPuck-*-standard.hex' --dir baseline || echo "no nightly to compare with"
+          OLD="$(find baseline -name '*.hex' 2>/dev/null | head -n1 || true)"
+          {
+            echo '```'
+            python3 tools/firmware_budget.py ${OLD:+--baseline "$OLD"} build/openpuck/OpenPuck.ino.hex
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

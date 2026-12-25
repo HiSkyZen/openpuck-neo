@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Check a built firmware image against the flash budget.
 
-    python3 tools/firmware_budget.py build/openpuck/OpenPuck.ino.hex [more .hex ...]
+    python3 tools/firmware_budget.py [--baseline OLD.hex] build/openpuck/OpenPuck.ino.hex [more .hex ...]
+
+--baseline also prints the size change of the first image against an earlier build of it.
 
 The app image starts at 0x26000 (after the SoftDevice). Two limits apply (fw_update.cpp, Makefile):
 
@@ -55,6 +57,9 @@ def hex_range(path):
 
 
 def main(argv):
+    baseline = None
+    if len(argv) >= 2 and argv[0] == "--baseline":
+        baseline, argv = argv[1], argv[2:]
     if not argv:
         print(__doc__)
         return 2
@@ -66,6 +71,9 @@ def main(argv):
         bad += not ok
         print(f"{'OK  ' if ok else 'OVER'} {p}: 0x{lo:05X}..0x{hi:05X}, {size:,} of {MAX_IMG:,} bytes "
               f"({MAX_IMG - size:+,} left), LMA end {'<' if hi <= JOURNAL else '>'} 0x{JOURNAL:X}")
+    if baseline:
+        size, old = hex_range(argv[0])[1] - APP_BASE, hex_range(baseline)[1] - APP_BASE
+        print(f"size change: {size - old:+,} bytes ({old:,} -> {size:,}), {argv[0]} against {baseline}")
     return 1 if bad else 0
 
 

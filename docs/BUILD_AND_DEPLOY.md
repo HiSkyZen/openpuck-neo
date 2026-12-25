@@ -277,9 +277,9 @@ OpenPuck-Neo uses three GitHub Actions workflows:
 
 | Workflow | Purpose |
 |---|---|
-| `.github/workflows/tests.yml` | clang-format 18 check, panel bundle check, translation catalog check, and host suites (`tests/*/run.py`) on PRs, pushes to `main`, or manual runs |
+| `.github/workflows/tests.yml` | clang-format 18 check, panel bundle check, translation catalog check, and host suites (`tests/*/run.py`) on PRs, pushes to `main`, or manual runs; a PR also builds the standard image and runs the flash budget |
 | `.github/workflows/pages-deploy.yml` | Publish the configurator (`panel/index.html`, `panel/sw.js`, `panel/pwa/`, and `tools/puck_sniffer/sniffer.html`) when the panel changes on `main`, or on a manual run |
-| `.github/workflows/firmware-release.yml` | Build the mainline puck images with `tools/ci_build_firmware.sh`, publish the `nightly` pre-release or a CalVer `YY.M.N` release, and update the `firmware` branch |
+| `.github/workflows/firmware-release.yml` | Build the mainline puck images with `tools/ci_build_firmware.sh`, check them with `tools/firmware_budget.py` (size change against the published image goes to the run summary; over budget stops the publish), publish the `nightly` pre-release or a CalVer `YY.M.N` release, and update the `firmware` branch |
 
 If deploying from your own copy of the repository, enable Actions and set **Settings > Pages > Source >
 GitHub Actions** once. OpenPuck-Neo's published configurator is at
