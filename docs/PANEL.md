@@ -80,6 +80,14 @@ All controller commands are feature reports on **report id 1** (`[cmd][len][payl
 back with a GET of report 1, `0xED [key\0]` reads a setting). A wired `28DE:1302` stalls report id 2, which only
 the puck's slot interfaces use. `tests/sc2_pairing` checks this against a mock built from a live controller.
 
+## Talking to the puck (`pipe.js`)
+
+Every exchange over the bulk pipe (a command and the replies it reads) runs as one `transact()`, first come
+first served. `command()` is the one-shot write; `send()` and `readFrame()` are for code already inside a
+transaction. A transaction must not await another one. Writes time out after 5 s and reads at their own
+deadline, so a lost reply cannot wedge the queue. A new or lost connection drops what was queued. The status
+poll skips its turn while anything is queued. `tests/panel_pipe` covers this against a mock puck.
+
 ## Tests
 
 `tests/*/panel.cjs` run the panel modules under jsdom (Node). They need a Node version that exposes jsdom's

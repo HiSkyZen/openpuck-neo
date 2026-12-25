@@ -1,7 +1,8 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
-import { readBlob, readFrame, send, waitIdle } from './protocol.js';
+import { readBlob, readFrame, send } from './protocol.js';
+import { STALE, transact } from './pipe.js';
 import { CHORD_DPAD_FIELD } from './status.js';
 import { HAP_KEYS, PAD_STICK_FIELD0, TYPE_DEFS, hapField, hapValue, lizardHapticsValues } from './types.js';
 import { LZ_MAX, lizardCapable, lzReadProfile, lzWriteProfile, readLizard } from './lizard.js';
@@ -94,8 +95,8 @@ function downloadBackup(obj){
 }
 export async function exportBackup(){
   if(!S.dev){ log("not connected", {level:"warn"}); return; }
-  S.backupBusy=true; await waitIdle();
-  try{
+  S.backupBusy=true;
+  try{ await transact(async()=>{
     // grab a fresh config snapshot, then the bond dump
     await send([0x01]); const cfg=await readBlob(); if(cfg) S.lastP=cfg;
     if(!S.lastP){ log("export: no config snapshot yet — wait a second and retry"); return; }
@@ -106,23 +107,23 @@ export async function exportBackup(){
     S.lizardProfileMaps=null; S.profsetBackup=null;
     if(profilesCapable()){
       S.profsetBackup=await psReadAll();
-      for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et)){ log("export: could not read the mapping profiles — retry"); return; }
-      if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
-      if(xbsxProfilesCapable() && !await profilesLoad(XBSX_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
-      if(gcProfilesCapable() && !await profilesLoad(GC_TYPE)){ log("export: could not read the mapping profiles — retry"); return; }
-      if(jc2SetCapable() && !await jc2SetLoad()){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
+      for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et,true)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE,true)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(xbsxProfilesCapable() && !await profilesLoad(XBSX_TYPE,true)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(gcProfilesCapable() && !await profilesLoad(GC_TYPE,true)){ log("export: could not read the mapping profiles — retry"); return; }
+      if(jc2SetCapable() && !await jc2SetLoad(true)){ log("export: could not read the Joy-Con 2 settings — retry"); return; }
       if(lizardCapable()){
         const maps=[];
         try{ for(let i=0;i<S.profiles[LZ_TYPE].count;i++) maps.push(await lzReadProfile(i)); S.lizardProfileMaps=maps; }
         catch(e){ log("export: could not read the Lizard profiles — retry ("+e.message+")"); return; }
-        finally{ await profilesLoad(LZ_TYPE); }
+        finally{ await profilesLoad(LZ_TYPE,true); }
       }
     }
     const backup=buildBackup(S.lastP, bp);
     downloadBackup(backup);
     const n=backup.bonds.filter(b=>b.used).length;
     log("exported backup — "+n+" bonded controller slot(s) + all settings");
-  } finally { S.backupBusy=false; }
+  }); } finally { S.backupBusy=false; }
 }
 export async function importBackup(file){
   if(!S.dev){ log("not connected", {level:"warn"}); return; }
@@ -176,7 +177,7 @@ export async function importBackup(file){
   const bondedN=obj.bonds.filter(b=>b.used).length;
   if(!confirm(i18nDialog("Restore this backup onto the CONNECTED puck (serial "+(S.dev.serialNumber||"?")+")?\n\nMake sure this is the TARGET puck, not the one you exported from — the panel only talks to the puck you last connected.\n\nThis OVERWRITES its "+bondedN+" controller pairing(s) and ALL settings, then reboots it.\n\nResult: any controller paired to the original puck will connect to this one with no re-pairing."))) return;
   log("importing onto puck "+(S.dev.serialNumber||"?"));
-  S.backupBusy=true; await waitIdle();
+  S.backupBusy=true;
   // Blocking progress modal (same surface the firmware updater uses): covers the page so nothing else can be
   // driven while the import replays every setting onto the puck, then closes on Done / on error.
   modalOpen("Restore backup");
@@ -211,7 +212,7 @@ export async function importBackup(file){
   const total=jc2SetList.length + digTrigN + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
-  try{
+  try{ const ran=await transact(async()=>{
     // Capability probe: the connected puck MUST run firmware new enough to answer 0x09 with a 0xA7 frame,
     // otherwise it will silently ignore the 0x0D bond-import below. This is the #1 import failure: the panel
     // is connected to a puck still on old firmware. Catch it loudly instead of "nothing happened".
@@ -350,6 +351,9 @@ export async function importBackup(file){
     await send([0x0E, (c.mode!==undefined?c.mode:0xFF)&0xff]);
     log("import sent — puck is cloning and rebooting. Reconnect after it returns.");
     modalDone(true, "Backup restored — the puck is cloning and rebooting. Reconnect after it returns.");
+    return true;
+  });
+    if(ran===null) throw new Error(STALE);
   } catch(e){
     log("import FAILED — "+e.message);
     modalDone(false, e.message+" — the import stopped partway; reconnect and retry.", "Import failed");
@@ -414,7 +418,7 @@ export function cloneRender(){
 }
 export function cloneForget(){ cloneStore(null); cloneRender(); }
 // This OpenPuck's slots via the 0x09 bond dump (null = firmware too old to export, so too old to import too).
-// Caller holds backupBusy.
+// Caller holds the pipe.
 async function openPuckSlots(){
   await send([0x09]);
   let bp=null; for(let t=0;t<8 && !bp;t++) bp=await readFrame(0xA7, 2+4*24);
@@ -437,9 +441,9 @@ export async function cloneRead(){
   }
   // Both pucks share VID/PID and name, so the picker can't tell them apart: catch picking the connected OpenPuck.
   if(S.dev && !S.isDongle){
-    S.backupBusy=true; await waitIdle();
+    S.backupBusy=true;
     let slots=null;
-    try{ slots=await openPuckSlots(); } finally { S.backupBusy=false; }
+    try{ slots=await transact(openPuckSlots); } finally { S.backupBusy=false; }
     if(slots && recs.every(r=>slots.some(x=>x && sameBondKey(x,r)))){
       log("clone: those are this OpenPuck's own pairings (or they're already cloned)"+PICK_HINT, {level:"warn"});
       return;
@@ -452,8 +456,8 @@ export async function cloneRead(){
 export async function cloneWrite(){
   const recs=cloneLoad();
   if(!S.dev || !recs.length) return;
-  S.backupBusy=true; await waitIdle();
-  try{
+  S.backupBusy=true;
+  try{ await transact(async()=>{
     // the 0x09 bond dump doubles as the capability probe: firmware that can't export can't import (0x0D) either
     const slots=await openPuckSlots();
     if(!slots){ log("clone ABORTED — this OpenPuck's firmware is too old for bond import; update it first"); return; }
@@ -487,7 +491,7 @@ export async function cloneWrite(){
       log("clone FAILED — "+e.message);
       modalDone(false, e.message+" — reconnect and retry.", "Clone failed");
     }
-  } finally {
+  }); } finally {
     // polling was paused across the confirm dialog; restart the heartbeat clock so the pause doesn't read as a wedge
     window._lastBlobTs=Date.now();
     S.backupBusy=false; cloneRender();

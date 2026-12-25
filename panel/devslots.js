@@ -1,26 +1,25 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
-import { readBlob, readFrame, send, waitIdle } from './protocol.js';
+import { readBlob, readFrame, send } from './protocol.js';
+import { pipeBusy, transact } from './pipe.js';
 import { slotName } from './slots.js';
 import { sc2Bond, sc2Bonds, sc2PickSlot, sc2Serial, sc2Ser16 } from './sc2hid.js';
 
 // ---- Device page: the puck's four controller slots, which hold a pairing and which is connected now ----
 // The bond frame (op 0x09 -> 0xA7: [ver][usedMask][4 x {8 uuid, 16 serial}]) says which slots are paired; the
 // status blob (S.g_slotData) says which are connected. Read when the page opens, then every few seconds.
-const waitMs = ms => new Promise(r => setTimeout(r, ms));
 // The paired slots come from the status blob's bond mask where the firmware sends it (S.bondMask), so they are
 // right from the first poll after a reconnect; the bond frame adds the serials. Both belong to one puck: a new
 // device (another puck, or this one back after its reboot) starts from nothing instead of the last one's slots.
 let bondMask = null, bondSerials = [], bondDev = null, devShown = false, devTimer = 0;
 const forgetBonds = () => { bondMask = null; bondSerials = []; };
 
+let bondsReading = false; // the 8 s re-read must not queue up behind a long operation
 async function readBonds(){
-  if(!S.dev || S.isDongle || S.backupBusy) return;
-  for(let i = 0; i < 60 && (S.inflight || S.rfBusy || S.fieldBusy); i++) await waitMs(5);
-  if(S.fieldBusy) return;
-  S.fieldBusy = true;
-  try{
+  if(!S.dev || S.isDongle || S.backupBusy || bondsReading) return;
+  bondsReading = true;
+  try{ await transact(async () => {
     // older firmware dropped the reply when the status blob still filled the pipe: ask again rather than wait
     let p = null;
     for(let a = 0; a < 3 && !p; a++){
@@ -36,7 +35,8 @@ async function readBonds(){
         return /^[\x20-\x7e]{4,}$/.test(t) ? t.trim() : "";
       });
     }
-  }finally{ S.fieldBusy = false; }
+  }); }catch(e){ log("pairing: " + e.message, {level:"error"}); }
+  finally{ bondsReading = false; }
   drawSlots();
 }
 
@@ -85,8 +85,8 @@ async function puckSlots(){
 }
 async function holdPipe(fn){
   if(!S.dev || S.isDongle || S.backupBusy) return;
-  S.backupBusy = true; await waitIdle();
-  try{ await fn(); }
+  S.backupBusy = true;
+  try{ await transact(fn); }
   catch(e){ log("pairing: " + e.message, {level:"error"}); }
   finally{ window._lastBlobTs = Date.now(); S.backupBusy = false; }
 }
@@ -204,7 +204,7 @@ export function initDevSlots(){
     // a puck that just came back (another device object) is read at once rather than at the next 8 s turn
     if(devShown){ readBonds(); let n = 0, seen = S.dev; devTimer = setInterval(() => {
       if(!devShown) return;
-      const fresh = S.dev && S.dev !== seen && !S.inflight; if(fresh) seen = S.dev;
+      const fresh = S.dev && S.dev !== seen && !pipeBusy(); if(fresh) seen = S.dev;
       if(fresh || ++n % 8 === 0) readBonds(); else drawSlots();
     }, 1000); }
   });

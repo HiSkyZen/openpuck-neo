@@ -1,6 +1,7 @@
 import { S } from './state.js';
 import { $, held, log } from './util.js';
 import { readFrame, send } from './protocol.js';
+import { transact } from './pipe.js';
 
 // ---- per-profile settings (firmware WB_CAP2 bit6: ops 0x48 / 0x49, frame 0xBE; docs/PROTOCOL.md 10.5) ----
 // Every mapping profile of every kind (the four controller types, Lizard 4, Joy-Con 2 5) carries the triggers,
@@ -121,7 +122,6 @@ const listeners = [];
 export const onProfset = fn => listeners.push(fn);
 const notify = () => { for(const fn of listeners) try{ fn(); }catch(e){ log("profile settings: " + e.message, {level:"error"}); } };
 
-const psSleep = ms => new Promise(r => setTimeout(r, ms));
 function take(p){
   if(!p || p[0] !== 1 || p.length < 5) return false;
   const kind = p[1], n = p[2], fields = p[3];
@@ -133,20 +133,14 @@ function take(p){
 // raw: the caller already holds the pipe (a backup export or import)
 async function psOp(bytes, raw){
   if(!psCapable()) return false;
-  if(raw){
-    try{ await send(bytes); return take(await readFrame(0xBE, 5, 384)); }
-    catch(e){ log("profile settings err: " + e.message); return false; }
-  }
-  for(let i = 0; i < 400 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy); i++) await psSleep(5);
-  if(S.fieldBusy) return false;
-  S.fieldBusy = true;
-  try{
+  const run = async () => {
     await send(bytes);
     const ok = take(await readFrame(0xBE, 5, 384));
     if(!ok) log("profile settings: no answer from the puck");
     return ok;
-  }catch(e){ log("profile settings err: " + e.message); return false; }
-  finally{ S.fieldBusy = false; }
+  };
+  try{ return await (raw ? run() : transact(run)); }
+  catch(e){ log("profile settings err: " + e.message); return false; }
 }
 // the shown profile's own digital trigger switch (Xbox and PlayStation kinds)
 export const psSetDigTrig = v => { const c = psCtx(); return psSet(c.kind, c.prof, PSF.DT_ON, v ? 1 : 0); };

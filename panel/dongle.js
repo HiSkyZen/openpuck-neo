@@ -1,7 +1,7 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
-import { send } from './protocol.js';
+import { command } from './protocol.js';
 import { updateFwGate } from './firmware.js';
 import { syncNav } from './nav.js';
 
@@ -42,7 +42,7 @@ function renderPaired(bonds, flags){
     rm.title="Un-bond this puck from the ReversePuck. You'll need to re-pair to use it again.";
     rm.onclick=async()=>{
       if(!confirm(i18nDialog(`Remove paired puck "${b.serial||"slot "+b.slot}"?\n\nThe ReversePuck forgets this pairing; re-pair with scpair.py to use it again.`))) return;
-      await send([0x30, b.slot & 0xff]); log("removed paired puck slot "+b.slot);
+      await command([0x30, b.slot & 0xff]); log("removed paired puck slot "+b.slot);
       // the firmware replies with a fresh 0xAC after the remove; the next poll (or this read) refreshes the list
     };
     row.appendChild(rm); list.appendChild(row);

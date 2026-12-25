@@ -2,6 +2,7 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { held, log, N, setNote } from './util.js';
 import { readFrame, send, setField } from './protocol.js';
+import { transact } from './pipe.js';
 import { BTN_GLYPH, TYPE_DEFS, gcEl, jc2El, typeEls, xbsxEl } from './types.js';
 import { fillIcon, iconEl } from './icons.js';
 import { glyphSelect, repaintGlyphSelects } from './glyphselect.js';
@@ -55,7 +56,6 @@ const GROUPS = [
 const SRC_SELECT = 8, SRC_PADC = 20, CODE_TOUCHPAD = 16;
 // the buttons the profile switch may use: no shortcut or chord uses them (LB, RB, L3, R3, Select-side, Start-side)
 const GESTURE_SOURCES = [4,5,6,7,8,9];
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // the four face buttons exchanged in pairs (A<->B, X<->Y), the Nintendo layout
 const isSwapped = map => [2, 1, 4, 3].every((c, i) => map[i] === c);
@@ -147,26 +147,24 @@ function applyFrame(p){
   if(first) document.dispatchEvent(new CustomEvent("profctx"));
   return true;
 }
-// Send one op and take the frame it answers with. Like a setting write, it waits for the status poll to finish
-// and holds the pipe while it talks.
-export async function profileOp(bytes){
+// Send one op and take the frame it answers with. raw: the caller already holds the pipe (a backup export).
+export async function profileOp(bytes, raw){
   if(!profilesCapable()) return false;
-  for(let i = 0; i < 60 && (S.inflight || S.rfBusy || S.fieldBusy); i++) await sleep(5);
-  S.fieldBusy = true;
-  try{
+  const run = async () => {
     await send(bytes);
     let p = await readFrame(0xB0, 5, 384);
     // a frame that never came leaves the page showing the old mapping: ask for the type's profiles again
     if(!p && bytes[0] !== 0x2C){ log("profile op 0x" + bytes[0].toString(16) + ": no answer, reading the profiles again", {level:"warn"}); await send([0x2C, bytes[0] === 0x34 ? 4 : bytes[1]]); p = await readFrame(0xB0, 5, 384); }
     if(!p){ log("profile op 0x" + bytes[0].toString(16) + ": the puck did not answer"); return false; }
     return applyFrame(p);
-  }catch(e){ log("profile op err: " + e.message); return false; }
-  finally{ S.fieldBusy = false; }
+  };
+  try{ return await (raw ? run() : transact(run)); }
+  catch(e){ log("profile op err: " + e.message); return false; }
 }
-export async function profilesLoad(et){
-  if(et !== LZ_TYPE) return profileOp([0x2C, et]);
+export async function profilesLoad(et, raw){
+  if(et !== LZ_TYPE) return profileOp([0x2C, et], raw);
   // the puck keeps the profile its lizard ops edit until it reboots, so a reloaded page says which one it shows
-  return await profileOp([0x2C, et]) && profileOp([0x34, sel0(LZ_TYPE)]);
+  return await profileOp([0x2C, et], raw) && profileOp([0x34, sel0(LZ_TYPE)], raw);
 }
 
 // The status blob carries each type's active profile (JS p[209], two bits each). The first blob that shows

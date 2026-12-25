@@ -2,6 +2,7 @@ import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
 import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
+import { transact } from './pipe.js';
 import { applyBlob, syncRfCard } from './status.js';
 import { syncNav } from './nav.js';
 import { makeOnOff } from './onoff.js';
@@ -15,7 +16,7 @@ import { PSF, PS_GC, PS_JC2, PS_XBSX, fieldPsf, onProfset, pressModeOf, psCapabl
 // analog pressure (fields 164..169), button binds + macros (/binds.bin, ops 0x3B/0x3D/0x3E), Joy-Con 2 pairing
 // (ops 0x40/0x41, mode 14 only) and the hitch quality readout (ops 0x43/0x44).
 //
-// Every exchange here owns the bulk pipe for its whole request/reply sequence (S.fieldBusy pauses the status poll),
+// Every exchange here owns the bulk pipe for its whole request/reply sequence (one transaction, pipe.js),
 // and only accepts a reply whose FIRST byte is the expected marker: a frame for something else is skipped whole,
 // never searched for the marker byte, so a payload byte can't pass for a frame header.
 
@@ -62,15 +63,11 @@ const adv_sleep = ms => new Promise(r => setTimeout(r, ms));
 const cap2 = () => S.cap2 | 0;
 export const advCapable = () => !!(cap2() & CAP2_ADV);
 
-// Run fn with the bulk pipe to ourselves: wait for the poll and any other owner to finish, then hold fieldBusy.
+// Run fn as one transaction on the bulk pipe (pipe.js).
 async function withPipe(fn) {
   if (!S.dev) { log("not connected", {level:"warn"}); return null; }
-  for (let i = 0; i < 800 && (S.inflight || S.rfBusy || S.fieldBusy || S.lizardBusy || S.backupBusy || S.flightBusy || S.capturing); i++) await adv_sleep(5);
-  if (S.fieldBusy) { log("the puck is busy, try again"); return null; }
-  S.fieldBusy = true;
-  try { return await fn(); }
+  try { return await transact(fn); }
   catch (e) { log("advanced: " + e.message, {level:"error"}); return null; }
-  finally { S.fieldBusy = false; }
 }
 // One frame that starts with `marker`; other frames are skipped whole. Payload (header stripped) or null.
 async function readExact(marker, minLen, timeoutMs = 1500) {

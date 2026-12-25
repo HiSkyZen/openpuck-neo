@@ -1,7 +1,8 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, fwupEnabled, log, setFwupEnabled } from './util.js';
-import { USB_FILTERS, startPolling } from './protocol.js';
+import { USB_FILTERS, readIn, send, startPolling } from './protocol.js';
+import { STALE, transact } from './pipe.js';
 import { MODE_NAMES } from './status.js';
 
 // Firmware update via the UF2 picker: selectedUf2 = {name, image} (image = the app binary extracted from the
@@ -74,22 +75,17 @@ function imagePanelUpdatable(image){
 }
 const FWUP_ERR=["ok","command out of sequence","image too big for this puck's free flash","offset resync",
   "staged bytes failed CRC verify","staged image has no valid vector table"];
-// Ack reader ([0xAB][5][status][nextOff u32 LE]). One persistent transferIn at a time: a wait that times out
-// leaves its read PENDING for the next wait — issuing a second concurrent read would silently eat the data
-// the first one eventually resolves with. If one read carries several acks (a retried command double-acks),
-// only the LAST — the firmware's newest state — is returned, so stale acks collapse instead of accumulating.
-let fwupRead=null;
+// Ack reader ([0xAB][5][status][nextOff u32 LE]). The shared reader keeps one transferIn pending: a wait that
+// times out leaves it for the next wait, so no ack is lost to an orphaned read. If one read carries several acks
+// (a retried command double-acks), only the LAST — the firmware's newest state — is returned, so stale acks
+// collapse instead of accumulating.
 async function fwupAckWait(timeoutMs){
   const deadline=Date.now()+timeoutMs;
   for(;;){
     const remain=deadline-Date.now();
     if(remain<=0) return null;
-    if(!fwupRead) fwupRead=S.dev.transferIn(S.epIn, 64);
-    const r=await Promise.race([fwupRead, dfuSleep(remain).then(()=>"timeout")]);
-    if(r==="timeout") return null;
-    fwupRead=null;
-    if(r.status!=="ok") continue;
-    const d=new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
+    const d=await readIn(64, remain);
+    if(!d) return null;
     let ack=null;
     for(let i=0;i+6<d.length;i++)
       if(d[i]===0xAB && d[i+1]===5)
@@ -97,7 +93,7 @@ async function fwupAckWait(timeoutMs){
     if(ack) return ack;
   }
 }
-const fwupSend=cmd=>S.dev.transferOut(S.epOut, new Uint8Array(cmd));
+const fwupSend=async cmd=>{ if(!await send(cmd)) throw new Error("write failed"); };
 // send a control op (begin/end/abort — all idempotent on the firmware side) and wait; resend on timeout
 async function fwupCtl(cmd, timeoutMs, label){
   for(let t=0;t<3;t++){
@@ -109,7 +105,6 @@ async function fwupCtl(cmd, timeoutMs, label){
 }
 async function fwupRun(image){
   const kb=Math.round(image.length/1024);
-  fwupRead=null; // never reuse a read pending against a previous session/device
   // drain anything stale on the IN pipe (leftover ack from an aborted run, a late status blob)
   while(await fwupAckWait(400)!==null){}
   log("firmware update: staging "+kb+" KiB into the puck's spare flash — input may stutter briefly during page erases");
@@ -149,6 +144,7 @@ async function fwupRun(image){
   modalStage("Rebooting", null);
   try{ await fwupSend([0x23]); }catch(e){} // device drops mid-call; that's the point
   log("rebooting to apply: the puck goes dark ~5 s while the new firmware is written, then re-enumerates — the panel reconnects itself");
+  return true;
 }
 // ---- blocking modal: the ONLY interactive surface while an update runs (it covers everything else) ----
 export function modalStage(txt,pct){
@@ -286,8 +282,7 @@ async function runUpdate(title, confirmText, getImage){
   if(modeBlocksUpdate()){ log(modeBlockMsg()); return; }
   if(!confirm(i18nDialog(confirmText))) return;
   dfuBusy=true; updateUf2UI(); modalOpen(title);
-  S.polling=false;        // the IN pipe belongs to the update acks now
-  await dfuSleep(800);  // let an in-flight status poll finish its read first
+  S.polling=false;        // no status polls until the puck is back
   const t0=Date.now(), oldBuild=blobBuildId(S.lastP);
   try{
     const image=await getImage();
@@ -296,7 +291,7 @@ async function runUpdate(title, confirmText, getImage){
         +"flash fine, but the puck it leaves behind CANNOT be updated from this panel — getting off it again "
         +"means UF2 DFU + drag-and-drop.\n\nFlash it anyway?")))
       throw new Error("cancelled — the selected image doesn't support panel updates");
-    await fwupRun(image);
+    if(!await transact(()=>fwupRun(image))) throw new Error(STALE);
     modalStage("Applying on the puck",null);
     $("#updDetail").textContent="the puck goes dark ~5 s while the new firmware is written, then re-enumerates";
     const result=await waitReconnect(t0,40000);
@@ -315,7 +310,7 @@ async function runUpdate(title, confirmText, getImage){
     log("firmware update FAILED: "+e.message);
     modalDone(false,e.message+" — nothing was applied; the running firmware is untouched.");
     // best-effort disarm; a wedged puck may never complete the write, which must not leave the panel busy
-    try{ await Promise.race([fwupSend([0x24]), dfuSleep(2000)]); }catch(_e){}
+    try{ await transact(()=>fwupSend([0x24])); }catch(_e){}
     if(S.dev) startPolling();
   }finally{
     dfuBusy=false; updateUf2UI();

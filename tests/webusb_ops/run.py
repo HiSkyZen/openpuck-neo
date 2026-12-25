@@ -135,11 +135,11 @@ for p in (root / 'panel').glob('*.js'):
     if p.name.startswith('i18n'):
         continue
     text = p.read_text(encoding='utf-8')
-    for x in re.findall(r'\b(?:send|psOp|profileOp)\(\[\s*(0x[0-9A-Fa-f]{2})\b', text):
+    for x in re.findall(r'\b(?:send|command|psOp|profileOp|j2Op)\(\[\s*(0x[0-9A-Fa-f]{2})\b', text):
         sent.add(int(x, 16))
     if p.name == 'dongle.js':
         continue  # talks to a ReversePuck dongle, whose commands are its own
-    for op, rest in re.findall(r'\bsend\(\[\s*(0x[0-9A-Fa-f]{2})\b([^\[\]()]*)\]\)', text):
+    for op, rest in re.findall(r'\b(?:send|command|psOp|profileOp|j2Op)\(\[\s*(0x[0-9A-Fa-f]{2})\b([^\[\]()]*)\]\)', text):
         args = [a for a in rest.split(',') if a.strip()]
         if '...' in rest or int(op, 16) in (0x21, 0x3D):
             continue

@@ -1,6 +1,7 @@
 import { S } from './state.js';
 import { $, held, log, N, setNote } from './util.js';
 import { readFrame, send } from './protocol.js';
+import { transact } from './pipe.js';
 import { DIG_TRIG_DEFAULT, DIG_TRIG_RANGE, HAP, HAPTIC_STYLES, HD_PAD_RANGE, PAD_TICK_LABELS, RUMBLE_RANGE, clickDb, jc2El } from './types.js';
 import { makeStepper } from './stepper.js';
 import { makeOnOff } from './onoff.js';
@@ -35,26 +36,25 @@ const j2Hap = k => J2I.HAP + k;
 // the Switch type's starting values (firmware g_typeDefault / kTypeHaptic defaults), for the "(default)" marks
 const J2_DFLT = {rumble:100, click:26, tickGain:11, hdPad:100};
 
-const j2Sleep = ms => new Promise(r => setTimeout(r, ms));
 function j2Take(p){
   if(!p || p[0] !== 1 || p.length < 2 + p[1]) return false;
   S.jc2Set = Array.from(p.slice(2, 2 + p[1]));
   jc2SetApply();
   return true;
 }
-async function j2Op(bytes){
+// raw: the caller already holds the pipe (a backup export)
+async function j2Op(bytes, raw){
   if(!jc2SetCapable()) return false;
-  for(let i = 0; i < 60 && (S.inflight || S.rfBusy || S.fieldBusy); i++) await j2Sleep(5);
-  S.fieldBusy = true;
-  try{
+  const run = async () => {
     await send(bytes);
     const ok = j2Take(await readFrame(0xBD, 2, 384));
     if(!ok) log("Joy-Con 2 settings: no answer from the puck");
     return ok;
-  }catch(e){ log("Joy-Con 2 settings err: " + e.message); return false; }
-  finally{ S.fieldBusy = false; }
+  };
+  try{ return await (raw ? run() : transact(run)); }
+  catch(e){ log("Joy-Con 2 settings err: " + e.message); return false; }
 }
-export const jc2SetLoad = () => j2Op([0x47]);
+export const jc2SetLoad = raw => j2Op([0x47], raw);
 export const jc2SetSend = (field, v) => {
   const id = psJc2Field(field);
   return id !== null ? psSet(PS_JC2, psCtx().prof, id, v) : j2Op([0x46, field, v & 0xff]);

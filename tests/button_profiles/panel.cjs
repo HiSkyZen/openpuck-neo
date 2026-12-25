@@ -297,7 +297,8 @@ async function $reset(){await document.querySelector('#mapReset').onclick();awai
 
 // Lizard profiles: a strip above the bindings editor; the bindings go through the lizard ops
 const {lzV2Load,lzV2Add,lzV2Save,lzV2Reset}=await mod('lizard.js');
-const idle=async()=>{await settle();for(let i=0;i<100&&(S.lizardBusy||S.fieldBusy);i++)await settle();};
+const {pipeBusy}=await mod('pipe.js');
+const idle=async()=>{await settle();for(let i=0;i<100&&(S.lizardBusy||pipeBusy());i++)await settle();};
 const lzBox=document.querySelector('#lizardCard .prof-lz'),lzTabs=[...lzBox.querySelectorAll('.slot-tab')];
 const lzBtn=t=>[...lzBox.querySelectorAll('button')].find(b=>b.textContent===t);
 const lzDots=()=>lzTabs.map(b=>b.querySelector('.active-dot').style.display!=='none');

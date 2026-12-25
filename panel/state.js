@@ -11,7 +11,6 @@ export const S = {
   blobSeen:false,
   // Pipe owners: each pauses the status-blob poll while it holds the shared bulk endpoint.
   polling:false, capturing:false, backupBusy:false, flightBusy:false, lizardBusy:false, rfBusy:false,
-  inflight:false, fieldBusy:false,
   // A ReversePuck CONTROLLER dongle (28DE:1302) speaks a REDUCED subset of this protocol: no status blob /
   // lizard / config, just a paired-pucks list (0xAC) plus the identical firmware-update + DFU ops. When true,
   // the panel shows the controller UI (manage paired pucks + flash) and skips every puck-only poll.

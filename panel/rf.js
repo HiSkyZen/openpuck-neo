@@ -1,7 +1,8 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log, N, setNote } from './util.js';
-import { readFrame, send, waitIdle } from './protocol.js';
+import { readFrame, send } from './protocol.js';
+import { transact } from './pipe.js';
 
 // ---- RF recovery / journal status ----
 // One entry per control carrying data-rf-help: [name, description]. The Hop / Startup / On controls are rebuilt
@@ -283,10 +284,11 @@ async function writeRfChannelSet(bits){
     if(!(await waitRfUiIdle())) return;
     S.rfBusy=true;
     try{
-      await waitIdle(); if(!S.dev) return;
-      await send([0x2B,...rfMaskBytes(bits)]);
-      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
-      S.rfLastRefresh=Date.now();
+      await transact(async()=>{
+        await send([0x2B,...rfMaskBytes(bits)]);
+        const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
+        S.rfLastRefresh=Date.now();
+      });
     }finally{ S.rfBusy=false; }
   }catch(e){ log("RF channel set err: "+e.message); }
   finally{
@@ -388,28 +390,29 @@ async function hopRf(ch){
   S.rfBusy=true;
   let terminal=false, sawStatus=false;
   try{
-    await waitIdle(); if(!S.dev) return;
-    await send([0x02,99,ch]);
-    let p=await readFrame(0xAD,13, 384);
-    for(let i=0;i<1200&&S.dev;i++){
-      if(p){
-        sawStatus=true;
-        const current=p[2], target=p[3], flags=p[1];
-        const phase=p[rfTail(p)];
-        const handoff=!!(flags&16);
-        applyRfStatus(p);
-        if(current===ch && !handoff && phase===0){ terminal=true; break; }
-        if(handoff) rfHopSawHandoff=true;
-        // Terminate promptly when firmware reports handoff concluded without
-        // adopting the requested channel, or if the request never admitted.
-        if(!handoff && phase===0 && rfHopSawHandoff){ terminal=true; break; }
-        if(!handoff && phase===0 && !target && i>=10){ terminal=true; break; }
+    await transact(async()=>{
+      await send([0x02,99,ch]);
+      let p=await readFrame(0xAD,13, 384);
+      for(let i=0;i<1200&&S.dev;i++){
+        if(p){
+          sawStatus=true;
+          const current=p[2], target=p[3], flags=p[1];
+          const phase=p[rfTail(p)];
+          const handoff=!!(flags&16);
+          applyRfStatus(p);
+          if(current===ch && !handoff && phase===0){ terminal=true; break; }
+          if(handoff) rfHopSawHandoff=true;
+          // Terminate promptly when firmware reports handoff concluded without
+          // adopting the requested channel, or if the request never admitted.
+          if(!handoff && phase===0 && rfHopSawHandoff){ terminal=true; break; }
+          if(!handoff && phase===0 && !target && i>=10){ terminal=true; break; }
+        }
+        await new Promise(resolve=>setTimeout(resolve,50));
+        await send([0x02,97,rfNextPageArg()]);
+        p=await readFrame(0xAD,13, 384);
       }
-      await new Promise(resolve=>setTimeout(resolve,50));
-      await send([0x02,97,rfNextPageArg()]);
-      p=await readFrame(0xAD,13, 384);
-    }
-    if(sawStatus) S.rfLastRefresh=Date.now();
+      if(sawStatus) S.rfLastRefresh=Date.now();
+    });
   }catch(e){
     $("#rfHandoffStatus").textContent=`Hop error · Ch ${ch}`;
     log("RF hop err: "+e.message);
@@ -426,10 +429,11 @@ async function manualStartupRf(ch){
   if(!(await waitRfUiIdle())) return;
   S.rfBusy=true;
   try{
-    await waitIdle(); if(!S.dev) return;
-    await send([0x02,100,ch]);
-    const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
-    S.rfLastRefresh=Date.now();
+    await transact(async()=>{
+      await send([0x02,100,ch]);
+      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
+      S.rfLastRefresh=Date.now();
+    });
   }catch(e){ log("RF startup err: "+e.message); }
   finally{ S.rfBusy=false; }
 }
@@ -440,10 +444,11 @@ export async function manualJournalBuilderRf(){
     if(!(await waitRfUiIdle())) return;
     S.rfBusy=true;
     try{
-      await waitIdle(); if(!S.dev) return;
-      await send([0x02,101,0]);
-      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
-      S.rfLastRefresh=Date.now();
+      await transact(async()=>{
+        await send([0x02,101,0]);
+        const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
+        S.rfLastRefresh=Date.now();
+      });
     }catch(e){ log("RF journal builder cancel err: "+e.message); }
     finally{ S.rfBusy=false; }
     return;
@@ -464,25 +469,26 @@ export async function manualJournalBuilderRf(){
   S.rfBusy=true;
   let sawStatus=false;
   try{
-    await waitIdle(); if(!S.dev) return;
-    await send([0x02,101,1]);
-    // Latch the Start button until firmware positively reports either an
-    // active Builder phase or a terminal failure. This closes the duplicate
-    // Start window while the first RF-status response is still propagating.
-    for(let i=0;i<20&&S.dev&&rfBuilderStartPending;i++){
-      const p=await readFrame(0xAD,13, 384);
-      if(p){ sawStatus=true; applyRfStatus(p); }
-      if(!rfBuilderStartPending) break;
-      await new Promise(resolve=>setTimeout(resolve,100));
-      await send([0x02,97,rfNextPageArg()]);
-    }
-    if(rfBuilderStartPending){
-      rfBuilderStartPending=false;
-      $("#rfBuilderStatus").textContent=sawStatus?"Start outcome unknown · waiting for RF status":"Start status unavailable";
-      $("#rfBuilder").textContent="Test all channels";
-      syncRfBuilderDisabled();
-    }
-    if(sawStatus) S.rfLastRefresh=Date.now();
+    await transact(async()=>{
+      await send([0x02,101,1]);
+      // Latch the Start button until firmware positively reports either an
+      // active Builder phase or a terminal failure. This closes the duplicate
+      // Start window while the first RF-status response is still propagating.
+      for(let i=0;i<20&&S.dev&&rfBuilderStartPending;i++){
+        const p=await readFrame(0xAD,13, 384);
+        if(p){ sawStatus=true; applyRfStatus(p); }
+        if(!rfBuilderStartPending) break;
+        await new Promise(resolve=>setTimeout(resolve,100));
+        await send([0x02,97,rfNextPageArg()]);
+      }
+      if(rfBuilderStartPending){
+        rfBuilderStartPending=false;
+        $("#rfBuilderStatus").textContent=sawStatus?"Start outcome unknown · waiting for RF status":"Start status unavailable";
+        $("#rfBuilder").textContent="Test all channels";
+        syncRfBuilderDisabled();
+      }
+      if(sawStatus) S.rfLastRefresh=Date.now();
+    });
   }catch(e){
     rfBuilderStartPending=false;
     $("#rfBuilder").textContent="Test all channels";
@@ -497,10 +503,11 @@ export async function clearJournalRf(){
   if(!(await waitRfUiIdle())) return;
   S.rfBusy=true;
   try{
-    await waitIdle(); if(!S.dev) return;
-    await send([0x02,113,1]);
-    const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
-    S.rfLastRefresh=Date.now();
+    await transact(async()=>{
+      await send([0x02,113,1]);
+      const p=await readFrame(0xAD,13, 384); if(p) applyRfStatus(p);
+      S.rfLastRefresh=Date.now();
+    });
   }catch(e){ log("RF journal clear err: "+e.message); }
   finally{ S.rfBusy=false; }
 }
@@ -521,39 +528,40 @@ export async function manualSurveyRf(){
   const startGeneration=rfSurveyLockGeneration;
   let sawSurvey=false, sawStatus=false, terminal=false;
   try{
-    await waitIdle(); if(!S.dev) return;
-    await send([0x02,98,1]);
-    // A successful request is reflected immediately as pending/running in the
-    // dedicated RF-status frame. Poll faster than the 100-ms scanner step so
-    // per-channel progress and retries remain visible.
-    for(let i=0;i<400&&S.dev;i++){
-      const p=await readFrame(0xAD,13, 384);
-      if(p){
-        sawStatus=true;
-        const flags=p[1], running=!!(flags&1), pending=!!(flags&2);
-        const generation=p[7]|(p[8]<<8);
-        applyRfStatus(p);
-        if(running||pending) sawSurvey=true;
-        if(rfSurveyFailure){ terminal=true; break; }
-        if(!running&&!pending&&generation!==startGeneration){ terminal=true; break; }
-        if(!running&&!pending&&!sawSurvey&&i>=2){
+    await transact(async()=>{
+      await send([0x02,98,1]);
+      // A successful request is reflected immediately as pending/running in the
+      // dedicated RF-status frame. Poll faster than the 100-ms scanner step so
+      // per-channel progress and retries remain visible.
+      for(let i=0;i<400&&S.dev;i++){
+        const p=await readFrame(0xAD,13, 384);
+        if(p){
+          sawStatus=true;
+          const flags=p[1], running=!!(flags&1), pending=!!(flags&2);
+          const generation=p[7]|(p[8]<<8);
+          applyRfStatus(p);
+          if(running||pending) sawSurvey=true;
+          if(rfSurveyFailure){ terminal=true; break; }
+          if(!running&&!pending&&generation!==startGeneration){ terminal=true; break; }
+          if(!running&&!pending&&!sawSurvey&&i>=2){
+            rfSurveyLockActive=false;
+            $("#rfSurveyState").textContent="Survey not started · RF workflow busy";
+            terminal=true;
+            break;
+          }
+        }
+        await new Promise(resolve=>setTimeout(resolve,50));
+        await send([0x02,97,rfNextPageArg()]);
+      }
+      if(!terminal){
+        if(S.rfSurveyRunning||S.rfSurveyPending) $("#rfSurveyState").textContent=S.rfSurveyRunning?"Survey still active":"Survey queued";
+        else if(!sawStatus){
           rfSurveyLockActive=false;
-          $("#rfSurveyState").textContent="Survey not started · RF workflow busy";
-          terminal=true;
-          break;
+          $("#rfSurveyState").textContent="Survey status unavailable";
         }
       }
-      await new Promise(resolve=>setTimeout(resolve,50));
-      await send([0x02,97,rfNextPageArg()]);
-    }
-    if(!terminal){
-      if(S.rfSurveyRunning||S.rfSurveyPending) $("#rfSurveyState").textContent=S.rfSurveyRunning?"Survey still active":"Survey queued";
-      else if(!sawStatus){
-        rfSurveyLockActive=false;
-        $("#rfSurveyState").textContent="Survey status unavailable";
-      }
-    }
-    if(sawStatus) S.rfLastRefresh=Date.now();
+      if(sawStatus) S.rfLastRefresh=Date.now();
+    });
   }catch(e){
     rfSurveyLockActive=false;
     $("#rfSurveyState").textContent="Survey error";
@@ -566,20 +574,21 @@ export async function manualSurveyRf(){
   }
 }
 export async function refreshRfStatus(survey=false){
-  if(!S.dev||S.isDongle||!S.rfCapable||S.rfBusy||S.fieldBusy) return;
+  if(!S.dev||S.isDongle||!S.rfCapable||S.rfBusy) return;
   S.rfBusy=true;
   try{
-    await waitIdle(); if(!S.dev) return;
-    await send([0x02,survey?98:97,1]);
-    // v2 pages the channel rows: fetch the remaining pages so the table is whole
-    let p=await readFrame(0xAD,13, 384);
-    for(let page=1;p;page++){
-      applyRfStatus(p);
-      if(p[0]!==2||p[13]+p[14]>=p[5]||page>=8) break;
-      await send([0x02,97,page+1]);
-      p=await readFrame(0xAD,13, 384);
-    }
-    S.rfLastRefresh=Date.now();
+    await transact(async()=>{
+      await send([0x02,survey?98:97,1]);
+      // v2 pages the channel rows: fetch the remaining pages so the table is whole
+      let p=await readFrame(0xAD,13, 384);
+      for(let page=1;p;page++){
+        applyRfStatus(p);
+        if(p[0]!==2||p[13]+p[14]>=p[5]||page>=8) break;
+        await send([0x02,97,page+1]);
+        p=await readFrame(0xAD,13, 384);
+      }
+      S.rfLastRefresh=Date.now();
+    });
   }catch(e){ log("RF status err: "+e.message); }
   finally{ S.rfBusy=false; }
 }
@@ -596,7 +605,7 @@ export function rfBackupSnapshot(){
   }
   return snap;
 }
-// Writes a backed-up enabled-channel mask. The caller holds the transport (S.backupBusy); returns false when
+// Writes a backed-up enabled-channel mask. The caller holds the pipe; returns false when
 // the puck can't take it (no v2 RF status, or the journal builder is running and refuses the write).
 export async function rfRestoreEnabled(mask){
   if(!S.rfCapable || !rfEnabled || S.rfBuilderActive) return false;

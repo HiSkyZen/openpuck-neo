@@ -1,6 +1,7 @@
 import { S } from './state.js';
 import { $, log } from './util.js';
-import { send } from './protocol.js';
+import { command, readIn, send } from './protocol.js';
+import { transact } from './pipe.js';
 
 function fmtCapEntry(e,maxMs){
   const hex=e.bytes.map(x=>x.toString(16).padStart(2,"0")).join(" ");
@@ -27,13 +28,12 @@ function renderCap(){
 async function drainTick(){
   if(!S.dev||draining) return; draining=true;
   let acc=new Uint8Array(0);
-  try{
+  try{ await transact(async()=>{
     await send([0x06]);
     let done=false, guard=0;
     while(!done && guard++<400){
-      const r=await S.dev.transferIn(S.epIn,64);
-      if(r.status!=="ok") break;
-      const d=new Uint8Array(r.data.buffer);
+      const d=await readIn(64,1500);
+      if(!d) break;
       const m=new Uint8Array(acc.length+d.length); m.set(acc); m.set(d,acc.length); acc=m;
       let i=0;
       while(i<acc.length){
@@ -49,7 +49,7 @@ async function drainTick(){
       }
       acc=acc.slice(i);
     }
-  }catch(e){ log("drain err: "+e.message); }
+  }); }catch(e){ log("drain err: "+e.message); }
   draining=false;
   if(liveTimer){ const el=$("#capOut"); const atBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-4; renderCap(); if(atBottom) el.scrollTop=el.scrollHeight; }
 }
@@ -58,13 +58,13 @@ export async function startCapture(){
   S.capturing=true; capLines=[];
   $("#capOut").textContent="(dumping ring from boot, then live — press Stop when done)";
   $("#capStart").disabled=true; $("#capStop").disabled=false;
-  await send([0x05,1]);
+  await command([0x05,1]);
   liveTimer=setInterval(drainTick,100);
 }
 export async function stopCapture(){
   if(liveTimer){ clearInterval(liveTimer); liveTimer=null; }
   await drainTick();
-  try{ await send([0x05,0]); }catch(e){}
+  try{ await command([0x05,0]); }catch(e){}
   S.capturing=false;
   $("#capStart").disabled=false; $("#capStop").disabled=true;
   renderCap(); log(`capture stopped — ${capLines.length} entries`);

@@ -1,6 +1,7 @@
 import { S } from './state.js';
 import { $, fmtDur, log } from './util.js';
-import { send } from './protocol.js';
+import { readIn, send } from './protocol.js';
+import { transact } from './pipe.js';
 
 export function renderHangLog(){
   const out=$("#hangOut"), sum=$("#hangSummary"); if(!out) return;
@@ -74,13 +75,12 @@ export async function loadFlightTrail(){
   $("#flightSummary").textContent="loading…";
   flightHdr=null; flightEvents=[];
   const STAGE_NAMES=["webusb","ctrl.task","serial","rfdiag","rflink","haptic","led","usbmount","usbtx","save"];
-  try{
+  try{ await transact(async()=>{
     let restart=true, done=false, guard=0, acc=new Uint8Array(0);
     while(!done && guard++<600){
       await send([0x10, restart?1:0]); restart=false;
-      const r=await S.dev.transferIn(S.epIn,192);
-      if(r.status!=="ok") break;
-      const d=new Uint8Array(r.data.buffer);
+      const d=await readIn(192,1500);
+      if(!d) break;
       const m=new Uint8Array(acc.length+d.length); m.set(acc); m.set(d,acc.length); acc=m;
       let i=0;
       while(i<acc.length){
@@ -104,7 +104,7 @@ export async function loadFlightTrail(){
       }
       acc=acc.slice(i);
     }
-  }catch(e){ log("flight err: "+e.message); }
+  }); }catch(e){ log("flight err: "+e.message); }
   S.flightBusy=false;
   renderFlight(STAGE_NAMES);
 }

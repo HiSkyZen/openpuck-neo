@@ -1,7 +1,8 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { log } from './util.js';
-import { readFrame, readIn, send, waitIdle } from './protocol.js';
+import { readFrame, readIn, send } from './protocol.js';
+import { transact } from './pipe.js';
 import { glyphSelect } from './glyphselect.js';
 import { iconEl } from './icons.js';
 import { lizardProfileSel } from './profiles.js';
@@ -273,10 +274,10 @@ export async function lzV2Load(){
 	if(S.lizardBusy||!S.dev)return;
 	S.lizardBusy=true;
 	try{
-		// runs from the first status blob, while that poll is still reading its Switch frame: wait for the pipe
-		await waitIdle();
-		const ops=lzV2Ops();
-		S.lizardBindings=await lzV2ReadMap(lzPanelV2()?ops.dump:0x11);
+		// runs from the first status blob, while that poll is still reading its Switch frame: queued behind it
+		const map=await transact(()=>lzV2ReadMap(lzPanelV2()?lzV2Ops().dump:0x11));
+		if(!map) return;
+		S.lizardBindings=map;
 		lzV2Render(); lzSetDirty(false);
 		const st=document.getElementById("lzStatus");
 		if(st)st.textContent="loaded "+S.lizardBindings.length+" binding(s)"+(lzPanelV2()?" · map v2":" · legacy map");
@@ -311,6 +312,7 @@ export async function lzV2Save(){
 		if(!v2&&S.lizardBindings.some(b=>lzHasRStickVirtual(b.trig)||lzHasRStickVirtual(b.hold)))
 			throw new Error("R-stick directions require firmware protocol v20+");
 		const count=Math.min(LZ_MAX,S.lizardBindings.length);
+		const map=await transact(async()=>{
 		await send([0x13,count]);
 		for(let i=0;i<count;i++){
 			const b=S.lizardBindings[i], cmd=[v2?ops.set:0x12,i,b.outType||0];
@@ -319,7 +321,10 @@ export async function lzV2Save(){
 			else{lzWriteLE(cmd,lzV2MaskToLegacy(b.trig),4);lzWriteLE(cmd,lzV2MaskToLegacy(b.hold),4);}
 			await send(cmd);
 		}
-		S.lizardBindings=await lzV2ReadMap(v2?ops.save:0x14);
+		return lzV2ReadMap(v2?ops.save:0x14);
+		});
+		if(!map) return;
+		S.lizardBindings=map;
 		lzV2Render(); lzSetDirty(false);
 		const st=document.getElementById("lzStatus"); if(st)st.textContent="saved "+count+" binding(s)";
 	}catch(e){const st=document.getElementById("lzStatus");if(st)st.textContent="save failed: "+e.message;log("lizard save failed: "+e.message);}
@@ -331,10 +336,9 @@ export async function lzV2Reset(){
 	if(!confirm(i18nDialog("Reset "+(prof===null?"the Lizard map":"Lizard profile "+(prof+1))+" to the built-in defaults? This saves to the puck immediately; your bindings are lost."))) return;
 	S.lizardBusy=true;
 	try{
-		// runs from the first status blob, while that poll is still reading its Switch frame: wait for the pipe
-		await waitIdle();
-		const ops=lzV2Ops();
-		S.lizardBindings=await lzV2ReadMap(lzPanelV2()?ops.reset:0x15);
+		const map=await transact(()=>lzV2ReadMap(lzPanelV2()?lzV2Ops().reset:0x15));
+		if(!map) return;
+		S.lizardBindings=map;
 		lzV2Render(); lzSetDirty(false);
 		const st=document.getElementById("lzStatus");if(st)st.textContent="reset to defaults";
 	}catch(e){log("lizard reset failed: "+e.message);}

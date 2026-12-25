@@ -8,6 +8,7 @@ import { lzV2Load } from './lizard.js';
 import { profilesDrain } from './profiles.js';
 import { jc2SetLoad } from './jc2set.js';
 import { cloneRender } from './backup.js';
+import { STALE, pipeBusy, pipeReset, pipeStale, transact } from './pipe.js';
 
 let ifNum=0;
 
@@ -20,6 +21,7 @@ async function openDevice(d){
     S.dev=d;
     S.blobSeen=false;
     pendingInRead=null;
+    pipeReset(); // whatever was queued for an earlier connection does not run on this one
     await S.dev.open();
     if(S.dev.configuration===null) await S.dev.selectConfiguration(1);
     let found=null;
@@ -46,7 +48,7 @@ async function openDevice(d){
     log(`connected — ${kind} ${S.dev.serialNumber||"?"} (VID ${S.dev.vendorId.toString(16)} PID ${S.dev.productId.toString(16)} iface ${ifNum})`);
     // resume a stability test across the reset: re-arm the firmware buzz and start timing the next run
     // (puck-only: the dongle has no stability-test / haptic path)
-    if(S.stabArmed && !S.isDongle){ await send([0x0F,1]); S.stabStart=Date.now(); log("stability test resumed — timing next run"); }
+    if(S.stabArmed && !S.isDongle){ await command([0x0F,1]); S.stabStart=Date.now(); log("stability test resumed — timing next run"); }
     updateStabUI();
     // The lizard-map dump (0x11 -> 0xAA) is loaded LAZILY, gated on the firmware advertising v16+ (see
     // applyBlob). Older firmware (every pre-lizard build, including the v15 updater builds) silently drops
@@ -93,7 +95,7 @@ function onGone(){
   window._flightAuto=false; // re-arm the one-shot flight-trail auto-load for the next reconnect
   window._wedgeEp=false; window._wedgePeak=0; // re-arm the live wedge logger for the next wedge episode
   window._lastBlobTs=0; window._hbLostEp=false; // re-arm the heartbeat watchdog (don't fire on a stale pre-reset timestamp)
-  S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; S.selectedMainline=null; S.cap=0; S.cap2=0; S.cap3=0; S.cap4=0; pendingInRead=null; // re-default the config tab to the mode on next connect
+  S.polling=false; S.dev=null; S.blobSeen=false; S.tabInited=false; S.selectedMainline=null; S.cap=0; S.cap2=0; S.cap3=0; S.cap4=0; pendingInRead=null; pipeReset(); // re-default the config tab to the mode on next connect
   // the next device may be a different puck: its profiles are read afresh
   S.profiles=S.profiles.map(()=>null); S.profileSel=[]; S.profileLoadDue.clear(); S.gesture=null; S.jc2Set=null; S.jc2SetDue=false;
   const preSel=$("#ledPreset"); if(preSel) preSel.value="default";
@@ -107,18 +109,28 @@ function onGone(){
   let tries=0;
   const iv=setInterval(async()=>{ if(S.dev||tries++>40){ clearInterval(iv); return; } if(await autoConnect()) clearInterval(iv); }, 500);
 }
-// true once the bytes reached the puck
+// true once the bytes reached the puck. Call it inside a transaction (pipe.js); command() is the one-shot form.
+const OUT_TIMEOUT_MS = 5000;
 export async function send(bytes){
+  if(pipeStale()) throw new Error(STALE);
   if(!S.dev) return false;
-  try{ await S.dev.transferOut(S.epOut, new Uint8Array(bytes)); return true; }
-  catch(e){ log("write err: "+e.message); return false; }
+  let timer;
+  try{
+    await Promise.race([S.dev.transferOut(S.epOut, new Uint8Array(bytes)),
+      new Promise((_, rej)=>{ timer=setTimeout(()=>rej(new Error("timed out")), OUT_TIMEOUT_MS); })]);
+    return true;
+  }catch(e){ log("write err: "+e.message); return false; }
+  finally{ clearTimeout(timer); }
 }
+// one write that reads no reply (or leaves it to be skipped), queued like every exchange
+export async function command(bytes){ return !!(await transact(()=>send(bytes))); }
 let pendingInRead = null;
 // One transferIn at a time, shared by every reader of the IN pipe: a read that times out stays pending and is
 // handed to the next caller, so the reply it eventually gets is never lost to an orphaned transfer. Returns the
 // bytes, or null on timeout; throws on a USB error. The default read length covers a whole v31 status blob
 // (262 B), so a pending read can never split it across transfers.
 export async function readIn(readLen, timeoutMs){
+  if(pipeStale()) throw new Error(STALE);
   // Ask for more than the puck's whole 512 B TX FIFO can hold: frames queued back to back (a late status blob and
   // the reply being waited for) arrive as one transfer, and a shorter read split it, dropping the tail frame (the
   // 130 B profile settings frame behind a 262 B blob overran the old 384 B read). The puck ends every transfer
@@ -210,18 +222,18 @@ export function modeCapable(m){ return !!(capsV31().cap & modeCapBit(m)); }
 export function jc2Capable(){ return !!(capsV31().cap2 & CAP2_JC2); }
 // op 0x40 <cmd>: JC2 pairing command (1 = start pairing, 2 = grip pulse). Sent only when WB_CAP2 bit0
 // is set, so an older firmware that would silently drop the op is never sent it.
-export async function jc2PairingTrigger(cmd){ if(!jc2Capable()) return false; return send([0x40, cmd&0xff]); }
+export async function jc2PairingTrigger(cmd){ if(!jc2Capable()) return false; return command([0x40, cmd&0xff]); }
 // op 0x41: request the JC2 status detail; the puck answers with one 0xBA frame (9-byte payload).
-export async function readJc2Status(){ if(!jc2Capable()) return null; await send([0x41]); return readFrame(0xBA, 9, 384); }
+export async function readJc2Status(){ if(!jc2Capable()) return null; return transact(async()=>{ await send([0x41]); return readFrame(0xBA, 9, 384); }); }
 export function hitchCapable(){ return !!(capsV31().cap2 & CAP2_HITCH); }
 // Blob payload byte 256 (firmware frame p[258]): channel moves since the last 0x44 reset, low byte.
 // The UI re-requests readHitchQuality() whenever it changes between polls.
 export function hitchMoveMarker(){ return S.lastP && S.lastP.length>256 && S.lastP[0]>=V31_MIN_VER ? S.lastP[256] : -1; }
 // op 0x43: request the hitch/connection-quality detail; the puck answers with one 0xBB frame
 // (198-byte payload: policy state, per-slot stutter/freeze/delivery numbers, the move log).
-export async function readHitchQuality(){ if(!hitchCapable()) return null; await send([0x43]); return readFrame(0xBB, 198, 384); }
+export async function readHitchQuality(){ if(!hitchCapable()) return null; return transact(async()=>{ await send([0x43]); return readFrame(0xBB, 198, 384); }); }
 // op 0x44: reset the quality counters and the move log (the panel's Reset button).
-export async function resetHitchStats(){ if(!hitchCapable()) return false; return send([0x44]); }
+export async function resetHitchStats(){ if(!hitchCapable()) return false; return command([0x44]); }
 // v23+: the Switch Pro / HD rumble / shortcut settings ride a separate 0xAE frame (op 0x27) because
 // the status blob is already at the 255-byte frame limit. Call after applyBlob so lastP is current.
 async function readSw(){
@@ -231,30 +243,26 @@ async function readSw(){
   if(s) applySw(s);
 }
 export async function refresh(){
-  if(!S.dev||S.inflight||S.capturing||S.backupBusy||S.flightBusy||S.lizardBusy||S.rfBusy||S.fieldBusy) return; S.inflight=true;
-  // try/finally: an exception anywhere in here (applyBlob included) must never leave inflight latched true --
-  // that would silently kill all future polls and read as a fake "heartbeat lost".
+  // the poll yields: anything queued or running goes first, and a capture keeps the pipe to itself between drains
+  if(!S.dev||S.capturing||pipeBusy()) return;
   try{
-    if(S.isDongle){ await send([0x01]); const p=await readFrame(0xAC, 3, 384); if(p) applyDongleStatus(p); }
-    else { await send([0x01]); const p=await readBlob(); if(p){ applyBlob(p); await readSw(); } }
+    await transact(async()=>{
+      if(S.isDongle){ await send([0x01]); const p=await readFrame(0xAC, 3, 384); if(p) applyDongleStatus(p); }
+      else { await send([0x01]); const p=await readBlob(); if(p){ applyBlob(p); await readSw(); } }
+    });
   }
   catch(e){ log("refresh err: "+e.message); }
-  finally{ S.inflight=false; }
 }
-// let any in-flight poll read settle before we drive the shared endpoints ourselves
-export async function waitIdle(){ for(let i=0;i<60 && S.inflight;i++) await new Promise(r=>setTimeout(r,5)); }
 export async function setField(field,value){
   if(!S.dev) return;
-  for(let i=0; i<60 && (S.inflight || S.rfBusy || S.fieldBusy); i++) await new Promise(r=>setTimeout(r,5));
-  S.fieldBusy=true;
   try{
-    await send([0x02, field, value&0xff]);
-    const p=await readBlob();
-    if(p){ applyBlob(p); await readSw(); }
+    await transact(async()=>{
+      await send([0x02, field, value&0xff]);
+      const p=await readBlob();
+      if(p){ applyBlob(p); await readSw(); }
+    });
   }catch(e){
     log("setField err: "+e.message);
-  }finally{
-    S.fieldBusy=false;
   }
 }
 export async function startPolling(){
