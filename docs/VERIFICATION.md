@@ -1,6 +1,6 @@
 # Hardware verification status and known limits
 
-Host test suites (`tests/*/run.py`) and firmware builds run in CI, but host tests do not replace physical hardware testing. This page records which modes have been verified on real hardware, known limits, and features that still await hardware confirmation. For sealed-puck recovery paths, see [RECOVERY.md](RECOVERY.md).
+Host test suites (`tests/*/run.py`) and firmware builds run in CI, but host tests do not replace physical hardware testing. This page records which modes have been verified on real hardware, known limits, and features that still await hardware confirmation. For sealed-puck recovery paths, see [RECOVERY.md](RECOVERY.md). Modes inherited from upstream OpenPuck (0-13) count as Verified because they work on hardware there (mode 13 passed authentication on a real PS5 with a P5 NEX Plus adapter). A single-HID variant follows its base mode on a PC.
 
 ## Per-mode verification status
 
@@ -10,18 +10,18 @@ Mode IDs match `OpenPuck/config.h`.
 |---|---|---|---|---|
 | 0 | Steam | yes | Verified | Puck protocol for Steam Input; keyboard/mouse fallback without Steam. Only mode supporting in-panel firmware updates. |
 | 1 | Xbox 360 (PC) | yes | Verified | PC XInput controller with right-trackpad mouse. |
-| 2 | Switch HORIPAD | yes | Unverified | Basic Switch buttons and sticks; no gyro or rumble. |
-| 3 | Lizard | yes | Unverified | Keyboard and mouse even while Steam runs. |
-| 4 | Switch Pro | yes | Unverified | Gyro and HD rumble. |
-| 5 | DualSense | yes | Unverified | Gyro, touchpad, 4-channel USB audio haptics, controller speaker. |
-| 6 | DualShock 4 | yes | Unverified | Gyro and touchpad. |
-| 7 | DualSense (single HID) | no | Unverified | Single-HID PC personality; one controller; disconnects panel. |
-| 8 | DualShock 4 (single HID) | no | Unverified | Single-HID PC personality; one controller; disconnects panel. |
-| 9 | DualShock 3 / PS3 | no | Unverified | Motion and rumble for PS3; disconnects panel. |
-| 10 | Original Xbox | yes | Unverified | Controller S for Original Xbox. |
-| 11 | DirectInput | yes | Unverified | Two joysticks exposing all analog axes; input only. |
-| 12 | SInput | yes | Unverified | Open SDL-native protocol (requires SDL 3.4+ / current Steam). |
-| 13 | DualSense console (PS5) | no | Unverified | Requires MAX3421E adapter and P5General auth adapter ([PS5_AUTH.md](PS5_AUTH.md)); disconnects panel. |
+| 2 | Switch HORIPAD | yes | Verified | Basic Switch buttons and sticks; no gyro or rumble. |
+| 3 | Lizard | yes | Verified | Keyboard and mouse even while Steam runs. |
+| 4 | Switch Pro | yes | Verified | Gyro and HD rumble. |
+| 5 | DualSense | yes | Verified | Gyro, touchpad, 4-channel USB audio haptics, controller speaker. |
+| 6 | DualShock 4 | yes | Verified | Gyro and touchpad. |
+| 7 | DualSense (single HID) | no | Verified | Single-HID PC personality; one controller; disconnects panel. |
+| 8 | DualShock 4 (single HID) | no | Verified | Single-HID PC personality; one controller; disconnects panel. |
+| 9 | DualShock 3 / PS3 | no | Verified | Motion and rumble for PS3; disconnects panel. |
+| 10 | Original Xbox | yes | Verified | Controller S for Original Xbox. |
+| 11 | DirectInput | yes | Verified | Two joysticks exposing all analog axes; input only. |
+| 12 | SInput | yes | Verified | Open SDL-native protocol (requires SDL 3.4+ / current Steam). |
+| 13 | DualSense console (PS5) | no | Verified | Requires MAX3421E adapter and P5General auth adapter ([PS5_AUTH.md](PS5_AUTH.md)); disconnects panel. |
 | 14 | Joy-Con 2 (BLE) | yes | Verified | Core BLE mode verified on hardware; HD Rumble 2 remains unverified ([JOYCON2_BLE_MODE.md](JOYCON2_BLE_MODE.md)). |
 | 15 | Xbox 360 console | no | Verified (PC only) | Verified on a PC only; acceptance by a real Xbox 360 console is NOT verified ([XBOX360.md](XBOX360.md)); disconnects panel. |
 | 16 | Wake Keyboard | no | Unverified | One-shot BIOS power-on keyboard; returns to previous mode after typing hotkey ([WAKE_MODE.md](WAKE_MODE.md)); disconnects panel. |
@@ -32,9 +32,9 @@ Mode IDs match `OpenPuck/config.h`.
 | 21 | Xbox Elite Series 2 (GIP) | no | Partially verified | Works on hardware; not every Elite feature confirmed ([XBOX_GIP.md](XBOX_GIP.md)); disconnects panel. |
 | 22 | DualSense Edge | yes | Unverified | Gyro, split trackpad, Fn buttons, paddles, and USB audio. |
 | 23 | DualSense Edge (single HID) | no | Unverified | Single-HID Edge with USB audio; one controller; disconnects panel. |
-| 24 | Xbox Series X\|S (single HID) | no | Unverified | GIP data interface alone (one interface instead of three); disconnects panel. |
-| 25 | Xbox Elite Series 2 (single HID) | no | Unverified | GIP data interface alone (one interface instead of three); disconnects panel. |
-| 26 | NSO GameCube Controller (USB) | no | Unverified | Wired `057E:2073` for Switch 2 ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
+| 24 | Xbox Series X\|S (single HID) | no | Verified (PC only) | GIP data interface alone (one interface instead of three); disconnects panel. |
+| 25 | Xbox Elite Series 2 (single HID) | no | Partially verified (PC only) | GIP data interface alone (one interface instead of three); disconnects panel. |
+| 26 | NSO GameCube Controller (USB) | no | Partially verified (PC only) | Wired `057E:2073` for Switch 2 ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
 | 27 | NSO GameCube Controller (Bluetooth) | yes | Unverified | NSO GameCube Controller over Bluetooth ([NINTENDO_MODES.md](NINTENDO_MODES.md)). |
 
 ## Known limits
@@ -56,7 +56,7 @@ The following subsystems pass host tests (`tests/*/run.py`) and firmware compila
 | Elite Series 2 features (mode 21) | Full Xbox Accessories app profile write/commit round-trips, shift slot B, stick/trigger curves, and Quick Access + Start profile stepping | Edit profiles in the Xbox Accessories app, commit, power-cycle, and step profiles with Quick Access + Start |
 | Gyro gates, dampening, and Lizard gyro mouse | Grip-sense gyro gating (ALWAYS/EITHER/BOTH/LEFT/RIGHT), button-group dampening and release-hold timing, Lizard gyro mouse steering styles (yaw/roll/player-space) and tilted-grip player-space | Test in DS4/DS5/Switch modes with a host gyro viewer, and in Lizard mode on a desktop aim test |
 | RF hitch-aware channel moves | Hitch moves under real Wi-Fi congestion (opt-in, default off), two-controller cohort stats, `0x43`/`0x44` (`0xBB`) quality readout on the Advanced page | Enable hitch moves next to active Wi-Fi traffic; check `0xBB` readout and move log in the panel |
-| Console modes (13, 15, 16) | PS5 P5General auth on a real PS5 (mode 13), Xbox 360 xSM3 auth on a real Xbox 360 (mode 15), BIOS power-on hotkey and optional `WAKE_AUTO_REARM` (mode 16) | Follow [PS5_AUTH.md](PS5_AUTH.md), [XBOX360.md](XBOX360.md), and [WAKE_MODE.md](WAKE_MODE.md) |
+| Console modes (15, 16) | Xbox 360 xSM3 auth on a real Xbox 360 (mode 15), BIOS power-on hotkey and optional `WAKE_AUTO_REARM` (mode 16) | Follow [XBOX360.md](XBOX360.md) and [WAKE_MODE.md](WAKE_MODE.md) |
 | Button binds, macros, and paddle profiles | On-device KEY/MOUSE bind execution, two-button binds, macro timing, Joy-Con 2 binds table, host detection (`/host.bin`), on-controller paddle learn flow, and `/binds.bin` persistence | Bind keys, combos, two-button binds, and macros on the Advanced page; test across reboot and profile switches |
 | Analog pressure and trackpad haptics | Trackpad pressure scale for PS3/Original Xbox analog pressure (fields 164..169); puck-generated trackpad tick spacing and tick strength | Test analog pressure on PS3 / Original Xbox; test non-default tick spacing and click/tick strength sliders |
 | WebUSB v30/v31 cross-version | Older v30 panel against v31 firmware and v31 panel against v30 firmware degrading safely | Connect a v30 panel build to current firmware and current panel to a v30 firmware build |

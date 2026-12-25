@@ -72,7 +72,7 @@ Not in Neo, worth doing (rough priority order):
 Not planned: the Svelte + Skeleton panel rewrite (PR #260), because the panel is a single self-contained page
 built from ES modules and that would replace it wholesale.
 
-## 4. Nintendo modes 17, 18, 19, 26, 27: implemented 2026-12-10, unverified on hardware
+## 4. Nintendo modes 17, 18, 19, 26, 27: implemented 2026-12-10, unverified on real consoles
 
 Done in firmware (details in [NINTENDO_MODES.md](NINTENDO_MODES.md)): Switch 2 Pro Controller (Bluetooth mode 17, wired USB mode 18), GameCube Adapter (wired USB mode 19), and NSO GameCube Controller (wired USB mode 26, Bluetooth mode 27).
 

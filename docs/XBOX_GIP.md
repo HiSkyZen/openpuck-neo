@@ -7,7 +7,8 @@ genuine pad's three). Source: `OpenPuck/mode_xbox_gip.cpp`, `gip_proto.h`, `gip_
 Host tests: `tests/xbox_gip`, `tests/usb_desc`, `tests/odr_classes`.
 
 **Hardware status:** mode 20 (Xbox Series X|S) is verified on real hardware; mode 21 (Elite Series 2) is partially
-verified (works; not every Elite feature confirmed); modes 24 and 25 are unverified on hardware.
+verified (works; not every Elite feature confirmed); mode 24 is verified on a PC (following its base mode 20), and
+mode 25 is partially verified on a PC (like its base mode 21).
 
 **Known limit:** Steam lists the Xbox Series X|S modes (20 and 24) as an "Xbox One" controller. Every GIP mode
 sends a Hello device ID with the `7E ED 8x` prefix, which the Xbox Accessories app requires (without it, the app
