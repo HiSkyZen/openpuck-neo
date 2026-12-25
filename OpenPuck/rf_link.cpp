@@ -738,6 +738,12 @@ static void rfLinkQualityNotePoll(int slot, bool reply)
 		g_linkQualityReplies[slot]++;
 }
 
+// Channel recovery, the ambient survey, the journal and its builder run between polls and have the time, so
+// they are built for size. What a poll or a received frame calls stays at -O2 (outside these blocks), and so
+// does the radio-timed handoff further down.
+#pragma GCC push_options
+#pragma GCC optimize("Os")
+
 static bool rfChannelRecoverySetTarget(uint8_t ch)
 {
 	if (ch != 0u && (ch < 4u || ch > 80u || (ch & 1u)))
@@ -2308,6 +2314,8 @@ static void rfJournalBuilderIdlePulse(uint8_t mask, unsigned long now)
 	g_rfJournalBuilderIdleLastPulseMs = now ? now : 1u;
 }
 
+#pragma GCC pop_options
+
 static void rfJournalBuilderIdleCapture(uint8_t slot, const uint8_t *response,
 					uint8_t responseLen)
 {
@@ -2324,6 +2332,9 @@ static void rfJournalBuilderIdleCapture(uint8_t slot, const uint8_t *response,
 						   ((uint16_t)response[4] << 8);
 	g_rfJournalBuilderIdleValueValidMask |= bit;
 }
+
+#pragma GCC push_options
+#pragma GCC optimize("Os")
 
 static bool rfJournalBuilderIdlePrepare(unsigned long now)
 {
@@ -2994,6 +3005,8 @@ static void rfLinkQualityTask()
 	}
 	rfCohortQualityWindow(liveMask, now);
 }
+
+#pragma GCC pop_options
 
 #define RF_HOP_ACT_DIGITAL 0x01u
 #define RF_HOP_ACT_LSTICK 0x02u
