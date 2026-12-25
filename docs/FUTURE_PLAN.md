@@ -72,13 +72,13 @@ Not in Neo, worth doing (rough priority order):
 Not planned: the Svelte + Skeleton panel rewrite (PR #260), because the panel is a single self-contained page
 built from ES modules and that would replace it wholesale.
 
-## 4. Nintendo modes 17, 18, 19, 26, 27: implemented 2026-12-10, mode 19 unverified on hardware
+## 4. Nintendo modes 17, 18, 19, 26, 27: implemented 2026-12-10, verified on hardware
 
 Done in firmware (details in [NINTENDO_MODES.md](NINTENDO_MODES.md)): Switch 2 Pro Controller (Bluetooth mode 17, wired USB mode 18), GameCube Adapter (wired USB mode 19), and NSO GameCube Controller (wired USB mode 26, Bluetooth mode 27).
 
 Still open:
 
-- Mode 19 (GameCube Adapter) is unverified on hardware and still needs testing on a Switch / Switch 2 / Wii U / Dolphin.
+- Mode 19 (GameCube Adapter) is verified on a Switch 2 and a PC (Dolphin); a Switch and a Wii U are untested.
 - NFC / amiibo (long-term plan), controller firmware update, and headset audio streaming (the Pro 2 USB audio interfaces carry silence) are not supported.
 - Pro Controller 2 USB audio endpoints are `0x08`/`0x88`, not `0x03`/`0x83` (nRF52840 hardware).
 

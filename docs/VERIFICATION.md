@@ -27,7 +27,7 @@ Mode IDs match `OpenPuck/config.h`.
 | 16 | Wake Keyboard | no | Unverified | One-shot BIOS power-on keyboard; returns to previous mode after typing hotkey ([WAKE_MODE.md](WAKE_MODE.md)); disconnects panel. |
 | 17 | Switch 2 Pro Controller (Bluetooth) | yes | Verified | Switch 2 Pro Controller over Bluetooth ([NINTENDO_MODES.md](NINTENDO_MODES.md)). |
 | 18 | Switch 2 Pro Controller (USB) | no | Verified | Wired `057E:2069` with optional USB audio ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
-| 19 | GameCube Adapter | no | Unverified | WUP-028 (`057E:0337`), 4 ports ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
+| 19 | GameCube Adapter | no | Verified | WUP-028 (`057E:0337`), 4 ports ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
 | 20 | Xbox Series X\|S (GIP) | no | Verified | Genuine wired pad over GIP with impulse triggers; listed by Steam as "Xbox One" (see Known limits); disconnects panel ([XBOX_GIP.md](XBOX_GIP.md)). |
 | 21 | Xbox Elite Series 2 (GIP) | no | Partially verified | Works on hardware; not every Elite feature confirmed ([XBOX_GIP.md](XBOX_GIP.md)); disconnects panel. |
 | 22 | DualSense Edge | yes | Verified (PC only) | Gyro, split trackpad, Fn buttons, paddles, and USB audio. |

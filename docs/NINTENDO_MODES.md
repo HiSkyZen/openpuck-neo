@@ -10,7 +10,7 @@ Five firmware modes emulate Nintendo wired USB and Bluetooth LE controllers:
 | 26 | NSO GameCube Controller | Wired USB | `057E:2073` | Switch 2 |
 | 27 | NSO GameCube Controller (Bluetooth) | Bluetooth LE | — | Switch 2 |
 
-**Hardware status:** modes 17, 18, 26, and 27 are verified on hardware. Mode 19 (GameCube Adapter) is still unverified on hardware.
+**Hardware status:** all five modes are verified on hardware. Mode 19 (GameCube Adapter) was tested on a Switch 2 and on a PC with Dolphin.
 
 ## Safety and the panel
 
@@ -91,7 +91,6 @@ All tests are host tests (no hardware required):
 
 ## Not implemented / open
 
-- Mode 19 (GameCube Adapter) is unverified on hardware.
 - NFC / amiibo (long-term plan), controller firmware update, and headset audio streaming (the Pro 2 USB audio interfaces exist when enabled, but carry silence) are not supported.
 - Pro Controller 2 USB audio endpoints are `0x08`/`0x88`, not `0x03`/`0x83` (nRF52840 hardware).
 
