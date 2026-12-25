@@ -1056,9 +1056,11 @@ bool hapticShortcutFeedbackActive(uint8_t slot)
 
 void hapticShortcutFeedback(uint8_t slot, uint8_t pulses, bool force)
 {
+	// a suspended bus means a sleeping host, except in the Bluetooth modes, whose host is the console
 	if ((!force && !(g_shortcutFlags & SHORTCUT_FEEDBACK)) ||
 	    slot >= NSLOT || !pulses || pulses > 3 || !hapticLinkUp(slot) ||
-	    haptic82Blocked(slot) || !g_hapticRelay || USBDevice.suspended())
+	    haptic82Blocked(slot) || !g_hapticRelay ||
+	    (USBDevice.suspended() && !modeIsNs2Ble(g_usbMode)))
 		return;
 	hapticCancelPendingOn(slot);
 	hdPadOff(slot, HSIDE_PADS);
@@ -1074,7 +1076,8 @@ static void hapticShortcutFeedbackTask()
 			continue;
 		unsigned long elapsed = millis() - f.started;
 		if (!hapticLinkUp(slot) || haptic82Blocked(slot) ||
-		    !g_hapticRelay || USBDevice.suspended() ||
+		    !g_hapticRelay ||
+		    (USBDevice.suspended() && !modeIsNs2Ble(g_usbMode)) ||
 		    elapsed >= (unsigned long)f.count * 400u - 150u) {
 			hdPadOff(slot, HSIDE_PADS);
 			f.count = 0;

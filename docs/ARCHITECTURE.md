@@ -75,6 +75,7 @@ just points at the `OpenPuck` directory). Modules are layered low → high:
 | `bonds.{h,cpp}` | The four bond slots (`g_slot`), bond persistence (`bonds.bin`), and the live link state (`g_connSlot`, `g_connReplyMs`). |
 | `radio.{h,cpp}` | Bare-metal nRF52 `RADIO` register layer: PHY/CRC/whitening/address config (all live-tunable), `rfConfig()`/`rfSetAddr()`, the `rfrx`/`rftx` DMA buffers. |
 | `triton.{h,cpp}` | The controller's native input: report `0x45` button masks (`TB_*`) + decoders, and the shared decoded-input struct **`g_in`**. |
+| `sc2_frame.{h,cpp}`, `sc2_input.{h,cpp}` | The one decoder for the controller's F1 reply (pure) and what the puck does with it (binds, trigger range, power-off chord, mode shortcuts, profile gesture), shared by `rf_link` and the Bluetooth modes' `jc2_esb_coex`. |
 | `gamepad_util.{h,cpp}` | Cross-mode helpers for building host reports: stick rescaling, Steam-trackpad → touch mapping, PlayStation-layout button packers. |
 | `haptics.{h,cpp}` | Host→controller haptic relay queue + the watchdogs that stop a latched buzz; translated-mode rumble (normal rumble, and Switch Pro HD rumble as a grip PCM stream plus trackpad tones), the grip limiter, PCM stream start/stop, shortcut confirmation pulses; the OUTPUT-report capture ring. |
 | **`controllers.{h,cpp}`** | The `IController` abstraction + the `mode → singleton` registry. |
@@ -152,7 +153,7 @@ Nothing in `rf_link`, `radio`, or the other modes needs to change — `g_in` is 
 
 ## Shared input state: `g_in`
 
-`rf_link` decodes the controller's report `0x45` into a single `PuckInput g_in` (`triton.h`): buttons, sticks,
+`sc2_input` decodes the controller's report `0x45` into a single `PuckInput g_in` (`triton.h`): buttons, sticks,
 triggers, both trackpad coordinates, and IMU (accel + gyro). Every controller reads from this one struct. (The
 pre-refactor firmware copied the same IMU/stick/button values into three separate per-mode global sets; that
 duplication is gone.)

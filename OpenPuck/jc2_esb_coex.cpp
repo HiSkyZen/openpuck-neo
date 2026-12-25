@@ -3,9 +3,10 @@
 #include "jc2_esb_coex.h"
 #include "bonds.h"
 #include "config.h"
-#include "binds_fw.h" // bindsFilter: the binds run on this input path too
 #include "haptics.h"
 #include "rf_link.h"
+#include "sc2_frame.h"
+#include "sc2_input.h"
 #include "src/libjoycon2/jc2_ll.h"
 #include "usb_mount.h"
 
@@ -27,11 +28,8 @@ struct Jc2EsbCoex {
 	unsigned long last_sess_e1_ms[NSLOT];
 	unsigned long last_disc_e1_ms;
 	unsigned long win_ms;
-	unsigned long off_ms[NSLOT];
-	bool off_fired[NSLOT];
-	uint8_t prev_rep_rid[NSLOT];
-	uint8_t prev_rep_seq[NSLOT];
-	bool has_prev_rep_seq[NSLOT];
+	// slot whose reply still needs sc2InputActions, -1 = none
+	int8_t actions_slot;
 	uint32_t pad_sample_seq[NSLOT];
 	uint32_t win_polls;
 	uint32_t win_f1;
@@ -183,7 +181,7 @@ static bool bare_poll_once(int slot, uint32_t max_wait_us,
 	return ok;
 }
 
-static void decode_esb_reply(int slot, const uint8_t *buf,
+static void decode_esb_reply(int slot, uint8_t *buf,
 			     void (*on_slot_drop)(int slot))
 {
 	g_curSlot = slot;
@@ -192,12 +190,10 @@ static void decode_esb_reply(int slot, const uint8_t *buf,
 	unsigned long now_ms = millis();
 	if (buf[2] == 0xF2u) {
 		relayDropPowerOff((uint8_t)slot);
-		memset(&g_in[slot], 0, sizeof(g_in[slot]));
-		tritonTimestamp47Reset((uint8_t)slot);
+		sc2InputDrop((uint8_t)slot);
 		if (on_slot_drop)
 			on_slot_drop(slot);
 		g_connReplyMs[slot] = 0u;
-		s_esb.has_prev_rep_seq[slot] = false;
 		bool other_up = false;
 		for (int i = 0; i < NSLOT; i++) {
 			if (i != slot && g_slot[i].used &&
@@ -216,104 +212,20 @@ static void decode_esb_reply(int slot, const uint8_t *buf,
 		return;
 	g_connF1++;
 
-	int idx = 3;
-	int end = (int)buf[0] + 2;
-	while (idx + 1 < end) {
-		uint8_t tlen = buf[idx];
-		uint8_t ttype = buf[idx + 1];
-		if (tlen == 0)
-			break;
-		if (ttype == 6 && tlen >= 3 && buf[idx + 2] == 0x43 &&
-		    idx + 2 + (int)tlen <= end) {
-			g_batteryState[slot] = buf[idx + 3];
-			g_battery[slot] = buf[idx + 4];
-		} else if (ttype == 6 &&
-			   (((tlen >= 28) &&
-			     (buf[idx + 2] == 0x45 || buf[idx + 2] == 0x42)) ||
-			    (tlen == 46 &&
-			     buf[idx + 2] ==
-				     OPK_TRITON_REPORT_STATE_TIMESTAMP)) &&
-			   idx + 2 + (int)tlen <= end) {
-			const uint8_t *rep = &buf[idx + 2];
-			bool fresh = !s_esb.has_prev_rep_seq[slot] ||
-				     rep[0] != s_esb.prev_rep_rid[slot] ||
-				     rep[1] != s_esb.prev_rep_seq[slot];
-			if (fresh) {
+	Sc2FrameWalk walk(buf, sizeof rfrx);
+	Sc2Record r;
+	while (walk.next(&r)) {
+		if (r.kind == SC2_REC_STATUS) {
+			sc2StatusReport((uint8_t)slot, r.body, r.len);
+		} else if (r.kind == SC2_REC_INPUT) {
+			if (sc2ReportFresh((uint8_t)slot, r.body)) {
 				s_esb.win_new++;
 				s_esb.pad_sample_seq[slot]++;
 			}
-			s_esb.prev_rep_rid[slot] = rep[0];
-			s_esb.prev_rep_seq[slot] = rep[1];
-			s_esb.has_prev_rep_seq[slot] = true;
-
-			uint32_t bb = btnsOf(rep);
-			if ((bb & (TB_STEAM | TB_Y)) == (TB_STEAM | TB_Y)) {
-				if (s_esb.off_ms[slot] == 0u)
-					s_esb.off_ms[slot] = now_ms;
-				else if (!s_esb.off_fired[slot] &&
-					 (unsigned long)(now_ms -
-							 s_esb.off_ms[slot]) >=
-						 2000u) {
-					s_esb.off_fired[slot] = true;
-					hapticSendShutdown((uint8_t)slot);
-				}
-				bb &= ~(uint32_t)(TB_STEAM | TB_Y);
-			} else {
-				s_esb.off_ms[slot] = 0u;
-				s_esb.off_fired[slot] = false;
-			}
-			// the binds (binds.h) run here as on the Steam radio path, with Joy-Con 2 mode's own table
-			g_in[slot].buttons = bindsFilter((uint8_t)slot, bb);
-			g_in[slot].lx = (int16_t)s16off(rep, 8);
-			g_in[slot].ly = (int16_t)s16off(rep, 10);
-			g_in[slot].rx = (int16_t)s16off(rep, 12);
-			g_in[slot].ry = (int16_t)s16off(rep, 14);
-			g_in[slot].lt = trigU8(u16off(rep, 4));
-			g_in[slot].rt = trigU8(u16off(rep, 6));
-			if (rep[0] == OPK_TRITON_REPORT_STATE_TIMESTAMP) {
-				g_in[slot].lpx = (int16_t)s16off(rep, 18);
-				g_in[slot].lpy = (int16_t)s16off(rep, 20);
-				g_in[slot].rpx = (int16_t)s16off(rep, 24);
-				g_in[slot].rpy = (int16_t)s16off(rep, 26);
-				g_in[slot].lpp = u16off(rep, 22);
-				g_in[slot].rpp = tlen >= 30 ? u16off(rep, 28) :
-							      0;
-			} else {
-				g_in[slot].lpx = (int16_t)s16off(rep, 16);
-				g_in[slot].lpy = (int16_t)s16off(rep, 18);
-				g_in[slot].rpx = (int16_t)s16off(rep, 22);
-				g_in[slot].rpy = (int16_t)s16off(rep, 24);
-				g_in[slot].lpp = u16off(rep, 20);
-				g_in[slot].rpp = u16off(rep, 26);
-			}
-			if (tlen >= 46 && idx + 2 + 46 <= end) {
-				if (rep[0] ==
-				    OPK_TRITON_REPORT_STATE_TIMESTAMP) {
-					uint16_t tick47 =
-						(uint16_t)rep[32] |
-						((uint16_t)rep[33] << 8);
-					g_in[slot].imuTimestampUs =
-						tritonTimestamp47Us(slot,
-								    tick47);
-				} else {
-					tritonTimestamp47Reset(slot);
-					g_in[slot].imuTimestampUs =
-						(uint32_t)rep[30] |
-						((uint32_t)rep[31] << 8) |
-						((uint32_t)rep[32] << 16) |
-						((uint32_t)rep[33] << 24);
-				}
-				imuFrom45(rep, &g_in[slot].ax, &g_in[slot].ay,
-					  &g_in[slot].az, &g_in[slot].gx,
-					  &g_in[slot].gy, &g_in[slot].gz);
-			}
-			if ((g_in[slot].buttons & CHORD_BACK4) == CHORD_BACK4 &&
-			    (g_in[slot].buttons & TB_A)) {
-				modeSwitchReboot(MODE_STEAM);
-			}
+			sc2InputReport((uint8_t)slot, r.body, r.len);
 		}
-		idx += (int)tlen + 2;
 	}
+	s_esb.actions_slot = (int8_t)slot;
 }
 
 static void run_poll_and_record(int slot, uint32_t max_wait_us,
@@ -441,11 +353,9 @@ void jc2EsbCoexStep(bool game_ready, void (*on_slot_drop)(int slot))
 		bool up = g_slot[s].used && g_connReplyMs[s] != 0 &&
 			  (unsigned long)(now_ms - g_connReplyMs[s]) < 300u;
 		if (s_esb.was_up[s] && !up) {
-			memset(&g_in[s], 0, sizeof(g_in[s]));
-			tritonTimestamp47Reset((uint8_t)s);
+			sc2InputDrop((uint8_t)s);
 			if (on_slot_drop)
 				on_slot_drop(s);
-			s_esb.has_prev_rep_seq[s] = false;
 		}
 		s_esb.was_up[s] = up;
 	}
@@ -464,8 +374,13 @@ void jc2EsbCoexStep(bool game_ready, void (*on_slot_drop)(int slot))
 
 	if (jc2_ll_acquire_gap(1350u)) {
 		s_esb.last_poll_us = now_us;
+		s_esb.actions_slot = -1;
 		run_slot_in_gap(on_slot_drop);
 		jc2_ll_release_gap();
+		// Outside the gap: a profile change rebuilds the live settings and
+		// must not eat into the Bluetooth link's radio time.
+		if (s_esb.actions_slot >= 0)
+			sc2InputActions((uint8_t)s_esb.actions_slot);
 	}
 }
 

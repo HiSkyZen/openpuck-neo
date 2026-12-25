@@ -167,13 +167,10 @@ The "dongle" role. All driven synchronously from `rfLinkTask()` in `loop()`.
   (`while(!EVENTS_END && micros()-t0 < win)`, `win` = `g_rxWin` default **2000 µs**, or
   a tiny override like **80 µs** for no-ACK relays). On a CRC-good F-type reply it:
   samples RSSI, updates `g_connReplyMs`/`g_linkRssi`, calls `hapticOnReconnect` on a
-  gap, and **decodes the 0x45 input report into `g_in[g_curSlot]`** (buttons, sticks,
-  triggers, trackpads, IMU). Also handles: Steam-button short-press remote wakeup,
-  Steam+Y 2 s power-off chord, mode-switch shortcut (modifier = back-4 or QAM per `shortcutHeld()`;
-  face + D-pad → `shortcutModeRequest`/`shortcutModeTask`, `saveMode` + `NVIC_SystemReset`),
-  modifier + pad click touchpad toggle,
-  and status reports 0x43 (battery → `g_battery`/`g_batteryState`) / 0x44 → dispatched
-  via `g_active->onAuxReport`.
+  gap, and hands an F1 to **`rfDecodeF1()`**: the records come from `sc2_frame`, the input
+  goes into `g_in[slot]` and through the shortcuts in `sc2_input` (below). Its own part is
+  what only this path has: Steam-button short-press remote wakeup, `onReport45` /
+  `onAuxReport` to the active mode, paddle-assign mode, relayed-query answers.
 - **`g_curSlot`** — the slot the poll loop is currently driving. Set by `rfConnStep`
   before each TX; read by the decode, the relay flush, haptics, stats, webusb.
 - **Shared output state** (all `volatile`, written here, read by puck_hid/webusb):
@@ -181,14 +178,27 @@ The "dongle" role. All driven synchronously from `rfLinkTask()` in `loop()`.
 - Per-second readouts: `g_f1ps`, `g_newps`, `g_pollsps`, `g_pollPeriodUs`.
 - Many runtime toggles (`g_pollGet`, `g_e7announce`, `g_e1keepalive`, `g_rxWin`,
   `g_e3mode`, `g_qos`, …) set from the console/webusb.
-- **Buffers**: uses the shared `rftx`/`rfrx` (radio.h). The 0x45 TLV walk bounds every
-  read against the received length and `sizeof(rfrx)` (explicit guards against runaway
-  `idx` and reads past the buffer — the documented stack-smash/LOCKUP class).
+- **Buffers**: uses the shared `rftx`/`rfrx` (radio.h). The record walk
+  (`Sc2FrameWalk`) ends at the received length, and never past `sizeof(rfrx)`.
+
+### `sc2_frame.cpp` / `sc2_input.cpp` — the one controller decoder
+Used by both radio paths: `rf_link.cpp` and `jc2_esb_coex.cpp` (Bluetooth modes 14 / 17 / 27).
+- **`sc2_frame`** (pure): `Sc2FrameWalk` splits an F1 reply into records, `sc2DecodeInput`
+  turns report 0x42 / 0x45 / 0x47 into a `PuckInput`. Test: `tests/sc2_frame` (ASan fuzz).
+- **`sc2_input`**: `sc2InputReport` = binds, Steam+Y 2 s power-off (that controller only),
+  trigger range; `sc2InputActions` = mode shortcuts (12 replies), touchpad toggle, profile
+  gesture; `sc2StatusReport` = battery. Test: `tests/sc2_input`.
+- The coex path runs `sc2InputActions` after it released the radio gap: a profile change
+  rebuilds the live settings.
+- Bluetooth modes: back 4 + A goes to Steam mode even with the mode shortcuts off, and a
+  suspended USB bus holds neither shortcuts nor the profile gesture (the host is the console).
+  Left out there: Steam-button wake (the button is the console's Home) and paddle-assign mode
+  (it writes the Switch profile, not the Joy-Con 2 / GameCube one).
 
 ### `triton.cpp` / `triton.h` — decoded controller input
 - **`g_in[NSLOT]`** (`struct PuckInput`): the decoded SC2 input per slot — buttons,
   `lx/ly/rx/ry`, `lt/rt`, `lpx/lpy/rpx/rpy`, accel `ax/ay/az`, gyro `gx/gy/gz`.
-  **Written by `rf_link` (loop task) once per fresh 0x45; read by every USB
+  **Written by `sc2_input` (loop task) once per input report; read by every USB
   personality's `task()` (loop) and by webusb.** No lock (single writer, loop-context
   readers; the usbd-task readers in mode_switch_pro read it too — benign).
 - TB_* button masks, inline decoders `s16off`/`u16off`/`trigU8`/`btnsOf`, `imuFrom45`.

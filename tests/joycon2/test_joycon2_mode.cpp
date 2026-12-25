@@ -32,6 +32,11 @@ uint8_t g_back[4] = {};
 uint8_t g_qamMap = 0;
 uint8_t g_padStick[2] = { PS_OFF, PS_MOUSE };
 uint8_t g_qamSelect = 0;
+bool g_touchpadDisabled = false;
+uint8_t g_shortcutFlags = SHORTCUT_ENABLED;
+uint8_t g_gestureMod = GESTURE_MOD_FOLLOW;
+uint32_t g_gestureMask = 0;
+uint32_t g_paddlePark[4] = {};
 // gamepad_util.cpp's digTrigButtons without the trackpad click (counted instead)
 uint8_t g_digTrigPct = DTRIG_PCT_DEFAULT;
 static uint8_t g_digTrigHeld[NSLOT] = {};
@@ -165,6 +170,42 @@ static void test_input_mapping_buttons_and_chords(void)
 	g_in[0].buttons = CHORD_BACK4 | TB_A | TB_DUP;
 	out = jc2InputFromSlot(0);
 	assert((out.buttons & (JC2_BTN_A | JC2_BTN_UP)) == 0u);
+	// also with the mode shortcuts off: back 4 + A leaves the mode then too
+	g_shortcutFlags = 0;
+	out = jc2InputFromSlot(0);
+	assert((out.buttons & (JC2_BTN_A | JC2_BTN_UP)) == 0u);
+	g_shortcutFlags = SHORTCUT_ENABLED | SHORTCUT_QAM;
+	g_in[0].buttons = TB_QAM | TB_A;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == 0u);
+	g_shortcutFlags = SHORTCUT_ENABLED;
+
+	// The profile gesture's button does not reach the console, and a button
+	// held through the switch stays silent until it is let go.
+	g_gestureMask = TB_LB | TB_RB;
+	g_in[0].buttons = CHORD_BACK4 | TB_RB;
+	out = jc2InputFromSlot(0);
+	assert((out.buttons & JC2_BTN_R) == 0u);
+	assert((out.buttons & JC2_BTN_L_SL) != 0u);
+	g_paddlePark[0] = CHORD_BACK4 | TB_RB;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == 0u);
+	g_in[0].buttons = TB_RB | TB_L4;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == 0u);
+	g_in[0].buttons = 0;
+	jc2InputFromSlot(0);
+	g_in[0].buttons = TB_RB;
+	out = jc2InputFromSlot(0);
+	assert(out.buttons == JC2_BTN_R);
+	g_gestureMask = 0;
+
+	// the touchpad toggle turns the trackpad mouse's click off as well
+	g_in[0].buttons = TB_RPADC;
+	assert(jc2InputFromSlot(0).buttons == JC2_BTN_R);
+	g_touchpadDisabled = true;
+	assert(jc2InputFromSlot(0).buttons == 0u);
+	g_touchpadDisabled = false;
 
 	// Analog trigger threshold trips ZL/ZR identically to Switch Pro mode.
 	reset_globals();

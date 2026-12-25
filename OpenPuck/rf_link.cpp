@@ -19,6 +19,8 @@
 #include "hitch_policy.h"
 #include "link_stats.h"
 #include "paddle_learn.h" // paddleLearnOnInput()
+#include "sc2_frame.h"
+#include "sc2_input.h"
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
 #include <string.h>
@@ -553,10 +555,6 @@ uint16_t g_slotPollsps[NSLOT] = {}, g_slotF1ps[NSLOT] = {},
 uint8_t g_slotCrcps[NSLOT] = {}, g_slotNoRxps[NSLOT] = {},
 	g_slotRelayps[NSLOT] = {};
 static unsigned long g_stMs = 0;
-// Per-slot dedupe seq + per-slot new-report counter (the real puck sends 0x45 per controller; merging all
-// slots into a single sequence makes one controller "swallow" the other's frame).
-static uint8_t g_lastSeq[NSLOT] = { 0 };
-static uint8_t g_lastInputRid[NSLOT] = { 0 };
 static uint32_t g_stNew[NSLOT] = {};
 static uint32_t g_stCrc[NSLOT] = {}, g_stNoRx[NSLOT] = {};
 // The controller announced a power-off (F2): its silence is real, not a fade.
@@ -3616,15 +3614,161 @@ bool rfRecoveryRequestHop(uint8_t channel)
 	       !g_rfChHandoffManualImmediate;
 }
 
+// A short Steam press (down + up within 1 s) on a suspended bus wakes the host; a long one is the user turning the
+// controller off. Not in the Bluetooth modes: there the button is the console's Home, and every press would wake
+// a sleeping PC on the USB side.
+static void rfSteamWake(uint8_t slot, uint32_t buttons)
+{
+	static bool wasDown[NSLOT];
+	static unsigned long downMs[NSLOT];
+	const bool down = (buttons & TB_STEAM) != 0;
+	if (down && !wasDown[slot])
+		downMs[slot] = millis();
+	if (!down && wasDown[slot] && millis() - downMs[slot] < 1000u &&
+	    USBDevice.suspended()) {
+		USBDevice.remoteWakeup();
+		// wake mode: LED = presses only
+		if (!modeIsWake(g_usbMode))
+			ledWakePulse();
+		if (g_active)
+			g_active->wakeEvent();
+	}
+	wasDown[slot] = down;
+}
+
+static void rfInputRecord(uint8_t slot, const Sc2Record &r)
+{
+	uint8_t *rep = r.body;
+	const bool fresh = sc2ReportFresh(slot, rep);
+	const uint32_t raw = btnsOf(rep);
+	if (fresh) {
+		g_stNew[slot]++;
+		rfSteamWake(slot, raw);
+	}
+	sc2InputReport(slot, rep, r.len);
+	// The push modes (Xbox, puck / Lizard) build their report from rep: give it the host's view of the buttons.
+	// g_in keeps the unmasked word for the shortcut detection.
+	const uint32_t host =
+		shortcutHostButtonsParked(slot, g_in[slot].buttons);
+	for (uint8_t j = 0; j < 4; j++)
+		rep[2 + j] = (uint8_t)(host >> (8 * j));
+	// Paddle-assign mode (paddle_learn.h) runs on the raw buttons; while a controller is learning it blanks g_in
+	// and rep, so nothing reaches the host or the shortcut detection.
+	paddleLearnOnInput(slot, raw, rep);
+	if (g_active)
+		g_active->onReport45(slot, rep, fresh, r.len);
+	if (fresh)
+		rfChannelNoteDecodedInput(slot, raw);
+}
+
+// Controller status, 0x43 (battery, about every 2 s) and 0x44 (events). The real puck forwards both verbatim:
+// that is how Steam reads the battery.
+static void rfStatusRecord(uint8_t slot, const Sc2Record &r)
+{
+	const uint8_t *rep = r.body;
+	sc2StatusReport(slot, rep, r.len);
+#ifdef OPK_PS5_CDC
+	if (rep[0] == SC2_REP_EVENT && r.len >= 3 &&
+	    Serial.availableForWrite() > 40)
+		Serial.printf("# pcm44 t=%lu slot=%d ch=%u ev=%02x\n",
+			      (unsigned long)millis(), slot, rep[1], rep[2]);
+#endif
+	if (g_active)
+		g_active->onAuxReport(slot, rep[0], rep + 1,
+				      (uint8_t)(r.len - 1));
+}
+
+// Tag 4 (docs/PROTOCOL.md section 7.3) carries the answer to a feature-01 query puck_hid.cpp relayed (0x83 / 0xAE /
+// 0xED), as [echoed command][len][payload], on a later poll than the query. It goes only to a slot still waiting for
+// exactly that command, so a late answer can't overwrite a newer query's.
+static void rfResponseRecord(uint8_t slot, const Sc2Record &r)
+{
+	const uint8_t *rec = r.body;
+	rfJournalBuilderIdleCapture(slot, rec, r.len);
+	if (r.len < 2 || rec[0] == 0 || 2 + rec[1] > r.len || rec[1] > 61 ||
+	    g_slot[slot].pendingQueryCmd != rec[0])
+		return;
+	// resp / resp_len are shared with the usbd task (handleSet / handleGet)
+	Slot &S = g_slot[slot];
+	uint32_t pm = __get_PRIMASK();
+	__disable_irq();
+	S.resp[0] = rec[0];
+	S.resp[1] = rec[1];
+	memcpy(S.resp + 2, rec + 2, rec[1]);
+	S.resp_len = 63;
+	S.pendingQueryCmd = 0;
+	__set_PRIMASK(pm);
+}
+
+// A HID report we don't decode: if a controller firmware moves its input to a new id, it shows up here.
+static void rfUnknownReport(const Sc2Record &r)
+{
+	static unsigned long lastMs = 0;
+	if (Serial.availableForWrite() <= 150 || millis() - lastMs < 200)
+		return;
+	lastMs = millis();
+	Serial.printf("UNK rid=%02X tlen=%u: ", r.body[0], r.len);
+	for (uint8_t i = 0; i < r.len; i++)
+		Serial.printf("%02X", r.body[i]);
+	Serial.println();
+}
+
+// Every record of the F1 reply in rfrx (sc2_frame.h), then the shortcuts once.
+static void rfDecodeF1(uint8_t slot)
+{
+	Sc2FrameWalk walk(rfrx, sizeof rfrx);
+	Sc2Record r;
+	const uint8_t *lastRep = nullptr;
+	uint8_t lastLen = 0;
+	while (walk.next(&r)) {
+		switch (r.kind) {
+		case SC2_REC_INPUT:
+			rfInputRecord(slot, r);
+			lastRep = r.body;
+			lastLen = r.len;
+			break;
+		case SC2_REC_STATUS:
+			rfStatusRecord(slot, r);
+			break;
+		case SC2_REC_RESPONSE:
+			rfResponseRecord(slot, r);
+			break;
+		case SC2_REC_REPORT:
+			rfUnknownReport(r);
+			break;
+		default:
+			break;
+		}
+	}
+	sc2InputActions(slot);
+#if OPK_DIAG_FC
+	// compact stream for rf_controller_ui.py -- NON-BLOCKING: skip if CDC TX is backed up (a blocking
+	// Serial.print stalls the RF+USB loop -> jaggy input). One line/frame using the last record.
+	// Off while the feature-command capture is on, which prints its own lines.
+	if (lastRep && !g_connVerbose && !g_cmdCapture &&
+	    Serial.availableForWrite() > 150 && millis() - g_lastStream >= 4) {
+		g_lastStream = millis();
+		Serial.print("I45 ");
+		for (uint8_t i = 0; i < lastLen; i++)
+			Serial.printf("%02X", lastRep[i]);
+		Serial.println();
+	}
+#else
+	(void)lastRep;
+	(void)lastLen;
+#endif
+}
+
 static uint8_t g_shortcutMode = 0xFF;
 // A mode switch is allowed on a suspended bus when it involves MODE_WAKE (either direction), or when the running
 // mode has no WebUSB (config.h modeHasWebUsb): there the chord is the only way out, and a host with no driver for
 // the device suspends it for good (mode 19 on Windows without Zadig: Code 10, then a suspended port; the chord
-// was refused and the sealed puck sat dark until it was unplugged). See shortcutModeRequest.
+// was refused and the sealed puck sat dark until it was unplugged). The Bluetooth modes play on a console: a
+// sleeping PC on the USB side must not hold their shortcuts. See shortcutModeRequest.
 static bool wakeSwitchOk(uint8_t mode)
 {
 	return modeIsWake(mode) || modeIsWake(g_usbMode) ||
-	       !modeHasWebUsb(g_usbMode);
+	       !modeHasWebUsb(g_usbMode) || modeIsNs2Ble(g_usbMode);
 }
 static unsigned long g_shortcutModeAt;
 static uint16_t g_shortcutModeDelay;
@@ -3646,7 +3790,10 @@ void shortcutModeRequest(uint8_t mode, uint8_t slot)
 
 void shortcutModeTask()
 {
-	if (!(g_shortcutFlags & SHORTCUT_ENABLED))
+	// a request made just before the shortcuts were turned off is dropped, except the Bluetooth modes' way back
+	// to Steam, which works with them off (sc2_input.cpp chordMode)
+	if (!(g_shortcutFlags & SHORTCUT_ENABLED) &&
+	    !(modeIsNs2Ble(g_usbMode) && g_shortcutMode == MODE_STEAM))
 		g_shortcutMode = 0xFF;
 	if (g_shortcutMode == 0xFF ||
 	    millis() - g_shortcutModeAt < g_shortcutModeDelay)
@@ -3835,599 +3982,10 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 					Serial.println();
 				}
 			}
-			bool isF1 = (rtype == 0xF1);
-			// Every rfConnTx caller (rfConnStep) sets g_curSlot to a valid 0..NSLOT-1 before a poll, so it
-			// IS in range here today. But this block does ~50 unguarded g_curSlot array writes (g_in[],
-			// g_lastSeq[], and several static per-slot arrays) -- if any future/edge caller ever left
-			// g_curSlot at -1, those become out-of-bounds writes that corrupt RAM (the stack-smash / LOCKUP
-			// class we're chasing). Guard once at the top so the decode is robust by construction.
-			if (isF1 && (g_curSlot < 0 || g_curSlot >= NSLOT))
-				isF1 = false;
+			const bool isF1 = rtype == 0xF1;
 			if (isF1) {
 				g_connF1++;
-				// walk ALL type6 TLVs (= HID report 0x45); taking only [0] halves the rate. idx is INT,
-				// not uint8_t: tlen 0xFE would make idx+=tlen+2 wrap mod-256 -> infinite loop -> USB hang.
-				int idx = 3, end = rxlen + 2;
-				const uint8_t *lastRep = nullptr;
-				uint8_t lastTlen = 0;
-				while (idx + 1 < end) {
-					uint8_t tlen = rfrx[idx],
-						ttype = rfrx[idx + 1];
-					if (tlen == 0)
-						break;
-					// Every TLV must end inside the RECEIVED payload (LENGTH byte, CRC not counted), not just inside rfrx:
-					// past `end` the buffer still holds an older frame, and a garbled length would decode that as input.
-					// Main input report id: 0x45 (legacy, 45B body) OR 0x42 (53B body). The 0x42 body [0..45] is
-					// byte-for-byte the SAME layout as 0x45 (buttons/triggers/sticks/pads/IMU at identical
-					// offsets); it appends the IMU orientation quaternion at [46..53] as w,x,y,z s16 Q15 (unit
-					// norm, 0x7FFF = 1.0). Older captures showed identity (w=0x7FFF, x=y=z=0); controller
-					// firmware 0x6ABC4999's rewritten IMU pipeline fills it, and it freezes with the rest of
-					// the IMU block while the IMU stream is off. Bits 28/29 are the grip-touch bits. So both decode
-					// through this ONE path unchanged; rep[0] carries the id downstream (Steam forwards it
-					// verbatim under the right id/length in onReport45).
-					if (ttype == 6 &&
-					    (((tlen >= 28) &&
-					      (rfrx[idx + 2] == 0x45 ||
-					       rfrx[idx + 2] == 0x42)) ||
-					     (tlen == 46 &&
-					      rfrx[idx + 2] ==
-						      OPK_TRITON_REPORT_STATE_TIMESTAMP)) &&
-					    idx + 2 + (int)tlen <= end) {
-						// report 0x45/0x42: [id][seq][buttons u32]...
-						const uint8_t *rep =
-							&rfrx[idx + 2];
-						bool fresh =
-							(rep[0] !=
-								 g_lastInputRid
-									 [g_curSlot] ||
-							 rep[1] !=
-								 g_lastSeq[g_curSlot]);
-						// genuine new report vs stale poll-repeat; a report-id transition is also fresh
-						if (fresh) {
-							g_stNew[g_curSlot]++;
-							g_lastInputRid[g_curSlot] =
-								rep[0];
-							g_lastSeq[g_curSlot] =
-								rep[1];
-						}
-						uint32_t bb = btnsOf(rep);
-						// USB remote wakeup on Steam button short press (down + up within 1 s). A long press likely means
-						// the user is powering off the controller, so we ignore it.
-						{
-							// per-slot: with round-robin polling, a shared static gets
-							// reset by other slots' reports between press and release.
-							static bool steamWasDown
-								[NSLOT] = {};
-							static unsigned long steamDownMs
-								[NSLOT] = {};
-							if (fresh) {
-								bool steamNow =
-									(bb &
-									 TB_STEAM) !=
-									0;
-								if (steamNow &&
-								    !steamWasDown
-									    [g_curSlot])
-									steamDownMs[g_curSlot] =
-										millis();
-								if (!steamNow &&
-								    steamWasDown
-									    [g_curSlot] &&
-								    millis() - steamDownMs[g_curSlot] <
-									    1000u &&
-								    USBDevice
-									    .suspended()) {
-									USBDevice
-										.remoteWakeup();
-									// wake mode: LED = presses only
-									if (!modeIsWake(
-										    g_usbMode))
-										ledWakePulse();
-									if (g_active)
-										g_active->wakeEvent();
-								}
-								steamWasDown[g_curSlot] =
-									steamNow;
-							}
-						}
-						// Decode the report into the shared g_in (one source, read by every IController).
-						// The binds layer (binds.h) runs first: a source bound to KEY/MOUSE/MACRO/COMBO has
-						// its bit replaced here, so stream modes (g_in) and push modes (rep below) both see
-						// the result. While all four paddles are held (the modifier chord) the word passes
-						// through untouched, so the chord/gesture detection below keeps the raw state.
-						const uint32_t fbb = bindsFilter(
-							(uint8_t)g_curSlot, bb);
-						g_in[g_curSlot].buttons = fbb;
-						// Global power-off chord: Steam + Y held 2 s -> shut the controller down (any mode). Detect on the raw
-						// `bb` (pre-mask), time-based (poll rate varies), fires once per hold, re-arms only after release. While
-						// held, mask Steam+Y out of g_in[g_curSlot].buttons so the press doesn't leak to the host -- in EVERY mode except
-						// regular Steam (mode 0 forwards the raw 0x45 to Steam, which owns the Steam button). Runs before
-						// onReport45 below so push modes (Xbox) see the mask too; stream modes read g_in in task() (also masked).
-						{
-							// Per-slot: each controller's Steam+Y hold is independent, so the debounce timer must
-							// be per-slot. With multiple controllers, a shared timer gets reset every time ANOTHER
-							// slot's poll (without the hold) runs -- and the round-robin poll cycles through every
-							// used slot, so the timer never reaches 2s.
-							static unsigned long
-								offHoldMs[NSLOT] = {
-									0, 0, 0,
-									0
-								};
-							static bool offFired
-								[NSLOT] = {
-									false,
-									false,
-									false,
-									false
-								};
-							if ((bb & (TB_STEAM |
-								   TB_Y)) ==
-							    (TB_STEAM | TB_Y)) {
-								if (offHoldMs[g_curSlot] ==
-								    0)
-									offHoldMs[g_curSlot] =
-										millis();
-								else if (
-									!offFired[g_curSlot] &&
-									(unsigned long)(millis() -
-											offHoldMs[g_curSlot]) >=
-										2000u) {
-									offFired[g_curSlot] =
-										true;
-									hapticSendShutdown();
-								}
-								if (g_usbMode !=
-								    MODE_STEAM) {
-									// stream modes read g_in
-									g_in[g_curSlot]
-										.buttons &=
-										~(uint32_t)(TB_STEAM |
-											    TB_Y);
-									// push modes read btnsOf(rep): TB_Y in rep[2],
-									((uint8_t *)
-										 rep)
-										[2] &=
-										~(uint8_t)
-											TB_Y;
-									// TB_STEAM in rep[4]
-									((uint8_t *)
-										 rep)
-										[4] &=
-										~(uint8_t)(TB_STEAM >>
-											   16);
-								}
-							} else {
-								offHoldMs[g_curSlot] =
-									0;
-								offFired[g_curSlot] =
-									false;
-							}
-						}
-						g_in[g_curSlot].lx =
-							(int16_t)s16off(rep, 8);
-						g_in[g_curSlot].ly =
-							(int16_t)s16off(rep,
-									10);
-						g_in[g_curSlot].rx =
-							(int16_t)s16off(rep,
-									12);
-						g_in[g_curSlot].ry =
-							(int16_t)s16off(rep,
-									14);
-						g_in[g_curSlot].lt = trigInput(
-							trigU8(u16off(rep, 4)));
-						// for the Switch digital-trigger threshold
-						g_in[g_curSlot].rt = trigInput(
-							trigU8(u16off(rep, 6)));
-						// Timestamped report 0x47 inserts unTrackpadTimestamp before the pad coordinates.
-						if (rep[0] ==
-						    OPK_TRITON_REPORT_STATE_TIMESTAMP) {
-							g_in[g_curSlot].lpx =
-								(int16_t)s16off(
-									rep,
-									18);
-							g_in[g_curSlot].lpy =
-								(int16_t)s16off(
-									rep,
-									20);
-							g_in[g_curSlot].rpx =
-								(int16_t)s16off(
-									rep,
-									24);
-							g_in[g_curSlot].rpy =
-								(int16_t)s16off(
-									rep,
-									26);
-							// the pad pressures follow each pad's Y
-							g_in[g_curSlot].lpp =
-								u16off(rep, 22);
-							g_in[g_curSlot].rpp =
-								tlen >= 30 ?
-									u16off(rep,
-									       28) :
-									0;
-						} else {
-							g_in[g_curSlot].lpx =
-								(int16_t)s16off(
-									rep,
-									16);
-							g_in[g_curSlot].lpy =
-								(int16_t)s16off(
-									rep,
-									18);
-							g_in[g_curSlot].rpx =
-								(int16_t)s16off(
-									rep,
-									22);
-							g_in[g_curSlot].rpy =
-								(int16_t)s16off(
-									rep,
-									24);
-							// the pad pressures follow each pad's Y
-							g_in[g_curSlot].lpp =
-								u16off(rep, 20);
-							g_in[g_curSlot].rpp =
-								u16off(rep, 26);
-						}
-
-						// IMU lives at report bytes 0x22..0x2D (rep[34..45]). Decode it ONLY when a FULL 46-byte report was
-						// actually received -- bounded by `end` (the received length), NOT sizeof(rfrx). The outer gate is
-						// tlen>=28 (enough for buttons/sticks/pads, which end at rep[27]), so a short 0x45 (button-only, or
-						// one whose IMU tail was lost) still passes it; without this guard imuFrom45 would read STALE bytes
-						// past the received data and clobber g_in's gyro/accel. On a short frame, hold the last good IMU.
-						if (tlen >= 46 &&
-						    (size_t)(idx + 2) + 46 <=
-							    (size_t)end) {
-							// SDL 0x47 uses a wrapping 16-bit IMU clock in 32-us units; legacy
-							// 0x42/0x45 retain the 32-bit microsecond timestamp at rep[30..33].
-							if (rep[0] ==
-							    OPK_TRITON_REPORT_STATE_TIMESTAMP) {
-								uint16_t tick47 =
-									(uint16_t)rep
-										[32] |
-									((uint16_t)rep
-										 [33]
-									 << 8);
-								g_in[g_curSlot]
-									.imuTimestampUs = tritonTimestamp47Us(
-									(uint8_t)
-										g_curSlot,
-									tick47);
-							} else {
-								tritonTimestamp47Reset(
-									(uint8_t)
-										g_curSlot);
-								g_in[g_curSlot]
-									.imuTimestampUs =
-									(uint32_t)rep
-										[30] |
-									((uint32_t)rep
-										 [31]
-									 << 8) |
-									((uint32_t)rep
-										 [32]
-									 << 16) |
-									((uint32_t)rep
-										 [33]
-									 << 24);
-							}
-							imuFrom45(
-								rep,
-								&g_in[g_curSlot]
-									 .ax,
-								&g_in[g_curSlot]
-									 .ay,
-								&g_in[g_curSlot]
-									 .az,
-								&g_in[g_curSlot]
-									 .gx,
-								&g_in[g_curSlot]
-									 .gy,
-								&g_in[g_curSlot]
-									 .gz);
-							// 0x42 appends the orientation quaternion at rep[46..53]
-							if (rep[0] == 0x42 &&
-							    tlen >= 54 &&
-							    (size_t)(idx +
-								     2) + 54 <=
-								    (size_t)end) {
-								g_in[g_curSlot]
-									.qw = (int16_t)
-									s16off(rep,
-									       46);
-								g_in[g_curSlot]
-									.qx = (int16_t)
-									s16off(rep,
-									       48);
-								g_in[g_curSlot]
-									.qy = (int16_t)
-									s16off(rep,
-									       50);
-								g_in[g_curSlot]
-									.qz = (int16_t)
-									s16off(rep,
-									       52);
-							}
-						}
-						// Keep raw input for shortcut detection while masking host input. The host path
-						// takes the binds-filtered word (fbb), and the parked mask (triton.h) keeps a
-						// source held across a profile switch from re-emitting under the new mapping
-						// until it is released -- a bound source must not reach the host as its
-						// remapped button either.
-						uint32_t hostButtons =
-							shortcutHostButtonsParked(
-								(uint8_t)
-									g_curSlot,
-								fbb);
-						for (uint8_t j = 0; j < 4; j++)
-							((uint8_t *)rep)[2 + j] =
-								(uint8_t)(hostButtons >>
-									  (8 *
-									   j));
-						// Paddle-assign mode (paddle_learn.h): runs on the raw buttons;
-						// while a controller is learning it blocks the whole report
-						// (g_in + rep), so no press reaches the host and the chord /
-						// gesture detectors below see zeros too.
-						paddleLearnOnInput(
-							(uint8_t)g_curSlot, bb,
-							(uint8_t *)rep);
-						// Hand the report to the active controller. STREAM modes ignore it (they emit from task() reading
-						// g_in); PUSH modes (Xbox, puck/lizard) build + send their host report here.
-						if (g_active)
-							g_active->onReport45(
-								g_curSlot, rep,
-								fresh, tlen);
-						lastRep = rep;
-						lastTlen = tlen;
-						if (fresh)
-							rfChannelNoteDecodedInput(
-								g_curSlot, bb);
-					} else if (ttype == 6 &&
-						   idx + 2 + (int)tlen <= end &&
-						   tlen >= 2 &&
-						   (rfrx[idx + 2] == 0x43 ||
-						    rfrx[idx + 2] == 0x44)) {
-						// Controller STATUS reports (0x43 = periodic power/battery, ~every 2s; 0x44 = status event). The real
-						// puck forwards these verbatim (onAuxReport) -- that's how Steam reads battery; also snapshot the
-						// battery % for the WebUSB panel.
-						// [rid][body...]
-						const uint8_t *rep =
-							&rfrx[idx + 2];
-						// 0x43 body[0] = ucChargeState (EChargeState), body[1] = ucBatteryLevel % (sniff-derived).
-						// rep[0]=rid, rep[1]=body[0], rep[2]=body[1]. Snapshot both for the WebUSB panel and the
-						// synthesized full-length 0x43 the puck pushes for SDL (see puck_hid.cpp task()).
-						if (rep[0] == 0x43 &&
-						    tlen >= 3 &&
-						    g_curSlot >= 0 &&
-						    g_curSlot < NSLOT) {
-							g_batteryState[g_curSlot] =
-								rep[1];
-							g_battery[g_curSlot] =
-								rep[2];
-						}
-						// 0x44 [channel][event]: PCM stream events (PROTOCOL.md section 9.1)
-						if (rep[0] == 0x44 && tlen >= 3)
-							pcmDiagEvent(g_curSlot,
-								     rep[2]);
-#ifdef OPK_PS5_CDC
-						if (rep[0] == 0x44 &&
-						    tlen >= 3 &&
-						    Serial.availableForWrite() >
-							    40)
-							Serial.printf(
-								"# pcm44 t=%lu slot=%d ch=%u ev=%02x\n",
-								(unsigned long)
-									millis(),
-								g_curSlot,
-								rep[1], rep[2]);
-#endif
-						if (g_active)
-							g_active->onAuxReport(
-								g_curSlot,
-								rep[0], rep + 1,
-								(uint8_t)(tlen -
-									  1));
-					} else if (ttype == 6 &&
-						   idx + 2 + (int)tlen <= end &&
-						   tlen >= 1) {
-						// DIAGNOSTIC (beta-update RE): a type-6 HID-report TLV whose report id we
-						// DON'T decode (not 0x45 input, not 0x43/0x44 status). If the new controller
-						// firmware moved input off 0x45, its record shows up here. Log rid + full body,
-						// rate-limited + non-blocking so it can't stall the loop. Remove once pinned.
-						static unsigned long lastUnk =
-							0;
-						if (Serial.availableForWrite() >
-							    150 &&
-						    millis() - lastUnk >= 200) {
-							lastUnk = millis();
-							Serial.printf(
-								"UNK rid=%02X tlen=%u: ",
-								rfrx[idx + 2],
-								tlen);
-							for (uint8_t i = 0;
-							     i < tlen; i++)
-								Serial.printf(
-									"%02X",
-									rfrx[idx +
-									     2 +
-									     i]);
-							Serial.println();
-						}
-					} else if ((ttype == 2 || ttype == 4) &&
-						   tlen >= 1 &&
-						   idx + 2 + (int)tlen <= end) {
-						// tag 0x02 ("control/status field") and tag 0x04 ("bulk data blob") --
-						// docs/PROTOCOL.md sec 7.3. CONFIRMED from a real puck<->controller capture
-						// (2026-08-10): tag-2 (`00 00 00 00`) is an immediate "request received" ack
-						// for a landed feature-01 query; tag-4, arriving on a LATER poll, carries the
-						// query's real answer as `[echoed report_id][len][payload]`. This is the reply
-						// channel for the feature-01 queries (0x83/0xAE/0xED) puck_hid.cpp now relays
-						// for real when rid==1 -- route it into whichever slot is waiting on exactly
-						// this cmd (pendingQueryCmd, bonds.h), so a stray/late/mismatched tag-4 can't
-						// clobber a slot that has moved on to a different query.
-						const uint8_t *rec =
-							&rfrx[idx + 2];
-						if (ttype == 4 &&
-						    g_curSlot >= 0 &&
-						    g_curSlot < NSLOT) {
-							rfJournalBuilderIdleCapture(
-								(uint8_t)
-									g_curSlot,
-								rec, tlen);
-						}
-						if (ttype == 4 && tlen >= 2 &&
-						    rec[0] != 0 &&
-						    (uint16_t)(2 + rec[1]) <=
-							    tlen &&
-						    rec[1] <= 61 &&
-						    g_curSlot >= 0 &&
-						    g_curSlot < NSLOT &&
-						    g_slot[g_curSlot].pendingQueryCmd ==
-							    rec[0]) {
-							// `resp`/`resp_len` are also written from handleSet (switch(cmd)) and
-							// read from handleGet -- both on the usbd task. Match the PRIMASK-guard
-							// pattern the rest of this file uses for usbd<->loop shared state
-							// (relayEnqueue/hapLogAdd/fcPush) so a GET_FEATURE can't observe a torn
-							// write mid-memcpy.
-							Slot &S =
-								g_slot[g_curSlot];
-							uint32_t pm =
-								__get_PRIMASK();
-							__disable_irq();
-							S.resp[0] = rec[0];
-							S.resp[1] = rec[1];
-							memcpy(S.resp + 2,
-							       rec + 2, rec[1]);
-							S.resp_len = 63;
-							S.pendingQueryCmd = 0;
-							__set_PRIMASK(pm);
-						}
-					}
-
-					idx += tlen + 2;
-				}
-				// Back4+Left/Up/Down cycle waveform and strengths. A selects Steam; the remaining
-				// face/D-pad shortcuts select configured profiles or USB modes.
-				{
-					// Per-slot debounce: the chord input is per-slot (g_in[g_curSlot]), so the debounce counter
-					// must be too. The shared-static form worked with 1 controller because slot 0 polled
-					// back-to-back; with N>1, the round-robin poll cycles through every used slot, and the OTHER
-					// slots' non-chord reports reset the counter on every iteration. The counter could never
-					// reach 12 with multiple controllers, making the chord effectively dead.
-					static uint8_t chWant[NSLOT] = {
-						0xFF, 0xFF, 0xFF, 0xFF
-					};
-					static uint8_t chCnt[NSLOT] = { 0, 0, 0,
-									0 };
-					static bool chPadLatched[NSLOT] = {
-						false, false, false, false
-					};
-					uint8_t want = 0xFF;
-					captureFeedbackChord(
-						g_curSlot,
-						g_in[g_curSlot].buttons);
-					// Modifier + trackpad click toggles the touchpad when enabled.
-					if (shortcutTouchpadToggleEnabled() &&
-					    shortcutModifierHeld(
-						    g_in[g_curSlot].buttons) &&
-					    (g_in[g_curSlot].buttons &
-					     (TB_LPADC | TB_RPADC))) {
-						if (!chPadLatched[g_curSlot]) {
-							chPadLatched[g_curSlot] =
-								true;
-							g_touchpadDisabled =
-								!g_touchpadDisabled;
-							hapticSteamRumble(
-								g_touchpadDisabled ?
-									0x2000 :
-									0x6000,
-								g_touchpadDisabled ?
-									0x2000 :
-									0x6000,
-								g_curSlot);
-						}
-					} else {
-						chPadLatched[g_curSlot] = false;
-					}
-					if (shortcutHeld(
-						    g_in[g_curSlot].buttons) &&
-					    !(g_in[g_curSlot].buttons &
-					      TB_MENU)) {
-						if (g_in[g_curSlot].buttons &
-						    TB_A)
-							want = MODE_STEAM;
-						else if (g_in[g_curSlot].buttons &
-							 TB_B)
-							want = g_chordBtn[0];
-						else if (g_in[g_curSlot].buttons &
-							 TB_X)
-							want = g_chordBtn[1];
-						else if (g_in[g_curSlot].buttons &
-							 TB_Y)
-							want = g_chordBtn[2];
-						else if (g_in[g_curSlot].buttons &
-							 TB_DLF)
-							want = g_chordDpad
-								[CHD_LEFT];
-						else if (g_in[g_curSlot].buttons &
-							 TB_DUP)
-							want = g_chordDpad
-								[CHD_UP];
-						else if (g_in[g_curSlot].buttons &
-							 TB_DDN)
-							want = g_chordDpad
-								[CHD_DOWN];
-						else if (g_in[g_curSlot].buttons &
-							 TB_DRT)
-							want = g_chordDpad
-								[CHD_RIGHT];
-					}
-					// "None" (CHORD_NONE, binds.h): same as no chord, so it never reaches the debounce
-					if (want == CHORD_NONE)
-						want = 0xFF;
-					if (want != 0xFF &&
-					    want == chWant[g_curSlot]) {
-						if (chCnt[g_curSlot] < 12 &&
-						    ++chCnt[g_curSlot] == 12)
-							shortcutModeRequest(
-								want,
-								g_curSlot);
-					} else {
-						chWant[g_curSlot] = want;
-						chCnt[g_curSlot] =
-							(want != 0xFF) ? 1 : 0;
-					}
-				}
-				// Modifier + the configured previous / next button steps the mapping profile of the running
-				// type; the controller that did it buzzes the profile number when the gesture's pulse is on
-				// (its own setting, not the Mode shortcuts' feedback one).
-				{
-					const uint8_t profile = btnmapGesture(
-						g_curSlot,
-						g_in[g_curSlot].buttons,
-						millis(),
-						USBDevice.suspended());
-					if (profile && g_gesturePulse)
-						hapticShortcutFeedback(
-							g_curSlot, profile,
-							true);
-				}
-#if OPK_DIAG_FC
-				// compact stream for rf_controller_ui.py -- NON-BLOCKING: skip if CDC TX is backed up (a blocking
-				// Serial.print stalls the RF+USB loop -> jaggy input). One line/frame using the last record.
-				// Off while the feature-command capture is on, which prints its own lines.
-				if (lastRep && !g_connVerbose &&
-				    !g_cmdCapture &&
-				    Serial.availableForWrite() > 150 &&
-				    millis() - g_lastStream >= 4) {
-					g_lastStream = millis();
-					Serial.print("I45 ");
-					for (uint8_t i = 0; i < lastTlen; i++)
-						Serial.printf("%02X",
-							      lastRep[i]);
-					Serial.println();
-				}
-#endif
+				rfDecodeF1((uint8_t)slot);
 			}
 			if (g_connVerbose && Serial.availableForWrite() > 180) {
 				Serial.printf(
@@ -4907,9 +4465,7 @@ static void rfLinkTaskBody()
 			bool up = g_slot[s].used && g_connReplyMs[s] != 0 &&
 				  (millis() - g_connReplyMs[s] < RF_LINK_UP_MS);
 			if (wasUp[s] && !up) {
-				memset(&g_in[s], 0, sizeof g_in[s]);
-				tritonTimestamp47Reset((uint8_t)s);
-				g_lastInputRid[s] = 0;
+				sc2InputDrop((uint8_t)s);
 				if (g_active)
 					g_active->onReport45(s, neutral45, true,
 							     sizeof neutral45);

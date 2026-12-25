@@ -22,9 +22,10 @@ jc2_input_t ns2Pro2InputFromSlot(uint8_t slot)
 	const bool chord = (raw & CHORD_BACK4) == CHORD_BACK4;
 	jc2_input_t out = jc2InputFromSlotEx(slot, chord ? 0u : (gl | gr));
 	if (!chord) {
-		if (raw & gl)
+		const uint32_t host = ns2HostButtons(slot, raw);
+		if (host & gl)
 			out.buttons |= JC2_BTN_GL;
-		if (raw & gr)
+		if (host & gr)
 			out.buttons |= JC2_BTN_GR;
 	}
 	return out;
@@ -55,10 +56,8 @@ jc2_input_t gcInputFromSlot(uint8_t slot)
 	const PuckInput &in = g_in[slot];
 
 	uint32_t raw = in.buttons;
-	if ((raw & CHORD_BACK4) == CHORD_BACK4)
-		raw &= ~(uint32_t)(TB_A | TB_B | TB_X | TB_Y | TB_DUP | TB_DDN |
-				   TB_DLF | TB_DRT);
 	const bool qamSelect = qamSelectShortcut(slot, raw);
+	raw &= ns2HostButtons(slot, in.buttons);
 	if (qamSelect)
 		raw &= ~(uint32_t)TB_QAM;
 

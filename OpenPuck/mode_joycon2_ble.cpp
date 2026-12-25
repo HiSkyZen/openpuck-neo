@@ -340,6 +340,19 @@ static const uint32_t JC2_ONLY_BTN[] = { JC2_BTN_L_SL, JC2_BTN_L_SR,
 					 JC2_BTN_R_SL, JC2_BTN_R_SR,
 					 JC2_BTN_CHAT };
 
+uint32_t ns2HostButtons(uint8_t slot, uint32_t raw)
+{
+	uint32_t b = shortcutHostButtonsParked(slot, raw);
+	if ((raw & CHORD_BACK4) != CHORD_BACK4)
+		return b;
+	// The four back buttons are the Joy-Con 2 rail buttons by default, and all of them together is a real
+	// console input: they stay, unless a profile switch parked them. What is pressed with them never is, also
+	// with the mode shortcuts off (back 4 + A still leaves the Bluetooth modes then).
+	b |= CHORD_BACK4 & ~g_paddlePark[slot];
+	return b & ~(uint32_t)(TB_A | TB_B | TB_X | TB_Y | TB_DUP | TB_DDN |
+			       TB_DLF | TB_DRT);
+}
+
 jc2_input_t jc2InputFromSlot(uint8_t slot)
 {
 	return jc2InputFromSlotEx(slot, 0u);
@@ -355,14 +368,11 @@ jc2_input_t jc2InputFromSlotEx(uint8_t slot, uint32_t strip)
 
 	// strip: sources the caller presses natively (the Pro Controller 2's
 	// GL / GR, nintendo_input.cpp) and that the map must not see
-	uint32_t raw_b = in.buttons;
-	if ((raw_b & CHORD_BACK4) == CHORD_BACK4)
-		raw_b &= ~(uint32_t)(TB_A | TB_B | TB_X | TB_Y | TB_DUP |
-				     TB_DDN | TB_DLF | TB_DRT);
-	raw_b &= ~strip;
+	uint32_t raw_b = in.buttons & ~strip;
 	// Quick Access + Select is its own button (g_qamSelect), as in the
 	// other emulated modes: neither of the two presses its own mapping
 	const bool qamSelect = qamSelectShortcut(slot, raw_b);
+	raw_b &= ns2HostButtons(slot, in.buttons);
 	if (qamSelect)
 		raw_b &= ~(uint32_t)TB_QAM;
 
@@ -434,10 +444,13 @@ jc2_input_t jc2InputFromSlotEx(uint8_t slot, uint32_t strip)
 		b |= JC2_BTN_CAPTURE;
 	// a pad set to Mouse is that Joy-Con 2's mouse, so its click is the
 	// mouse button (R, L); otherwise it is the stick click on that side
+	// (nothing while the touchpad toggle has the mouse off)
+	const uint32_t mouse_r = g_touchpadDisabled ? 0u : JC2_BTN_R;
+	const uint32_t mouse_l = g_touchpadDisabled ? 0u : JC2_BTN_L;
 	if (m & TB_RPADC)
-		b |= (g_padStick[1] == PS_MOUSE) ? JC2_BTN_R : JC2_BTN_R3;
+		b |= (g_padStick[1] == PS_MOUSE) ? mouse_r : JC2_BTN_R3;
 	if (m & TB_LPADC)
-		b |= (g_padStick[0] == PS_MOUSE) ? JC2_BTN_L : JC2_BTN_L3;
+		b |= (g_padStick[0] == PS_MOUSE) ? mouse_l : JC2_BTN_L3;
 	out.buttons = b;
 
 	int16_t lx = in.lx;
@@ -729,9 +742,9 @@ void JoyCon2BleController::task()
 
 	// Each trackpad set to Mouse drives the optical mouse of the Joy-Con
 	// on its own side: right pad -> Joy-Con 2 R, left pad -> Joy-Con 2 L.
-	bool r_pad_m = (g_padStick[1] == PS_MOUSE) &&
+	bool r_pad_m = !g_touchpadDisabled && (g_padStick[1] == PS_MOUSE) &&
 		       ((raw_in.buttons & (TB_RPADT | TB_RPADC)) != 0u);
-	bool l_pad_m = (g_padStick[0] == PS_MOUSE) &&
+	bool l_pad_m = !g_touchpadDisabled && (g_padStick[0] == PS_MOUSE) &&
 		       ((raw_in.buttons & (TB_LPADT | TB_LPADC)) != 0u);
 
 	// Suppress minor right-stick thumb brushes while using right pad mouse.

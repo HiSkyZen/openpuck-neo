@@ -20,6 +20,10 @@ jc2_input_t jc2InputFromSlot(uint8_t slot);
 // the same with the TB_* bits in strip taken out before the map
 jc2_input_t jc2InputFromSlotEx(uint8_t slot, uint32_t strip);
 
+// The buttons a Switch 2 / GameCube report may show: the mode shortcuts, the
+// profile gesture and parked sources (triton.h) taken out.
+uint32_t ns2HostButtons(uint8_t slot, uint32_t raw);
+
 // Force a fresh Dual Joy-Con 2 (L + R) BLE pairing session or pulse L+R for
 // Switch 2 "Change Grip/Order" registration.
 void jc2TriggerPairing(bool clear_bonds);

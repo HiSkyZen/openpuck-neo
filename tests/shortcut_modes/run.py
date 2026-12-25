@@ -12,6 +12,8 @@ unsigned long millis(){return now;}
 bool modeValid(uint8_t m){return m<17;}
 bool modeSwitchable(uint8_t m){return modeValid(m);}
 bool modeIsWake(uint8_t m){return m==16;}
+#define MODE_STEAM 0
+bool modeIsNs2Ble(uint8_t m){return m==14;}
 bool modeHasWebUsb(uint8_t m){return m!=16 && m!=19 && m!=7;}
 struct {bool sleep=false;bool suspended(){return sleep;}} USBDevice;
 int pulses=0,reboots=0;uint8_t target=255;
@@ -34,6 +36,12 @@ body='''int main(){
  // no driver for it suspends the port) does not block it
  g_usbMode=19;now+=10;shortcutModeRequest(0,0);assert(pulses>0 && g_shortcutMode==0);now+=350;shortcutModeTask();assert(reboots==6 && target==0);
  g_usbMode=7;now+=10;shortcutModeRequest(4,0);now+=350;shortcutModeTask();assert(reboots==7 && target==4);
+ // a Bluetooth mode: a sleeping PC on the USB side does not hold its shortcuts, and the way back to Steam (only
+ // that one) works with the mode shortcuts off
+ g_usbMode=14;now+=10;shortcutModeRequest(4,0);now+=350;shortcutModeTask();assert(reboots==8 && target==4);
+ g_shortcutFlags=0;shortcutModeRequest(0,0);shortcutModeTask();assert(reboots==9 && target==0);
+ shortcutModeRequest(4,0);shortcutModeTask();assert(reboots==9);
+ g_usbMode=7;shortcutModeRequest(0,0);shortcutModeTask();assert(reboots==9);g_shortcutFlags=63;
  g_usbMode=4;USBDevice.sleep=false;
 }'''
 with tempfile.TemporaryDirectory() as td:
