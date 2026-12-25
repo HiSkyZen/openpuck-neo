@@ -481,6 +481,57 @@ uint16_t g_loopPeriodUs = 0;
 // index of the slowest section: 0=webusb 1=ctrl.task 2=serial 3=rfdiag 4=rflink 5=haptic 6=led
 uint8_t g_loopWorst = 0;
 uint16_t g_loopWorstUs = 0; // that section's avg us per iteration
+
+#if OPK_DIAG_LOOP_TIMING
+static uint32_t s_sectionUs[7];
+static uint32_t s_sectionStartUs;
+
+static inline void sectionStart()
+{
+	s_sectionStartUs = micros();
+}
+
+static inline void sectionEnd(uint8_t section)
+{
+	s_sectionUs[section] += (uint32_t)(micros() - s_sectionStartUs);
+}
+
+static void loopTimingTick()
+{
+	static uint32_t loops = 0;
+	static unsigned long secMs = 0;
+	loops++;
+	if (millis() - secMs < 1000)
+		return;
+	g_loopPeriodUs = (uint16_t)(1000000UL / loops);
+	uint8_t wi = 0;
+	uint32_t wv = 0;
+	for (int i = 0; i < 7; i++) {
+		if (s_sectionUs[i] > wv) {
+			wv = s_sectionUs[i];
+			wi = i;
+		}
+		s_sectionUs[i] = 0;
+	}
+	g_loopWorst = wi;
+	g_loopWorstUs = (uint16_t)(wv / loops);
+	loops = 0;
+	secMs = millis();
+}
+#else
+static inline void sectionStart()
+{
+}
+
+static inline void sectionEnd(uint8_t)
+{
+}
+
+static inline void loopTimingTick()
+{
+}
+#endif
+
 void loop()
 {
 	// feed the watchdog; if we ever stop, the ~8s WDT auto-resets us
@@ -503,97 +554,23 @@ void loop()
 		faultDiagSetStage(9);
 		saveBonds();
 	}
-#if OPK_DIAG_LOOP_TIMING
-	// Diagnostic build: time each loop section so the panel can show the slowest one + the loop period.
-	static uint32_t acc[7] = { 0 };
-	static uint32_t loops = 0;
-	static unsigned long secMs = 0;
-	uint32_t t;
-	t = micros();
-	faultDiagSetStage(0);
-	webusbPoll();
-	acc[0] += (uint32_t)(micros() - t);
-	t = micros();
-	faultDiagSetStage(1);
-	if (g_active)
-		g_active->task();
-	acc[1] += (uint32_t)(micros() - t);
-	t = micros();
-	faultDiagSetStage(2);
-	serialConsolePoll();
-	acc[2] += (uint32_t)(micros() - t);
-	t = micros();
-	if (g_active && g_active->pollRadioCoex()) {
-		// coex step ran inside the gate; keep the rflink bucket honest
-		acc[4] += (uint32_t)(micros() - t);
-		rfFlashKeepaliveArm(
-			false); // the mode owns the radio: no ESB poll during saves
-	} else {
-		rfFlashKeepaliveArm(true);
-		faultDiagSetStage(3);
-		rfDiagTask();
-		acc[3] += (uint32_t)(micros() - t);
-		t = micros();
-		faultDiagSetStage(4);
-		rfLinkTask();
-		acc[4] += (uint32_t)(micros() - t);
-	}
-	t = micros();
-	faultDiagSetStage(5);
-	hapticTask();
-	shortcutModeTask();
-	acc[5] += (uint32_t)(micros() - t);
-	t = micros();
-	faultDiagSetStage(6);
-	ledTask();
-	acc[6] += (uint32_t)(micros() - t);
-#if OPK_PWR_SWITCH
-	pwrSwitchTask();
-#endif
-	faultDiagSetStage(7);
-	usbMountTask(); // dynamic mount/unmount of connected controllers (no-op unless enabled)
-	// flash writers from here on (btnmap, host.bin, cfg / binds / profset): their time shows as "save"
-	faultDiagSetStage(9);
-	btnmapTask(
-		millis()); // button profile edits made on the RF path or over USB are written here
-	paddleLearnTask(
-		millis()); // the on-controller paddle-assign mode's timeout
-	// keyboard interface follows the detected host; KEY / MOUSE binds are reported here
-	kbmFwTask();
-	// deferred settings save (saveCfgSoon): without this call no panel setting ever reaches flash
-	cfgSaveTask();
-	// settings journal: saves journal only while a controller is linked; spare-page erase / idle write-back
-	sjTask(millis(), anySlotLinkUp());
-	faultDiagSetStage(8);
-	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
-	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)
-	loops++;
-	if (millis() - secMs >= 1000) {
-		g_loopPeriodUs = loops ? (uint16_t)(1000000UL / loops) : 0;
-		uint8_t wi = 0;
-		uint32_t wv = 0;
-		for (int i = 0; i < 7; i++) {
-			if (acc[i] > wv) {
-				wv = acc[i];
-				wi = i;
-			}
-			acc[i] = 0;
-		}
-		g_loopWorst = wi;
-		g_loopWorstUs = loops ? (uint16_t)(wv / loops) : 0;
-		loops = 0;
-		secMs = millis();
-	}
-#else
 	// faultDiagSetStage breadcrumb (GPREGRET2) before each stage: if loop() wedges, the watchdog reset's next
-	// boot reports which stage was stuck. Cheap (one register write each).
+	// boot reports which stage was stuck. Cheap (one register write each). The sectionStart / sectionEnd pairs
+	// are empty outside OPK_DIAG_LOOP_TIMING builds.
+	sectionStart();
 	faultDiagSetStage(0);
 	webusbPoll();
+	sectionEnd(0);
+	sectionStart();
 	faultDiagSetStage(1);
 	if (g_active)
 		g_active->task();
+	sectionEnd(1);
+	sectionStart();
 	faultDiagSetStage(2);
 	serialConsolePoll();
+	sectionEnd(2);
+	sectionStart();
 	// A mode that owns NRF_RADIO itself (mode 14's BLE) steps its coexistence
 	// scheduler in the gate; the shared ESB tasks must stand down meanwhile.
 	const bool esbOwnsRadio = !(g_active && g_active->pollRadioCoex());
@@ -603,14 +580,22 @@ void loop()
 	if (esbOwnsRadio) {
 		faultDiagSetStage(3);
 		rfDiagTask();
+		sectionEnd(3);
+		sectionStart();
 		faultDiagSetStage(4);
 		rfLinkTask();
 	}
+	// the coex step ran inside the gate, so it counts as rflink time
+	sectionEnd(4);
+	sectionStart();
 	faultDiagSetStage(5);
 	hapticTask();
 	shortcutModeTask();
+	sectionEnd(5);
+	sectionStart();
 	faultDiagSetStage(6);
 	ledTask();
+	sectionEnd(6);
 #if OPK_PWR_SWITCH
 	pwrSwitchTask();
 #endif
@@ -631,5 +616,5 @@ void loop()
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)
-#endif
+	loopTimingTick();
 }
