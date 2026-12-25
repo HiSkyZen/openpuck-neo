@@ -787,7 +787,6 @@ export const i18nZhHans = {
   "This puck is in {0} mode. Firmware updates are only supported in Steam mode, so switch to it first (hold the shortcut modifier and press A on the controller), then come back here.": "此接收器当前处于 {0} 模式。固件更新仅支持在 Steam 模式下进行，请先切换到 Steam 模式（在控制器上按住快捷修饰键并按 A），然后再返回此页面。",
   "This puck is running": "此接收器当前运行",
   "This puck is running {0} (status v{1}), which predates panel updates (needs v15+), so updating from this page is disabled. One manual flash gets you back: click “UF2 DFU” on the Device page, then drag a panel-update-capable .uf2 onto the UF2BOOT drive it mounts. Every update after that happens right here.": "此接收器当前运行 {0}（状态协议 v{1}），该版本早于面板更新支持（需要 v15+），因此无法从此页面更新。只需手动刷写一次即可恢复：点击“设备”页面中的“UF2 DFU”，再将支持面板更新的 .uf2 文件拖入其挂载的 UF2BOOT 驱动器中。之后的每次更新均可直接在此页面完成。",
-  "This puck speaks the Joy-Con 2 USB interface (WB_CAP2 bit0): ops 0x40/0x41 answer": "此接收器支持 Joy-Con 2 USB 接口（WB_CAP2 bit0）：可响应 0x40/0x41 指令",
   "This puck's firmware is too old to import a backup. Flash it with the latest": "此接收器的固件版本过旧，无法导入备份。请先刷写最新的",
   "This puck's firmware is too old to import a backup. Flash it with the latest OpenPuck build (the same one that produced the export), reconnect, then import again.": "此接收器的固件版本过旧，无法导入备份。请先刷写最新的 OpenPuck 固件版本（与导出备份时所用的版本一致），重新连接后再导入。",
   "This puck's firmware predates the D-pad chords — update it to configure them.": "此接收器的固件早于方向键组合键功能——请更新固件以进行配置。",

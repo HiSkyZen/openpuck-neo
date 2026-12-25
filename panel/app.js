@@ -394,14 +394,6 @@ function initModePicker(){
 
   onModePickerSync(syncModePicker);
   syncModePicker(0);
-
-  const hdr=$("#hdrMode");
-  if(hdr && !$("#jc2Cap")){
-    const s=document.createElement("span");
-    s.id="jc2Cap"; s.className="pill hide"; s.textContent="Joy-Con 2";
-    s.title="This puck speaks the Joy-Con 2 USB interface (WB_CAP2 bit0): ops 0x40/0x41 answer";
-    hdr.after(s);
-  }
 }
 initModePicker();
 updateUf2UI();

@@ -787,7 +787,6 @@ export const i18nJa = {
   "This puck is in {0} mode. Firmware updates are only supported in Steam mode, so switch to it first (hold the shortcut modifier and press A on the controller), then come back here.": "このレシーバーは {0} モードです。ファームウェア更新はSteamモードでのみ対応しているため、先にSteamモードへ切り替えてから（コントローラーでショートカット修飾ボタンを押しながらAを押す）、この画面に戻ってください。",
   "This puck is running": "動作中のバージョン:",
   "This puck is running {0} (status v{1}), which predates panel updates (needs v15+), so updating from this page is disabled. One manual flash gets you back: click “UF2 DFU” on the Device page, then drag a panel-update-capable .uf2 onto the UF2BOOT drive it mounts. Every update after that happens right here.": "このレシーバーは {0}（ステータス v{1}）で動作しており、パネル更新機能より前のバージョン（v15以降が必要）のため、このページからの更新は無効です。手動で1回書き込めば利用できるようになります。「デバイス」ページで「UF2 DFU」をクリックし、マウントされるUF2BOOTドライブにパネル更新対応の .uf2 をドラッグしてください。それ以降の更新はすべてこの画面から行えます。",
-  "This puck speaks the Joy-Con 2 USB interface (WB_CAP2 bit0): ops 0x40/0x41 answer": "このレシーバーはJoy-Con 2 USBインターフェイス（WB_CAP2 bit0）に対応しています: ops 0x40/0x41 に応答",
   "This puck's firmware is too old to import a backup. Flash it with the latest": "このレシーバーのファームウェアは古すぎてバックアップをインポートできません。",
   "This puck's firmware is too old to import a backup. Flash it with the latest OpenPuck build (the same one that produced the export), reconnect, then import again.": "このレシーバーのファームウェアは古すぎてバックアップをインポートできません。最新のOpenPuckビルド（エクスポート時と同じビルド）を書き込み、再接続してから再度インポートしてください。",
   "This puck's firmware predates the D-pad chords — update it to configure them.": "このレシーバーのファームウェアは十字キー同時押し非対応です。設定するには更新してください。",
