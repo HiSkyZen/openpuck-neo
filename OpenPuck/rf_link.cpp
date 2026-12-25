@@ -3855,8 +3855,8 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 						ttype = rfrx[idx + 1];
 					if (tlen == 0)
 						break;
-					// Only a FULL input report that fits entirely in rfrx: a short or late/garbled TLV must not let
-					// the decode read past the RF buffer (corrupts rftx/RAM -> eventual crash).
+					// Every TLV must end inside the RECEIVED payload (LENGTH byte, CRC not counted), not just inside rfrx:
+					// past `end` the buffer still holds an older frame, and a garbled length would decode that as input.
 					// Main input report id: 0x45 (legacy, 45B body) OR 0x42 (53B body). The 0x42 body [0..45] is
 					// byte-for-byte the SAME layout as 0x45 (buttons/triggers/sticks/pads/IMU at identical
 					// offsets); it appends the IMU orientation quaternion at [46..53] as w,x,y,z s16 Q15 (unit
@@ -3872,8 +3872,7 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 					     (tlen == 46 &&
 					      rfrx[idx + 2] ==
 						      OPK_TRITON_REPORT_STATE_TIMESTAMP)) &&
-					    (size_t)(idx + 2) + tlen <=
-						    sizeof(rfrx)) {
+					    idx + 2 + (int)tlen <= end) {
 						// report 0x45/0x42: [id][seq][buttons u32]...
 						const uint8_t *rep =
 							&rfrx[idx + 2];
@@ -4184,8 +4183,7 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 							rfChannelNoteDecodedInput(
 								g_curSlot, bb);
 					} else if (ttype == 6 &&
-						   (size_t)(idx + 2) + tlen <=
-							   sizeof(rfrx) &&
+						   idx + 2 + (int)tlen <= end &&
 						   tlen >= 2 &&
 						   (rfrx[idx + 2] == 0x43 ||
 						    rfrx[idx + 2] == 0x44)) {
@@ -4230,8 +4228,7 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 								(uint8_t)(tlen -
 									  1));
 					} else if (ttype == 6 &&
-						   (size_t)(idx + 2) + tlen <=
-							   sizeof(rfrx) &&
+						   idx + 2 + (int)tlen <= end &&
 						   tlen >= 1) {
 						// DIAGNOSTIC (beta-update RE): a type-6 HID-report TLV whose report id we
 						// DON'T decode (not 0x45 input, not 0x43/0x44 status). If the new controller
@@ -4258,8 +4255,7 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 						}
 					} else if ((ttype == 2 || ttype == 4) &&
 						   tlen >= 1 &&
-						   (size_t)(idx + 2) + tlen <=
-							   sizeof(rfrx)) {
+						   idx + 2 + (int)tlen <= end) {
 						// tag 0x02 ("control/status field") and tag 0x04 ("bulk data blob") --
 						// docs/PROTOCOL.md sec 7.3. CONFIRMED from a real puck<->controller capture
 						// (2026-08-10): tag-2 (`00 00 00 00`) is an immediate "request received" ack

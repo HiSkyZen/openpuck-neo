@@ -224,7 +224,7 @@ static void decode_esb_reply(int slot, const uint8_t *buf,
 		if (tlen == 0)
 			break;
 		if (ttype == 6 && tlen >= 3 && buf[idx + 2] == 0x43 &&
-		    idx + 2 + (int)tlen <= 100) {
+		    idx + 2 + (int)tlen <= end) {
 			g_batteryState[slot] = buf[idx + 3];
 			g_battery[slot] = buf[idx + 4];
 		} else if (ttype == 6 &&
@@ -233,7 +233,7 @@ static void decode_esb_reply(int slot, const uint8_t *buf,
 			    (tlen == 46 &&
 			     buf[idx + 2] ==
 				     OPK_TRITON_REPORT_STATE_TIMESTAMP)) &&
-			   idx + 2 + (int)tlen <= 100) {
+			   idx + 2 + (int)tlen <= end) {
 			const uint8_t *rep = &buf[idx + 2];
 			bool fresh = !s_esb.has_prev_rep_seq[slot] ||
 				     rep[0] != s_esb.prev_rep_rid[slot] ||
