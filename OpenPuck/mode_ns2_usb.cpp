@@ -54,7 +54,7 @@ struct Ns2UsbState {
 	uint8_t itfHid, itfBulk;
 	// the protocol state: usbd task writes (commands), the loop reads
 	Ns2Dev dev;
-	// replies waiting for EP 0x82
+	// replies waiting for EP 0x82 (usbd task only)
 	Ns2Reply q[NS2U_REPLY_Q];
 	uint8_t qHead, qCount;
 	// the loop's latest input (published under PRIMASK)
@@ -110,19 +110,38 @@ static void ns2uClear(void)
 
 // ---- usbd task ----
 
+// Command replies start here, on the usbd task, and never wait for loop(): a
+// host gives each bulk read 100 ms and pairs replies with its requests by
+// order alone (SDL, Steam). loop() can be busy longer than that (the rest of
+// setup() after the attach, a flash save), and each reply sent late then
+// answers the next request: Steam read the serial block as the C-stick's
+// calibration and saw its centre at half scale. usbd is the only task that
+// touches the queue and EP 0x82.
+static void ns2uReplySend(void)
+{
+	if (!g_ns2u.bulkOpen || !g_ns2u.qCount ||
+	    !usbd_edpt_claim(0, NS2_USB_EP_BULK_IN))
+		return;
+	const Ns2Reply &r = g_ns2u.q[g_ns2u.qHead];
+	const uint8_t n = r.len;
+	memcpy(g_ns2u.bulkIn, r.data, n);
+	g_ns2u.qHead = (uint8_t)((g_ns2u.qHead + 1) % NS2U_REPLY_Q);
+	g_ns2u.qCount--;
+	if (!usbd_edpt_xfer(0, NS2_USB_EP_BULK_IN, g_ns2u.bulkIn, n))
+		usbd_edpt_release(0, NS2_USB_EP_BULK_IN);
+}
+
 static void ns2uCommand(const uint8_t *c, uint16_t n)
 {
 	Ns2Reply r;
 	r.len = (uint8_t)ns2HandleCmd(&g_ns2u.dev, c, n, r.data);
 	if (!r.len)
 		return;
-	uint32_t pm = __get_PRIMASK();
-	__disable_irq();
 	if (g_ns2u.qCount < NS2U_REPLY_Q) {
 		g_ns2u.q[(g_ns2u.qHead + g_ns2u.qCount) % NS2U_REPLY_Q] = r;
 		g_ns2u.qCount++;
 	}
-	__set_PRIMASK(pm);
+	ns2uReplySend();
 }
 
 static void ns2uRumble(const uint8_t *d, uint16_t n)
@@ -155,26 +174,9 @@ static void ns2uTxDrain(void)
 	if (g_ns2u.hidOpen)
 		ns2uRearm(NS2_USB_EP_HID_OUT, g_ns2u.hidOut,
 			  sizeof g_ns2u.hidOut, &g_ns2u.hidOutRearm);
-	if (g_ns2u.bulkOpen) {
+	if (g_ns2u.bulkOpen)
 		ns2uRearm(NS2_USB_EP_BULK_OUT, g_ns2u.bulkOut,
 			  sizeof g_ns2u.bulkOut, &g_ns2u.bulkOutRearm);
-		if (g_ns2u.qCount && !usbd_edpt_busy(0, NS2_USB_EP_BULK_IN) &&
-		    usbd_edpt_claim(0, NS2_USB_EP_BULK_IN)) {
-			uint8_t n;
-			uint32_t pm = __get_PRIMASK();
-			__disable_irq();
-			const Ns2Reply &r = g_ns2u.q[g_ns2u.qHead];
-			n = r.len;
-			memcpy(g_ns2u.bulkIn, r.data, n);
-			g_ns2u.qHead =
-				(uint8_t)((g_ns2u.qHead + 1) % NS2U_REPLY_Q);
-			g_ns2u.qCount--;
-			__set_PRIMASK(pm);
-			if (!usbd_edpt_xfer(0, NS2_USB_EP_BULK_IN,
-					    g_ns2u.bulkIn, n))
-				usbd_edpt_release(0, NS2_USB_EP_BULK_IN);
-		}
-	}
 	// input: one report per host poll of EP 0x81 (4 ms), only once the
 	// console started reports (03/0D)
 	if (!g_ns2u.hidOpen || !ns2Streaming(&g_ns2u.dev) ||
@@ -428,8 +430,11 @@ static bool ns2uControl(uint8_t rhport, uint8_t stage,
 static bool ns2uXfer(uint8_t rhport, uint8_t ep, xfer_result_t result,
 		     uint32_t n)
 {
-	if (ep == NS2_USB_EP_HID_IN || ep == NS2_USB_EP_BULK_IN)
+	if (ep == NS2_USB_EP_HID_IN || ep == NS2_USB_EP_BULK_IN) {
+		if (ep == NS2_USB_EP_BULK_IN)
+			ns2uReplySend(); // the next one waiting, if any
 		return g_ns2u.hidOpen || g_ns2u.bulkOpen;
+	}
 	// headset audio: drop what plays, send silence, while alt 1 holds
 	if (ep == NS2_USB_EP_ISO_OUT && g_ns2u.audioOpen) {
 		if (g_ns2u.altOut == 1)

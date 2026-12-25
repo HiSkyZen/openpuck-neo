@@ -110,6 +110,12 @@ bool relayEnqueueFront(uint8_t rid, const uint8_t *payload, uint8_t plen,
 // longer -- or never did -- live there, and an unbonded slot's ring is never flushed, so it would otherwise
 // be handed straight to the freshly paired controller (a stale "off!" powered it back off). ISR-safe.
 void relayClearSlot(uint8_t slot);
+// Void the power-off orders (0x9F) still queued for one bond slot. The relay is only flushed while the
+// controller answers its polls, so whatever part of an "off!" burst it did not live to receive (or a whole
+// burst queued while it was already off: host sleep) waits in the ring and would switch the controller off
+// again right after its next power-on. An order ends with the connection it was given on: called when the
+// controller announces its power-off (F2) and on the first reply of a new connection. ISR-safe.
+void relayDropPowerOff(uint8_t slot);
 
 // id9 steering (EMULATED modes only): land the controller's SET_SETTINGS index 9 (digital-mappings /
 // lizard-active) at 0 once per LIZKEEP_MS per connected slot to hold its autonomous mapping/haptic engine

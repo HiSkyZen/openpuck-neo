@@ -505,6 +505,9 @@ that profile into `g_lizardMap`, and `lizardButtons()` (mode_lizard.cpp) hides t
 - **`rfConnFlushRelay(ch, s1)`** (loop, from `rfConnStep`): drains **one** entry from
   `g_curSlot`'s ring, frames it as an E3 sub-TLV (type-01 form for 0x9F/LED-0x2D,
   legacy type-05 otherwise), `hapLogAdd(0xFE,…)`, TXes via `rfConnTx(…, 80)` (no-ACK).
+- **`relayDropPowerOff(slot)`**: voids queued 0x9F orders. The ring is flushed only while the
+  controller answers polls, so an "off!" it did not receive would wait for its next power-on;
+  `rf_link` / `jc2_esb_coex` call this on F2 and on the first reply of a new connection.
 - **`rfConnQueueHapticRelay()`** (loop): injects test/stop haptics only on an idle cycle.
 
 ### Other haptic state (mostly loop task, some `volatile` flags)

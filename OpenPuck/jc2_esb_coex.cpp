@@ -165,8 +165,10 @@ static bool bare_poll_once(int slot, uint32_t max_wait_us,
 				unsigned long now_ms = millis();
 				if (g_connReplyMs[slot] == 0u ||
 				    (uint32_t)(now_ms - g_connReplyMs[slot]) >
-					    1500u)
+					    1500u) {
+					relayDropPowerOff((uint8_t)slot);
 					hapticOnReconnect(slot);
+				}
 				g_connReplyMs[slot] = now_ms;
 			}
 		} else {
@@ -189,6 +191,7 @@ static void decode_esb_reply(int slot, const uint8_t *buf,
 		return;
 	unsigned long now_ms = millis();
 	if (buf[2] == 0xF2u) {
+		relayDropPowerOff((uint8_t)slot);
 		memset(&g_in[slot], 0, sizeof(g_in[slot]));
 		tritonTimestamp47Reset((uint8_t)slot);
 		if (on_slot_drop)

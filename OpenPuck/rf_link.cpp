@@ -3753,10 +3753,13 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 							(unsigned long)(millis() -
 									g_connCooldown));
 					}
+					relayDropPowerOff((uint8_t)s);
 					hapticOnReconnect(s);
 					faultDiagTrace(FR_RFUP, s);
 				}
 				g_slotPoweredOff[s] = (rtype == 0xF2);
+				if (rtype == 0xF2) // order carried out
+					relayDropPowerOff((uint8_t)s);
 				g_connRx++;
 				// link alive -> loop() suppresses the redundant E1 beacon
 				g_connReplyMs[s] = millis();

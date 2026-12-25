@@ -318,6 +318,21 @@ void relayClearSlot(uint8_t slot)
 	__set_PRIMASK(pm);
 }
 
+void relayDropPowerOff(uint8_t slot)
+{
+	if (slot >= NSLOT)
+		return;
+	uint32_t pm = __get_PRIMASK();
+	__disable_irq();
+	uint8_t guard = RELAY_QLEN;
+	for (uint8_t i = g_rqTail[slot]; i != g_rqHead[slot] && guard--;
+	     i = rqNext(i))
+		if (g_rq[slot][i].rid == IBEX_CMD_TURN_OFF_CONTROLLER &&
+		    !g_rq[slot][i].isHaptic)
+			g_rq[slot][i].rid = 0; // voided: the pop skips it
+	__set_PRIMASK(pm);
+}
+
 #if OPK_DIAG_CAPTURE
 // diagnostic capture: a ring of the last OUTPUT reports Steam sends (rid/slot/bytes/ms), dumped with 'H'.
 struct HapLog {
