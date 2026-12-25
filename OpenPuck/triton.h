@@ -216,7 +216,9 @@ struct PuckInput {
 	// raw Triton buttons (TB_*); per-mode builders apply their own chord masking
 	uint32_t buttons;
 	int16_t lx, ly, rx, ry; // sticks (int16, center 0)
-	uint8_t lt, rt; // triggers scaled 0..255 (trigU8)
+	// Triggers 0..255, stored through trigInput(): the profile's range is already applied (except in
+	// DirectInput / SInput, which stay as measured). Readers must not run trigShape() on them again.
+	uint8_t lt, rt;
 	int16_t lpx, lpy, rpx, rpy; // left / right trackpad coords (int16)
 	int16_t ax, ay, az; // accelerometer
 	int16_t gx, gy, gz; // gyroscope

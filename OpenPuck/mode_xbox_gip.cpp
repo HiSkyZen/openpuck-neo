@@ -608,7 +608,8 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 	if (b & TB_R3)
 		btn1 |= GIP_BTN_R3;
 
-	uint8_t lt8 = trigShape(g_in[slot].lt), rt8 = trigShape(g_in[slot].rt);
+	// g_in triggers already carry the profile's range (triton.h)
+	uint8_t lt8 = g_in[slot].lt, rt8 = g_in[slot].rt;
 	digTrigAnalog(slot, &lt8, &rt8);
 	uint16_t lt10 = (uint16_t)lt8 * 1023u / 255u;
 	uint16_t rt10 = (uint16_t)rt8 * 1023u / 255u;

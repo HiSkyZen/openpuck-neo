@@ -42,7 +42,9 @@ Compiles the real gip_proto.h and config.h on the host and verifies:
     the name, keyboard-masked codes, LED preview vs stored, rumble scale,
     the 80 status of the running profile's pages, serial / clock wrap;
   - Elite Series 2 extEvalButtons() native toggle, back button remapping, and
-    trackpad click/touch/split modes with consumeBtn + suppressPad.
+    trackpad click/touch/split modes with consumeBtn + suppressPad;
+  - the input report's trigger step (cut from mode_xbox_gip.cpp) applies a
+    non-default trigger range exactly once.
 
   python3 tests/xbox_gip/run.py
 """
@@ -126,8 +128,54 @@ static int unhex(const char *h, uint8_t *out)
 	return n;
 }
 
+uint8_t g_usbMode;
+uint8_t g_trigInner, g_trigOuter;
+PuckInput g_in[NSLOT];
+static void digTrigAnalog(uint8_t, uint8_t *, uint8_t *)
+{
+}
+
+// mode_xbox_gip.cpp's trigger step, from g_in to the report's 10-bit values
+static void gipTriggers(uint8_t slot, uint32_t b, uint16_t *ltOut, uint16_t *rtOut)
+{
+// @GIP_TRIGGERS@
+	*ltOut = lt10;
+	*rtOut = rt10;
+}
+
+// The range is applied when the decode stores g_in (trigInput), so the report
+// must only rescale it
+static void testTriggerRangeOnce()
+{
+	static const uint8_t ranges[][2] = { { 0, 100 }, { 10, 90 }, { 25, 60 }, { 0, 50 } };
+	g_usbMode = MODE_XBOX_SX;
+	for (const auto &r : ranges) {
+		g_trigInner = r[0];
+		g_trigOuter = r[1];
+		for (int raw = 0; raw < 256; raw++) {
+			const uint8_t once = trigShape((uint8_t)raw);
+			g_in[0].lt = trigInput((uint8_t)raw);
+			g_in[0].rt = trigInput((uint8_t)(255 - raw));
+			uint16_t lt = 0, rt = 0;
+			gipTriggers(0, 0, &lt, &rt);
+			assert(lt == (uint16_t)(once * 1023u / 255u));
+			assert(rt == (uint16_t)(trigShape((uint8_t)(255 - raw)) * 1023u / 255u));
+		}
+	}
+	// 10..90 %: applied twice, half travel would still read half but 20 % would read 0
+	g_trigInner = 10;
+	g_trigOuter = 90;
+	g_in[0].lt = trigInput(51);
+	g_in[0].rt = 0;
+	uint16_t lt = 0, rt = 0;
+	gipTriggers(0, TB_R2, &lt, &rt);
+	assert(lt == 128 && rt == 1023);
+}
+
 int main()
 {
+	testTriggerRangeOnce();
+
 	// Mode ID allocation: 17..19 and 26..27 are the Nintendo modes, 20..25 the GIP / Edge ones; nothing reserved
 	for (uint8_t m = 17; m <= 27; m++) {
 		assert(modeValid(m) && !modeReserved(m));
@@ -1289,6 +1337,12 @@ _meta = bytes(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})', _m.group(1))
 assert len(_meta) == 468
 assert hashlib.sha256(_meta).hexdigest() == \
     '14430bf92b6213dec1dbc03f6c273965fa6d8009f9255d7e404177801dfab66d'
+
+_mode = (r / 'OpenPuck' / 'mode_xbox_gip.cpp').read_text(encoding='utf-8')
+_a = _mode.index('uint8_t lt8 = ')
+_b = _mode.index('PuckInput in = g_in[slot];', _a)
+assert test.count('// @GIP_TRIGGERS@') == 1
+test = test.replace('// @GIP_TRIGGERS@', _mode[_a:_b])
 
 with tempfile.TemporaryDirectory() as td:
     src = Path(td) / 'test.cpp'
