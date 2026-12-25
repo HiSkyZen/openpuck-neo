@@ -317,7 +317,7 @@ DualSense's, and a config from before the per-type fields starts both types from
 ## 8. Pitfalls
 
 - **Web panel field IDs:** fields 40–75 are the per-type settings (`40 + type·9 + k`) and are handled before the
-  `switch` in `webusb_config.cpp`. 80–87 are the trackpad→stick mapping. A new field in those ranges silently edits
+  `switch` in `webusb_fields.cpp`. 80–87 are the trackpad→stick mapping. A new field in those ranges silently edits
   another setting.
 - **Stale Wine devices:** a Proton prefix keeps HID device entries from earlier modes and serials. They show up in
   enumeration, but no game was seen opening one.

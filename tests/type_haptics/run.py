@@ -1,9 +1,11 @@
 from pathlib import Path
-import subprocess, tempfile
+import subprocess, sys, tempfile
 root = Path(__file__).resolve().parents[2]
 cfg_h = (root/'OpenPuck/config.h').read_text()
 cfg_c = (root/'OpenPuck/config.cpp').read_text()
 web = (root/'OpenPuck/webusb_config.cpp').read_text()
+sys.path.insert(0, str(root / 'tests/webusb_fields'))
+import link  # the shipped field setter, linked
 
 # the shipped table, setter and load loop, and the WebUSB field and blob code, spliced into one harness
 consts = cfg_h[cfg_h.index('enum {\n\tHAP_KNEE'):cfg_h.index('extern uint8_t g_typeHaptic')]
@@ -17,17 +19,16 @@ lzh = cfg_c[cfg_c.index('uint8_t g_lizardHaptic[LZH_COUNT]'):cfg_c.index('bool l
 lzh_set = cfg_c[cfg_c.index('bool lizardHapticSet('):]
 lzh += lzh_set[:lzh_set.index('\n}\n') + 3]
 lzh_load = cfg_c[cfg_c.index('\tfor (uint8_t k = 0; k < LZH_COUNT; k++)'):cfg_c.index('\t// per-type haptic settings; one missing')]
-lzh_field = web[web.index('\t\t\t\tif (f >= 156 && f < 156 + LZH_COUNT) {'):web.index('\t\t\t\t// fields 170..188: advanced settings')]
 lzh_frame = web[web.index('\tmemcpy(p + 50, g_lizardHaptic'):web.index('\t// drop-on-full, same anti-hang rule as the status blob')]
 load = cfg_c[cfg_c.index('\t// per-type haptic settings; one missing'):cfg_c.index('\tif (c.hdPadScale2 <= 250)')]
 load += cfg_c[cfg_c.index('\tfor (uint8_t et = 0; et < ET_COUNT; et++) {\n\t\tif (c.typeQamSelect'):cfg_c.index('\t// bits 1 and 2 were')]
-field = web[web.index('\t\t\t\tif (f >= 120 && f < 120 + 4 * HAP_COUNT) {'):web.index('\t\t\t\t// 190 / 191: the Switch type')]
 blob = web[web.index('\tfor (uint8_t et = 0; et < ET_COUNT; et++) {\n\t\tp[212 + et]'):web.index('\t// CRITICAL: usb_web.write()')]
 
 src = '''#include <cassert>
 #include <cstdint>
 #include <cstring>
 #include "pressure.h"
+#include "webusb_fields.h"
 void bindsFwSave() {}
 void bindsFwSaveSoon() {}
 struct { uint8_t pressure[PRESS_MODES][3]; } g_binds;
@@ -59,16 +60,6 @@ struct LzCfg { uint8_t lizardHaptic[LZH_COUNT]; };
 static void lzLoad(const LzCfg &c)
 {
 ''' + lzh_load + '''}
-static bool lzField(uint8_t f, uint8_t v)
-{
-	uint8_t buf[8] = {};
-	int n = 3, need = 3;
-	bool handled = true;
-	do {
-''' + lzh_field + '''		handled = false;
-	} while (0);
-	return handled;
-}
 static void lzFrame(uint8_t *p)
 {
 ''' + lzh_frame + '''}
@@ -76,16 +67,13 @@ struct Cfg { uint8_t typeHaptic[HAP_COUNT][ET_COUNT]; uint8_t swDpadHaptics, swQ
 static void load(const Cfg &c)
 {
 ''' + load + '''}
-// returns whether the field was taken by the per-type range (the real code continues the receive loop)
-static bool field(uint8_t f, uint8_t v)
+// every field this test writes is a setting, answered with the status blob
+static void field(uint8_t f, uint8_t v)
 {
-	uint8_t buf[8] = {};
-	int n = 3, need = 3;
-	bool handled = true;
-	do {
-''' + field + '''		handled = false;
-	} while (0);
-	return handled;
+	uint8_t page = 0;
+	const uint8_t reply = webusbSetField(f, v, &page);
+	assert(reply == WB_REPLY_BLOB);
+	g_blobRequest = true;
 }
 static void blobFill(uint8_t *p)
 {
@@ -99,7 +87,8 @@ int main()
 	assert(!lizardHapticSet(LZH_MODE, 3) && !lizardHapticSet(LZH_CLICK, 32) && !lizardHapticSet(LZH_TICK, 5) && !lizardHapticSet(LZH_TICKGAIN, 32) && !lizardHapticSet(LZH_COUNT, 0) && applied == 4);
 	{
 		// fields 156..159, read back from the 0xAE frame's p[50..53]; the bytes after stay zero
-		assert(lzField(156, PAD_HAPTICS_OFF) && lzField(157, 3) && lzField(158, 2) && lzField(159, 9) && !lzField(160, 0) && !lzField(155, 0));
+		field(156, PAD_HAPTICS_OFF); field(157, 3); field(158, 2); field(159, 9);
+		field(160, 0); field(155, 0); // past the Lizard haptic fields / a removed field: nothing changes
 		uint8_t p[57];
 		memset(p, 0xAA, sizeof p);
 		lzFrame(p);
@@ -174,15 +163,16 @@ int main()
 
 	// WebUSB field 120 + 4 * setting + type reaches the setter (and saves); anything outside the range is left alone
 	saved = 0; g_blobRequest = false;
-	assert(field(120 + 4 * HAP_STYLE + ET_DS5, AUDIO_STYLE_SPLIT) && g_typeHaptic[HAP_STYLE][ET_DS5] == AUDIO_STYLE_SPLIT && saved == 1 && g_blobRequest);
-	assert(field(120 + 4 * HAP_CLICK + ET_XBOX, 12) && g_typeHaptic[HAP_CLICK][ET_XBOX] == 12);
-	assert(field(120 + 4 * HAP_TICK + ET_DS4, 2) && g_typeHaptic[HAP_TICK][ET_DS4] == 2);
+	field(120 + 4 * HAP_STYLE + ET_DS5, AUDIO_STYLE_SPLIT); assert(g_typeHaptic[HAP_STYLE][ET_DS5] == AUDIO_STYLE_SPLIT && saved == 1 && g_blobRequest);
+	field(120 + 4 * HAP_CLICK + ET_XBOX, 12); assert(g_typeHaptic[HAP_CLICK][ET_XBOX] == 12);
+	field(120 + 4 * HAP_TICK + ET_DS4, 2); assert(g_typeHaptic[HAP_TICK][ET_DS4] == 2);
 	uint8_t xboxKnee = g_typeHaptic[HAP_KNEE][ET_XBOX];
-	assert(field(120 + 4 * HAP_KNEE + ET_XBOX, 90) && g_typeHaptic[HAP_KNEE][ET_XBOX] == xboxKnee); // that type has no limiter
-	assert(!field(119, 1) && !field(152 + ET_COUNT, 1));
+	field(120 + 4 * HAP_KNEE + ET_XBOX, 90); assert(g_typeHaptic[HAP_KNEE][ET_XBOX] == xboxKnee); // that type has no limiter
+	applied = 0; field(119, 1); assert(applied == 0); // below the per-type range
 	// field 152 + type is the Quick Access + Select target
-	saved = 0; assert(field(152 + ET_DS5, 10) && g_typeQamSelect[ET_DS5] == 10 && saved == 1);
-	assert(field(152 + ET_XBOX, 99) && g_typeQamSelect[ET_XBOX] == 0 && field(152 + ET_XBOX, 20) && g_typeQamSelect[ET_XBOX] == 20);
+	saved = 0; field(152 + ET_DS5, 10); assert(g_typeQamSelect[ET_DS5] == 10 && saved == 1);
+	field(152 + ET_XBOX, 99); assert(g_typeQamSelect[ET_XBOX] == 0);
+	field(152 + ET_XBOX, 20); assert(g_typeQamSelect[ET_XBOX] == 20);
 	g_typeQamSelect[ET_XBOX] = 0; g_typeQamSelect[ET_DS5] = 0;
 
 	// the click pulse's gain byte: the default is +7 dB, and no valid strength is gain byte 0
@@ -216,6 +206,6 @@ int main()
 with tempfile.TemporaryDirectory() as td:
     f = Path(td)/'test.cpp'
     f.write_text(src)
-    subprocess.run(['g++', '-std=c++11', '-g', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined', '-I' + str(root / 'OpenPuck'), str(f), str(root / 'OpenPuck/pressure.cpp'), '-o', td+'/test'], check=True)
+    link.build(f, td+'/test', extra=[root / 'OpenPuck/pressure.cpp'])
     subprocess.run([td+'/test'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
 print('Per-type haptic settings: defaults, limits, v29 migration, WebUSB fields and status blob tests passed')

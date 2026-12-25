@@ -1,14 +1,14 @@
 # WebUSB fields 170..188 and 232/233 (advanced settings) and the 0xBC readback: the field block and the frame builder are
-# sliced verbatim out of webusb_config.cpp and run against stubs, so range checks and the frame layout stay pinned.
+# the shipped webusb_fields.cpp linked against stubs and the frame builder sliced out of webusb_config.cpp, so range
+# checks and the frame layout stay pinned.
 from pathlib import Path
-import subprocess, tempfile
+import subprocess, sys, tempfile
 
 root = Path(__file__).resolve().parents[2]
 web = (root / 'OpenPuck/webusb_config.cpp').read_text()
 cfg_h = (root / 'OpenPuck/config.h').read_text()
-a = web.index('\t\t\t\t// fields 170..188: advanced settings')
-b = web.index('\t\t\t\tswitch (f) {\n\t\t\t\t// the Switch-only D-pad', a)
-field = web[a:b]
+sys.path.insert(0, str(root / 'tests/webusb_fields'))
+import link  # the shipped field setter, linked
 fa = web.index('#define ADV_FRAME_LEN')
 fb = web.index('// 0xBD: Joy-Con 2 mode', fa)
 frame = web[fa:fb]
@@ -18,6 +18,7 @@ defs = '\n'.join(l for l in defs.splitlines() if not l.startswith('extern') and 
 src = '''#include <cassert>
 #include <cstdint>
 #include <cstring>
+#include "webusb_fields.h"
 #define ET_COUNT 4
 ''' + defs + '''
 uint8_t g_gyroGateCfg[ET_COUNT] = {}, g_gyroGate = 0, g_etype = 1;
@@ -42,14 +43,12 @@ static uint8_t s_out[64]; static unsigned s_outLen = 0;
 unsigned tud_vendor_write_available() { return 64; }
 struct { void write(const uint8_t *p, uint16_t n) { memcpy(s_out, p, n); s_outLen = n; } void flush() {} } usb_web;
 ''' + frame + '''
-static uint8_t buf[8]; static uint8_t n;
 static void field(uint8_t f, uint8_t v)
 {
-	buf[0] = 0x02; buf[1] = f; buf[2] = v; n = 3; const uint8_t need = 3;
-	do { // continue = handled (leaves the loop)
-''' + field + '''
-		assert(0 && "field not handled");
-	} while (0);
+	uint8_t page = 0;
+	const uint8_t reply = webusbSetField(f, v, &page);
+	assert(reply == WB_REPLY_BLOB); // every advanced field answers with the status blob only
+	g_blobRequest = true;
 }
 int main()
 {
@@ -57,7 +56,7 @@ int main()
 	field(170, GYRO_GRIP_BOTH); assert(g_gyroGateCfg[0] == GYRO_GRIP_BOTH && g_gyroGate == 0);
 	field(171, GYRO_GRIP_LEFT); assert(g_gyroGateCfg[1] == GYRO_GRIP_LEFT && g_gyroGate == GYRO_GRIP_LEFT);
 	field(171, GYRO_GATE_MAX + 1); assert(g_gyroGateCfg[1] == GYRO_GRIP_LEFT);
-	assert(saves == 2 && !g_advRequest && g_blobRequest && n == 0);
+	assert(saves == 2 && !g_advRequest && g_blobRequest);
 	field(174, GYRO_DAMP_ALL); assert(g_gyroDampBtns == GYRO_DAMP_ALL);
 	field(174, 0x80); assert(g_gyroDampBtns == GYRO_DAMP_ALL);
 	field(175, 101); assert(g_gyroDampPct == GYRO_DAMP_PCT_DEFAULT); field(175, 0); assert(g_gyroDampPct == 0);
@@ -98,6 +97,6 @@ int main()
 with tempfile.TemporaryDirectory() as td:
 	p = Path(td) / 'test.cpp'
 	p.write_text(src)
-	subprocess.run(['g++', '-std=c++11', '-Wall', '-Wextra', '-Werror', '-Wno-unused-variable', '-fsanitize=address,undefined', str(p), '-o', td + '/test'], check=True)
+	link.build(p, td + '/test')
 	subprocess.run([td + '/test'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
 print('Advanced WebUSB fields 170..188, 232/233 and the 0xBC readback frame tests passed')

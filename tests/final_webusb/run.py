@@ -1,10 +1,12 @@
 from pathlib import Path
-import subprocess,tempfile
-root=Path(__file__).resolve().parents[2];s=(root/'OpenPuck/webusb_config.cpp').read_text()
-a=s.index('\t\t\t\tcase 231:');b=s.index('// Switch Pro gyro mapping',a)
+import subprocess,sys,tempfile
+root=Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / 'tests/webusb_fields'))
+import link  # the shipped field setter, linked
 head='''#include <stdint.h>
 #include <cassert>
 #include "triton.h"
+#include "webusb_fields.h"
 uint8_t g_shortcutFlags=61,g_rumblePresets[3]={5,0,8},g_rumbleSlot=2,g_typeQamSelect[4]={0,18,0,0},g_strengthSlots[2]={255,255},g_rumbleStyle=8;
 bool g_touchpadDisabled=true;
 uint16_t g_strengthSteps[2][3]={{200,300,500},{200,300,500}},g_hdPadScale=300,g_rumbleScale=200;
@@ -16,9 +18,9 @@ uint8_t g_persistGuard=0;int guards=0;uint8_t persistedModeNow(){return 0;}bool 
 #define ET_COUNT 4
 #define QAM_SELECT_MAX 20
 bool typeQamSelectSet(uint8_t et,uint8_t v){if(et>=ET_COUNT||v>QAM_SELECT_MAX)return false;g_typeQamSelect[et]=v;applyActiveType();return true;}void rumbleStoreActive(){++stored;}
-void field(uint8_t f,uint8_t v){switch(f){
+void field(uint8_t f,uint8_t v){uint8_t page=0;assert(webusbSetField(f,v,&page)==WB_REPLY_BLOB);}
 '''
-body='''}}int main(){
+body='''int main(){
  // bits 1/2 (the removed profiles / D-pad haptic shortcut behaviors) are dropped; bit 6 disables touchpad toggle; >=128 refused
  field(240,63);assert(g_shortcutFlags==57);field(240,49);assert(g_shortcutFlags==49);field(240,96);assert(g_shortcutFlags==96 && !g_touchpadDisabled);field(240,128);assert(g_shortcutFlags==96 && guards==3);(void)applied;
  // removed settings are ignored: rumble style (39 / 104..107), shortcut presets / steps / slots (241..252)
@@ -28,7 +30,7 @@ body='''}}int main(){
  for(int i=232;i<=238;i++){field(i,0);}
 }'''
 with tempfile.TemporaryDirectory() as td:
- p=Path(td)/'test.cpp';p.write_text(head+s[a:b]+body)
- subprocess.run(['g++','-std=c++11','-Wall','-Wextra','-Werror','-fsanitize=address,undefined','-I'+str(root/'OpenPuck'),str(p),'-o',td+'/test'],check=True)
+ p=Path(td)/'test.cpp';p.write_text(head+body)
+ link.build(p,td+'/test')
  subprocess.run([td+'/test'],check=True,env={'ASAN_OPTIONS':'detect_leaks=0'})
 print('Production final WebUSB field validation and preset tests passed')

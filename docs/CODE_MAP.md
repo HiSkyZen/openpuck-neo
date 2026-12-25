@@ -602,9 +602,9 @@ that profile into `g_lizardMap`, and `lizardButtons()` (mode_lizard.cpp) hides t
   `A5 113 11`) reading a large set of diagnostic globals (`g_curSlot`, `g_connReplyMs`,
   `g_battery`, `g_linkRssi`, `g_in[0]` IMU, `g_slot`, `g_type`, loop/poll stats, …) —
   unsynchronized reads of RF-owned state, but cosmetic (torn reads at most).
-- `webusbPoll()` command parser (`static buf[16]`): `0x01` send blob; `0x02 field value`
-  mutates config tunables (writes `g_type`, `g_mDiv/Fric`, `g_rxWin` (clamped 600..3000),
-  `g_hapticBlockMs` (≤60 s), etc., then `applyActiveType`/`saveCfg`/`swProSaveCfg`);
+- `webusbPoll()` command parser: which opcodes exist and how long each command is comes from one table,
+  `webusb_ops.h` (`WB_OP_LEN` / `wbFrame`; a new op gets its length there). `0x01` send blob; `0x02 field value`
+  is `webusbSetField()` (`webusb_fields.cpp`; field 20, the serial-console reboot, stays in the dispatcher);
   `0x03 mode`→`saveMode`+reset; `0x07`→`hapticReinit`; `0x08`→`hapticSendShutdown`;
   `0x16`→`hapticTestRumble`;
   `0x0A` ("ERS")→`factoryErase`+reset; `0x0B/0x0C`→DFU; capture drain (`OPK_DIAG_CAPTURE`).
@@ -697,7 +697,7 @@ Mode 16 is a bare boot-protocol USB keyboard. `WakeController::task()` waits for
 controller connect, then reboots to the normal boot policy without replacing
 the persisted mode. It has no wake mouse, WebUSB or CDC interface.
 `wakeAutoRearmTask()` is compiled out by default (`WAKE_AUTO_REARM=0`).
-`config.h` owns the hotkey defaults and validation; `webusb_config.cpp` owns
+`config.h` owns the hotkey defaults and validation; `webusb_fields.cpp` and `webusb_config.cpp` own
 fields 185/186 and the appended bytes 16/17 of the 18-byte `0xBC` payload.
 The setup and RF chord paths allow entering/leaving this mode while USB is
 suspended. User guide and hardware-validation limitation: [WAKE_MODE.md](WAKE_MODE.md).
