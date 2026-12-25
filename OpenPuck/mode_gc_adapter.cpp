@@ -35,7 +35,7 @@ struct GcAdapterUsb {
 		txBuf[GC_ADAPTER_REPLY_MAX > GC_ADAPTER_IN_SIZE ?
 			      GC_ADAPTER_REPLY_MAX :
 			      GC_ADAPTER_IN_SIZE];
-	CFG_TUD_MEM_ALIGN uint8_t outBuf[64];
+	CFG_TUD_MEM_ALIGN uint8_t outBuf[GC_ADAPTER_OUT_XFER];
 	uint8_t ctrlOut[64];
 	uint8_t ctrlIn[1];
 	uint8_t protocol;
@@ -89,7 +89,7 @@ static void gcaRetryOutRearm(void)
 	    !usbd_edpt_claim(0, GC_ADAPTER_EP_OUT))
 		return;
 	if (usbd_edpt_xfer(0, GC_ADAPTER_EP_OUT, g_gca.outBuf,
-			   sizeof g_gca.outBuf))
+			   GC_ADAPTER_OUT_XFER))
 		g_gca.outRearm = false;
 	else
 		usbd_edpt_release(0, GC_ADAPTER_EP_OUT);
@@ -162,7 +162,7 @@ static uint16_t gcaOpen(uint8_t rhport, const tusb_desc_interface_t *itf,
 	g_gca.itf = itf->bInterfaceNumber;
 	g_gca.inUse = true;
 	if (!usbd_edpt_xfer(rhport, GC_ADAPTER_EP_OUT, g_gca.outBuf,
-			    sizeof g_gca.outBuf))
+			    GC_ADAPTER_OUT_XFER))
 		g_gca.outRearm = true;
 	return GC_ADAPTER_FUNC_DESC_LEN;
 }
@@ -257,7 +257,7 @@ static bool gcaXfer(uint8_t rhport, uint8_t ep, xfer_result_t result,
 	if (result == XFER_RESULT_SUCCESS && n)
 		gcaCommand(g_gca.outBuf, (uint16_t)n);
 	if (!usbd_edpt_xfer(rhport, GC_ADAPTER_EP_OUT, g_gca.outBuf,
-			    sizeof g_gca.outBuf))
+			    GC_ADAPTER_OUT_XFER))
 		g_gca.outRearm = true;
 	return true;
 }
@@ -383,8 +383,7 @@ static GcPortData gcaPortFromSlot(uint8_t s)
 
 void GcAdapterController::task()
 {
-	static unsigned long s_rumbleMs[GC_ADAPTER_PORTS];
-	static bool s_rumbleOn[GC_ADAPTER_PORTS];
+	static GcMotorOut s_motor[GC_ADAPTER_PORTS];
 	const unsigned long now = millis();
 
 	GcPortData port[GC_ADAPTER_PORTS];
@@ -398,30 +397,30 @@ void GcAdapterController::task()
 	}
 
 	uint8_t motor[GC_ADAPTER_PORTS];
-	bool motorNew;
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
 	for (uint8_t p = 0; p < GC_ADAPTER_PORTS; p++)
 		gcAdapterPortLink(&g_gca.st, p, up[p], &port[p]);
 	memcpy(g_gca.port, port, sizeof port);
 	memcpy(motor, g_gca.st.motor, sizeof motor);
-	motorNew = g_gca.st.motorNew;
-	g_gca.st.motorNew = false;
+	const bool live = gcAdapterStreaming(&g_gca.st);
 	__set_PRIMASK(pm);
+	// no motor outlives the host that started it (sleep, unplug, 0x14)
+	const bool host = live && tud_mounted() && !tud_suspended();
 
-	// 0x11: 1 runs a port's motor, 0 / 2 (brake) stops it. A running
-	// motor is refreshed so the relay's stuck-rumble stop does not cut it.
+	// 0x11: 1 runs a port's motor, 0 / 2 (brake) stops it.
 	for (uint8_t p = 0; p < GC_ADAPTER_PORTS && p < NSLOT; p++) {
-		const bool on = motor[p] == 1 && up[p] && g_rumble;
-		const bool refresh = on &&
-				     (unsigned long)(now - s_rumbleMs[p]) >=
-					     GCA_RUMBLE_REFRESH_MS;
-		if (!(motorNew && on != s_rumbleOn[p]) && !refresh)
+		const bool on = motor[p] == 1 && host && up[p] && g_rumble;
+		const GcMotorAct act = gcAdapterMotorAct(&s_motor[p], on, now,
+							 GCA_RUMBLE_REFRESH_MS);
+		if (act == GC_MOTOR_KEEP)
 			continue;
+		if (act == GC_MOTOR_HOLD)
+			hapticRumbleResend(p);
 		const uint16_t a = on ? 0xC000u : 0u;
 		if (hapticSteamRumble(a, a, p)) {
-			s_rumbleOn[p] = on;
-			s_rumbleMs[p] = now;
+			s_motor[p].on = on;
+			s_motor[p].ms = now;
 		}
 	}
 }

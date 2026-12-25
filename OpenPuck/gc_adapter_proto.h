@@ -52,6 +52,11 @@
 #define GC_ADAPTER_EP_OUT 0x02u
 #define GC_ADAPTER_IN_SIZE 37u
 #define GC_ADAPTER_OUT_SIZE 5u
+// OUT transfers are armed for exactly one packet. A 0x11 fills the 5-byte
+// packet, so it is not a short packet and does not end a longer transfer: a
+// 64-byte one collected 13 of them and only the first was read, which lost
+// the motor stop after a motor start.
+#define GC_ADAPTER_OUT_XFER GC_ADAPTER_OUT_SIZE
 #define GC_ADAPTER_INTERVAL 8u
 #define GC_ADAPTER_PORTS 4u
 #define GC_ADAPTER_PORT_STRIDE 9u
@@ -141,7 +146,6 @@ struct GcAdapterState {
 	bool halted;
 	// the motor bytes of the last 0x11 (one per port, 0 off / 1 on / 2 brake)
 	uint8_t motor[GC_ADAPTER_PORTS];
-	bool motorNew;
 	// a port's sticks / triggers when it connected (0x12)
 	uint8_t origin[GC_ADAPTER_PORTS][6];
 	bool connected[GC_ADAPTER_PORTS];
@@ -180,7 +184,6 @@ static inline bool gcAdapterCommand(GcAdapterState *s, const uint8_t *c,
 			return true;
 		}
 		memcpy(s->motor, c + 1, GC_ADAPTER_PORTS);
-		s->motorNew = true;
 		return true;
 	case 0x12: {
 		uint8_t r[GC_ADAPTER_REPLY_MAX];
@@ -221,6 +224,28 @@ static inline bool gcAdapterCommand(GcAdapterState *s, const uint8_t *c,
 static inline bool gcAdapterStreaming(const GcAdapterState *s)
 {
 	return s->polling && !s->stalled && !s->halted;
+}
+
+// One port's motor as last handed to the haptics relay
+struct GcMotorOut {
+	bool on;
+	uint32_t ms;
+};
+enum GcMotorAct {
+	GC_MOTOR_KEEP, // nothing to send
+	GC_MOTOR_SET, // the state changed
+	GC_MOTOR_HOLD, // still running: send it again
+};
+// What to send for a port that should (not) run now. A motor runs until the
+// host stops it, but the relay stops one 2.5 s after its last frame, so a
+// running one is sent again every holdMs.
+static inline GcMotorAct gcAdapterMotorAct(const GcMotorOut *m, bool want,
+					   uint32_t now, uint32_t holdMs)
+{
+	if (want != m->on)
+		return GC_MOTOR_SET;
+	return want && (uint32_t)(now - m->ms) >= holdMs ? GC_MOTOR_HOLD :
+							   GC_MOTOR_KEEP;
 }
 
 // Marks a port connected / disconnected; a connect snapshots its origin

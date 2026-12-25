@@ -197,6 +197,9 @@ bool hapticRelaySlotOk(int slot);
 // defaults to 0 for the legacy single-controller callers. Per-slot so each connected controller can have its
 // own active rumble stream when the host presents multiple gamepads (e.g. 4 XInput devices).
 bool hapticSteamRumble(uint16_t lowFreq, uint16_t highFreq, uint8_t slot = 0);
+// Makes the next hapticSteamRumble send even at unchanged strengths. The relay skips a repeat of the last frame, and
+// a skipped one does not hold off the 2.5 s stuck-rumble stop, so a motor meant to keep running calls this first.
+void hapticRumbleResend(uint8_t slot);
 // 4-channel Xbox GIP rumble (intensities 0..100). Main motors drive the grips;
 // impulse triggers route to trackpads and/or grips according to g_trigHaptics.
 void hapticXboxGipRumble(uint8_t slot, uint8_t leftMain, uint8_t rightMain,

@@ -716,6 +716,8 @@ static void ns2uRumbleTask(unsigned long now)
 		if (on == s_on &&
 		    !(on && now - s_onMs >= NS2U_RUMBLE_REFRESH_MS))
 			return;
+		if (on && s_on)
+			hapticRumbleResend(slot);
 		const uint16_t a = on ? 0xC000u : 0u;
 		if (hapticSteamRumble(a, a, slot)) {
 			s_on = on;

@@ -18,10 +18,15 @@ OpenPuck/gc_adapter_proto.h against HIDMaestro's gamecube-adapter profile
     the polling state, 0x15 halt, 0x16 / 0x17 stall, one pending reply with
     the newest dropped, and the 0x21 input layout (status 0x04 | 0x10).
 
+  - OUT endpoint: every 5-byte command is read on its own, so a motor stop
+    right after a motor start is not lost (the periodic rumble on a Switch
+    2), and a running motor is sent again before the relay's 2.5 s stop.
+
   python3 tests/gc_adapter/run.py
 """
 
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -59,6 +64,41 @@ test = r'''
 ''' + carr('G_DEV', FIX['deviceDescriptor']) + carr('G_CFG', FIX['configurationDescriptor']) \
     + carr('G_REPORT', FIX['reportDescriptor']) + r'''
 typedef std::vector<uint8_t> Bytes;
+
+// The nRF52840 controller driver's OUT rule (dcd_nrf5x.c): a transfer ends on
+// a packet shorter than wMaxPacketSize or when its length is reached.
+struct OutPipe {
+	uint16_t xferLen;
+	GcAdapterState *s;
+	Bytes buf;
+	void packet(const uint8_t *p, uint16_t n)
+	{
+		const uint16_t mps = GC_ADAPTER_FUNC_DESC[29];
+		const uint16_t room = (uint16_t)(xferLen - buf.size());
+		const uint16_t k = n < room ? n : room;
+		buf.insert(buf.end(), p, p + k);
+		if (k == mps && buf.size() < xferLen)
+			return;
+		if (!buf.empty())
+			gcAdapterCommand(s, buf.data(), (uint16_t)buf.size());
+		buf.clear();
+	}
+};
+
+static bool motorAfterStartStop(uint16_t xferLen)
+{
+	GcAdapterState s;
+	gcAdapterReset(&s);
+	OutPipe o = { xferLen, &s, Bytes() };
+	const uint8_t init[1] = { 0x13 }, on[5] = { 0x11, 1, 0, 0, 0 },
+		      off[5] = { 0x11, 0, 0, 0, 0 };
+	o.packet(init, 1);
+	assert(s.polling);
+	o.packet(on, 5);
+	for (int i = 0; i < 12; i++) // the stop, repeated
+		o.packet(off, 5);
+	return s.motor[0] == 1;
+}
 
 int main()
 {
@@ -102,7 +142,7 @@ int main()
 	       !gcAdapterStreaming(&s));
 	assert(gcAdapterCommand(&s, c13, 1) && !s.stalled);
 	const uint8_t c11[5] = { 0x11, 1, 0, 2, 0 };
-	assert(gcAdapterCommand(&s, c11, 5) && s.motorNew && s.motor[0] == 1 &&
+	assert(gcAdapterCommand(&s, c11, 5) && s.motor[0] == 1 &&
 	       s.motor[2] == 2);
 	// origins snapshot on connect, read by 0x12 while polling
 	GcPortData d = { GC_B1_A, 0, 0x81, 0x7F, 0x80, 0x80, 0x10, 0x20 };
@@ -157,6 +197,23 @@ int main()
 	}
 	// sticks: centre 0x80, full scale 0 / 255
 	assert(gcAxis(0) == 0x80 && gcAxis(32767) == 255 && gcAxis(-32768) == 0);
+	// a start then stops: off at the end, one command per transfer. The
+	// model shows the old 64-byte transfer leaving the motor on.
+	assert(GC_ADAPTER_FUNC_DESC[27] == GC_ADAPTER_EP_OUT &&
+	       GC_ADAPTER_FUNC_DESC[29] == GC_ADAPTER_OUT_SIZE);
+	assert(motorAfterStartStop(64));
+	assert(!motorAfterStartStop(GC_ADAPTER_OUT_XFER));
+
+	// motor output: changes at once, a running motor again every hold
+	// interval, a stopped one never
+	GcMotorOut m = { false, 0 };
+	assert(gcAdapterMotorAct(&m, false, 999999, 1000) == GC_MOTOR_KEEP);
+	assert(gcAdapterMotorAct(&m, true, 5, 1000) == GC_MOTOR_SET);
+	m.on = true;
+	m.ms = 0xFFFFFF00u; // across the millis() wrap
+	assert(gcAdapterMotorAct(&m, true, 0x10, 1000) == GC_MOTOR_KEEP);
+	assert(gcAdapterMotorAct(&m, true, 0x10 + 1000, 1000) == GC_MOTOR_HOLD);
+	assert(gcAdapterMotorAct(&m, false, 0x10, 1000) == GC_MOTOR_SET);
 	puts("gc_adapter: descriptors + protocol ok");
 	return 0;
 }
@@ -174,4 +231,12 @@ with tempfile.TemporaryDirectory() as td:
 
 drv = (R / 'OpenPuck/mode_gc_adapter.cpp').read_text(encoding='utf-8')
 assert 'MODE_GC_ADAPTER' in drv and 'GC_ADAPTER_FUNC_DESC' in drv
+# every OUT transfer is one packet, and a held motor is really sent again
+assert drv.count('GC_ADAPTER_EP_OUT, g_gca.outBuf,') == 3
+assert drv.count('GC_ADAPTER_OUT_XFER))') == 3 and 'sizeof g_gca.outBuf' not in drv
+hold = drv.index('hapticRumbleResend(p);')
+assert hold < drv.index('hapticSteamRumble(a, a, p)')
+refresh = int(re.search(r'GCA_RUMBLE_REFRESH_MS (\d+)u', drv).group(1))
+hap = (R / 'OpenPuck/haptics.cpp').read_text(encoding='utf-8')
+assert refresh < int(re.search(r'g_rumble80Ms\[s\] > (\d+)u', hap).group(1))
 print('gc_adapter: firmware wiring ok')

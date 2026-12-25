@@ -796,6 +796,12 @@ bool hapticSteamRumble(uint16_t lowFreq, uint16_t highFreq, uint8_t slot)
 	return hapticRumbleGrip(lowFreq, highFreq, slot);
 }
 
+void hapticRumbleResend(uint8_t slot)
+{
+	if (slot < NSLOT)
+		g_lastSentLow[slot] = g_lastSentHigh[slot] = 0;
+}
+
 static uint16_t hdScale(uint16_t amplitude)
 {
 	// Joy-Con 2 mode has its own HD trackpad strength
