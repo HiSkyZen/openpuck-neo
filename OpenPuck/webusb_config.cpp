@@ -26,6 +26,8 @@ Adafruit_USBD_WebUSB usb_web;
 // the panel sends.
 bool xboxOgVendorControlXfer(uint8_t rhport, uint8_t stage,
 			     const tusb_control_request_t *request);
+bool xboxSeriesVendorControlXfer(uint8_t rhport, uint8_t stage,
+				 const tusb_control_request_t *request);
 extern "C" bool
 __real_tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage,
 				  const tusb_control_request_t *request);
@@ -35,6 +37,8 @@ __wrap_tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage,
 {
 	if (g_usbMode == MODE_XBOX)
 		return xinputAuthControl(rhport, stage, request);
+	if (g_usbMode == MODE_XBOX_SERIES)
+		return xboxSeriesVendorControlXfer(rhport, stage, request);
 	if (g_usbMode == MODE_XBOX_OG &&
 	    xboxOgVendorControlXfer(rhport, stage, request))
 		return true;
