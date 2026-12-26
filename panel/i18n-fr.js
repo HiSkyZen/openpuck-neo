@@ -173,6 +173,8 @@ export const i18nFr = {
   "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with": "Copiez les appairages de manettes d'un récepteur Valve afin que ces manettes se connectent à cet OpenPuck sans",
   "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "Copier {0} appairage(s) de manette sur l'OpenPuck CONNECTÉ (n° de série {1}) ? Les appairages et paramètres existants sont conservés. L'OpenPuck redémarre ensuite. Laissez le récepteur officiel débranché lorsque vous utilisez celui-ci : s'ils sont tous deux alimentés, ils se disputent la même manette.",
   "Corrected (default)": "Corrigé (par défaut)",
+  "Couldn't open the puck. Close other tabs or apps using it.": "Impossible d'ouvrir le récepteur. Fermez les autres onglets ou applications qui l'utilisent.",
+  "Puck not found. Click Connect and select it.": "Récepteur introuvable. Cliquez sur Connecter et sélectionnez-le.",
   "Couldn't read the binds from the puck.": "Impossible de lire les assignations du récepteur.",
   "Create": "Créer",
   "Create =": "Créer =",

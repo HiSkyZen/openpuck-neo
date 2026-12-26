@@ -173,6 +173,8 @@ export const i18nZhHans = {
   "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with": "从 Valve 接收器复制控制器配对信息，使这些控制器连接到此 OpenPuck 时",
   "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "将 {0} 条控制器配对信息复制到已连接的 OpenPuck（序列号 {1}）？原有配对和设置将被保留，随后 OpenPuck 会自动重启。使用此接收器时请拔下官方接收器：两者同时通电会争抢同一控制器。",
   "Corrected (default)": "已校正（默认）",
+  "Couldn't open the puck. Close other tabs or apps using it.": "无法打开接收器。请关闭正在使用它的其他标签页或应用。",
+  "Puck not found. Click Connect and select it.": "未找到接收器。请点击“连接”并选择它。",
   "Couldn't read the binds from the puck.": "无法从接收器读取绑定配置。",
   "Create": "Create",
   "Create =": "Create =",

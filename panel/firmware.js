@@ -1,7 +1,7 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, fwupEnabled, log, setFwupEnabled } from './util.js';
-import { USB_FILTERS, readIn, send, startPolling } from './protocol.js';
+import { permittedPucks, readIn, send, startPolling } from './protocol.js';
 import { STALE, transact } from './pipe.js';
 import { MODE_NAMES } from './status.js';
 
@@ -248,22 +248,19 @@ export function updateVersionUI(){
   $("#stVersionUpdate").textContent = proto >= 15 ? "supported" : (proto ? "manual UF2 only" : "—");
 }
 // after the apply-reboot: resolved once the puck is back.
-// Returns true if the panel auto-reconnected and received a fresh status blob (desktop), "appeared"
-// if the puck is visible in getDevices() but openDevice() couldn't be called without a user gesture
-// (Android Chrome), or false on timeout.
-async function waitReconnect(t0,ms){
+// Returns true if the panel reconnected and received a fresh status blob, "appeared" if the puck has been back for
+// APPEARED_MS and still could not be opened (the panel keeps trying), or false on timeout.
+const APPEARED_MS=12000;
+async function waitReconnect(old,ms){
   const deadline=Date.now()+ms;
-  // seenGone: the puck must disconnect before we can declare it "back".  It is often already gone
-  // by the time this runs (fwupRun sent the reboot command and returned), so initialise from dev.
-  let seenGone=!S.dev;
+  let backAt=0;
   while(Date.now()<deadline){
-    if(S.dev && window._lastBlobTs>t0) return true;
-    if(!S.dev) seenGone=true;
-    if(seenGone && !S.dev){
-      try{
-        const ds=await navigator.usb.getDevices();
-        if(ds.some(x=>USB_FILTERS.some(f=>f.vendorId===x.vendorId))) return "appeared";
-      }catch(_e){}
+    // a new connection, not the one that sent the reboot
+    if(S.dev && S.dev!==old && window._lastBlobTs) return true;
+    if(!S.dev){
+      const there=(await permittedPucks().catch(()=>[])).length>0;
+      backAt=there ? backAt||Date.now() : 0;
+      if(backAt && Date.now()-backAt>APPEARED_MS) return "appeared";
     }
     await dfuSleep(400);
   }
@@ -283,7 +280,7 @@ async function runUpdate(title, confirmText, getImage){
   if(!confirm(i18nDialog(confirmText))) return;
   dfuBusy=true; updateUf2UI(); modalOpen(title);
   S.polling=false;        // no status polls until the puck is back
-  const t0=Date.now(), oldBuild=blobBuildId(S.lastP);
+  const oldDev=S.dev, oldBuild=blobBuildId(S.lastP);
   try{
     const image=await getImage();
     if(!imagePanelUpdatable(image) &&
@@ -294,13 +291,12 @@ async function runUpdate(title, confirmText, getImage){
     if(!await transact(()=>fwupRun(image))) throw new Error(STALE);
     modalStage("Applying on the puck",null);
     $("#updDetail").textContent="the puck goes dark ~5 s while the new firmware is written, then re-enumerates";
-    const result=await waitReconnect(t0,40000);
+    const result=await waitReconnect(oldDev,40000);
     if(result===true){
       const nb=blobBuildId(S.lastP);
       modalDone(true,"Update applied — the puck is back and running build "+(nb||"?")+(oldBuild&&nb!==oldBuild?" (was "+oldBuild+")":""));
     }else if(result==="appeared"){
-      // The puck re-enumerated but the browser couldn't auto-open it (requires a user gesture on
-      // Android Chrome).  The update landed — the user just needs to tap Connect.
+      // The puck is back but the browser could not open it by itself: the update landed.
       modalDone(true,"Update applied — the puck is back. Tap Connect to reconnect.");
     }else{
       modalDone(false,"The update was sent and armed, but the puck didn't reconnect within 40 s. Unplug/replug it. "

@@ -5,10 +5,11 @@ import { pathToFileURL } from 'url';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const S = { profileLoadDue: new Set(), profiles: [], hangLog: [] };
 const logs = [], applied = [], usb = {};
-const el = () => ({ classList: { add(){}, remove(){} }, value: '', textContent: '' });
+const el = () => ({ classList: { add(){}, remove(){}, toggle(){} }, value: '', textContent: '' });
 const stubs = { S, $: () => el(), fmtDur: String, log: m => logs.push(String(m)), applyBlob: p => applied.push(p[1]) };
 globalThis.stub = n => stubs[n] || (() => {});
 globalThis.window = globalThis;
+globalThis.document = { visibilityState: 'visible', addEventListener(){} };
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { usb: {
   addEventListener: (t, f) => { usb[t] = f; }, getDevices: async () => [], requestDevice: async () => usb.next,
 } } });
@@ -38,7 +39,7 @@ function puck(){
   };
   d.transferIn = () => d.ready.length ? Promise.resolve(d.ready.shift())
     : new Promise((res, rej) => { d.waiting = { res, rej }; });
-  Object.assign(d, { vendorId: 0x28DE, productId: 0x1304, serialNumber: 'mock', open: async () => {}, configuration: {
+  Object.assign(d, { vendorId: 0x28DE, productId: 0x1304, serialNumber: 'mock', open: async () => {}, close: async () => {}, configuration: {
     interfaces: [{ interfaceNumber: 2, alternate: { interfaceClass: 0xFF, interfaceSubClass: 0,
       endpoints: [{ type: 'bulk', direction: 'in', endpointNumber: 1 }, { type: 'bulk', direction: 'out', endpointNumber: 1 }] } }] },
     claimInterface: async () => {}, controlTransferOut: async () => {} });

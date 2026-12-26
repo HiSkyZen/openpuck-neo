@@ -173,6 +173,8 @@ export const i18nKo = {
   "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with": "Valve 수신기의 컨트롤러 페어링을 이 OpenPuck으로 복사해 그대로 연결합니다 —",
   "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "컨트롤러 페어링 {0}개를 연결된 OpenPuck(일련번호 {1})에 복사하시겠습니까? 기존 페어링과 설정은 유지되며, 완료 후 OpenPuck이 재부팅됩니다. 이 수신기를 사용하는 동안 공식 수신기는 분리해 두세요. 둘 다 전원이 켜져 있으면 같은 컨트롤러를 두고 충돌합니다.",
   "Corrected (default)": "보정됨 (기본값)",
+  "Couldn't open the puck. Close other tabs or apps using it.": "수신기를 열 수 없습니다. 사용 중인 다른 탭이나 앱을 닫으세요.",
+  "Puck not found. Click Connect and select it.": "수신기를 찾을 수 없습니다. '연결'을 클릭해 선택하세요.",
   "Couldn't read the binds from the puck.": "수신기에서 바인드를 읽을 수 없습니다.",
   "Create": "Create",
   "Create =": "Create =",

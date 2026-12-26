@@ -9,6 +9,8 @@ export const S = {
   fake:{controllers:0, reset:""}, realP:null,
   // a status blob arrived since this connect: the puck is past boot and takes commands
   blobSeen:false,
+  // the panel sent the puck to a mode without WebUSB: it is not expected back
+  leftPanel:false,
   // Pipe owners: each pauses the status-blob poll while it holds the shared bulk endpoint.
   polling:false, capturing:false, backupBusy:false, flightBusy:false, lizardBusy:false, rfBusy:false,
   // A ReversePuck CONTROLLER dongle (28DE:1302) speaks a REDUCED subset of this protocol: no status blob /

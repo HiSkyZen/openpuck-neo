@@ -10,33 +10,69 @@ import { jc2SetLoad } from './jc2set.js';
 import { cloneRender } from './backup.js';
 import { STALE, pipeBusy, pipeReset, pipeStale, transact } from './pipe.js';
 
-let ifNum=0;
-
 // Every VID an OpenPuck can enumerate under — the picker/auto-reconnect can only see a device whose VID is
 // listed here, so a new mode with a new identity MUST be added (1209 = DirectInput, 2E8A = SInput).
 export const USB_FILTERS=[{vendorId:0x28DE},{vendorId:0x045E},{vendorId:0x057E},{vendorId:0x0F0D},{vendorId:0x054C},{vendorId:0x1209},{vendorId:0x2E8A}];
-// Acquire+set up an already-chosen USBDevice (shared by the manual picker and the no-picker auto-reconnect).
-async function openDevice(d){
+// The panel's bulk interface, or null. Readable before open(), so a device that has none (a genuine Valve puck or a
+// real gamepad this site was once allowed to use) is passed over without touching it.
+function panelInterface(d){
+  const cfg=d.configuration || (d.configurations && d.configurations[0]);
+  for(const itf of cfg ? cfg.interfaces : []){
+    const a=itf.alternate;
+    if(a.interfaceClass!==0xFF) continue;
+    if(a.interfaceSubClass===0x5D) continue;
+    let bin=0,bout=0;
+    for(const e of a.endpoints){ if(e.type==="bulk"){ if(e.direction==="in")bin=e.endpointNumber; else bout=e.endpointNumber; } }
+    if(bin&&bout) return {ifNum:itf.interfaceNumber, epIn:bin, epOut:bout};
+  }
+  return null;
+}
+// The puck's own serial without the per-mode suffix (identity.cpp: "FXB99602" + 5 digits)
+const unitOf = d => (d.serialNumber||"").slice(0,13);
+const OPEN_TIMEOUT_MS = 8000;
+// Open + claim, bounded. On Windows a claim waits for the interface's driver after a reboot and can still fail; a
+// device left open by a failed try is closed, so the next try starts clean.
+async function claimDevice(d, found){
+  let timer;
+  const late=new Promise((_,rej)=>{ timer=setTimeout(()=>rej(new Error("timed out")), OPEN_TIMEOUT_MS); });
+  const setup=async()=>{
+    await d.open();
+    if(d.configuration===null) await d.selectConfiguration(1);
+    await d.claimInterface(found.ifNum);
+    await d.controlTransferOut({requestType:"class", recipient:"interface", request:0x22, value:0x01, index:found.ifNum});
+  };
+  try{ await Promise.race([setup(), late]); }
+  catch(e){ if(d.opened) Promise.resolve(d.close()).catch(()=>{}); throw e; }
+  finally{ clearTimeout(timer); }
+}
+let opening=null; // the one attempt in flight: S.dev is set only when it succeeds, so nothing mistakes it for a connection
+let lastError=""; // why the last attempt failed
+// Connect to an already-chosen USBDevice (shared by the manual picker and the no-picker auto-reconnect).
+async function openDevice(d, auto){
+  while(opening) await opening;
+  if(S.dev){ if(auto) return true; await dropDevice(); }
+  const run=doOpen(d);
+  opening=run;
+  try{ return await run; } finally{ if(opening===run) opening=null; }
+}
+// a manual connect starts over, on this device or another: let go of the current one
+async function dropDevice(){
+  const d=S.dev;
+  onGone(false);
+  try{ await d.close(); }catch(e){}
+}
+async function doOpen(d){
   try{
+    const found=panelInterface(d);
+    if(!found){ lastError="no WebUSB interface"; log("no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device", {level:"error"}); return false; }
+    await claimDevice(d, found);
+    stopSeeking();
     S.dev=d;
     S.blobSeen=false;
     pendingInRead=null;
     pipeReset(); // whatever was queued for an earlier connection does not run on this one
-    await S.dev.open();
-    if(S.dev.configuration===null) await S.dev.selectConfiguration(1);
-    let found=null;
-    for(const itf of S.dev.configuration.interfaces){
-      const a=itf.alternate;
-      if(a.interfaceClass!==0xFF) continue;
-      if(a.interfaceSubClass===0x5D) continue;
-      let bin=0,bout=0;
-      for(const e of a.endpoints){ if(e.type==="bulk"){ if(e.direction==="in")bin=e.endpointNumber; else bout=e.endpointNumber; } }
-      if(bin&&bout){ found={ifNum:itf.interfaceNumber, epIn:bin, epOut:bout}; break; }
-    }
-    if(!found){ log("no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device", {level:"error"}); S.dev=null; return false; }
-    ifNum=found.ifNum; S.epIn=found.epIn; S.epOut=found.epOut;
-    await S.dev.claimInterface(ifNum);
-    await S.dev.controlTransferOut({requestType:"class", recipient:"interface", request:0x22, value:0x01, index:ifNum});
+    S.epIn=found.epIn; S.epOut=found.epOut;
+    lastUnit=unitOf(d); lostAt=0; S.leftPanel=false; lastError=""; connHint("");
     S.isDongle = (S.dev.productId === 0x1302); // ReversePuck controller dongle vs a puck (0x1304 / real)
     const kind = S.isDongle ? "ReversePuck" : "puck";
     $("#connState").textContent="connected"; $("#connState").className="pill up";
@@ -45,7 +81,7 @@ async function openDevice(d){
     $("#panel").classList.remove("hide"); $("#hdrInfo").classList.remove("hide");
     applyDeviceProfile(); // show the controller UI + hide puck-only cards (or vice-versa)
     cloneRender();
-    log(`connected — ${kind} ${S.dev.serialNumber||"?"} (VID ${S.dev.vendorId.toString(16)} PID ${S.dev.productId.toString(16)} iface ${ifNum})`);
+    log(`connected — ${kind} ${S.dev.serialNumber||"?"} (VID ${S.dev.vendorId.toString(16)} PID ${S.dev.productId.toString(16)} iface ${found.ifNum})`);
     // resume a stability test across the reset: re-arm the firmware buzz and start timing the next run
     // (puck-only: the dongle has no stability-test / haptic path)
     if(S.stabArmed && !S.isDongle){ await command([0x0F,1]); S.stabStart=Date.now(); log("stability test resumed — timing next run"); }
@@ -59,39 +95,104 @@ async function openDevice(d){
     // GitHub releases are PUCK firmware; skip the fetch for a dongle (it flashes via the local-file card).
     if(!S.isDongle) loadReleases(false); // background, cached: feeds the update-available notice + pre-warms the update tab
     return true;
-  }catch(e){ log("connect failed: "+e.message); S.dev=null; return false; }
+  }catch(e){
+    if(e.message!==lastError) log("connect failed: "+e.message); // once per reason, not once per retry
+    lastError=e.message;
+    if(S.dev===d){ S.dev=null; Promise.resolve(d.close()).catch(()=>{}); }
+    return false;
+  }
 }
+// One line under the header, only for a connection the panel could not make by itself
+function connHint(text){
+  const h=$("#connHint");
+  h.textContent=text; h.title=text ? lastError : "";
+  h.classList.toggle("hide", !text);
+}
+const HINT_BUSY="Couldn't open the puck. Close other tabs or apps using it.";
+const HINT_PICK="Puck not found. Click Connect and select it.";
 // Manual connect: shows the Chrome device picker (needed once, to authorize the device).
 export async function connect(){
-  try{ const d = await navigator.usb.requestDevice({filters:USB_FILTERS}); await openDevice(d); }
-  catch(e){ log("connect failed: "+e.message); }
+  let d;
+  try{ d=await navigator.usb.requestDevice({filters:USB_FILTERS}); }
+  catch(e){ if(e.name!=="NotFoundError"){ lastError=e.message; log("connect failed: "+e.message); } return; } // NotFoundError: picker closed
+  if(!await openDevice(d)){ connHint(HINT_BUSY); if(panelInterface(d)) seek(); }
 }
-// No-picker reconnect: reopen a device already authorized this browser. Returns true if it connected.
-export async function autoConnect(){
+// The pucks this browser may open without the picker, best first. getDevices() has no useful order and also lists
+// every other permitted device under these VIDs. After a reboot the same puck gets the first SAME_UNIT_MS (a firmware
+// update writes flash for ~10 s first).
+const SAME_UNIT_MS=25000;
+let lastUnit="", lostAt=0;
+export async function permittedPucks(){
+  const ds=(await navigator.usb.getDevices()).filter(d=>USB_FILTERS.some(f=>f.vendorId===d.vendorId) && panelInterface(d));
+  if(!lastUnit) return ds;
+  const same=ds.filter(d=>unitOf(d)===lastUnit);
+  return lostAt && Date.now()-lostAt<SAME_UNIT_MS ? same : same.concat(ds.filter(d=>!same.includes(d)));
+}
+// One no-picker try over the permitted pucks: true once connected, false if one is there but would not open, null
+// if none is there.
+async function tryPermitted(){
+  if(opening) await opening;
   if(S.dev) return true;
-  try{
-    const ds = await navigator.usb.getDevices();
-    const d = ds.find(x=>USB_FILTERS.some(f=>f.vendorId===x.vendorId));
-    if(d) return await openDevice(d);
-  }catch(e){}
-  return false;
+  let there=null;
+  for(const d of await permittedPucks().catch(()=>[])){
+    if(await openDevice(d, true)) return true;
+    there=false;
+  }
+  return there;
 }
-function onGone(){
+// Keep trying until connected. A puck that is there but does not open (its driver still loading, another tab holding
+// it) is retried for as long as it stays; without one this stops after SEEK_MS, and the "connect" event starts it again.
+const SEEK_MS=40000, HINT_MS=10000;
+let seekId=0, seeking=false, wake=()=>{};
+function stopSeeking(){ seekId++; seeking=false; }
+async function seek(){
+  if(S.dev) return;
+  if(seeking){ wake(); return; } // try now, not at the next tick
+  seeking=true;
+  const id=++seekId, t0=Date.now();
+  let failedAt=0;
+  while(id===seekId){
+    const r=await tryPermitted();
+    if(id!==seekId) return;
+    if(r) break;
+    const now=Date.now();
+    if(r===null){ // none there
+      failedAt=0;
+      // back in a mode this site has no permission for yet, or unplugged
+      if(lostAt && !S.leftPanel && now-lostAt>SAME_UNIT_MS) connHint(HINT_PICK);
+      if(now-(lostAt||t0)>SEEK_MS){ $("#connState").textContent="disconnected"; break; }
+    }else{
+      failedAt=failedAt||now;
+      if(now-failedAt>HINT_MS) connHint(HINT_BUSY);
+    }
+    await new Promise(res=>{ wake=res; setTimeout(res, now-t0<SEEK_MS ? 500 : 3000); });
+  }
+  if(id===seekId) seeking=false;
+}
+// Reopen a device already authorized in this browser (page load). Returns true if it connected at once; a puck that
+// is there but not ready yet is retried in the background.
+export async function autoConnect(){
+  const r=await tryPermitted();
+  if(r===false) seek();
+  return !!r;
+}
+// reboot: the puck went away by itself and is looked for again
+function onGone(reboot=true){
   // if a stability test is running, this disconnect is the reset that ended the run -- record its uptime
   // (kept in-page so it survives the reset + reconnect, shown next to Last reset).
   let up=null;
   if(S.stabArmed && S.stabStart){ up=(Date.now()-S.stabStart)/1000; S.stabLastRun={secs:up}; log("⏱ stability: stayed up "+fmtDur(up)+", then reset"); S.stabStart=0; }
   // if the PREVIOUS reset was never classified (no full blob landed between two resets), flush it as
   // "unclassified" instead of silently overwriting it -- every reset must leave a row.
-  if(S.pendingHang){
+  if(reboot && S.pendingHang){
     S.hangLog.unshift({ time:new Date(S.pendingHang.t).toLocaleTimeString(), uptime:S.pendingHang.uptimeSecs,
       reason:"unclassified", stage:"", pc:"", lr:"", usbd:null });
     renderHangLog();
     trailAdd("note: the previous reset was never classified — no full status blob arrived before this disconnect");
   }
   // queue a hang-log entry; the reason/PC/stack are filled from the first blob after reconnect
-  S.pendingHang = { t: Date.now(), uptimeSecs: up };
-  trailAdd("device disconnected"+(up!=null?(" after "+fmtDur(up)+" up"):"")+" — reset or replug; reason logged on reconnect");
+  if(reboot) S.pendingHang = { t: Date.now(), uptimeSecs: up };
+  if(reboot) trailAdd("device disconnected"+(up!=null?(" after "+fmtDur(up)+" up"):"")+" — reset or replug; reason logged on reconnect");
   window._flightAuto=false; // re-arm the one-shot flight-trail auto-load for the next reconnect
   window._wedgeEp=false; window._wedgePeak=0; // re-arm the live wedge logger for the next wedge episode
   window._lastBlobTs=0; window._hbLostEp=false; // re-arm the heartbeat watchdog (don't fire on a stale pre-reset timestamp)
@@ -101,13 +202,13 @@ function onGone(){
   const preSel=$("#ledPreset"); if(preSel) preSel.value="default";
   cloneRender();
   checkUpdateNotice(); // no device = no notice
-  $("#connState").textContent="reconnecting…"; $("#connState").className="pill dn";
+  $("#connState").textContent=reboot ? "reconnecting…" : "disconnected"; $("#connState").className="pill dn";
   $("#panel").classList.add("hide"); $("#hdrInfo").classList.add("hide");
+  lostAt=reboot ? Date.now() : 0;
+  if(!reboot) return;
   log("device disconnected (mode-switch / watchdog reboot) — auto-reconnecting when it returns");
-  // The puck re-enumerates after a reboot; retry without the picker. The "connect" event also triggers this,
-  // but poll a few times in case the event is missed.
-  let tries=0;
-  const iv=setInterval(async()=>{ if(S.dev||tries++>40){ clearInterval(iv); return; } if(await autoConnect()) clearInterval(iv); }, 500);
+  // The puck re-enumerates after a reboot; look for it without the picker. The "connect" event does the same.
+  seek();
 }
 // true once the bytes reached the puck. Call it inside a transaction (pipe.js); command() is the one-shot form.
 const OUT_TIMEOUT_MS = 5000;
@@ -265,9 +366,11 @@ export async function setField(field,value){
     log("setField err: "+e.message);
   }
 }
+let pollId=0; // one loop at a time: a newer one (reconnect, a failed update) ends the older
 export async function startPolling(){
+  const id=++pollId;
   S.polling=true; await refresh();
-  while(S.polling && S.dev){
+  while(S.polling && S.dev && id===pollId){
     if(S.profileLoadDue.size) await profilesDrain();
     if(S.jc2SetDue){ S.jc2SetDue=false; await jc2SetLoad(); }
     await new Promise(r=>setTimeout(r,600)); await refresh();
@@ -278,6 +381,8 @@ export async function startPolling(){
 
 export function initProtocol(){
   // Auto-reconnect when an authorized puck (re)appears — no button, no picker.
-  navigator.usb && navigator.usb.addEventListener("connect", e=>{ if(!S.dev) autoConnect(); });
+  navigator.usb && navigator.usb.addEventListener("connect", ()=>{ if(!S.dev) seek(); });
   navigator.usb && navigator.usb.addEventListener("disconnect", e=>{ if(e.device===S.dev) onGone(); });
+  // a hidden tab's timers are throttled: look again as soon as it is shown
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && !S.dev && lostAt) seek(); });
 }

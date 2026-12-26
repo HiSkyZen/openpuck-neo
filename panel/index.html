@@ -204,6 +204,7 @@
   button.danger{background:#3a1420;border-color:#7a2233;color:#ff9bb0;font-weight:600}
   button.danger:hover{border-color:#ff9bb0}
   button:disabled{opacity:.4;cursor:default}
+  .conn-hint{margin:0 0 10px;padding:9px 12px;border-radius:8px;background:#3a2f14;color:var(--warn);font-weight:600}
   .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
   .pill.up{background:#143626;color:var(--acc)} .pill.dn{background:#3a1822;color:var(--bad)}
   /* update-available notice (topbar): :not(.hide) so this ID rule can't out-rank .hide (see #updModal) */
@@ -414,6 +415,7 @@
     <button id="pwaBannerInstall" class="primary">Install</button>
     <button id="pwaBannerClose">Not now</button>
   </div>
+  <div id="connHint" class="conn-hint hide" role="status"></div>
   <div class="sub"><span class="note-lead">The first connection opens your browser's device picker; later reconnects are automatic.</span><ul class="note-list"><li>If the picker is empty, close any app using the puck or unplug and replug it.</li></ul></div>
 
   <!-- holds the clone section while no OpenPuck is connected (the Backup & clone card is hidden then) -->

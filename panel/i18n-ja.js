@@ -173,6 +173,8 @@ export const i18nJa = {
   "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with": "Valve公式レシーバーからコントローラーのペアリング情報をコピーし、それらのコントローラーがこのOpenPuckにそのまま接続できるようにします —",
   "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "コントローラー {0} 台分のペアリングを接続中のOpenPuck（シリアル {1}）にコピーしますか？既存のペアリングと設定は保持され、コピー後にOpenPuckが再起動します。使用中は公式レシーバーを外してください。両方に通電すると同じコントローラーへの接続が競合します。",
   "Corrected (default)": "補正あり（デフォルト）",
+  "Couldn't open the puck. Close other tabs or apps using it.": "レシーバーを開けませんでした。使用中の他のタブやアプリを閉じてください。",
+  "Puck not found. Click Connect and select it.": "レシーバーが見つかりません。「接続」をクリックして選択してください。",
   "Couldn't read the binds from the puck.": "レシーバーからバインドを読み取れませんでした。",
   "Create": "クリエイト",
   "Create =": "クリエイト =",

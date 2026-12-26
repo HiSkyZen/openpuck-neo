@@ -246,8 +246,9 @@ async function requestModeSwitch(m){
     log("Remember last mode disabled automatically before switching to a no-WebUSB mode");
   }
   const dev=S.dev;
+  S.leftPanel=clean;
   const ok=await command([0x03, m]);
-  if(!ok){ alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
+  if(!ok){ S.leftPanel=false; alert(i18nDialog("The mode switch didn't reach the puck. Try again.")); return; }
   log("mode switch requested — device will reboot");
   setTimeout(()=>{ if(S.dev===dev){ log("mode switch: the puck did not reboot", {level:"error"}); alert(i18nDialog("The puck didn't switch modes. Try again.")); } }, 4000);
 }

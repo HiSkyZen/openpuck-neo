@@ -37,6 +37,20 @@ English, Korean, Japanese, Simplified Chinese, Spanish, German, French and Brazi
 (`panel/i18n-<lang>.js`, English text is the key). `python tools/i18n_check.py --report` must pass. How to add a
 string or a language: [BUILD_AND_DEPLOY.md](BUILD_AND_DEPLOY.md) section 11.
 
+## Reconnecting
+
+An update, a mode switch, a bond change or a restore reboots the puck, and `panel/protocol.js` looks for it again:
+
+- `getDevices()` lists every device this site was ever allowed to use, in no useful order. The panel skips those
+  without its bulk interface and gives the puck it just lost (same serial, mode suffix ignored) 25 s before it takes
+  another one.
+- `S.dev` is set only after open and claim have both worked. A puck that is there but does not open is retried until
+  it does; one that is not there is looked for for 40 s, and the browser's `connect` event starts the search again.
+- Chrome remembers a permission by VID, PID and serial. Steam mode's serial never changes; in the other modes the
+  serial carries the mode and the pad count, so a new combination has to be picked once with Connect.
+
+Test: `tests/panel_reconnect`.
+
 ## Log levels
 
 Every panel message goes through `log()` in `panel/util.js` and shows on the Log page, filterable by level

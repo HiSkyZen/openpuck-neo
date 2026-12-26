@@ -173,6 +173,8 @@ export const i18nDe = {
   "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with": "Kopiert die Controller-Kopplungen von einem offiziellen Valve-Empfänger, sodass sich diese Controller mit diesem OpenPuck verbinden –",
   "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "{0} Controller-Kopplung(en) auf den verbundenen OpenPuck (Seriennummer {1}) kopieren? Bestehende Kopplungen und Einstellungen bleiben erhalten. Der OpenPuck startet anschließend neu. Lassen Sie den offiziellen Empfänger abgesteckt, während Sie diesen verwenden: Sind beide mit Strom versorgt, konkurrieren sie um denselben Controller.",
   "Corrected (default)": "Korrigiert (Standard)",
+  "Couldn't open the puck. Close other tabs or apps using it.": "Empfänger konnte nicht geöffnet werden. Schließen Sie andere Tabs oder Apps, die ihn verwenden.",
+  "Puck not found. Click Connect and select it.": "Empfänger nicht gefunden. Klicken Sie auf „Verbinden“ und wählen Sie ihn aus.",
   "Couldn't read the binds from the puck.": "Belegungen konnten nicht vom Empfänger gelesen werden.",
   "Create": "Create",
   "Create =": "Create =",

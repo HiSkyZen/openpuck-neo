@@ -173,6 +173,8 @@ export const i18nEn = {
   "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with": "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with",
   "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.",
   "Corrected (default)": "Corrected (default)",
+  "Couldn't open the puck. Close other tabs or apps using it.": "Couldn't open the puck. Close other tabs or apps using it.",
+  "Puck not found. Click Connect and select it.": "Puck not found. Click Connect and select it.",
   "Couldn't read the binds from the puck.": "Couldn't read the binds from the puck.",
   "Create": "Create",
   "Create =": "Create =",

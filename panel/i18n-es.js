@@ -173,6 +173,8 @@ export const i18nEs = {
   "Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with": "Copia los emparejamientos de mandos de un receptor de Valve para que esos mandos se conecten a este OpenPuck",
   "Copy {0} controller pairing(s) onto the CONNECTED OpenPuck (serial {1})? Existing pairings and settings are kept. The OpenPuck reboots afterwards. Keep the official puck unplugged while using this one: with both powered, they compete for the same controller.": "¿Copiar {0} emparejamiento(s) de mando al OpenPuck CONECTADO (serie {1})? Se conservan los emparejamientos y ajustes existentes. El OpenPuck se reiniciará después. Mantén desenchufado el receptor oficial mientras usas este: si ambos están alimentados, compiten por el mismo mando.",
   "Corrected (default)": "Corregido (predeterminado)",
+  "Couldn't open the puck. Close other tabs or apps using it.": "No se pudo abrir el receptor. Cierra otras pestañas o apps que lo estén usando.",
+  "Puck not found. Click Connect and select it.": "No se encontró el receptor. Haz clic en Conectar y selecciónalo.",
   "Couldn't read the binds from the puck.": "No se pudieron leer las asignaciones del receptor.",
   "Create": "Crear",
   "Create =": "Crear =",
