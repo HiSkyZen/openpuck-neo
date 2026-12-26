@@ -1,0 +1,11 @@
+{
+ "OpenPuck-26.12.0-debug.uf2": {
+  "panelUpdate": true
+ },
+ "OpenPuck-26.12.0-factory-reset.uf2": {
+  "panelUpdate": true
+ },
+ "OpenPuck-26.12.0-standard.uf2": {
+  "panelUpdate": true
+ }
+}
