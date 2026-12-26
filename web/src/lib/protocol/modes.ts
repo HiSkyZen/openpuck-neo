@@ -87,6 +87,17 @@ export const MODES: ModeDef[] = [
 			'active; back4 + A chords back to Steam mode.',
 		tags: ['console'],
 	},
+	{
+		id: 14,
+		name: 'Xbox Series X|S',
+		summary: 'Wired Xbox Series controller over GIP, for PC.',
+		detail:
+			'Shows up as a wired Xbox Series X|S controller, with impulse triggers (played on the grips) and a Share ' +
+			'button you can map to a paddle or QAM. PC only: a console wants a security chip the puck does not have. ' +
+			'One controller. This mode drops WebUSB, so the panel disconnects while it is active; back4 + A chords ' +
+			'back to Steam mode.',
+		tags: ['rumble', 'PC only'],
+	},
 ];
 
 /** Modes with no WebUSB interface -- reachable only by a back4 chord. */
