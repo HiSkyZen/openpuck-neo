@@ -29,8 +29,8 @@ Every GIP mode is a single USB device that serves the genuine wired pad's config
 Why no composite: an earlier build (`1209:4F58`, GIP plus WebUSB, `XGIP10` in an MS OS 2.0 function subset) let
 Windows' `usbccgp` split the GIP interface into a child device. Steam's `steamxbox` filter and Windows'
 `dc1-controller` / `xboxgip` stack on that child bugchecked Windows (0x7E). Rule: never put `XGIP10` on a
-`usbccgp` function. The GIP + WebUSB composite is kept, unmerged, on branch `neo/gip-webusb-composite` for
-reference.
+`usbccgp` function. The GIP + WebUSB composite is no longer built; commit `a1e02a8` in `main`'s
+history has it for reference.
 
 Two guards back this up. `usb_desc_check.h` validates the configuration descriptor before the USB stack
 attaches (`usbDescGuardBeforeAttach`); a GIP mode that fails falls back to Steam mode. The boot guard

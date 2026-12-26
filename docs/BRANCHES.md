@@ -8,7 +8,7 @@
 | `firmware` | Release/nightly `.uf2` mirror with `releases.json`, written only by `firmware-release.yml` ([RELEASES.md](RELEASES.md)). Never delete or edit by hand. |
 | `side/reversepuck` | ReversePuck: the controller-side dongle firmware (`ReversePuckFirmware/`, 28DE:1302) and the Steam Deck app (`ReversePuck/`), as they were on `main` before the 2026-12-06 reorganization. |
 | `side/raytac-mdbt50q` | The Raytac MDBT50Q-CX-40 build (`make build-raytac` / `package-raytac` / `flash-raytac`, Nordic Open DFU), same snapshot. |
-| `neo/*` | Neo work branches, kept. `neo/gip-webusb-composite` holds the GIP + WebUSB composite variant that is deliberately not on `main` ([XBOX_GIP.md](XBOX_GIP.md)). |
+| `neo/*` | Neo work branches, deleted once merged. The GIP + WebUSB composite variant, which `main` no longer builds, is commit `a1e02a8` in `main`'s history ([XBOX_GIP.md](XBOX_GIP.md)). |
 
 Both `side/*` branches point at `3d173715d977491753b11ed352a2c1b15c8afb93`, the last `main` commit that still built ReversePuck and Raytac
 images; build them with that commit's Makefile and docs. Neither is built by CI. A future board port or
