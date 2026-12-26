@@ -59,7 +59,7 @@ static uint32_t g_bmHoldMs, g_bmArmedAt;
 // The Xbox types take a paddle target as an absolute button; the others apply the swap to it.
 static bool bmPaddlesFollowSwap(uint8_t et)
 {
-	return et != ET_XBOX;
+	return et != ET_XBOX && et != BM_XBSX;
 }
 
 MapProfile &btnmapActive(uint8_t et)
@@ -570,6 +570,25 @@ void btnmapLegacySet(uint8_t et, uint8_t k, uint8_t v)
 	btnmapTouch();
 }
 
+static bool bmValid(uint8_t et, uint8_t profile)
+{
+	return g_bmReady &&
+	       (et < ET_COUNT || et == BM_JC2 || et == BM_XBSX ||
+		et == BM_GC) &&
+	       profile < BM_PROFILES;
+}
+
+bool btnmapSetActivePaddle(uint8_t et, uint8_t k, uint8_t code)
+{
+	if (!bmValid(et, 0) || k > 3)
+		return false;
+	const uint8_t profile = bmActiveOf(et);
+	const bool swap = bmPaddlesFollowSwap(et) &&
+			  remapFacesSwapped(bmProfile(et, profile).map);
+	return btnmapSetEntry(et, profile, (uint8_t)(RS_L4 + k),
+			      swap ? remapSwapCode(code) : code);
+}
+
 void btnmapSetPadStick(uint8_t et, uint8_t pad, uint8_t v)
 {
 	if (!g_bmReady || et >= ET_COUNT || pad > 1 || !padStickAllowed(et, v))
@@ -577,14 +596,6 @@ void btnmapSetPadStick(uint8_t et, uint8_t pad, uint8_t v)
 	btnmapActive(et).padStick[pad] = v;
 	bmMirrorLegacy();
 	btnmapTouch();
-}
-
-static bool bmValid(uint8_t et, uint8_t profile)
-{
-	return g_bmReady &&
-	       (et < ET_COUNT || et == BM_JC2 || et == BM_XBSX ||
-		et == BM_GC) &&
-	       profile < BM_PROFILES;
 }
 
 // an edit to the active profile also moves the older view of it (Joy-Con 2 has none)

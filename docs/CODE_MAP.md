@@ -192,8 +192,15 @@ Used by both radio paths: `rf_link.cpp` and `jc2_esb_coex.cpp` (Bluetooth modes 
   rebuilds the live settings.
 - Bluetooth modes: back 4 + A goes to Steam mode even with the mode shortcuts off, and a
   suspended USB bus holds neither shortcuts nor the profile gesture (the host is the console).
-  Left out there: Steam-button wake (the button is the console's Home) and paddle-assign mode
-  (it writes the Switch profile, not the Joy-Con 2 / GameCube one).
+  Left out there: Steam-button wake (the button is the console's Home).
+
+### `paddle_learn.cpp` — paddle-assign mode on the controller
+Shortcut modifier + Start, then a back paddle and the button it should act as. `paddleLearnOnInput` runs after
+`sc2InputReport` on both radio paths and blanks `g_in` while a controller is assigning; the shortcut to Steam mode
+closes it and still works. A binding goes into the active profile of `btnmapRunningKind()` through
+`btnmapSetActivePaddle`, and only targets that kind offers are taken (GameCube: LB / RB / Select stand for ZL / Z /
+Capture, no stick clicks). Quick Access stands for the extra button: Capture / Share, GameChat / C or the touchpad
+click. A Pro Controller 2 paddle that presses GL / GR natively is skipped. Test: `tests/paddle_learn`.
 
 ### `triton.cpp` / `triton.h` — decoded controller input
 - **`g_in[NSLOT]`** (`struct PuckInput`): the decoded SC2 input per slot — buttons,

@@ -21,5 +21,9 @@ void sc2StatusReport(uint8_t slot, const uint8_t *rep, uint8_t len);
 // gesture. A profile change rebuilds the live settings, so the coex path calls this after it gave the radio back.
 void sc2InputActions(uint8_t slot);
 
+// The buttons ask for Steam mode: the shortcut modifier + A, or in the Bluetooth modes all four back buttons + A
+// whatever the shortcut settings are.
+bool sc2SteamChord(uint32_t buttons);
+
 // The slot's link dropped: neutral input, and the next report counts as new.
 void sc2InputDrop(uint8_t slot);

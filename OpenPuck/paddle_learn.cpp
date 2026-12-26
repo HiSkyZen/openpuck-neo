@@ -1,16 +1,18 @@
 // paddle_learn.cpp -- see paddle_learn.h. Ported from caden PR #333's paddle_profiles.cpp assign
 // mode, re-targeted onto this tree's consolidated mapping engine: a binding is written with
-// btnmapLegacySet() into the active profile of the running emulated type (g_etype), never into a
-// separate paddle-only store, and the live map is refreshed with applyActiveType().
+// btnmapSetActivePaddle() into the active profile of the map kind the mode runs
+// (btnmapRunningKind), never into a separate paddle-only store, and the live map is refreshed with
+// applyActiveType().
 //
-// Runs in loop context only (rf_link's decode path and loop()), never on usbd/ISR, so no locking.
+// Runs in loop context only (the radio paths' decode and loop()), never on usbd/ISR, so no locking.
 #include "paddle_learn.h"
 #include "btnmap.h"
 #include "config.h"
 #include "triton.h"
 #include "haptics.h"
+#include "host_sleep.h"
+#include "sc2_input.h" // sc2SteamChord()
 #include <Arduino.h>
-#include <Adafruit_TinyUSB.h> // USBDevice.suspended()
 #include <string.h>
 
 // how long the enter/exit chord must be held before it fires
@@ -21,15 +23,15 @@
 #define PL_TRIG_ON 200
 
 // Paddle target codes, in the remap target space (remap.h): 0 none, 1-4 A/B/X/Y, 5-8 LB/RB/L3/R3,
-// 9 Select-side, 10 Start-side, 11 Steam, 12-15 D-pad, 16 PS touchpad click, 18 Switch Capture,
-// 19/20 LT/RT.
+// 9 Select-side, 10 Start-side, 11 Steam, 12-15 D-pad, 16 PS touchpad click, 18 Capture / Share,
+// 19/20 LT/RT, 27 GameChat / C, 28/29 GameCube Z / ZL.
 #define CODE_OFF 0
 #define CODE_SELECT 9
 #define CODE_START 10
 #define CODE_HOME 11
 #define CODE_LT 19
 #define CODE_RT 20
-#define CODE_NONE 0xFF // not assignable on this type
+#define CODE_NONE 0xFF // not assignable in this map kind
 
 // back[] index order: L4 (upper-left), R4 (upper-right), L5 (lower-left), R5 (lower-right)
 static const uint32_t PADDLE_BIT[4] = { TB_L4, TB_R4, TB_L5, TB_R5 };
@@ -77,9 +79,19 @@ static void learnExit()
 	s_learnAcc = 0;
 }
 
-// The remap target a physical input stands for, or CODE_NONE when this type has no such button.
-static uint8_t codeForBit(uint32_t bit, uint8_t et)
+// The remap target a physical input stands for in a map kind (btnmap.h), or CODE_NONE.
+static uint8_t codeForBit(uint32_t bit, uint8_t kind)
 {
+	// a GameCube controller's shoulders are Z and ZL and its Select-side button Capture, as in the
+	// factory map
+	if (kind == BM_GC) {
+		if (bit == TB_LB)
+			return REMAP_CODE_GC_ZL;
+		if (bit == TB_RB)
+			return REMAP_CODE_GC_Z;
+		if (bit == TB_MENU)
+			return REMAP_CODE_CAPTURE;
+	}
 	switch (bit) {
 	case TB_A:
 		return 1;
@@ -116,12 +128,14 @@ static uint8_t codeForBit(uint32_t bit, uint8_t et)
 	case VB_RT:
 		return CODE_RT;
 	case TB_QAM:
-		// the "..." button stands in for the target type's extra button
-		if (et == ET_SWITCH)
+		// the "..." button stands in for the target controller's extra button
+		if (kind == ET_SWITCH || kind == BM_XBSX)
 			return REMAP_CODE_CAPTURE;
-		if (et == ET_DS4 || et == ET_DS5)
+		if (kind == BM_JC2 || kind == BM_GC)
+			return REMAP_CODE_JC2_CHAT;
+		if (kind == ET_DS4 || kind == ET_DS5)
 			return REMAP_CODE_TOUCHPAD;
-		return CODE_NONE; // Xbox has no extra button: not assignable
+		return CODE_NONE; // Xbox 360 has no extra button
 	default:
 		return CODE_NONE;
 	}
@@ -132,13 +146,24 @@ static inline bool oneBit(uint32_t v)
 	return v && !(v & (v - 1));
 }
 
-// Write one paddle binding into the running type's active profile and refresh the live map.
-static void learnAssign(uint8_t paddle, uint8_t code)
+// Write one paddle binding into the running kind's active profile and refresh the live map. False
+// when the kind does not offer the target.
+static bool learnAssign(uint8_t paddle, uint8_t code)
 {
-	if (g_etype >= ET_COUNT || paddle >= 4)
-		return;
-	btnmapLegacySet(g_etype, paddle, code);
+	if (!btnmapSetActivePaddle(btnmapRunningKind(), paddle, code))
+		return false;
 	applyActiveType();
+	return true;
+}
+
+// The Pro Controller 2 modes press GL / GR from two sources of their own setting, ahead of the map: a
+// binding stored for such a paddle would do nothing.
+static bool paddleIsNativeGlGr(uint8_t paddle)
+{
+	const uint8_t source = (uint8_t)(RS_L4 + paddle);
+	return modeIsPro2(g_usbMode) && g_jc2Set[J2_PRO2_GLGR] &&
+	       (g_jc2Set[J2_PRO2_GL_SRC] == source ||
+		g_jc2Set[J2_PRO2_GR_SRC] == source);
 }
 
 // One tap (everything pressed between two all-released moments) in assign mode.
@@ -149,6 +174,8 @@ static void learnTap(uint8_t slot, uint32_t acc)
 		uint8_t p = 0;
 		while (PADDLE_BIT[p] != paddles)
 			p++;
+		if (paddleIsNativeGlGr(p))
+			return;
 		if (p == s_learnPaddle) { // same paddle twice -> paddle off
 			learnAssign(p, CODE_OFF);
 			s_learnPaddle = 0xFF;
@@ -160,9 +187,8 @@ static void learnTap(uint8_t slot, uint32_t acc)
 		return;
 	}
 	if (!paddles && oneBit(others) && s_learnPaddle < 4) {
-		uint8_t code = codeForBit(others, g_etype);
-		if (code != CODE_NONE) {
-			learnAssign(s_learnPaddle, code);
+		uint8_t code = codeForBit(others, btnmapRunningKind());
+		if (code != CODE_NONE && learnAssign(s_learnPaddle, code)) {
 			s_learnPaddle = 0xFF;
 			hapticShortcutFeedback(slot, 2, true);
 		}
@@ -174,8 +200,8 @@ void paddleLearnOnInput(uint8_t slot, uint32_t raw, uint8_t *rep)
 {
 	if (slot >= NSLOT)
 		return;
-	if (g_etype >=
-	    ET_COUNT) { // Steam / Lizard / DirectInput / SInput have no profiles: hands off
+	// Steam / Lizard / DirectInput / SInput have no profiles: hands off
+	if (btnmapRunningKind() == ET_NONE) {
 		s_learnSlot = 0xFF;
 		return;
 	}
@@ -190,7 +216,7 @@ void paddleLearnOnInput(uint8_t slot, uint32_t raw, uint8_t *rep)
 		s_chordFired[slot] = false;
 	} else if (chord && !s_chordFired[slot] &&
 		   now - s_chordSince[slot] >= PL_CHORD_STABLE_MS &&
-		   !USBDevice.suspended()) {
+		   !hostAsleep()) {
 		s_chordFired[slot] = true;
 		if (s_learnSlot == slot)
 			learnExit();
@@ -200,6 +226,12 @@ void paddleLearnOnInput(uint8_t slot, uint32_t raw, uint8_t *rep)
 
 	if (s_learnSlot != slot)
 		return;
+
+	// the way back to Steam mode is the only exit of the modes without a panel, so it works here too
+	if (sc2SteamChord(raw)) {
+		learnExit();
+		return;
+	}
 
 	// ---- assign mode: watch taps, send the host nothing ----
 	uint32_t pressed = raw & LEARN_MASK;
@@ -228,7 +260,8 @@ void paddleLearnOnInput(uint8_t slot, uint32_t raw, uint8_t *rep)
 	g_in[slot].lt = 0;
 	g_in[slot].rt = 0;
 	// buttons rep[2..5] and the analog triggers rep[6..9], for the push-style modes
-	memset(rep + 2, 0, 8);
+	if (rep)
+		memset(rep + 2, 0, 8);
 }
 
 void paddleLearnTask(uint32_t now)

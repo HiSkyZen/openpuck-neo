@@ -4,6 +4,7 @@
 #include "bonds.h"
 #include "config.h"
 #include "haptics.h"
+#include "paddle_learn.h"
 #include "rf_link.h"
 #include "sc2_frame.h"
 #include "sc2_input.h"
@@ -30,6 +31,9 @@ struct Jc2EsbCoex {
 	unsigned long win_ms;
 	// slot whose reply still needs sc2InputActions, -1 = none
 	int8_t actions_slot;
+	// that reply carried an input report; its raw buttons
+	bool actions_input;
+	uint32_t actions_raw;
 	uint32_t pad_sample_seq[NSLOT];
 	uint32_t win_polls;
 	uint32_t win_f1;
@@ -222,6 +226,8 @@ static void decode_esb_reply(int slot, uint8_t *buf,
 				s_esb.win_new++;
 				s_esb.pad_sample_seq[slot]++;
 			}
+			s_esb.actions_input = true;
+			s_esb.actions_raw = btnsOf(r.body);
 			sc2InputReport((uint8_t)slot, r.body, r.len);
 		}
 	}
@@ -375,12 +381,20 @@ void jc2EsbCoexStep(bool game_ready, void (*on_slot_drop)(int slot))
 	if (jc2_ll_acquire_gap(1350u)) {
 		s_esb.last_poll_us = now_us;
 		s_esb.actions_slot = -1;
+		s_esb.actions_input = false;
 		run_slot_in_gap(on_slot_drop);
 		jc2_ll_release_gap();
-		// Outside the gap: a profile change rebuilds the live settings and
-		// must not eat into the Bluetooth link's radio time.
-		if (s_esb.actions_slot >= 0)
-			sc2InputActions((uint8_t)s_esb.actions_slot);
+		// Outside the gap: a profile change or a paddle binding rebuilds
+		// the live settings and must not eat into the Bluetooth link's
+		// radio time. The console report is built from g_in later in
+		// loop(), so assign mode still blanks it in time.
+		if (s_esb.actions_slot >= 0) {
+			const uint8_t slot = (uint8_t)s_esb.actions_slot;
+			if (s_esb.actions_input)
+				paddleLearnOnInput(slot, s_esb.actions_raw,
+						   nullptr);
+			sc2InputActions(slot);
+		}
 	}
 }
 

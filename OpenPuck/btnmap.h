@@ -86,6 +86,10 @@ MapProfile &btnmapActive(uint8_t et);
 // QAM codes through it, as the old setting did.
 // The caller refreshes the live map (applyActiveType) when et is the running type.
 void btnmapLegacySet(uint8_t et, uint8_t k, uint8_t v);
+// One paddle (k 0-3: L4, R4, L5, R5) of the active profile of any map kind, BM_JC2 / BM_XBSX / BM_GC included. code
+// names the button as the user presses it, so the swap applies to it as in btnmapLegacySet. False, changing
+// nothing, for a kind without profiles or a code the kind does not offer. The caller refreshes the live map.
+bool btnmapSetActivePaddle(uint8_t et, uint8_t k, uint8_t code);
 void btnmapSetPadStick(uint8_t et, uint8_t pad, uint8_t v);
 
 // Editing any profile of a type, for the WebUSB profile ops. Each returns false, changing nothing, for an

@@ -8,9 +8,9 @@
 #include "btnmap.h"
 #include "config.h"
 #include "haptics.h"
+#include "host_sleep.h"
 #include "rf_link.h"
 #include "sc2_frame.h"
-#include <Adafruit_TinyUSB.h> // USBDevice.suspended()
 #include <Arduino.h>
 #include <string.h>
 
@@ -87,20 +87,26 @@ void sc2StatusReport(uint8_t slot, const uint8_t *rep, uint8_t len)
 	}
 }
 
+bool sc2SteamChord(uint32_t b)
+{
+	if (!(b & TB_A))
+		return false;
+	// The Bluetooth modes play on a console, away from the panel: all four back buttons + A reaches Steam mode
+	// there whatever the shortcut settings are (shortcutModeTask lets it through too).
+	if (modeIsNs2Ble(g_usbMode) && (b & CHORD_BACK4) == CHORD_BACK4)
+		return true;
+	return shortcutHeld(b) && !(b & TB_MENU);
+}
+
 // The mode the held shortcut asks for, or 0xFF.
 static uint8_t chordMode(uint32_t b)
 {
-	// The Bluetooth modes play on a console, away from the panel: all four back buttons + A reaches Steam mode
-	// there whatever the shortcut settings are (shortcutModeTask lets it through too).
-	if (modeIsNs2Ble(g_usbMode) && (b & CHORD_BACK4) == CHORD_BACK4 &&
-	    (b & TB_A))
+	if (sc2SteamChord(b))
 		return MODE_STEAM;
 	if (!shortcutHeld(b) || (b & TB_MENU))
 		return 0xFF;
 	uint8_t want = 0xFF;
-	if (b & TB_A)
-		want = MODE_STEAM;
-	else if (b & TB_B)
+	if (b & TB_B)
 		want = g_chordBtn[0];
 	else if (b & TB_X)
 		want = g_chordBtn[1];
@@ -154,11 +160,7 @@ void sc2InputActions(uint8_t slot)
 	captureFeedbackChord(slot, b);
 	touchpadToggle(slot, b);
 	modeShortcut(slot, b);
-	// The profile gesture is off while the host sleeps. In the Bluetooth modes the host is the console, and a
-	// sleeping PC on the USB side says nothing about it.
-	const uint8_t profile = btnmapGesture(slot, b, millis(),
-					      USBDevice.suspended() &&
-						      !modeIsNs2Ble(g_usbMode));
+	const uint8_t profile = btnmapGesture(slot, b, millis(), hostAsleep());
 	// the controller that did it buzzes the profile number (its own setting, not the shortcuts' feedback one)
 	if (profile && g_gesturePulse)
 		hapticShortcutFeedback(slot, profile, true);
