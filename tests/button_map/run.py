@@ -465,6 +465,62 @@ static void digTrigTest()
 	rfXboxGamepad(0, rep);
 	assert(xbLt != 0 && xbLt != 0xFF && xbRt == 0);
 }
+// Original Xbox reads the raw report, so its builder applies the profile's trigger range: once, before the pull goes to
+// the pressure source or the digital triggers.
+static XboxOgInputReport ogPull(uint32_t raw, int l, int r)
+{
+	load(raw);
+	const int v[2] = { l, r };
+	for (int i = 0; i < 2; i++) { // full travel is 32767, so v lands in the top bits
+		const uint16_t t = (uint16_t)(v[i] * 32767 / 255 + (v[i] && v[i] < 255 ? 1 : 0));
+		rep[6 + 2 * i] = (uint8_t)t;
+		rep[7 + 2 * i] = (uint8_t)(t >> 8);
+	}
+	XboxOgInputReport rp;
+	xboxOgBuildReport(rp, rep, 0, true);
+	return rp;
+}
+static void ogTrigTest()
+{
+	g_usbMode = MODE_XBOX_OG;
+	g_shortcutFlags = 0;
+	remapDefaultMap(&g_btnMap);
+	const uint8_t range[4][2] = { { 0, 100 }, { 20, 60 }, { 0, 50 }, { 50, 100 } };
+	for (const auto &g : range) {
+		g_trigInner = g[0];
+		g_trigOuter = g[1];
+		for (int v = 0; v < 256; v++) {
+			g_digTrigOn = 0;
+			g_pressCfg[PRESS_XOG] = { 0, 0, 0 };
+			load(0);
+			XboxOgInputReport rp = ogPull(0, v, 255 - v);
+			const uint8_t l = trigShape(trigU8(u16off(rep, 4))), r = trigShape(trigU8(u16off(rep, 6)));
+			assert(rp.left_trigger == l && rp.right_trigger == r);
+			// the pressure source: the button gets the shaped pull, the trigger itself reads 0
+			g_pressCfg[PRESS_XOG] = { 1, PRESS_SRC_RT, PRESS_XOG_X };
+			rp = ogPull(0, v, 255 - v);
+			assert(rp.left_trigger == l && rp.right_trigger == 0 && rp.x == r);
+			// digital triggers leave the pressure analog and snap only the other trigger
+			g_digTrigOn = 1;
+			ogPull(0, 0, 0);
+			rp = ogPull(0, v, 255 - v);
+			assert(rp.x == r && rp.right_trigger == 0);
+			assert(rp.left_trigger == (digTrigStep(false, l, g_digTrigPct) ? 0xFF : 0));
+		}
+	}
+	// a paddle mapped to a trigger is a full pull whatever the range, also on the trigger that is the pressure source
+	g_digTrigOn = 0;
+	g_btnMap.target[RS_L4] = 19;
+	g_btnMap.target[RS_R4] = 20;
+	assert(g_pressCfg[PRESS_XOG].on);
+	const XboxOgInputReport rp = ogPull(TB_L4 | TB_R4, 0, 0);
+	assert(rp.left_trigger == 0xFF && rp.right_trigger == 0xFF);
+	g_pressCfg[PRESS_XOG] = { 0, 0, 0 };
+	g_trigInner = 0;
+	g_trigOuter = 100;
+	g_usbMode = MODE_PS5;
+	remapDefaultMap(&g_btnMap);
+}
 int main()
 {
 	selfTest();
@@ -472,6 +528,7 @@ int main()
 	padTest();
 	scrollTest();
 	digTrigTest();
+	ogTrigTest();
 	for (const auto &bd : BUILDERS) {
 		follow = bd.follow;
 		// single source pressed alone, every code and swap setting
@@ -529,7 +586,7 @@ def run_harness():
                         '-fsanitize=address,undefined', '-I' + str(r / 'OpenPuck'), str(p),
                         str(r / 'OpenPuck/pressure.cpp'), '-o', td + '/test'],
                        check=True)
-        return subprocess.run([td + '/test'], check=True, capture_output=True, text=True,
+        return subprocess.run([td + '/test'], check=True, stdout=subprocess.PIPE, text=True,
                               env={'ASAN_OPTIONS': 'detect_leaks=0'}).stdout
 
 

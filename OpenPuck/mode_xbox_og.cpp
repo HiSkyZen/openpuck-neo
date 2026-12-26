@@ -547,18 +547,20 @@ static void xboxOgBuildReport(XboxOgInputReport &report, const uint8_t *raw,
 		(int16_t)s16off(raw, 18), padPressOk ? u16off(raw, 20) : 0,
 		(int16_t)s16off(raw, 22), (int16_t)s16off(raw, 24),
 		padPressOk ? u16off(raw, 26) : 0, &pp);
-	uint32_t buttons = remapHostButtons(
-		slot,
-		padDpadApply(rawBtn, (int16_t)s16off(raw, 16),
-			     (int16_t)s16off(raw, 18), (int16_t)s16off(raw, 22),
-			     (int16_t)s16off(raw, 24)));
+	rawBtn = padDpadApply(rawBtn, (int16_t)s16off(raw, 16),
+			      (int16_t)s16off(raw, 18),
+			      (int16_t)s16off(raw, 22),
+			      (int16_t)s16off(raw, 24));
+	// The report is read raw here, so the profile's trigger range is applied here, before anything uses the pull.
+	uint8_t lt = trigShape(trigU8(u16off(raw, 4)));
+	uint8_t rt = trigShape(trigU8(u16off(raw, 6)));
+	// The trigger set as the pressure source is taken out before the remap, so a paddle remapped to LT/RT still works.
+	const uint8_t pv =
+		pressureTake(&g_pressCfg[PRESS_XOG], &rawBtn, &lt, &rt);
+	digTrigAnalog(slot, &lt, &rt);
+	const uint32_t buttons = remapHostButtons(slot, rawBtn);
 
 	xboxOgNeutralReport(report);
-	// The trigger set as the pressure source is not LT/RT any more (a paddle remapped to LT/RT below still is).
-	uint8_t lt = trigU8(u16off(raw, 4)), rt = trigU8(u16off(raw, 6));
-	const uint8_t pv =
-		pressureTake(&g_pressCfg[PRESS_XOG], &buttons, &lt, &rt);
-	digTrigAnalog((uint8_t)slot, &lt, &rt);
 	if (buttons & TB_DUP)
 		report.buttons |= XBOX_OG_DUP;
 	if (buttons & TB_DDN)
