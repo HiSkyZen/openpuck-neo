@@ -48,6 +48,24 @@ static inline bool slotPoweringOff(int slot)
 	       (millis() - g_powerOffMs[slot] < POWEROFF_HOLD_MS);
 }
 
+// What Steam was last told about each slot (0x79): written by task(), read by the B4 answer on the usbd task.
+static volatile bool s_steamConn[NSLOT] = { 0 };
+// A controller Steam already shows as connected may go quiet for this long before Steam is told it left, so a short
+// radio fade doesn't close and reopen it in the running game (upstream PR #354). Stays under Steam's own 1200 ms
+// timeout. Held input is released earlier, at RF_LINK_UP_MS (rf_link).
+#define STEAM_DISC_HOLD_MS 1000u
+// The one connection decision for both the 0x79 edge and the B4 answer. A new connection needs a live reply; only an
+// existing one is held. A power-off order disconnects at once, and a controller that announced its own (F2) isn't held.
+static bool steamSlotConnected(int s)
+{
+	if (s < 0 || s >= NSLOT || !g_slot[s].used || slotPoweringOff(s))
+		return false;
+	const unsigned long silentMs = millis() - g_connReplyMs[s];
+	return silentMs < RF_LINK_UP_MS || rfChannelHandoffHostGrace(s) ||
+	       (s_steamConn[s] && silentMs < STEAM_DISC_HOLD_MS &&
+		!rfSlotSaidOff(s));
+}
+
 // The controller persists IMU mode, and Steam writes 0 while configuring its
 // native puck path. OpenPuck still needs RF IMU samples for every gyro-capable
 // emulated mode, so forwarding that tuple disables motion until the controller
@@ -543,15 +561,8 @@ static void handleSet(int slot, uint8_t rid, hid_report_type_t type,
 		hostStampAlive();
 		S.resp[0] = IBEX_CMD_DONGLE_GET_WIRELESS_STATE;
 		S.resp[1] = 0x01;
-		// Report disconnected during the post-power-off hold so B4 agrees with the 0x79 disconnect (they used
-		// different windows -- 500ms here vs the 300ms conn/DOWN edge -- so right after a power-off Steam's B4
-		// probe answered "still connected" and contradicted the disconnect we just pushed).
-		S.resp[2] = (slot >= 0 && slot < NSLOT && !g_xbox &&
-			     g_slot[slot].used && !slotPoweringOff(slot) &&
-			     ((millis() - g_connReplyMs[slot] < 500) ||
-			      rfChannelHandoffHostGrace(slot))) ?
-				    0x02 :
-				    0x01;
+		// the same decision as the 0x79 edge in task(): with windows of their own the two contradicted each other
+		S.resp[2] = (!g_xbox && steamSlotConnected(slot)) ? 0x02 : 0x01;
 		S.resp_len = 63;
 		break;
 	case IBEX_CMD_ENABLE_PAIRING: // 0xAD
@@ -1024,7 +1035,6 @@ void SteamPuckController::task()
 	// Per-slot 0x79/0x7B: each connected slot reports its OWN edge and its OWN status. State arrays are
 	// per-slot so each controller's "connected" edge fires once and is re-sent only until Steam acks THAT
 	// slot. The real puck's per-slot edge-triggered 0x79 prevents re-triggering Steam's connect-chime loop.
-	static bool usbConn[NSLOT] = { 0 };
 	static unsigned long last79[NSLOT] = { 0 }, last7B[NSLOT] = { 0 },
 			     connEdgeMs[NSLOT] = { 0 },
 			     discEdgeMs[NSLOT] = { 0 }, last43[NSLOT] = { 0 },
@@ -1034,7 +1044,7 @@ void SteamPuckController::task()
 			continue;
 		// Power-off just relayed to this slot -> force ONE clean disconnect to Steam now, regardless of the
 		// prior edge state. The controller's noisy shutdown (it keeps streaming F1 for ~1s after "off!") can
-		// leave usbConn desynced from what Steam shows, so the ordinary conn!=usbConn edge sometimes never
+		// leave s_steamConn desynced from what Steam shows, so the ordinary conn!=s_steamConn edge sometimes never
 		// fired -> Steam kept the controller in its list (the "doesn't get removed" case). Anchor discEdgeMs
 		// too so the bounded resend covers a dropped packet.
 		if (g_powerOffMs[s] && g_powerOffMs[s] != poHandled[s]) {
@@ -1042,16 +1052,14 @@ void SteamPuckController::task()
 			uint8_t st = 0x01;
 			hapLogAdd(0xFB, 0x79, &st, 1); // ->host push (capture)
 			usbTxHid(&hid[s], 0x79, &st, 1);
-			usbConn[s] = false;
+			s_steamConn[s] = false;
 			discEdgeMs[s] = millis();
 			last79[s] = millis();
 		}
 		// Hold the slot DISCONNECTED through the controller's post-power-off F1 tail (see slotPoweringOff);
 		// otherwise a stray dying reply bounces conn true -> a phantom 0x79=02 that Steam reads as a reconnect
 		// and answers by re-running its connect config (the "reappears for a split second").
-		bool conn = !slotPoweringOff(s) &&
-			    ((millis() - g_connReplyMs[s] < RF_LINK_UP_MS) ||
-			     rfChannelHandoffHostGrace(s));
+		bool conn = steamSlotConnected(s);
 		// 0x79 connection state: on edge, then repeated every 750ms ONLY until Steam reacts (its first OUTPUT/
 		// settings write after the edge -- g_steamAliveMs). The real puck sends 0x79 ONCE, edge-triggered; an
 		// unconditional forever-resend re-triggers Steam's connect handling (connect chime) every 750ms before
@@ -1068,18 +1076,18 @@ void SteamPuckController::task()
 		// 0x79 once" note warns against.
 		bool discResend = !conn &&
 				  (millis() - discEdgeMs[s] < DISC_RESEND_MS);
-		if (conn != usbConn[s] ||
+		if (conn != s_steamConn[s] ||
 		    (conn && !steamAcked && millis() - last79[s] >= 750) ||
 		    (discResend && millis() - last79[s] >= 750)) {
-			if (conn && !usbConn[s])
+			if (conn && !s_steamConn[s])
 				connEdgeMs[s] = millis();
 			if (!conn &&
-			    usbConn[s]) // connect->disc edge: anchor the resend window
+			    s_steamConn[s]) // connect->disc edge: anchor the resend window
 				discEdgeMs[s] = millis();
 			uint8_t st = conn ? 0x02 : 0x01;
 			hapLogAdd(0xFB, 0x79, &st, 1); // ->host push (capture)
 			usbTxHid(&hid[s], 0x79, &st, 1);
-			usbConn[s] = conn;
+			s_steamConn[s] = conn;
 			last79[s] = millis();
 		} else if (conn && millis() - last7B[s] >= 2000) {
 			// 0x7B status, live-captured template. Byte 8 is the controller->puck signal strength as signed
@@ -1130,5 +1138,5 @@ void SteamPuckController::task()
 	// Steam's controller log (upstream #304).
 	for (int s = 0; s < NSLOT; s++)
 		if (!g_slot[s].used || !USBDevice.mounted())
-			usbConn[s] = false;
+			s_steamConn[s] = false;
 }

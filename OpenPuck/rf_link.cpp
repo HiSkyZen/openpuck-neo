@@ -559,6 +559,10 @@ static uint32_t g_stNew[NSLOT] = {};
 static uint32_t g_stCrc[NSLOT] = {}, g_stNoRx[NSLOT] = {};
 // The controller announced a power-off (F2): its silence is real, not a fade.
 static bool g_slotPoweredOff[NSLOT] = {};
+bool rfSlotSaidOff(int slot)
+{
+	return slot >= 0 && slot < NSLOT && g_slotPoweredOff[slot];
+}
 static uint32_t g_chF1[3] = { 0, 0, 0 };
 // Cycle gate: fires once per g_pollUs; each fire polls every warm slot so all run at ~250 Hz (oversampling
 // the controller's ~270 Hz report generation so no fresh trackpad sample is dropped -- see config.h).

@@ -73,6 +73,8 @@ extern int g_curSlot;
 // RF_LINK_UP_MS). Used by the haptic re-init gating and the beacon pacing.
 bool anySlotLinkUp();
 bool anySlotConnecting();
+// The slot's last reply was the controller's own power-off notice (F2): its silence is not a radio fade.
+bool rfSlotSaidOff(int slot);
 
 // QoS adaptive channel hopping
 extern uint8_t g_qos; // 0=off (static g_sessCh), 1=auto-hop on degradation
