@@ -2,6 +2,7 @@
 #pragma GCC optimize("O2")
 
 #include "haptics.h"
+#include "host_sleep.h"
 #include "triton.h"
 #include "bonds.h"
 #include "config.h"
@@ -501,7 +502,7 @@ bool hapticLowPriTone(uint8_t slot, uint8_t side, int8_t gainDb,
 		      uint16_t freqHz, uint16_t durMs)
 {
 	if (slot >= NSLOT || side > HSIDE_RPAD || haptic82Blocked(slot) ||
-	    !hapticLinkUp(slot) || !g_hapticRelay || USBDevice.suspended())
+	    !hapticLinkUp(slot) || !g_hapticRelay || hostAsleep())
 		return false;
 	const uint8_t queued =
 		(uint8_t)((g_rqHead[slot] + RELAY_QLEN - g_rqTail[slot]) %
@@ -1056,11 +1057,9 @@ bool hapticShortcutFeedbackActive(uint8_t slot)
 
 void hapticShortcutFeedback(uint8_t slot, uint8_t pulses, bool force)
 {
-	// a suspended bus means a sleeping host, except in the Bluetooth modes, whose host is the console
 	if ((!force && !(g_shortcutFlags & SHORTCUT_FEEDBACK)) ||
 	    slot >= NSLOT || !pulses || pulses > 3 || !hapticLinkUp(slot) ||
-	    haptic82Blocked(slot) || !g_hapticRelay ||
-	    (USBDevice.suspended() && !modeIsNs2Ble(g_usbMode)))
+	    haptic82Blocked(slot) || !g_hapticRelay || hostAsleep())
 		return;
 	hapticCancelPendingOn(slot);
 	hdPadOff(slot, HSIDE_PADS);
@@ -1076,8 +1075,7 @@ static void hapticShortcutFeedbackTask()
 			continue;
 		unsigned long elapsed = millis() - f.started;
 		if (!hapticLinkUp(slot) || haptic82Blocked(slot) ||
-		    !g_hapticRelay ||
-		    (USBDevice.suspended() && !modeIsNs2Ble(g_usbMode)) ||
+		    !g_hapticRelay || hostAsleep() ||
 		    elapsed >= (unsigned long)f.count * 400u - 150u) {
 			hdPadOff(slot, HSIDE_PADS);
 			f.count = 0;
@@ -2177,10 +2175,12 @@ void hapticTask()
 			      wakeRearmWaitActive();
 	// g_suspendOff: opt out of the power-off entirely -- keeps the controller awake through host sleep so its
 	// short-Steam-press remote wakeup stays available (see haptics.h). Disarm either way so re-enabling it
-	// mid-suspend can't fire late.
+	// mid-suspend can't fire late. In the Bluetooth modes the host is the console: whatever the USB side does,
+	// none of the power-offs below may take the controller out of a running game.
+	const bool powerOff = g_suspendOff && !modeIsNs2Ble(g_usbMode);
 	if (suspArmed && vbus && !wakeHold &&
 	    (millis() - suspSinceMs) >= SUSPEND_OFF_MS) {
-		if (g_suspendOff)
+		if (powerOff)
 			hapticSendShutdown();
 		suspArmed = false; // fire once per suspend
 	}
@@ -2214,7 +2214,7 @@ void hapticTask()
 				if (!lostOpenMs)
 					lostOpenMs = millis() ? millis() : 1;
 				if (vbus && linked) {
-					if (g_suspendOff)
+					if (powerOff)
 						hapticSendShutdown();
 					lostDone = true;
 				} else if ((unsigned long)(millis() -
@@ -2235,7 +2235,7 @@ void hapticTask()
 			if (!fbExpiredMs)
 				fbExpiredMs = millis() ? millis() : 1;
 			if (vbus && linked) {
-				if (g_suspendOff)
+				if (powerOff)
 					hapticSendShutdown();
 				fbDone = true;
 			} else if ((unsigned long)(millis() - fbExpiredMs) >=

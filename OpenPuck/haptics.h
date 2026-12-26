@@ -130,6 +130,7 @@ extern uint8_t
 // Autonomous controller power-off on host sleep (see hapticTask). 1 = power the controllers off once the
 // USB suspend has persisted SUSPEND_OFF_MS (default -- what the real puck does, so the controllers don't sit
 // awake draining while the host sleeps). 0 = leave them on.
+// Never in the Bluetooth modes, whose host is the console.
 //
 // TRADE-OFF, deliberate: with this ON the controller is off while the host sleeps, so the short-Steam-press
 // remote-wakeup gesture in rf_link (guarded on USBDevice.suspended()) can no longer be sent from it. Waking

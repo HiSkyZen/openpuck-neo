@@ -559,7 +559,8 @@ that profile into `g_lizardMap`, and `lizardButtons()` (mode_lizard.cpp) hides t
 - `hapticReinit(slot)` — enqueues the captured 0x81/0x87 settings re-init sequence.
 - **`hapticTask()`** (loop): per-slot link-edge detect → `hapticOnReconnect`; fires
   scheduled re-init; **autonomous controller power-off on a persisted USB suspend**
-  (`SUSPEND_OFF_MS = 4000` ms, VBUS-gated) → `hapticSendShutdown`; stuck-rumble watchdog
+  (`SUSPEND_OFF_MS = 4000` ms, VBUS-gated; never in the Bluetooth modes, whose host is the
+  console: `host_sleep.h`) → `hapticSendShutdown`; stuck-rumble watchdog
   (2.5 s); idle-clear re-init.
 - **`hapInit()`** resets all rings/flags at boot.
 

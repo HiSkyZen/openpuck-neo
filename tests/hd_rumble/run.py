@@ -7,6 +7,7 @@ constants = '\n'.join(h[h.index('#define RUMBLE_STYLE_NORMAL'):h.index('extern u
 constants += '\n' + h[h.index('#define HSIDE_LPAD'):h.index('// PCM haptic stream')]
 helpers = s[s.index('static uint32_t isqrt32('):s.index('// Queue a pending test-haptic')]
 m = (root/'OpenPuck/mode_switch_pro.cpp').read_text()
+sleep = (root/'OpenPuck/host_sleep.h').read_text()
 decoder = m[m.index('enum { HDR_AMP_MIN'):m.index('static int jcStick12(')]
 head = '''#include <cassert>
 #include <cstdint>
@@ -44,7 +45,7 @@ bool hapticLinkUp(int s){return !blocked[s];}
 uint8_t ps5Mask=0;
 uint8_t ps5WaveMask(){return ps5Mask;}
 struct {bool sleep=false;bool suspended(){return sleep;}} USBDevice;
-unsigned long g_rumble80Ms[4]={};bool g_rumble80On[4]={};
+''' + sleep[sleep.index('static inline bool hostAsleep'):] + '''unsigned long g_rumble80Ms[4]={};bool g_rumble80On[4]={};
 // fork: merged legacy/audio rumble path (hapticUpdateRumble)
 #define RUMBLE_THROTTLE_MS 20u
 uint8_t g_audioHaptics=1;
