@@ -1,3 +1,4 @@
+Bluetooth addresses and pairing values below are made-up stand-ins, not the pads' own.
 connected to the probe
 SCAN for PID 0x2073 - press the controller's sync button now (60 s)
 SEEN e0:ef:bf:00:00:01 type 0 PID 0x2073 rssi -43

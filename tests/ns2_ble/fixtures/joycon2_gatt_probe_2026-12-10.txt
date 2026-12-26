@@ -1,3 +1,4 @@
+Bluetooth addresses below are made-up stand-ins, not the pads' own.
 connect failed: Failed to execute 'requestDevice' on 'USB': No device selected.
 connected to the probe
 SCAN for PID 0x2067 - press the controller's sync button now (60 s)

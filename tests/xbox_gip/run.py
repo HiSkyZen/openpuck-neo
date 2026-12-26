@@ -1268,8 +1268,8 @@ int main()
 	}
 
 	// T12: the Hello device ID passes Windows' genuine-ID test (id &
-	// 0x80ED7E): the user's genuine Series pad 7E ED 81 11 22 33 passes, the
-	// puck's earlier 02 11 22 33 44 55 failed and Windows reported it as
+	// 0x80ED7E): a genuine Series pad's 7E ED 8x xx xx xx passes, a
+	// locally administered 02 .. one fails and Windows reported it as
 	// EEPROMCorrupt. The unit-derived bytes 3..5 survive.
 	{
 		const uint8_t genuine[6] = { 0x7E, 0xED, 0x81, 0x11, 0x22, 0x33 };
