@@ -3,6 +3,7 @@
 //     translation equal to another English key turned the English label back into the lowercase key);
 //  2. text shown in another language maps back to an English key with that translation, never to a lowercase
 //     key when a capitalized one has the same translation.
+//  3. the build numbers after a firmware update are the only untranslated part of its message.
 // No DOM: document is a stub, the page itself is not visited. Prints the failures and exits 1 on any.
 import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,6 +35,12 @@ const errors = [];
 const norm = s => s.replace(/\s+/g, ' ').trim();
 for (const lang of LANGS) {
   await i18nSetLanguage(lang, false);
+  const done = 'Update applied — the puck is back and running build ';
+  for (const [text, key, args] of [[done + 'neo-1', done + '{0}', ['neo-1']],
+    [done + 'neo-2 (was neo-1)', done + '{0} (was {1})', ['neo-2', 'neo-1']]]) {
+    const want = read(lang)[key].replace(/\{(\d)\}/g, (_, i) => args[i]), shown = i18nText(text);
+    if (shown !== want) errors.push(`${lang}: ${JSON.stringify(text)} shows ${JSON.stringify(shown)}`);
+  }
   await i18nSetLanguage('en', false);
   for (const key of keys) {
     const shown = i18nText(key);
