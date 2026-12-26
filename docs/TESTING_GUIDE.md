@@ -75,7 +75,8 @@ tool like [DIView](https://github.com/pklaus/DIView) or *GamepadTester* lists ev
 Things to confirm:
 
 - both devices enumerate (if only one does, Windows merged the collections — see the note in `mode_dinput.cpp`)
-- trackpad axes hold their position after you lift a finger, and re-centre when you *click* that pad
+- trackpad axes hold their position after you lift a finger, and a click doesn't move them; with each
+  **Advanced > DirectInput trackpads** setting on, they center on lift / on a click until the finger lifts
 - gyro axes rest at centre and move with rotation
 - all 26 buttons register, one per physical input, with no duplicates
 

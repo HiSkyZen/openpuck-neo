@@ -554,7 +554,9 @@ static void webusbSendBlob()
 	// the panel only reads it back; bits 0..1 = g_persistGuard, why it last turned "remember last mode" off. Was the
 	// reserved wake hotkey modifier, which moved to frame 0xBC; 0 on older firmware.
 	p[254] = (uint8_t)(0x80u | (g_persistGuard & 3u));
-	p[255] = 0; // reserved: wake hotkey HID usage (field 162)
+	// p[255] (JS p[253]): bit 7 = fields 234 / 235 exist, bits 0..1 = g_diPadFlags (DirectInput trackpad centering).
+	// Was the reserved wake hotkey usage, which moved to frame 0xBC; 0 on older firmware.
+	p[255] = (uint8_t)(0x80u | (g_diPadFlags & DI_PAD_ALL));
 	p[256] =
 		jc2UsbStatusNibble(); // JC2 status: bit0 connL, bit1 connR, bit2 pairing, bit3 secured
 	p[257] = webusbCap4Bits(); // WB_CAP4 (was the reserved mode LED field)

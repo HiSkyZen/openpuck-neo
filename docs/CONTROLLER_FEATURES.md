@@ -81,7 +81,7 @@ DirectInput mode exists because Steam Input funnels everything through XInput, l
 | #1 | X/Y = left stick, Rx/Ry = right stick, Z/Rz = left/right trigger, hat = D-pad | 1-26: A B X Y, LB RB, LT RT, Start, Select, L3 R3, D-pad U D L R, L4 R4 L5 R5, pad clicks, pad touches, Steam, QAM |
 | #2 | X/Y = left trackpad, Rx/Ry = right trackpad, Z/Rz/Slider = gyro X/Y/Z | 1-4: left/right pad click, left/right pad touch |
 
-Trackpad axes latch: they hold the last touched position (so a pad works as a throttle or trim slider) and re-center when you click that pad. No remapping is applied in this mode; every physical button, paddles included, is its own bindable button for the sim to bind. The mode is input-only: DirectInput force feedback uses a separate HID class, so rumble is not wired up (use another mode for rumble). DirectInput is a Windows API; on Linux and SteamOS, use SInput mode to expose all inputs.
+Trackpad axes latch: they hold the last touched position (so a pad works as a throttle or trim slider), and a click does not move them, so the click can be bound on its own. **Advanced > DirectInput trackpads** can recenter both pads' axes when the finger lifts, or on a click until the finger lifts; both are off by default. No remapping is applied in this mode; every physical button, paddles included, is its own bindable button for the sim to bind. The mode is input-only: DirectInput force feedback uses a separate HID class, so rumble is not wired up (use another mode for rumble). DirectInput is a Windows API; on Linux and SteamOS, use SInput mode to expose all inputs.
 
 ### SInput
 

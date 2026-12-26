@@ -91,6 +91,7 @@ uint8_t g_lzGyroPrec = 0;
 uint8_t g_hitchEnable = 0;
 uint8_t g_stickDz[2] = { 0, 0 };
 uint8_t g_stickDzOuter[2] = { 0, 0 };
+uint8_t g_diPadFlags = 0;
 uint8_t g_extNative = 1;
 uint8_t g_extBack[4] = { 0, 0, 0, 0 };
 uint8_t g_extPad[2] = { 0, 0 };
@@ -583,6 +584,8 @@ struct Cfg {
 	// g_persistGuard (PERSIST_GUARD_*): why the lockout guard last turned "remember last mode" off; 0xFF (older
 	// file) or out of range -> none
 	uint8_t persistGuard;
+	// DirectInput trackpad centering (g_diPadFlags, DI_PAD_*); 0xFF (older file) or out of range -> 0 (off)
+	uint8_t diPadFlags;
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 static_assert(sizeof(Cfg) <= SJ_CAP_CFG, "cfg.bin outgrew its journal slot");
 
@@ -735,6 +738,7 @@ void saveCfg()
 	c.swDigTrig[1] = g_swDigTrig[1];
 	c.bootGuard = g_bootGuard;
 	c.persistGuard = g_persistGuard;
+	c.diPadFlags = g_diPadFlags;
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -1012,6 +1016,7 @@ void loadCfg()
 	g_persistGuard = c.persistGuard <= PERSIST_GUARD_SAVE ?
 				 c.persistGuard :
 				 PERSIST_GUARD_NONE;
+	g_diPadFlags = c.diPadFlags <= DI_PAD_ALL ? c.diPadFlags : 0;
 	// Lockout guard at boot: a stored state that would boot a no-WebUSB mode with the mode shortcuts off (written
 	// by a build without the guard, or a restore) boots Steam instead and saves remember-last-mode off.
 	if (persistModeGuard(persistedModeNow(), PERSIST_GUARD_BOOT)) {

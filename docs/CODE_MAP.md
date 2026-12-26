@@ -454,7 +454,8 @@ class, not the vendor rumble reports the other modes decode).
 - **loop task**: `task()` rate-gated (`USB_STREAM_MS`), `diBuildStick` + `diBuildMotion`
   from `g_in[bond]`, two `usbTxHid` sends per slot per tick.
 - **State**: `g_padAxis[NSLOT]` — LATCHED trackpad axes (a pad only reports while touched,
-  so the axis holds the last position and a pad CLICK re-centres it). Loop-context only.
+  so the axis holds the last position; a click doesn't move it). Centering on lift / click is
+  opt-in, `g_diPadFlags`. Loop-context only.
 - Buttons are the RAW `TB_*` bits (no `psButtonsFromSteam` remap; `etypeForMode` = ET_NONE).
 
 ### `mode_sinput.cpp` / `mode_sinput.h`  (`g_sinputCtl`, MODE_SINPUT)

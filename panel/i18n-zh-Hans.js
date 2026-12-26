@@ -1403,7 +1403,7 @@ export const i18nZhHans = {
   "WebUSB is disabled, so this panel cannot connect in this mode.": "WebUSB 已禁用，因此在此模式下此面板无法连接。",
   "Exposes all analog inputs at once across two joysticks for flight and space sims.": "通过两个摇杆同时暴露所有模拟输入，适用于飞行和太空模拟游戏。",
   "Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.": "摇杆 1 负责摇杆、扳机和按键；摇杆 2 负责触控板和陀螺仪。",
-  "Trackpad axes hold their position until you click the pad to recenter.": "触控板轴会保持当前位置，直到按下触控板重新回中。",
+  "Trackpad axes hold their last position; you can turn on recentering in Advanced.": "触控板轴会保持最后位置，可在高级页面开启回中功能。",
   "Open SDL-native protocol supported by SDL3 and Steam Input.": "由 SDL3 和 Steam Input 支持的开放式 SDL 原生协议。",
   "Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble.": "上报摇杆、模拟扳机、陀螺仪、双触控板及电池电量，并支持主机震动。",
   "Connects to a real PS5 console via a MAX3421E host adapter.": "通过 MAX3421E 主机适配器连接到实体 PS5 主机。",
@@ -1918,5 +1918,11 @@ export const i18nZhHans = {
   "Tunes the right-trackpad cursor.": "调节右触控板光标。",
   "Left trackpad scroll": "左触控板滚动",
   "Applies a circular deadzone to the physical sticks.": "为物理摇杆应用圆形死区。",
-  "Controls trackpad haptics.": "控制触控板触觉反馈。"
+  "Controls trackpad haptics.": "控制触控板触觉反馈。",
+  "DirectInput trackpads": "DirectInput 触控板",
+  "Recenter on finger lift": "抬起手指时回中",
+  "Recenter on click": "按下时回中",
+  "Choose when both trackpads recenter their axes in DirectInput mode.": "设置在 DirectInput 模式下两侧触控板轴何时自动回中。",
+  "With both off, axes hold their last position and clicks do not move them.": "两项均关闭时，轴会保持最后位置，按下触控板也不会移动。",
+  "After a click, the axes stay centered until you lift your finger.": "按下后，轴会保持在中心，直到抬起手指。"
 };

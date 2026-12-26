@@ -113,11 +113,30 @@ static unsigned long g_diLastMs[NSLOT] = { 0 };
 
 // Latched trackpad axes. A pad only reports a position while it is touched, so a raw pass-through would snap
 // the axis to centre the moment the finger lifts -- useless for the throttle/trim bindings sim users want. The
-// axis therefore HOLDS the last touched position; a pad CLICK re-centres it (the deliberate reset gesture).
+// axis therefore HOLDS the last touched position, and a click leaves it alone (upstream #312: a pad click has
+// to be bindable together with the pad's position). Centring is opt-in, config.h g_diPadFlags.
 struct PadAxis {
-	int16_t lx, ly, rx, ry;
+	int16_t x, y;
+	bool parked; // centred by a click, until the finger lifts
 };
-static PadAxis g_padAxis[NSLOT];
+
+static void diPadAxis(PadAxis &p, bool touch, bool click, int16_t x, int16_t y,
+		      uint8_t flags)
+{
+	if (!(flags & DI_PAD_CENTER_CLICK) || (!touch && !click))
+		p.parked = false;
+	else if (click)
+		// the finger is still down when the click ends, so following it again there would undo the centring
+		p.parked = true;
+	if (p.parked || (!touch && (flags & DI_PAD_CENTER_LIFT)))
+		p.x = p.y = 0;
+	else if (touch) {
+		p.x = x;
+		p.y = y;
+	}
+}
+
+static PadAxis g_padAxis[NSLOT][2]; // left, right
 
 // HID axes are down-positive; the SC2 sticks/pads are up-positive. Negating INT16_MIN overflows, so clamp.
 static inline int16_t diInv(int16_t v)
@@ -207,26 +226,16 @@ static void diBuildStick(uint8_t bond, uint8_t out[DI_REPLEN])
 static void diBuildMotion(uint8_t bond, uint8_t out[DI_REPLEN])
 {
 	const PuckInput &in = g_in[bond];
-	PadAxis &p = g_padAxis[bond];
-	if (in.buttons & TB_LPADC) {
-		p.lx = 0;
-		p.ly = 0;
-	} else if (in.buttons & TB_LPADT) {
-		p.lx = in.lpx;
-		p.ly = in.lpy;
-	}
-	if (in.buttons & TB_RPADC) {
-		p.rx = 0;
-		p.ry = 0;
-	} else if (in.buttons & TB_RPADT) {
-		p.rx = in.rpx;
-		p.ry = in.rpy;
-	}
+	PadAxis &l = g_padAxis[bond][0], &r = g_padAxis[bond][1];
+	diPadAxis(l, in.buttons & TB_LPADT, in.buttons & TB_LPADC, in.lpx,
+		  in.lpy, g_diPadFlags);
+	diPadAxis(r, in.buttons & TB_RPADT, in.buttons & TB_RPADC, in.rpx,
+		  in.rpy, g_diPadFlags);
 	memset(out, 0, DI_REPLEN);
-	le16(out + 0, p.lx);
-	le16(out + 2, diInv(p.ly));
-	le16(out + 4, p.rx);
-	le16(out + 6, diInv(p.ry));
+	le16(out + 0, l.x);
+	le16(out + 2, diInv(l.y));
+	le16(out + 4, r.x);
+	le16(out + 6, diInv(r.y));
 	const GyroRates gr = gyroSlotRates(bond);
 	le16(out + 8, gr.gx);
 	le16(out + 10, gr.gy);

@@ -804,6 +804,13 @@
       <div class="note"><span class="note-lead">Controls whether the puck exposes a keyboard and mouse interface in PS4 and PS5 modes.</span><ul class="note-list"><li>Needed for keyboard and mouse binds to work on a PC.</li><li>Auto-detect usually works; force PC or console if the puck guesses wrong.</li><li>Saved on the puck.</li></ul></div>
     </div>
 
+    <div class="card hide" id="advDiCard">
+      <h2>DirectInput trackpads</h2>
+      <div class="row"><label for="advDiLift">Recenter on finger lift</label><select id="advDiLift"><option value="0">Off</option><option value="1">On</option></select></div>
+      <div class="row"><label for="advDiClick">Recenter on click</label><select id="advDiClick"><option value="0">Off</option><option value="1">On</option></select></div>
+      <div class="note"><span class="note-lead">Choose when both trackpads recenter their axes in DirectInput mode.</span><ul class="note-list"><li>With both off, axes hold their last position and clicks do not move them.</li><li>After a click, the axes stay centered until you lift your finger.</li></ul></div>
+    </div>
+
     <div class="card hide" id="advWakeCard">
       <h2>Wake keyboard (mode 16)</h2>
       <div class="row"><label>Modifiers</label><span id="advWakeMods" class="adv-checks"></span></div>

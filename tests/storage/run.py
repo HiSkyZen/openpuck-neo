@@ -152,6 +152,7 @@ uint8_t g_lzGyroPrec = 0;
 uint8_t g_hitchEnable = 0;
 uint8_t g_stickDz[2] = {};
 uint8_t g_stickDzOuter[2] = {};
+uint8_t g_diPadFlags = 0;
 uint8_t g_wakeHandoffArm = 0;
 bool g_wakeHandoffBoot = false, g_wakeRearmBoot = false;
 uint8_t g_wakeMod = WAKE_MOD_DEFAULT, g_wakeKey = WAKE_KEY_DEFAULT;
@@ -239,6 +240,7 @@ static void resetAll(const Snapshot &d)
 	// not the default, so a load that skipped the field would show
 	g_stickDz[0] = g_stickDz[1] = 7;
 	g_stickDzOuter[0] = g_stickDzOuter[1] = 7;
+	g_diPadFlags = 1;
 	g_audioSpeakerOut = 0xEE;
 	g_wakeHandoffArm = 0;
 	g_wakeHandoffBoot = g_wakeRearmBoot = false;
@@ -391,6 +393,7 @@ static std::vector<uint8_t> makeFull()
 	c.swDigTrig[1] = DTRIG_PCT_MAX + 1;
 	// boot guard: only the low nibble is the count
 	c.bootGuard = 0x12;
+	c.diPadFlags = DI_PAD_CENTER_CLICK;
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -560,6 +563,7 @@ int main(int argc, char **argv)
 	assert(g_wakeMod == 0x01 && g_wakeKey == 0x3A);
 	assert(g_stickDz[0] == 20 && g_stickDz[1] == 0);
 	assert(g_stickDzOuter[0] == 10 && g_stickDzOuter[1] == 0);
+	assert(g_diPadFlags == DI_PAD_CENTER_CLICK);
 	assert(g_audioSpeakerOut == SPK_OUT_BOTH);
 	assert(!g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!g_debugCdcThisBoot);
@@ -642,6 +646,7 @@ int main(int argc, char **argv)
 	// no stick deadzone on an older file: sticks behave as before
 	assert(g_stickDz[0] == 0 && g_stickDz[1] == 0);
 	assert(g_stickDzOuter[0] == 0 && g_stickDzOuter[1] == 0);
+	assert(g_diPadFlags == 0); // DirectInput pads keep holding on an older file
 	// an older file: the speaker stays on the grips if it was on, else the trackpad default
 	assert(g_audioSpeakerOut ==
 	       (g_audioSpeaker ? SPK_OUT_GRIPS : SPK_OUT_PADS));

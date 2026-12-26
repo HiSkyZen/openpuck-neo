@@ -1403,7 +1403,7 @@ export const i18nKo = {
   "WebUSB is disabled, so this panel cannot connect in this mode.": "WebUSB가 비활성화되어 이 모드에서는 패널에 연결할 수 없습니다.",
   "Exposes all analog inputs at once across two joysticks for flight and space sims.": "비행 및 우주 시뮬레이션용으로 모든 아날로그 입력을 두 개의 조이스틱에 동시에 노출합니다.",
   "Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.": "조이스틱 1은 스틱, 트리거, 버튼을 담당하고, 조이스틱 2는 트랙패드와 자이로를 담당합니다.",
-  "Trackpad axes hold their position until you click the pad to recenter.": "트랙패드 축은 패드를 클릭해 중앙으로 되돌릴 때까지 현재 위치를 유지합니다.",
+  "Trackpad axes hold their last position; you can turn on recentering in Advanced.": "트랙패드 축은 마지막 위치를 유지하며, 고급에서 중앙 복귀를 켤 수 있습니다.",
   "Open SDL-native protocol supported by SDL3 and Steam Input.": "SDL3 및 Steam Input에서 지원하는 개방형 SDL 네이티브 프로토콜입니다.",
   "Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble.": "스틱, 아날로그 트리거, 자이로, 양쪽 트랙패드, 배터리를 보고하며 호스트 진동을 지원합니다.",
   "Connects to a real PS5 console via a MAX3421E host adapter.": "MAX3421E 호스트 어댑터를 통해 실제 PS5 콘솔에 연결합니다.",
@@ -1918,5 +1918,11 @@ export const i18nKo = {
   "Tunes the right-trackpad cursor.": "오른쪽 트랙패드 커서를 조정합니다.",
   "Left trackpad scroll": "왼쪽 트랙패드 스크롤",
   "Applies a circular deadzone to the physical sticks.": "물리 스틱에 원형 데드존을 적용합니다.",
-  "Controls trackpad haptics.": "트랙패드 햅틱을 제어합니다."
+  "Controls trackpad haptics.": "트랙패드 햅틱을 제어합니다.",
+  "DirectInput trackpads": "DirectInput 트랙패드",
+  "Recenter on finger lift": "손가락을 뗄 때 중앙 복귀",
+  "Recenter on click": "클릭할 때 중앙 복귀",
+  "Choose when both trackpads recenter their axes in DirectInput mode.": "DirectInput 모드에서 양쪽 트랙패드의 축이 중앙으로 돌아가는 조건을 설정합니다.",
+  "With both off, axes hold their last position and clicks do not move them.": "둘 다 끄면 축이 마지막 위치를 유지하며 클릭해도 움직이지 않습니다.",
+  "After a click, the axes stay centered until you lift your finger.": "클릭한 뒤에는 손가락을 뗄 때까지 축이 중앙에 고정됩니다."
 };

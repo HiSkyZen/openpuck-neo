@@ -1403,7 +1403,7 @@ export const i18nEs = {
   "WebUSB is disabled, so this panel cannot connect in this mode.": "WebUSB está desactivado, por lo que este panel no puede conectarse en este modo.",
   "Exposes all analog inputs at once across two joysticks for flight and space sims.": "Expone todas las entradas analógicas a la vez en dos joysticks para simuladores de vuelo y espaciales.",
   "Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.": "El joystick 1 incluye los sticks, gatillos y botones; el joystick 2 incluye los trackpads y el giroscopio.",
-  "Trackpad axes hold their position until you click the pad to recenter.": "Los ejes del trackpad mantienen su posición hasta que haga clic en el panel para recentrar.",
+  "Trackpad axes hold their last position; you can turn on recentering in Advanced.": "Los ejes del trackpad mantienen su última posición; puede activar el recentrado en Avanzado.",
   "Open SDL-native protocol supported by SDL3 and Steam Input.": "Protocolo abierto nativo de SDL compatible con SDL3 y Steam Input.",
   "Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble.": "Informa sticks, gatillos analógicos, giroscopio, ambos trackpads y batería, con vibración del host.",
   "Connects to a real PS5 console via a MAX3421E host adapter.": "Se conecta a una consola PS5 real mediante un adaptador host MAX3421E.",
@@ -1918,5 +1918,11 @@ export const i18nEs = {
   "Tunes the right-trackpad cursor.": "Ajusta el cursor del trackpad derecho.",
   "Left trackpad scroll": "Desplazamiento del trackpad izquierdo",
   "Applies a circular deadzone to the physical sticks.": "Aplica una zona muerta circular a los sticks físicos.",
-  "Controls trackpad haptics.": "Controla la háptica del trackpad."
+  "Controls trackpad haptics.": "Controla la háptica del trackpad.",
+  "DirectInput trackpads": "Trackpads en DirectInput",
+  "Recenter on finger lift": "Recentrar al levantar el dedo",
+  "Recenter on click": "Recentrar al hacer clic",
+  "Choose when both trackpads recenter their axes in DirectInput mode.": "Elija cuándo se recentran los ejes de ambos trackpads en modo DirectInput.",
+  "With both off, axes hold their last position and clicks do not move them.": "Con ambas opciones desactivadas, los ejes mantienen su última posición y los clics no los mueven.",
+  "After a click, the axes stay centered until you lift your finger.": "Tras hacer clic, los ejes permanecen centrados hasta que levante el dedo."
 };

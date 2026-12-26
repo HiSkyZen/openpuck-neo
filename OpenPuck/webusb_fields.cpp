@@ -187,6 +187,17 @@ uint8_t webusbSetField(uint8_t f, uint8_t v, uint8_t *rfPage)
 		return WB_REPLY_BLOB;
 	}
 	switch (f) {
+	// DirectInput trackpad axes: 234 = center when the finger lifts, 235 = center on a click (0/1).
+	// Blob p[255] reads both back.
+	case 234:
+	case 235: {
+		const uint8_t bit = f == 234 ? DI_PAD_CENTER_LIFT :
+					       DI_PAD_CENTER_CLICK;
+		if (v <= 1)
+			g_diPadFlags = (uint8_t)((g_diPadFlags & ~bit) |
+						 (v ? bit : 0));
+		break;
+	}
 	// the Switch-only D-pad click feedback of older panels, now the Switch's per-type entry
 	case 230:
 		typeHapticSet(HAP_DPAD, ET_SWITCH, v ? 1 : 0);

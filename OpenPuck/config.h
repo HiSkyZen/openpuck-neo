@@ -850,6 +850,13 @@ extern uint8_t g_stickDz[2];
 #define STICK_DZ_OUTER_MAX 30
 extern uint8_t g_stickDzOuter[2];
 
+// DirectInput trackpad axes, for both pads (fields 234 / 235, blob p[255]). 0 = off, the default: an axis holds the
+// last touched position, and a click changes only the click button.
+#define DI_PAD_CENTER_LIFT 0x01 // lifting the finger centers the pad's axes
+#define DI_PAD_CENTER_CLICK 0x02 // clicking the pad centers them till lift
+#define DI_PAD_ALL 0x03
+extern uint8_t g_diPadFlags;
+
 // Elite Series 2 / DualSense Edge native extension buttons (4 slots: 1..4) and trackpad mapping.
 // Stored per profile in profset.bin (PSF_EXT_*); mirrored here by applyActiveType() for the hot path.
 // Elite 2 slots: 1=P1(UR), 2=P2(LR), 3=P3(UL), 4=P4(LL).

@@ -8,6 +8,7 @@ import { checkUpdateNotice, updateFwGate, updateVersionUI } from './firmware.js'
 import { syncMapNav, syncNav } from './nav.js';
 import { syncMotionCap } from './motion.js';
 import { advApplyCaps } from './advanced.js';
+import { dinputApply } from './dinput.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
 import { jc2SetApply, jc2SetNoteBlob } from './jc2set.js';
@@ -75,7 +76,7 @@ const MODE_DESC = [
   "The DualShock 4 as a bare single-HID device. One controller; the panel can't connect in this mode.",
   "DualShock 3 / Sixaxis with motion and rumble, for a real PS3. The panel can't connect in this mode.",
   N("Emulates an Original Xbox Controller S for a real console.", ["Uses your Xbox profile; LB and RB act as White and Black.", "Requires a driver if used on a PC."]),
-  N("Exposes all analog inputs at once across two joysticks for flight and space sims.", ["Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.", "Trackpad axes hold their position until you click the pad to recenter."]),
+  N("Exposes all analog inputs at once across two joysticks for flight and space sims.", ["Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.", "Trackpad axes hold their last position; you can turn on recentering in Advanced."]),
   N("Open SDL-native protocol supported by SDL3 and Steam Input.", ["Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble."]),
   N("Connects to a real PS5 console via a MAX3421E host adapter.", ["WebUSB is disabled, so this panel cannot connect in this mode."], "Uses the P5General authentication handshake."),
   N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Joy-Con 2."]),
@@ -200,6 +201,7 @@ export function applyBlob(p, again){
     if(was2 !== S.cap2 || was3 !== S.cap3 || was4 !== S.cap4){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
   if(modePickerSyncCb) modePickerSyncCb(mode);
   advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
+  dinputApply(p);
   if(S.hoveredMode===null) showModeDesc(mode);
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);

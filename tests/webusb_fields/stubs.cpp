@@ -18,7 +18,7 @@
 W BindsCfg g_binds;
 W PressureCfg g_pressCfg[PRESS_MODES];
 W TypeCfg g_type[ET_COUNT];
-W uint8_t g_etype, g_gyroGateCfg[ET_COUNT], g_stickDz[2], g_stickDzOuter[2];
+W uint8_t g_etype, g_gyroGateCfg[ET_COUNT], g_stickDz[2], g_stickDzOuter[2], g_diPadFlags;
 W uint16_t g_typeRumbleScale[ET_COUNT], g_rumbleScale, g_hdPadScale;
 W uint16_t g_audioHapticGain, g_audioSpeaker;
 W uint8_t g_audioHaptics, g_audioSpeakerOut, g_chordBtn[3], g_chordDpad[4];

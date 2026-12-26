@@ -4,6 +4,7 @@ import { $, log } from './util.js';
 import { readBlob, readFrame, send } from './protocol.js';
 import { STALE, transact } from './pipe.js';
 import { CHORD_DPAD_FIELD } from './status.js';
+import { DI_PAD_FIELD0, diPadFlags } from './dinput.js';
 import { HAP_KEYS, PAD_STICK_FIELD0, TYPE_DEFS, hapField, hapValue, lizardHapticsValues } from './types.js';
 import { LZ_MAX, lizardCapable, lzReadProfile, lzWriteProfile, readLizard } from './lizard.js';
 import { modalDone, modalOpen, modalStage } from './firmware.js';
@@ -50,6 +51,8 @@ export function buildBackup(p, bp){
     // the Switch type's digital ZL/ZR: [click, point %], on firmware that has them
     if(S.lastSw[1]) cfg.swDigTrig=[S.lastSw[1]-1, S.lastSw[2]];
   }
+  // DirectInput trackpad centering [on lift, on click], on firmware that has it (blob p[255], fields 234/235)
+  const dip=diPadFlags(p); if(dip!==null) cfg.dinputPads=[dip&1, dip>>1];
   // Lizard trackpad haptics: Trackpad haptics, click strength, tick spacing, tick strength (fields 156..159)
   const lzh=lizardHapticsValues(S.lastSw); if(lzh) cfg.lizardHaptics=lzh;
   // version 2: include the lizard map so it survives a backup/restore cycle.
@@ -207,9 +210,11 @@ export async function importBackup(file){
   const lzhN=(c.lizardHaptics && lizardHapticsValues(S.lastSw))?4:0;
   // the Switch type's digital ZL/ZR, where this puck has them (a backup from before has none)
   const digTrigN=(Array.isArray(c.swDigTrig) && S.lastSw && S.lastSw[1])?2:0;
+  // DirectInput trackpad centering, where this puck has it
+  const dipN=(Array.isArray(c.dinputPads) && S.lastP && diPadFlags(S.lastP)!==null)?2:0;
   // Joy-Con 2 mode's own settings where both sides have them; a field this puck doesn't know is skipped
   const jc2SetList=(Array.isArray(c.jc2Settings) && jc2SetCapable())?c.jc2Settings.filter(([f])=>jc2SetFieldOk(f)):[];
-  const total=jc2SetList.length + digTrigN + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  const total=jc2SetList.length + dipN + digTrigN + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{ const ran=await transact(async()=>{
@@ -271,6 +276,7 @@ export async function importBackup(file){
     if(c.swQamSelect!==undefined)await sf(239,c.swQamSelect);
     if(c.shortcutFlags!==undefined)await sf(240,c.shortcutFlags);
     if(digTrigN){ await sf(190,c.swDigTrig[0]); await sf(191,c.swDigTrig[1]); }
+    if(dipN) for(let k=0;k<2;k++) await sf(DI_PAD_FIELD0+k, c.dinputPads[k]?1:0);
     if(lzhN) for(let k=0;k<4;k++) await sf(156+k, c.lizardHaptics[k]);
     for(const [f,v] of jc2SetList){ await send([0x46, f, v]); await readFrame(0xBD, 2, 384); step++; tick(); }
     if(profN){

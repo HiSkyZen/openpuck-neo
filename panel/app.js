@@ -15,6 +15,7 @@ import { currentType, initTypes, resetTypeDefaults } from './types.js';
 import { initIcons } from './icons.js';
 import { buildLizardProfiles } from './profiles.js';
 import { initAdvanced } from './advanced.js';
+import { initDinput } from './dinput.js';
 import { initPwa } from './pwa.js';
 import { initLangMenu } from './langmenu.js';
 import { initLogView } from './logview.js';
@@ -37,6 +38,7 @@ initNav();
 initProtocol();
 initMotion();
 initAdvanced();
+initDinput();
 initProfset();
 initProfNav();
 

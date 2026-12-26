@@ -1403,7 +1403,7 @@ export const i18nEn = {
   "WebUSB is disabled, so this panel cannot connect in this mode.": "WebUSB is disabled, so this panel cannot connect in this mode.",
   "Exposes all analog inputs at once across two joysticks for flight and space sims.": "Exposes all analog inputs at once across two joysticks for flight and space sims.",
   "Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.": "Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.",
-  "Trackpad axes hold their position until you click the pad to recenter.": "Trackpad axes hold their position until you click the pad to recenter.",
+  "Trackpad axes hold their last position; you can turn on recentering in Advanced.": "Trackpad axes hold their last position; you can turn on recentering in Advanced.",
   "Open SDL-native protocol supported by SDL3 and Steam Input.": "Open SDL-native protocol supported by SDL3 and Steam Input.",
   "Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble.": "Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble.",
   "Connects to a real PS5 console via a MAX3421E host adapter.": "Connects to a real PS5 console via a MAX3421E host adapter.",
@@ -1918,5 +1918,11 @@ export const i18nEn = {
   "Tunes the right-trackpad cursor.": "Tunes the right-trackpad cursor.",
   "Left trackpad scroll": "Left trackpad scroll",
   "Applies a circular deadzone to the physical sticks.": "Applies a circular deadzone to the physical sticks.",
-  "Controls trackpad haptics.": "Controls trackpad haptics."
+  "Controls trackpad haptics.": "Controls trackpad haptics.",
+  "DirectInput trackpads": "DirectInput trackpads",
+  "Recenter on finger lift": "Recenter on finger lift",
+  "Recenter on click": "Recenter on click",
+  "Choose when both trackpads recenter their axes in DirectInput mode.": "Choose when both trackpads recenter their axes in DirectInput mode.",
+  "With both off, axes hold their last position and clicks do not move them.": "With both off, axes hold their last position and clicks do not move them.",
+  "After a click, the axes stay centered until you lift your finger.": "After a click, the axes stay centered until you lift your finger."
 };

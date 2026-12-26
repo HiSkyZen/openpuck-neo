@@ -1403,7 +1403,7 @@ export const i18nJa = {
   "WebUSB is disabled, so this panel cannot connect in this mode.": "WebUSBが無効になるため、このモードではこのパネルから接続できません。",
   "Exposes all analog inputs at once across two joysticks for flight and space sims.": "フライトシムや宇宙シム向けに、すべてのアナログ入力を2つのジョイスティックに分けて同時に出力します。",
   "Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.": "ジョイスティック1はスティック・トリガー・ボタン、ジョイスティック2はトラックパッドとジャイロを担当します。",
-  "Trackpad axes hold their position until you click the pad to recenter.": "トラックパッド軸は、パッドをクリックして中央に戻すまで位置を保持します。",
+  "Trackpad axes hold their last position; you can turn on recentering in Advanced.": "トラックパッド軸は最後の位置を保持し、中央に戻す機能は詳細設定でオンにできます。",
   "Open SDL-native protocol supported by SDL3 and Steam Input.": "SDL3およびSteam InputでサポートされているオープンなSDLネイティブプロトコルです。",
   "Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble.": "スティック、アナログトリガー、ジャイロ、両トラックパッド、バッテリーを報告し、ホストからの振動にも対応します。",
   "Connects to a real PS5 console via a MAX3421E host adapter.": "MAX3421Eホスト経由アダプターを介して実機のPS5本体に接続します。",
@@ -1918,5 +1918,11 @@ export const i18nJa = {
   "Tunes the right-trackpad cursor.": "右トラックパッドカーソルを調整します。",
   "Left trackpad scroll": "左トラックパッドスクロール",
   "Applies a circular deadzone to the physical sticks.": "物理スティックに円形デッドゾーンを適用します。",
-  "Controls trackpad haptics.": "トラックパッドのハプティクスを制御します。"
+  "Controls trackpad haptics.": "トラックパッドのハプティクスを制御します。",
+  "DirectInput trackpads": "DirectInput トラックパッド",
+  "Recenter on finger lift": "指を離したときに中央に戻す",
+  "Recenter on click": "クリック時に中央に戻す",
+  "Choose when both trackpads recenter their axes in DirectInput mode.": "DirectInput モードで両方のトラックパッド軸を中央に戻すタイミングを設定します。",
+  "With both off, axes hold their last position and clicks do not move them.": "両方オフの場合、軸は最後の位置を保持し、クリックしても動きません。",
+  "After a click, the axes stay centered until you lift your finger.": "クリック後は、指を離すまで軸が中央に留まります。"
 };
