@@ -447,6 +447,23 @@ static void padTest()
 	}
 	g_padStick[0] = g_padStick[1] = PS_OFF;
 }
+// DS4 sensor time: 16 bits in units of 16/3 us (hid-playstation, SDL), from the sample's own clock, also over its wrap
+static void ds4TimeTest()
+{
+	const uint32_t starts[] = { 0, 1000000, 0xFFFFFFFFu - 100000 };
+	for (uint32_t us : starts) {
+		uint16_t last = 0;
+		for (int i = 0; i <= 100; i++, us += 4000) {
+			load(0);
+			g_in[0].imuTimestampUs = us;
+			hidGyroBuild(0, 0, out);
+			const uint16_t ts = (uint16_t)(out[9] | out[10] << 8);
+			if (i)
+				assert((uint16_t)(ts - last) == 750);
+			last = ts;
+		}
+	}
+}
 // the Xbox / PlayStation digital triggers: past the press point the trigger reads full, below it 0
 static void digTrigTest()
 {
@@ -526,6 +543,7 @@ int main()
 	selfTest();
 	mouseTest();
 	padTest();
+	ds4TimeTest();
 	scrollTest();
 	digTrigTest();
 	ogTrigTest();

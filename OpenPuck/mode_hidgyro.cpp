@@ -251,7 +251,8 @@ static void hidGyroBuild(uint8_t usbSlot, uint8_t slot, uint8_t out[63])
 		 ((b & TB_STEAM) ? 0x01 : 0);
 	out[7] = lt;
 	out[8] = rt;
-	uint16_t ds4ts = (uint16_t)(micros() / 16);
+	// 16/3 us units, the sample's own clock: hosts integrate the gyro over it
+	uint16_t ds4ts = (uint16_t)(g_in[slot].imuTimestampUs * 3u / 16u);
 	out[9] = (uint8_t)(ds4ts & 0xFF);
 	out[10] = (uint8_t)((ds4ts >> 8) & 0xFF);
 	// gyro X/Y/Z then accel X/Y/Z, 6 x le16 (hid-sony: rd[13..] / rd[19..])
