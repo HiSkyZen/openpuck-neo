@@ -12,8 +12,8 @@ then treat this board as its host: sync it with the Switch 2 again afterwards.
 
 ## Flash
 1. Get the board into the UF2 bootloader without touching its pins:
-   - it runs OpenPuck (upstream or this fork): open the panel or `gatt_probe.html`, connect, and use
-     **UF2 DFU** / **Reboot to UF2 bootloader** (WebUSB op `0x0C`);
+   - it runs OpenPuck (upstream or this fork): open the panel and use its bootloader button, or **Reboot to UF2 bootloader** on the
+     Switch 2 GATT tab (WebUSB op `0x0C`);
    - it runs this probe: the same button, or a 1200-baud open/close of its serial port.
 2. Copy `ns2_gatt_probe.uf2` onto the drive that appears.
 
@@ -26,9 +26,8 @@ tools/gen_uf2.sh build/ns2_gatt_probe/ns2_gatt_probe.ino.hex build/ns2_gatt_prob
 ```
 
 ## Use
-Open `gatt_probe.html` (https://hiskyzen.github.io/openpuck-neo/gatt_probe.html, or locally:
-`python -m http.server` in this folder, then http://localhost:8000/gatt_probe.html) in Chrome or Edge, click
-**Connect**, pick *OpenPuck NS2 GATT Probe*, click the probe button for your controller (GameCube, Pro Controller 2, Joy-Con 2 L or R) and press the
+Open the panel's **Advanced > Switch 2 GATT** tab (https://hiskyzen.github.io/openpuck-neo/#adv-gatt; no puck needed)
+in Chrome or Edge, click **Connect probe**, pick *OpenPuck NS2 GATT Probe*, click the probe button for your controller (GameCube, Pro Controller 2, Joy-Con 2 L or R) and press the
 controller's sync button. Use **Download log** for the full attribute table (`ATTR` lines).
 `RESULT ... value=` lines carry the answers. The same text log is on the USB serial port (115200), with the
 one-letter commands listed at the top of `ns2_gatt_probe.ino`.

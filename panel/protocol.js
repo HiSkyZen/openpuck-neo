@@ -9,6 +9,8 @@ import { profilesDrain } from './profiles.js';
 import { jc2SetLoad } from './jc2set.js';
 import { cloneRender } from './backup.js';
 import { STALE, pipeBusy, pipeReset, pipeStale, transact } from './pipe.js';
+import { SNIFFER_ID, isToolBoard, toolHolds, toolRelease } from './tooldev.js';
+import { panelShow } from './nav.js';
 
 // Every VID an OpenPuck can enumerate under — the picker/auto-reconnect can only see a device whose VID is
 // listed here, so a new mode with a new identity MUST be added (1209 = DirectInput, 2E8A = SInput).
@@ -78,7 +80,7 @@ async function doOpen(d){
     $("#connState").textContent="connected"; $("#connState").className="pill up";
     $("#connState").title = S.dev.serialNumber ? (kind+" serial "+S.dev.serialNumber) : "";
     $("#connectBtn").textContent="Reconnect";
-    $("#panel").classList.remove("hide"); $("#hdrInfo").classList.remove("hide");
+    $("#hdrInfo").classList.remove("hide"); panelShow();
     applyDeviceProfile(); // show the controller UI + hide puck-only cards (or vice-versa)
     cloneRender();
     log(`connected — ${kind} ${S.dev.serialNumber||"?"} (VID ${S.dev.vendorId.toString(16)} PID ${S.dev.productId.toString(16)} iface ${found.ifNum})`);
@@ -113,8 +115,10 @@ const HINT_PICK="Puck not found. Click Connect and select it.";
 // Manual connect: shows the Chrome device picker (needed once, to authorize the device).
 export async function connect(){
   let d;
-  try{ d=await navigator.usb.requestDevice({filters:USB_FILTERS}); }
+  try{ d=await navigator.usb.requestDevice({filters:USB_FILTERS, exclusionFilters:[SNIFFER_ID]}); }
   catch(e){ if(e.name!=="NotFoundError"){ lastError=e.message; log("connect failed: "+e.message); } return; } // NotFoundError: picker closed
+  if(isToolBoard(d)){ log("that is a tool board: connect it on the Advanced page", {level:"warn"}); return; } // browsers without exclusionFilters
+  await toolRelease(d);
   if(!await openDevice(d)){ connHint(HINT_BUSY); if(panelInterface(d)) seek(); }
 }
 // The pucks this browser may open without the picker, best first. getDevices() has no useful order and also lists
@@ -123,7 +127,7 @@ export async function connect(){
 const SAME_UNIT_MS=25000;
 let lastUnit="", lostAt=0;
 export async function permittedPucks(){
-  const ds=(await navigator.usb.getDevices()).filter(d=>USB_FILTERS.some(f=>f.vendorId===d.vendorId) && panelInterface(d));
+  const ds=(await navigator.usb.getDevices()).filter(d=>USB_FILTERS.some(f=>f.vendorId===d.vendorId) && !isToolBoard(d) && !toolHolds(d) && panelInterface(d));
   if(!lastUnit) return ds;
   const same=ds.filter(d=>unitOf(d)===lastUnit);
   return lostAt && Date.now()-lostAt<SAME_UNIT_MS ? same : same.concat(ds.filter(d=>!same.includes(d)));
@@ -203,7 +207,7 @@ function onGone(reboot=true){
   cloneRender();
   checkUpdateNotice(); // no device = no notice
   $("#connState").textContent=reboot ? "reconnecting…" : "disconnected"; $("#connState").className="pill dn";
-  $("#panel").classList.add("hide"); $("#hdrInfo").classList.add("hide");
+  $("#hdrInfo").classList.add("hide"); panelShow();
   lostAt=reboot ? Date.now() : 0;
   if(!reboot) return;
   log("device disconnected (mode-switch / watchdog reboot) — auto-reconnecting when it returns");

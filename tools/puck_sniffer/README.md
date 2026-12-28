@@ -2,7 +2,7 @@
 
 A **passive** 2.4 GHz sniffer for the link between a real Valve SC2 puck and its controller. It never
 transmits, so it cannot disturb the pairing — it only listens, and streams every frame to a browser app in
-real time with **Start Cap / End Cap**.
+real time with **Start capture / End capture**.
 
 Use it to capture the actual puck↔controller traffic for any function (shutdown, LED, battery, …), isolate
 the relevant frames, and export them.
@@ -22,9 +22,9 @@ arduino-cli compile -b adafruit:nrf52:feather52840 \
 `28DE:534E "OpenPuck Sniffer"`.
 
 ## 2. Open the app
-WebUSB needs a secure context, so **not** a `file://` path. Either:
-- **Hosted:** https://hiskyzen.github.io/openpuck-neo/sniffer.html (published with the configurator), or
-- **Local:** `cd tools/puck_sniffer && python3 -m http.server` → open http://localhost:8000/sniffer.html
+Open the panel's **Advanced > RF Sniffer** tab: https://hiskyzen.github.io/openpuck-neo/#adv-sniffer. No puck has to
+be connected; one that is stays connected. To run the panel locally, see
+[BUILD_AND_DEPLOY.md](../../docs/BUILD_AND_DEPLOY.md) section 8.
 
 Click **Connect sniffer**, pick *OpenPuck Sniffer*.
 
@@ -43,20 +43,20 @@ manual pinning**.
 2. With `pairtui` (see `../pairtui/`), note the connected slot's **ibex_uuid** (e.g. `EF7171B4`).
 
 ### First run — teach it the bond (one time per controller)
-3. Flash the sniffer, open the app (`sniffer.html` over localhost/https — not `file://`), **Connect** →
+3. Flash the sniffer, open the tab, **Connect sniffer** →
    *OpenPuck Sniffer*. Confirm **rx** is climbing.
-4. In **lock ibex**, type the uuid (`EF7171B4`), click **Lock**.
+4. In **ibex_uuid**, type the uuid (`EF7171B4`), click **Lock on**.
    - If **bond** shows `… camped`, it already knows this controller → skip to step 6.
    - Otherwise status is **ACQUIRE** (waiting on ch2 for that slot's `E1`).
-5. Click **● Start Cap**, then **power-cycle the controller** (hold power until off, ~2 s, back on). When its `E1`
+5. Click **Start capture**, then **power-cycle the controller** (hold power until off, ~2 s, back on). When its `E1`
    is caught the sniffer locks the session, **persists the bond**, and the **bond** stat shows `1 learned · camped`.
 
 ### Every run after — just capture the reconnect
 6. With the bond known, the link goes **CAPTURE (auto-camped on learned bond)** on its own (on plug-in if it's the
-   only bond, or the moment you **Lock** its uuid). **Power-cycle the controller** and its reconnect is captured
+   only bond, or the moment you **Lock on** its uuid). **Power-cycle the controller** and its reconnect is captured
    from the first packets — `C→P` climbs with no further steps.
 7. Wiggle sticks / trackpad to keep traffic flowing; do the thing in Steam (change brightness / LED, or turn off).
-8. **■ End Cap → Download.**
+8. **End capture → Download JSON.**
 
 > **Forget bonds** clears the learned store (relearn from the next `E1`). Use it if a controller was re-paired
 > (its bonded address changed). The learned channel set self-corrects as new reply channels are observed.
@@ -78,7 +78,7 @@ Filters re-render the visible table from a buffer, so you can change them after 
 ### Capturing battery
 Battery is **not** in the input stream — it's `ID_GET_BATTERY_DATA`, a feature GET Steam issues **on demand**
 (when it shows the battery), answered by the controller in a **longer `C→P` frame (len > 49)** carrying a
-`type-04` TLV. To catch it: lock + Start Cap as above, set **hide input/polls** + dir **C→P** (or len **≠ 49**),
+`type-04` TLV. To catch it: lock + Start capture as above, set **hide input/polls** + dir **C→P** (or len **≠ 49**),
 then **open the controller's page in Steam** (Settings → Controller / the battery indicator) so Steam polls it.
 Grab the non-49 `C→P` frame that appears.
 
@@ -86,7 +86,7 @@ Grab the non-49 `C→P` frame that appears.
 - **Survey ch2** and look at the `op e1` rows during the reconnect: one payload should contain your uuid in
   little-endian (`EF7171B4` → `… b4 71 71 ef …`). If you only ever see a *different* uuid, the copycat or another
   bonded slot is the only thing reconnecting — make sure the real controller is re-pairing to the **real** puck.
-- Re-check you did **Lock → Start Cap → power-cycle** in that order.
+- Re-check you did **Lock on → Start capture → power-cycle** in that order.
 
 > Bond info (which controller/slot, its serial + uuids) is read over USB, not the air — see `../pairtui/`. Useful
 > for the uuid lock and labelling a capture; it does **not** give the on-air address (random per session).

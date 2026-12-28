@@ -13,8 +13,8 @@ Build helpers, CI scripts and the side tools that are not part of the puck firmw
 | `i18n_check.py` | Translation catalog check (CI gate). |
 | `i18n_roundtrip.mjs` | Runs `panel/i18n.js` over every catalog: English shows each key as written after any language was shown (run by `i18n_check.py`, needs Node). |
 | `check-trailing-comments.py` | The 80-column trailing-comment rule from AGENTS.md. |
-| `puck_sniffer/` | Passive RF sniffer firmware for a second nRF52840 board, with its web app `sniffer.html` (published at `/sniffer.html` next to the configurator). |
-| `ns2_gatt_probe/` | BLE central probe for a spare nRF52840 board that reads a genuine Switch 2 controller's GATT cache key and attribute table, with its web app `gatt_probe.html` (published at `/gatt_probe.html`). |
+| `puck_sniffer/` | Passive RF sniffer firmware for a second nRF52840 board, used from the panel's **RF Sniffer** tab (Advanced page). |
+| `ns2_gatt_probe/` | BLE central probe for a spare nRF52840 board that reads a genuine Switch 2 controller's GATT cache key and attribute table, used from the panel's **Switch 2 GATT** tab (Advanced page). |
 | `pairtui/` | macOS terminal tool to read and edit a puck's bond slots without Steam. |
 | `hitch-sim/` | Host simulator for the RF hitch (stutter-aware channel) policy. |
 | `fw_inspect.py` | Fingerprints and diffs Valve controller/puck firmware images ([docs/FIRMWARE_CHANGES.md](../docs/FIRMWARE_CHANGES.md)). |

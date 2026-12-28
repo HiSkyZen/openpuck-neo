@@ -11,7 +11,7 @@
 //   it from the peripheral side), LL encryption with that LTK, then steps 1..3 again.
 // Pairing makes the controller remember this board as its host: sync it to the Switch 2 again afterwards.
 //
-// Everything is reported as text lines over WebUSB (page: gatt_probe.html) and USB CDC serial (115200).
+// Everything is reported as text lines over WebUSB (the panel's Switch 2 GATT tab) and USB CDC serial (115200).
 // Commands, one byte, on either port:
 //   's' scan for the NSO GC (PID 0x2073) and probe without pairing
 //   'p' the same, then Nintendo pairing + encryption + the reads again

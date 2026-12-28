@@ -16,11 +16,11 @@ if not node:
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
     src = (root / 'panel/protocol.js').read_text(encoding='utf-8')
-    for name in ('protocol.js', 'pipe.js'):
+    for name in ('protocol.js', 'pipe.js', 'tooldev.js'):
         shutil.copy(root / 'panel' / name, tmp / name)
     (tmp / 'package.json').write_text('{"type":"module"}')
     for names, mod in re.findall(r"^import \{([^}]*)\} from '\./([\w]+\.js)';", src, re.M):
-        if mod == 'pipe.js':
+        if mod in ('pipe.js', 'tooldev.js'):
             continue
         (tmp / mod).write_text(''.join(
             f'export const {n}=globalThis.stub("{n}");\n' for n in (x.strip() for x in names.split(','))))

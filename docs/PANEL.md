@@ -25,10 +25,13 @@ WebUSB (Chrome or Edge). Protocol: [PROTOCOL.md](PROTOCOL.md) section 10.
   the modules (catalogs are cached when first used). The site root keeps `index.html`, `sw.js` and `pwa/` side by
   side, so the public URL, the service worker's scope and the manifests' `start_url` (`../` from `pwa/`) stay what
   they were.
-- `tools/puck_sniffer/sniffer.html` is the RF sniffer's page ([puck_sniffer](../tools/puck_sniffer/README.md)); it is published
-  next to the panel.
-- `tools/ns2_gatt_probe/gatt_probe.html` is the Switch 2 controller GATT probe's page ([ns2_gatt_probe](../tools/ns2_gatt_probe/README.md)),
-  published at `/gatt_probe.html` the same way.
+- The Advanced page has six tabs (`panel/advtabs.js`): RF channels, RF Sniffer, Switch 2 BLE, Switch 2 GATT, PC &
+  DirectInput, Feedback & gyro. All of them show in every mode; a tab that cannot run says what it needs.
+- The RF Sniffer (`panel/sniffer.js`, [puck_sniffer](../tools/puck_sniffer/README.md)) and Switch 2 GATT
+  (`panel/gattprobe.js`, [ns2_gatt_probe](../tools/ns2_gatt_probe/README.md)) tabs each talk to a spare board over its
+  own USB connection (`panel/tooldev.js`), next to the panel's connection to the puck. They also open without a puck,
+  from the start page or at `#adv-sniffer` / `#adv-gatt`, where their old addresses `/sniffer.html` and
+  `/gatt_probe.html` lead.
 - Run it locally: [BUILD_AND_DEPLOY.md](BUILD_AND_DEPLOY.md) section 8.
 
 ## Languages

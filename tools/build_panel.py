@@ -10,6 +10,7 @@ js/<build>/, and index.html points at that folder:
     js/<build>/i18n-*.js  the translation catalogs, each fetched only when its language is picked (panel/i18n.js)
     sw.js                 the service worker, its cache named after the build, the modules precached
     pwa/                  icons and the per-language web app manifests
+    sniffer.html, gatt_probe.html   redirects from the tools' old addresses to their tabs
 
 <build> is a hash of every source file, so a change gives a new folder and nothing is ever served under an old name:
 a browser that still holds an earlier index.html asks for that build's folder, which the site no longer has, and the
@@ -165,9 +166,23 @@ def build_site(out):
     (out / "index.html").write_text(page(build, order), encoding="utf-8", newline="\n")
     (out / "sw.js").write_text(service_worker(build, order), encoding="utf-8", newline="\n")
     shutil.copytree(SRC / "pwa", out / "pwa")
+    for name, tab in REDIRECTS.items():
+        (out / name).write_text(REDIRECT % {"tab": tab}, encoding="utf-8", newline="\n")
     print(f"build_panel: {out} (build {build}, {len(order)} modules, {len(lazy)} catalogs)")
     return build
 
+
+# The two board tools had pages of their own; they are tabs of the Advanced page now. Their public addresses stay.
+REDIRECTS = {"sniffer.html": "adv-sniffer", "gatt_probe.html": "adv-gatt"}
+REDIRECT = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>OpenPuck-Neo Config</title>
+<meta http-equiv="refresh" content="0; url=./#%(tab)s">
+<script>location.replace("./#%(tab)s");</script>
+<a href="./#%(tab)s">OpenPuck-Neo Config</a>
+</html>
+"""
 
 PWA = ROOT / "panel" / "pwa"
 PWA_LANGS = ["en", "ko", "ja", "zh-Hans", "es", "de", "fr", "pt-BR"]

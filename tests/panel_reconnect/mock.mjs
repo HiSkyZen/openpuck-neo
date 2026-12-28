@@ -13,11 +13,13 @@ globalThis.window = globalThis;
 globalThis.document = { visibilityState: 'visible', addEventListener(){} };
 let bus = [], chosen = null;
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { usb: {
-  addEventListener: (t, f) => { on[t] = f; }, getDevices: async () => bus.slice(), requestDevice: async () => chosen(),
+  addEventListener: (t, f) => { const prev = on[t]; on[t] = prev ? e => { prev(e); f(e); } : f; }, getDevices: async () => bus.slice(), requestDevice: async () => chosen(),
 } } });
 const load = f => import(pathToFileURL(path.join(process.argv[2], f)).href);
 const P = await load('protocol.js');
 P.initProtocol();
+
+const T = await load('tooldev.js');
 
 const vendor = { interfaceNumber: 0, alternate: { interfaceClass: 0xFF, interfaceSubClass: 0, endpoints: [
   { type: 'bulk', direction: 'in', endpointNumber: 1 }, { type: 'bulk', direction: 'out', endpointNumber: 1 }] } };
@@ -179,6 +181,33 @@ await test('picking by hand: a closed picker says nothing, a failure says why', 
   await P.connect(); // Reconnect on the connected puck starts it over
   assert.equal(S.dev, d);
   assert.equal(d.opens, 3);
+});
+
+await test('a tool board, or a device a tool holds, is never taken for the puck', async () => {
+  const board = Object.assign(device('SNIFFER0001', [vendor]), T.SNIFFER_ID);
+  const spare = device('FXB9960300003', [vendor, hid]), d = puck();
+  bus.push(board);
+  const said = [], link = new T.ToolLink({ log: m => said.push(m), onData(){}, onState(){} });
+  chosen = () => spare;
+  bus.push(spare);
+  assert(await link.connect([], () => false), said.join());
+  await reboot(d);
+  await until('not reconnected', () => S.dev === d && d.claimed, 1500);
+  assert.equal(board.opens, 0, 'the tool board was opened');
+  assert.equal(link.dev, spare, 'the tool lost its device');
+  // the tool refuses the puck in use, and lets go of a device the user picks for the panel
+  chosen = () => d;
+  assert.equal(await link.connect([], x => x === S.dev), false);
+  assert.equal(link.dev, spare);
+  chosen = () => spare;
+  await P.connect();
+  assert.equal(link.dev, null);
+  assert.equal(S.dev, spare);
+  // the exclusion list is newer than WebUSB: a browser without it can hand the board over
+  chosen = () => board;
+  await P.connect();
+  assert.equal(S.dev, spare);
+  assert.equal(board.opens, 0);
 });
 
 console.log(fails.length ? 'panel_reconnect: ' + fails.length + ' failed' : 'panel_reconnect: ok');

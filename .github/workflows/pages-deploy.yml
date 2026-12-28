@@ -14,8 +14,6 @@ on:
     branches: [main]
     paths:
       - 'panel/**'
-      - 'tools/puck_sniffer/sniffer.html'
-      - 'tools/ns2_gatt_probe/gatt_probe.html'
       - 'tools/build_panel.py'
       - '.github/workflows/pages-deploy.yml'
   workflow_dispatch:
@@ -65,8 +63,8 @@ jobs:
           grep -q "openpuck-neo-config-$BUILD" build/site/sw.js
           if grep -q "__BUILD__\|__MODULES__" build/site/sw.js; then echo "::error::sw.js placeholders left"; exit 1; fi
           echo "panel build $BUILD" >> "$GITHUB_STEP_SUMMARY"
-          cp tools/puck_sniffer/sniffer.html build/site/sniffer.html
-          cp tools/ns2_gatt_probe/gatt_probe.html build/site/gatt_probe.html
+          # the tools' old addresses redirect into the panel (tools/build_panel.py)
+          grep -q "adv-sniffer" build/site/sniffer.html && grep -q "adv-gatt" build/site/gatt_probe.html
           touch build/site/.nojekyll
           ls -la build/site "build/site/js/$BUILD" | tee -a "$GITHUB_STEP_SUMMARY"
 
