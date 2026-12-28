@@ -438,9 +438,10 @@ struct GipProto {
 	bool guideState;
 	bool eliteUnmapped;
 	bool firstInputSent;
-	// Set on every Start: the next input report goes out even if it equals
-	// the last one, because the first report after Start must carry the
-	// current state.
+	// The next input report goes out even if it equals the last one: set on
+	// every Start, whose first report must carry the current state, and
+	// when the input is released. Only the caller that sends the
+	// controller's state clears it; a neutral report does not.
 	bool inputResend;
 	unsigned long lastAnnounceMs;
 	unsigned long lastStatusMs;
@@ -547,6 +548,8 @@ struct GipProto {
 	// Elite 0x20: when the reported state last changed
 	uint32_t inputChangeUs;
 	bool neutralInputPending;
+	// Elite 2: a neutral 0x0C too, once the host has enabled it
+	bool neutralUnmappedPending;
 
 	// Off (0x04) / Reset (0x07): a powering-off status goes out first; Reset
 	// then returns to the Hello stage once GIP_RESET_DELAY_MS has passed.
@@ -688,6 +691,8 @@ static inline void gipProtoRestart(GipProto *g)
 	g->announced = false;
 	g->identified = false;
 	g->poweredOn = false;
+	// a Guide button still held is a new press to the restarted host
+	g->guideState = false;
 	g->eliteUnmapped = false;
 	g->firstInputSent = false;
 	g->inputResend = false;
@@ -710,6 +715,7 @@ static inline void gipProtoRestart(GipProto *g)
 	g->syncPending = false;
 	g->guidePending = false;
 	g->neutralInputPending = false;
+	g->neutralUnmappedPending = false;
 	g->offStatusPending = false;
 	g->resetPending = false;
 	g->e2StageValid = false;
@@ -1166,7 +1172,6 @@ gipBuildInputReport(GipProto *g, uint8_t out[GIP_MAX_PACKET], uint8_t btn0,
 	}
 	gipStampInput(g, out);
 	g->firstInputSent = true;
-	g->inputResend = false;
 	return total;
 }
 
@@ -1210,19 +1215,43 @@ static inline void gipProtoStart(GipProto *g, unsigned long nowMs)
 		g->poweredOn = true;
 		g->statusPending = true;
 		g->startMs = nowMs ? nowMs : 1u;
+		// paddles still held are reported again in 0x0C as well
+		g->e2UnmappedKick = true;
 		if (!g->firstInputSent)
 			g->neutralInputPending = true;
 	}
 }
 
+// The controller behind the pad is gone: let go of everything it held
+static inline void gipProtoReleaseInput(GipProto *g)
+{
+	g->neutralInputPending = true;
+	g->inputResend = true;
+	g->guidePending |= g->guideState;
+	g->guideState = false;
+	if (g->isElite2 && g->eliteUnmapped) {
+		g->neutralUnmappedPending = true;
+		g->e2UnmappedKick = true;
+	}
+}
+
+// Whether the controller's own state may be reported now. A neutral report
+// still to go out would undo it.
+static inline bool gipProtoInputOpen(const GipProto *g)
+{
+	return g->poweredOn && !g->neutralInputPending &&
+	       !g->neutralUnmappedPending;
+}
+
 static inline void gipProtoSetState(GipProto *g, const uint8_t *pl,
 				    uint16_t plen, unsigned long nowMs)
 {
-	if (plen >= 2) {
+	if (plen >= 2 && pl[0] == 0x0Fu) {
 		// 0x0F xx is an Elite/One S transport switch, not a state:
 		// 0F 06 (BT -> USB) keeps us running, 0F 00 (USB -> BT) is the
-		// host letting go and is ignored.
-		if (!(pl[0] == 0x0Fu && pl[1] == 0x00u))
+		// host letting go and is ignored. Any other state keeps its
+		// meaning whatever follows the first byte.
+		if (pl[1] != 0x00u)
 			gipProtoStart(g, nowMs);
 		return;
 	}
@@ -1635,6 +1664,11 @@ static inline uint8_t gipProtoNextCtrlTx(GipProto *g,
 		g->neutralInputPending = false;
 		return gipBuildInputReport(g, out, 0, 0, 0, 0, 0, 0, 0, 0,
 					   false, 0);
+	}
+	if (g->neutralUnmappedPending && g->poweredOn) {
+		g->neutralUnmappedPending = false;
+		return gipBuildUnmappedReport(g, out, 0, 0, 0, 0, 0, 0, 0, 0,
+					      0);
 	}
 	if (g->poweredOn &&
 	    (!g->lastStatusMs || (unsigned long)(nowMs - g->lastStatusMs) >=

@@ -4,7 +4,7 @@ Modes 20 (Xbox Series X|S, `045E:0B12`) and 21 (Xbox Elite Wireless Controller S
 the Steam Controller as a wired Xbox pad speaking MS-GIPUSB, the Gaming Input Protocol over USB. Modes 24 and 25
 are single-HID variants of 20 and 21 that expose the GIP data interface alone (one interface instead of the
 genuine pad's three). Source: `OpenPuck/mode_xbox_gip.cpp`, `gip_proto.h`, `gip_usb_desc.h`, `elite2_profile.h`.
-Host tests: `tests/xbox_gip`, `tests/usb_desc`, `tests/odr_classes`.
+Host tests: `tests/xbox_gip`, `tests/gip_session`, `tests/usb_desc`, `tests/odr_classes`.
 
 **Hardware status:** mode 20 (Xbox Series X|S) is verified on real hardware; mode 21 (Elite Series 2) is partially
 verified (works; not every Elite feature confirmed); mode 24 is verified on a PC (following its base mode 20), and
@@ -49,6 +49,12 @@ SHA-256 `14430bf9…dfab66d`, checked by `tests/xbox_gip`): two classes (`Window
 17, `0x09` 60, `0x4D` 64, `0x1E` 64, `0x0E` 9). Its 47-byte `0x20` input report carries paddles and the
 active profile, and it answers the `0x0D` clock probe. Host messages split into fragments (any command) are
 put back together and handled once, whole.
+
+The protocol state belongs to the loop. A USB bus reset arrives on the USB task, so it only marks the session as over;
+the loop starts the protocol again at its next pass and drops whatever it had taken or built for the old session. When
+the controller goes away while something is held, the host gets a neutral report (and a Guide release, and a neutral
+`0x0C` on the Elite 2). What is still held after a reset or a new Start is reported again, after the neutral first
+report. `tests/gip_session` runs `mode_xbox_gip.cpp` through these cases in all four modes.
 
 ## Security (0x06) and the USB opt-out
 

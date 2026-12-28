@@ -102,6 +102,7 @@ struct GipUsbState {
 };
 
 static GipUsbState g_gipUsb;
+// Owned by the loop task alone (gipSyncSession)
 static GipProto g_gipProto;
 // Elite 2 profiles as the Accessories app last committed them
 static Elite2Store s_e2;
@@ -116,10 +117,6 @@ static volatile uint8_t g_gipStopBonds;
 
 static void gipResetState(void)
 {
-	const bool elite2 = modeIsXboxElite2(g_usbMode);
-	uint8_t addr[6];
-	// a deterministic device ID from g_unit (gip_proto.h)
-	gipDeriveId(g_unit, addr);
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
 	if (g_gipUsb.inUse && g_gipUsb.bond >= 0)
@@ -127,13 +124,6 @@ static void gipResetState(void)
 	g_gipGeneration++;
 	memset(&g_gipUsb, 0, sizeof(g_gipUsb));
 	g_gipUsb.bond = -1;
-	gipProtoInit(&g_gipProto, addr, 0x045Eu, elite2 ? 0x0B00u : 0x0B12u,
-		     elite2);
-	g_gipProto.e2 = elite2 ? &s_e2 : nullptr;
-	gipSerialDigits(g_gipProto.serial, g_unit, g_usbMode);
-	// MS-GIPUSB 5.1: a PC controller opts out of the USB security
-	// exchange, which the puck cannot complete (no security chip)
-	gipProtoSetAuthOptOut(&g_gipProto, true);
 	__set_PRIMASK(pm);
 }
 
@@ -414,6 +404,57 @@ static void gipTxDrain(void)
 	}
 }
 
+// Last 0x20 payload staged for the host, so unchanged reports are not
+// resent (MS-GIPUSB: input reports go out only when a field changes).
+static uint8_t s_lastInput[GIP_MAX_PACKET];
+static uint8_t s_lastInputLen;
+static uint8_t s_lastElitePaddles = 0xFF;
+
+// The USB session g_gipProto belongs to
+static uint32_t s_sessionGen;
+
+// A bus reset arrives on the usbd task, possibly in the middle of a protocol
+// step, so it only bumps the generation; the loop starts the protocol over
+// here. Whatever the loop then stages is checked against the returned value.
+static uint32_t gipSyncSession(void)
+{
+	const uint32_t gen = g_gipGeneration;
+	if (s_sessionGen == gen)
+		return gen;
+	const bool elite2 = modeIsXboxElite2(g_usbMode);
+	// a commit the host already got its answer for is still saved
+	const bool persist = g_gipProto.e2PersistReq;
+	uint8_t addr[6];
+	// a deterministic device ID from g_unit (gip_proto.h)
+	gipDeriveId(g_unit, addr);
+	gipProtoInit(&g_gipProto, addr, 0x045Eu, elite2 ? 0x0B00u : 0x0B12u,
+		     elite2);
+	g_gipProto.e2 = elite2 ? &s_e2 : nullptr;
+	g_gipProto.e2PersistReq = persist;
+	gipSerialDigits(g_gipProto.serial, g_unit, g_usbMode);
+	// MS-GIPUSB 5.1: a PC controller opts out of the USB security
+	// exchange, which the puck cannot complete (no security chip)
+	gipProtoSetAuthOptOut(&g_gipProto, true);
+	s_lastInputLen = 0;
+	s_lastElitePaddles = 0xFF;
+	s_sessionGen = gen;
+	return gen;
+}
+
+static bool gipRxPop(uint32_t gen, GipRxMsg *msg)
+{
+	uint32_t pm = __get_PRIMASK();
+	__disable_irq();
+	const uint8_t t = g_gipUsb.rxTail;
+	const bool have = gen == g_gipGeneration && t != g_gipUsb.rxHead;
+	if (have) {
+		*msg = g_gipUsb.rxQ[t];
+		g_gipUsb.rxTail = (uint8_t)((t + 1u) % GIP_RX_QLEN);
+	}
+	__set_PRIMASK(pm);
+	return have;
+}
+
 static bool gipBondAlive(int slot, unsigned long now)
 {
 	return slot >= 0 && slot < NSLOT && g_slot[slot].used &&
@@ -425,12 +466,17 @@ static void gipDisconnect(unsigned long now)
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
 	int slot = g_gipUsb.bond;
-	if (slot >= 0 && !gipBondAlive(slot, now)) {
+	const bool lost = slot >= 0 && !gipBondAlive(slot, now);
+	if (lost) {
 		g_gipStopBonds |= (uint8_t)(1u << slot);
 		g_gipUsb.bond = -1;
 		g_gipUsb.inTxPending = false;
 	}
 	__set_PRIMASK(pm);
+	// rf_link's own neutral report comes too late for a slot that is no
+	// longer selected
+	if (lost)
+		gipProtoReleaseInput(&g_gipProto);
 }
 
 void XboxGipController::usbIdentity()
@@ -457,7 +503,9 @@ void XboxGipController::usbIdentity()
 
 bool xboxGipHostStarted(void)
 {
-	return g_gipProto.poweredOn;
+	// a Start from before a bus reset the loop has not handled yet does
+	// not count (boot guard)
+	return s_sessionGen == g_gipGeneration && g_gipProto.poweredOn;
 }
 
 // Loop context only (setup): reads flash
@@ -501,13 +549,6 @@ void XboxGipController::begin()
 	usbTxRegisterDrain(gipTxDrain);
 }
 
-// Last 0x20 payload staged for the host, so unchanged reports are not
-// resent (MS-GIPUSB: input reports go out only when a field changes).
-static uint8_t s_lastInput[GIP_MAX_PACKET];
-static uint8_t s_lastInputLen;
-static uint32_t s_lastInputGen = 0xFFFFFFFFu;
-static uint8_t s_lastElitePaddles = 0xFF;
-
 // Elite 2: Quick Access + Start stands in for the controller's profile
 // button (Quick Access + Select is the Share / capture chord). Each press
 // steps 0 -> 1 -> 2 -> 3 -> 0 like the genuine button; profiles 1..3 pulse
@@ -538,13 +579,8 @@ static void gipEliteProfileChord(uint8_t slot, uint32_t &raw)
 
 static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 {
-	if (!g_gipProto.poweredOn)
+	if (!gipProtoInputOpen(&g_gipProto))
 		return;
-	if (s_lastInputGen != gen) {
-		s_lastInputGen = gen;
-		s_lastInputLen = 0;
-		s_lastElitePaddles = 0xFF;
-	}
 	uint32_t raw = padDpadApplyIn(g_in[slot]);
 	static uint8_t s_lastProfile = 0xFF;
 	if (g_gipProto.isElite2) {
@@ -643,6 +679,7 @@ static void gipBuildAndStageInput(uint8_t slot, uint32_t gen)
 			  memcmp(pkt, s_lastInput, 2) == 0 &&
 			  memcmp(pkt + 3, s_lastInput + 3, cmpLen - 3u) == 0;
 	if (!same) {
+		g_gipProto.inputResend = false;
 		g_gipProto.inputChangeUs = g_gipProto.nowUs;
 		gipStampInput(&g_gipProto, pkt);
 	}
@@ -690,6 +727,7 @@ void XboxGipController::onReport45(int slot, const uint8_t *rep, bool fresh,
 	    (rep[0] != 0x45 && rep[0] != 0x42))
 		return;
 	unsigned long now = millis();
+	const uint32_t gen = gipSyncSession();
 	gipDisconnect(now);
 	uint32_t pm = __get_PRIMASK();
 	__disable_irq();
@@ -698,7 +736,6 @@ void XboxGipController::onReport45(int slot, const uint8_t *rep, bool fresh,
 		g_gipUsb.bond = (int8_t)slot;
 	}
 	bool selected = g_gipUsb.bond == slot;
-	uint32_t gen = g_gipGeneration;
 	__set_PRIMASK(pm);
 	if (selected)
 		gipBuildAndStageInput((uint8_t)slot, gen);
@@ -707,6 +744,7 @@ void XboxGipController::onReport45(int slot, const uint8_t *rep, bool fresh,
 void XboxGipController::task()
 {
 	unsigned long now = millis();
+	const uint32_t gen = gipSyncSession();
 	gipDisconnect(now);
 	gipElite2SaveTask(now);
 
@@ -727,11 +765,8 @@ void XboxGipController::task()
 
 	// Drain host->device GIP packets one-by-one while no pending reply/ACK
 	// would be overwritten (back-to-back host commands each get their ACK).
-	while (g_gipUsb.rxTail != g_gipUsb.rxHead &&
-	       !gipProtoReplyPending(&g_gipProto)) {
-		uint8_t t = g_gipUsb.rxTail;
-		GipRxMsg msg = g_gipUsb.rxQ[t];
-		g_gipUsb.rxTail = (uint8_t)((t + 1u) % GIP_RX_QLEN);
+	GipRxMsg msg;
+	while (!gipProtoReplyPending(&g_gipProto) && gipRxPop(gen, &msg)) {
 		g_gipProto.nowUs = micros();
 		gipProtoOnRx(&g_gipProto, msg.data, msg.len, now);
 	}
@@ -744,9 +779,11 @@ void XboxGipController::task()
 		if (len) {
 			pm = __get_PRIMASK();
 			__disable_irq();
-			memcpy(g_gipUsb.ctrlTxBuf, pkt, len);
-			g_gipUsb.ctrlTxLen = len;
-			g_gipUsb.ctrlTxPending = true;
+			if (g_gipGeneration == gen) {
+				memcpy(g_gipUsb.ctrlTxBuf, pkt, len);
+				g_gipUsb.ctrlTxLen = len;
+				g_gipUsb.ctrlTxPending = true;
+			}
 			__set_PRIMASK(pm);
 		}
 	}
