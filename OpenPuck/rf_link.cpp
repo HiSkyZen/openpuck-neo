@@ -585,7 +585,7 @@ static unsigned long g_lastStream = 0;
 bool anySlotLinkUp()
 {
 	// != 0: a bonded slot that never replied since boot holds g_connReplyMs == 0, which would read "up" for
-	// RF_LINK_UP_MS after every millis() wrap -- and MODE_WAKE would turn that into an unattended power-on.
+	// RF_LINK_UP_MS after every millis() wrap.
 	for (int s = 0; s < NSLOT; s++)
 		if (g_slot[s].used && g_connReplyMs[s] != 0 &&
 		    millis() - g_connReplyMs[s] < RF_LINK_UP_MS)
@@ -596,12 +596,6 @@ bool anySlotLinkUp()
 bool rfConnectOpen()
 {
 	return millis() - g_connCooldown > 2500;
-}
-
-void rfConnectOpenNow()
-{
-	// backdate rather than zero: wrap-safe against the same unsigned arithmetic the gate uses
-	g_connCooldown = millis() - 2501u;
 }
 
 // True if a controller recently responded or handshook but hasn't reached
@@ -3631,9 +3625,7 @@ static void rfSteamWake(uint8_t slot, uint32_t buttons)
 	if (!down && wasDown[slot] && millis() - downMs[slot] < 1000u &&
 	    USBDevice.suspended()) {
 		USBDevice.remoteWakeup();
-		// wake mode: LED = presses only
-		if (!modeIsWake(g_usbMode))
-			ledWakePulse();
+		ledWakePulse();
 		if (g_active)
 			g_active->wakeEvent();
 	}
@@ -3764,27 +3756,23 @@ static void rfDecodeF1(uint8_t slot)
 }
 
 static uint8_t g_shortcutMode = 0xFF;
-// A mode switch is allowed on a suspended bus when it involves MODE_WAKE (either direction), or when the running
-// mode has no WebUSB (config.h modeHasWebUsb): there the chord is the only way out, and a host with no driver for
+// A mode switch is allowed on a suspended bus when the running mode has no WebUSB (config.h modeHasWebUsb): there the chord is the only way out, and a host with no driver for
 // the device suspends it for good (mode 19 on Windows without Zadig: Code 10, then a suspended port; the chord
 // was refused and the sealed puck sat dark until it was unplugged). The Bluetooth modes play on a console: a
 // sleeping PC on the USB side must not hold their shortcuts. See shortcutModeRequest.
-static bool wakeSwitchOk(uint8_t mode)
+static bool suspendedSwitchOk()
 {
-	return modeIsWake(mode) || modeIsWake(g_usbMode) ||
-	       !modeHasWebUsb(g_usbMode) || modeIsNs2Ble(g_usbMode);
+	return !modeHasWebUsb(g_usbMode) || modeIsNs2Ble(g_usbMode);
 }
 static unsigned long g_shortcutModeAt;
 static uint16_t g_shortcutModeDelay;
 
 void shortcutModeRequest(uint8_t mode, uint8_t slot)
 {
-	// No switch while suspended, so a sleeping host never resumes to a different device -- except into or out
-	// of MODE_WAKE: a suspended bus is that mode's normal environment (host off), and the chord is its only
-	// exit (no WebUSB, no CDC) and the only panel-less way in once the machine is already off -- and out of any
-	// mode without WebUSB, whose only exit is the chord (wakeSwitchOk).
+	// No switch while suspended, so a sleeping host never resumes to a different device -- except out of
+	// a mode without WebUSB, whose only exit is the chord, or a Bluetooth mode (suspendedSwitchOk).
 	if (!modeSwitchable(mode) ||
-	    (USBDevice.suspended() && !wakeSwitchOk(mode)))
+	    (USBDevice.suspended() && !suspendedSwitchOk()))
 		return;
 	hapticShortcutFeedback(slot, 1);
 	g_shortcutMode = mode != g_usbMode ? mode : 0xFF;
@@ -3804,7 +3792,7 @@ void shortcutModeTask()
 		return;
 	uint8_t mode = g_shortcutMode;
 	g_shortcutMode = 0xFF;
-	if (!USBDevice.suspended() || wakeSwitchOk(mode))
+	if (!USBDevice.suspended() || suspendedSwitchOk())
 		modeSwitchReboot(mode);
 }
 
@@ -4540,9 +4528,7 @@ static void rfLinkTaskBody()
 		bool nowRfConn = anySlotLinkUp();
 		if (nowRfConn && !wasRfConn && USBDevice.suspended()) {
 			USBDevice.remoteWakeup();
-			// wake mode keeps the LED for hotkey presses (its diagnostic); the resume itself is still wanted
-			if (!modeIsWake(g_usbMode))
-				ledWakePulse();
+			ledWakePulse();
 			// post-resume nudge (host needs real input to actually wake)
 			if (g_active)
 				g_active->wakeEvent();

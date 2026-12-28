@@ -73,7 +73,7 @@ repository has no `releases.json`. The panel uses the repository whose Pages sit
 Firmware updates from the panel work only in **Steam mode** (a transfer in PS5 mode stalled); if the puck is in
 another mode, the panel asks you to switch to Steam first.
 
-Modes without WebUSB (7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25) cannot reach the panel; return to Steam mode with
+Modes without WebUSB (7, 8, 9, 13, 15, 20, 21, 23, 24, 25) cannot reach the panel; return to Steam mode with
 the shortcut modifier + A first. If the firmware's lockout guard turns **Remember last mode** off to keep a sealed
 puck reachable, the panel shows the reason under that toggle (see [RECOVERY.md](RECOVERY.md)).
 

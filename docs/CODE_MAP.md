@@ -700,14 +700,3 @@ State touched by **both** the loop task and the usbd task (the synchronization-c
 (via the ps5/hidgyro/xinput/switch-pro rumble callbacks) as well as the loop task; its
 safety rests entirely on `relayEnqueue`'s PRIMASK guard.
 
-## Wake Keyboard — `OpenPuck/mode_wake.h` / `OpenPuck/mode_wake.cpp`
-
-Mode 16 is a bare boot-protocol USB keyboard. `WakeController::task()` waits for
-5 seconds of observed RF silence, sends the configured hotkey on the next
-controller connect, then reboots to the normal boot policy without replacing
-the persisted mode. It has no wake mouse, WebUSB or CDC interface.
-`wakeAutoRearmTask()` is compiled out by default (`WAKE_AUTO_REARM=0`).
-`config.h` owns the hotkey defaults and validation; `webusb_fields.cpp` and `webusb_config.cpp` own
-fields 185/186 and the appended bytes 16/17 of the 18-byte `0xBC` payload.
-The setup and RF chord paths allow entering/leaving this mode while USB is
-suspended. User guide and hardware-validation limitation: [WAKE_MODE.md](WAKE_MODE.md).

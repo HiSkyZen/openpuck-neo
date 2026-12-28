@@ -35,7 +35,7 @@ b = cfg_h.index('#define PERSIST_GUARD_NONE')
 rules = cfg_h[a:b]
 guard_defs = '\n'.join(l for l in cfg_h[b:].splitlines()[:5] if l.startswith('#define PERSIST_GUARD_'))
 
-helpers = func(cfg_cpp, 'uint8_t persistedModeNow(void)') + func(cfg_cpp, 'bool persistModeGuard(uint8_t mode, uint8_t why)') + \
+helpers = func(cfg_cpp, 'bool persistModeGuard(uint8_t mode, uint8_t why)') + \
     func(cfg_cpp, 'void saveMode(uint8_t m)')
 
 src = '''#include <stdint.h>
@@ -44,7 +44,7 @@ src = '''#include <stdint.h>
 #include <initializer_list>
 #define SHORTCUT_ENABLED 32u
 ''' + rules + guard_defs + '''
-uint8_t g_usbMode = 0, g_modePersist = 0, g_bootMode = 0xFF, g_shortcutFlags = SHORTCUT_ENABLED,
+uint8_t g_usbMode = 0, g_bootMode = 0xFF, g_shortcutFlags = SHORTCUT_ENABLED,
 	g_persistGuard = PERSIST_GUARD_NONE;
 bool g_persistMode = false;
 int saves = 0;
@@ -67,7 +67,7 @@ int main()
 		assert(!persistLocksOut(false, false, m));
 	}
 	assert(modeHasWebUsb(MODE_STEAM) && modeHasWebUsb(MODE_LIZARD) && modeHasWebUsb(MODE_SW_JC2));
-	assert(!modeHasWebUsb(MODE_XBOX_SX) && !modeHasWebUsb(MODE_WAKE) && !modeHasWebUsb(MODE_PS5_GAME));
+	assert(!modeHasWebUsb(MODE_XBOX_SX) && !modeHasWebUsb(MODE_PS5_GAME));
 	// the Nintendo USB modes are clean (Pro Controller 2 USB, GameCube Adapter, NSO GameCube USB); their Bluetooth
 	// twins keep the puck's own USB, WebUSB included
 	assert(!modeHasWebUsb(MODE_SW_PRO2_USB) && !modeHasWebUsb(MODE_GC_ADAPTER) && !modeHasWebUsb(MODE_NSO_GC_USB));
@@ -99,10 +99,11 @@ int main()
 	saveMode(MODE_XBOX);
 	assert(g_persistMode && g_usbMode == MODE_XBOX && g_persistGuard == PERSIST_GUARD_NONE);
 
-	// wake is never remembered, and the guard looks at the real personality behind it
-	g_usbMode = MODE_WAKE; g_modePersist = MODE_PS5_GAME; g_persistMode = true; g_shortcutFlags = 0;
-	assert(persistedModeNow() == MODE_PS5_GAME);
-	assert(persistModeGuard(persistedModeNow(), PERSIST_GUARD_BOOT) && !g_persistMode &&
+	// 16 is only reserved: never a switch target, never a stored mode; its neighbours keep their numbers
+	assert(!modeValid(16) && !modeSwitchable(16) && MODE_XBOX360 == 15 && MODE_SW_PRO2_BLE == 17);
+	// a remembered clean mode found at boot with the shortcuts off
+	g_usbMode = MODE_PS5_GAME; g_persistMode = true; g_shortcutFlags = 0;
+	assert(persistModeGuard(g_usbMode, PERSIST_GUARD_BOOT) && !g_persistMode &&
 	       g_persistGuard == PERSIST_GUARD_BOOT);
 	assert(!persistModeGuard(MODE_XBOX_SX, PERSIST_GUARD_SAVE)); // already off: nothing to do
 	return 0;
@@ -125,10 +126,10 @@ def ns(x):
 
 
 save_cfg = ns(func(cfg_cpp, 'void saveCfg()'))
-assert ns('persistModeGuard(persistedModeNow(), PERSIST_GUARD_SAVE)') in save_cfg, 'saveCfg must run the guard'
+assert ns('persistModeGuard(g_usbMode, PERSIST_GUARD_SAVE)') in save_cfg, 'saveCfg must run the guard'
 assert ns('c.persistGuard = g_persistGuard') in save_cfg
 load_cfg = ns(func(cfg_cpp, 'void loadCfg()'))
-assert ns('persistModeGuard(persistedModeNow(), PERSIST_GUARD_BOOT)') in load_cfg, 'loadCfg must run the guard at boot'
+assert ns('persistModeGuard(g_usbMode, PERSIST_GUARD_BOOT)') in load_cfg, 'loadCfg must run the guard at boot'
 assert load_cfg.index(ns('g_shortcutFlags = c.shortcutFlags')) < load_cfg.index('PERSIST_GUARD_BOOT'), (
     'the boot guard must run after the shortcut flags are loaded')
 setter = '''#include <cassert>
@@ -138,7 +139,7 @@ extern bool g_persistMode, g_touchpadDisabled;
 extern uint8_t g_persistGuard, g_shortcutFlags;
 int guards = 0;
 uint8_t seenWhy = 0;
-uint8_t persistedModeNow(void) { return 5; }
+uint8_t g_usbMode = 5;
 bool persistModeGuard(uint8_t mode, uint8_t why)
 {
 	assert(mode == 5 && g_persistGuard == 0); // the user's own choice clears the old reason first

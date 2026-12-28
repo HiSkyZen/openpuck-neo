@@ -50,7 +50,7 @@ static bool bgFaultReset(void)
 void bootGuardBegin(void)
 {
 	const uint8_t before = g_bootGuard;
-	if (g_usbMode == MODE_STEAM || modeIsWake(g_usbMode)) {
+	if (g_usbMode == MODE_STEAM) {
 		g_bootGuard = 0;
 	} else if (modeIsXboxGip(g_usbMode)) {
 		g_bootGuard++;

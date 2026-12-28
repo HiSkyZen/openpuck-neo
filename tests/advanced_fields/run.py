@@ -25,12 +25,10 @@ uint8_t g_gyroGateCfg[ET_COUNT] = {}, g_gyroGate = 0, g_etype = 1;
 uint8_t g_gyroDampBtns = 0, g_gyroDampPct = GYRO_DAMP_PCT_DEFAULT, g_gyroDampHold = GYRO_DAMP_HOLD_DEFAULT;
 uint8_t g_lzGyroFlags = 0, g_lzGyroDots = 43, g_lzGyroSens = 10, g_lzGyroMix = 100, g_lzGyroDz = 15, g_lzGyroPrec = 0;
 uint8_t g_hitchEnable = 0, g_hostSetting = 0;
-uint8_t g_wakeMod = 0x04, g_wakeKey = 0x13;
 #define STICK_DZ_MAX 50
 uint8_t g_stickDz[2] = {};
 #define STICK_DZ_OUTER_MAX 30
 uint8_t g_stickDzOuter[2] = {};
-static inline bool wakeKeyValid(uint8_t k) { return k >= 0x04u && k <= 0xE7u; }
 bool g_blobRequest = false, g_advRequest = false;
 int saves = 0;
 void saveCfgSoon() { ++saves; }
@@ -73,23 +71,19 @@ int main()
 	int before = saves;
 	field(184, 3); assert(g_hostSetting == 0); field(184, 2); assert(g_hostSetting == 2);
 	assert(saves == before); // the host setting is saved by kbm_fw, not cfg.bin
-	// wake hotkey: any modifier but the 0xFF unset fill, keys limited to the defined keyboard usages
-	field(185, 0xFF); assert(g_wakeMod == 0x04); field(185, 0); assert(g_wakeMod == 0);
-	field(185, 0x05); assert(g_wakeMod == 0x05);
-	field(186, 0x03); field(186, 0xE8); assert(g_wakeKey == 0x13); field(186, 0x3A); assert(g_wakeKey == 0x3A);
-	assert(saves == before + 3);
+	field(185, 1); field(186, 0x3A); assert(saves == before); // unused, ignored
 	// stick deadzones, percent, 0..STICK_DZ_MAX per stick
 	field(187, 51); assert(g_stickDz[0] == 0); field(187, 12); assert(g_stickDz[0] == 12);
 	field(188, 50); assert(g_stickDz[1] == 50 && g_stickDz[0] == 12);
-	assert(saves == before + 5);
+	assert(saves == before + 2);
 	// outer stick deadzones, fields 232/233, 0..STICK_DZ_OUTER_MAX
 	field(232, 31); assert(g_stickDzOuter[0] == 0); field(232, 8); assert(g_stickDzOuter[0] == 8);
 	field(233, 30); assert(g_stickDzOuter[1] == 30 && g_stickDzOuter[0] == 8);
 	assert(g_stickDz[0] == 12 && g_stickDz[1] == 50); // the inner ones untouched
-	assert(saves == before + 7);
+	assert(saves == before + 4);
 	webusbSendAdvanced();
 	const uint8_t want[24] = { 0xBC, 22, 1, GYRO_GRIP_BOTH, GYRO_GRIP_LEFT, 0, 0, GYRO_DAMP_ALL, 0, GYRO_DAMP_HOLD_MAX,
-				   LZG_STYLE_PLAYER | LZG_INVERT_Y, 200, 100, 0, 50, 100, 1, 2, 0x05, 0x3A, 12, 50, 8, 30 };
+				   LZG_STYLE_PLAYER | LZG_INVERT_Y, 200, 100, 0, 50, 100, 1, 2, 0, 0, 12, 50, 8, 30 };
 	assert(s_outLen == sizeof want && memcmp(s_out, want, sizeof want) == 0);
 	return 0;
 }

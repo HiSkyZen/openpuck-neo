@@ -33,9 +33,6 @@ struct { uint32_t USBREGSTATUS; } power_, *NRF_POWER = &power_;
 #define POWER_USBREGSTATUS_VBUSDETECT_Msk 1u
 static uint32_t now = 1000;
 uint32_t millis() { return now; }
-#ifndef WAKE_AUTO_REARM
-#define WAKE_AUTO_REARM 0
-#endif
 enum { FR_SUSP, FR_RESUME };
 #ifndef RELAY_QLEN
 #define RELAY_QLEN 32
@@ -44,12 +41,6 @@ enum { FR_SUSP, FR_RESUME };
 #define HAPTIC_LOWPRI_MAX_QUEUED 2
 #endif
 void faultDiagTrace(uint8_t, uint8_t) {}
-static bool handoffBoot, handoffExpired;
-#define g_wakeHandoffBoot handoffBoot
-bool wakeFireInFlight() { return false; }
-bool wakeHandoffActive() { return false; }
-bool wakeRearmWaitActive() { return false; }
-bool wakeHandoffExpired() { return handoffExpired; }
 
 uint8_t g_usbMode, g_suspendOff = 1, g_shortcutFlags = SHORTCUT_ENABLED | SHORTCUT_FEEDBACK;
 bool g_hapticRelay = true;
@@ -92,49 +83,35 @@ static void run(uint32_t ms)
 
 int main(int argc, char **argv)
 {
-	assert(argc == 3);
+	assert(argc == 2);
 	g_usbMode = (uint8_t)atoi(argv[1]);
-	const int path = atoi(argv[2]);
 	const bool ble = g_usbMode == 14 || g_usbMode == 17 || g_usbMode == 27;
 	power_.USBREGSTATUS = 1;
 	g_slot[0].used = true;
-	USBDevice.up = path != 2;
 	run(100);
 	assert(offs == 0);
-	if (path == 0) { // the PC goes to sleep, twice
-		USBDevice.sleep = true;
-		run(SUSPEND_OFF_MS - 50);
-		assert(offs == 0);
-		run(60000);
-		assert(offs == (ble ? 0 : 1));
-		assert(hapticLowPriTone(0, HSIDE_LPAD, 0, 160, 10) == ble && tones == (ble ? 1 : 0));
-		hapticShortcutFeedback(0, 1, false);
-		assert(hapticShortcutFeedbackActive(0) == ble);
-		USBDevice.sleep = false;
-		run(100);
-		assert(hapticLowPriTone(0, HSIDE_LPAD, 0, 160, 10));
-		USBDevice.sleep = true;
-		run(60000);
-		assert(offs == (ble ? 0 : 2));
-		// the setting still turns it off on a USB host
-		USBDevice.sleep = false;
-		run(100);
-		g_suspendOff = 0;
-		USBDevice.sleep = true;
-		run(60000);
-		assert(offs == (ble ? 0 : 2));
-	} else if (path == 1) { // after a wake: the bus was up and died
-		handoffBoot = true;
-		USBDevice.up = false;
-		run(SUSPEND_OFF_LOST_MS - 50);
-		assert(offs == 0);
-		run(60000);
-		assert(offs == (ble ? 0 : 1));
-	} else { // after a wake: the PC never enumerated the puck
-		handoffExpired = true;
-		run(60000);
-		assert(offs == (ble ? 0 : 1));
-	}
+	// the PC goes to sleep, twice
+	USBDevice.sleep = true;
+	run(SUSPEND_OFF_MS - 50);
+	assert(offs == 0);
+	run(60000);
+	assert(offs == (ble ? 0 : 1));
+	assert(hapticLowPriTone(0, HSIDE_LPAD, 0, 160, 10) == ble && tones == (ble ? 1 : 0));
+	hapticShortcutFeedback(0, 1, false);
+	assert(hapticShortcutFeedbackActive(0) == ble);
+	USBDevice.sleep = false;
+	run(100);
+	assert(hapticLowPriTone(0, HSIDE_LPAD, 0, 160, 10));
+	USBDevice.sleep = true;
+	run(60000);
+	assert(offs == (ble ? 0 : 2));
+	// the setting still turns it off on a USB host
+	USBDevice.sleep = false;
+	run(100);
+	g_suspendOff = 0;
+	USBDevice.sleep = true;
+	run(60000);
+	assert(offs == (ble ? 0 : 2));
 }
 '''
 with tempfile.TemporaryDirectory() as td:
@@ -150,11 +127,10 @@ with tempfile.TemporaryDirectory() as td:
                     "-Wno-unknown-pragmas", "-O1", "-g", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", f"-I{t}", f"-I{fw}", str(t / "t.cpp"),
                     "-o", str(t / "t")], check=True)
-    for path in range(3):
-        for mode in range(28):
-            subprocess.run([str(t / "t"), str(mode), str(path)], check=True)
+    for mode in range(28):
+        subprocess.run([str(t / "t"), str(mode)], check=True)
 
 # Every power-off of the haptic task goes through the one decision above.
 task = re.sub(r"//[^\n]*", "", s[s.index("void hapticTask()"):])
-assert task.count("hapticSendShutdown(") == 3 and task.count("if (powerOff)") == 3
+assert task.count("hapticSendShutdown(") == 1 and task.count("if (powerOff)") == 1
 print("host_sleep: OK")

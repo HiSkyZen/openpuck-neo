@@ -24,7 +24,7 @@
 | 7 | `MODE_PS5_GAME` | clean PS5 | `modeIsCleanPS()` (config.h:91-94) |
 | 8 | `MODE_DS4_GAME` | clean DS4 | ↑ |
 | 9 | `MODE_PS3` | DualShock3 (real PS3) | ↑ |
-| 10 | `MODE_XBOX_OG` | OG Xbox (045E:0289) | #235의 `MODE_WAKE 10`과 충돌 |
+| 10 | `MODE_XBOX_OG` | OG Xbox (045E:0289) | — |
 | 11 | `MODE_DINPUT` | DirectInput | |
 | 12 | `MODE_SINPUT` | SInput | |
 | — | `MODE_MAX 12` | config.h:86 | |
@@ -46,7 +46,6 @@
 | upstream #342 PS5 auth | `512a406` | `MODE_PS5_AUTH 13`, `MODE_MAX 13`; `modeIsCleanPS`에 13 추가 | — | — |
 | PR #343 Joy-Con 2 | `c341e20` (base `512a406`, 0-behind) | `MODE_SW_JC2 14`, `MODE_MAX 14`; `PS_MOUSE 3`, `PS_MAX 3` (config.h:64-65,181-182) | — | **field 102** = JC2 페어링 트리거 (webusb_config.cpp:1331-1341) |
 | upstream #296 Xbox360 | `37444c2` | `MODE_MAX 12` 유지 — mode 1(`MODE_XBOX`) 자체를 콘솔용으로 재작성 (`xboxClean`, OpenPuck.ino diff) | PROTOCOL.md +67행 | Makefile/webusb_config |
-| PR #235 MODE_WAKE | `7e703b5` | `MODE_WAKE 10` (= `MODE_XBOX_OG`과 충돌), `MODE_MAX 10` | v21: `p[195]=wakeMod`, `p[196]=wakeKey`, `WB_PAYLEN 195` | — |
 | crazynoob458 SW Pro2 | `3f07eb6` (base `0020aa6`) | `MODE_SW_PRO2 13` (= #342의 13과 충돌) | — | — |
 | caden/main | — | — | `WB_PAYLEN 196`, `p[197]=WB_CAPS` (WB_CAP_* line 113-119) | ops `0x26`(전체 패들 프로필→`0xB4`), `0x27`(교체 7B), `0x28`(활성화 3B); 프레임 `0xB4`/`0xB5`(linkstats) |
 | Koutasora/main `b7f0de7` | — | — | v23: `p[197]=g_binds.active`, `WB_PAYLEN 202` | ops `0x26..0x2A`(binds: 0x26 read→`0xB2`, 0x27 live→`0xB0`, 0x28 stage, 0x29 apply, 0x2A activate→`0xB3` ack), `0x2B` host byte; 프레임 `0xB4`=진단 |
@@ -55,11 +54,11 @@
 
 핵심 충돌 정리:
 1. **p[197]**: caden `WB_CAP` vs ripps `audioHapticGain` vs Koutasora `binds.active` → ripps 베이스에서는 ripps 의미 유지, capability는 v31 신구역으로.
-2. **p[195]/p[196]**: upstream v22/ripps v30은 rumble style/RF marker로 점유 → #219(`p[195]`), #235(`p[195..196]`), #290(`p[196]`) 모두 **재배치 필수**.
+2. **p[195]/p[196]**: upstream v22/ripps v30은 rumble style/RF marker로 점유 → #219(`p[195]`), #290(`p[196]`) 모두 **재배치 필수**.
 3. **ops 0x26-0x28**: caden(패들 프로필) vs Koutasora(binds) vs ripps(0x27/0x28 점유) → v31 `0x37+`로 재배치.
 4. **프레임 0xB0/0xB4**: ripps `0xB0`=map dump vs Koutasora `0xB0`=live state; caden `0xB4` vs Koutasora `0xB4` → v31 단일 할당.
 5. **field 102**: ripps v24 = trigger deadzone vs #343 = JC2 pairing → v31 field 160+로 이전.
-6. **모드 번호**: 10(XBOX_OG vs WAKE), 13(PS5_AUTH vs SW_PRO2) → §1 배치표.
+6. **모드 번호**: 13(PS5_AUTH vs SW_PRO2) → §1 배치표.
 7. **PS_ 값**: ripps `PS_DPAD_TOUCH=3`/`PS_DPAD_CLICK=4`/`PS_DISABLED=5`/`PS_MAX=5` (config.h:218-224) vs caden `PS_DPAD=3`/`PS_MAX=3` vs #343 `PS_MOUSE=3` → §3.
 
 ---
@@ -76,15 +75,14 @@
 | 13 | `MODE_PS5_AUTH 13` | PS5 real console (P5General auth) | `512a406` (#342) | `ET_DS5` | yes — `modeIsCleanPS()`에 추가 (upstream과 동일, 512a406:config.h:70-71) | 채택 |
 | 14 | `MODE_SW_JC2 14` | Joy-Con 2 BLE + 광마우스 | `c341e20` (#343) | `ET_SWITCH` (c341e20:config.h:104) | no — USB는 CDC+WebUSB만, HID 미노출 (`keepCdc` 예외) | 채택 |
 | 15 | `MODE_XBOX360 15` | Xbox 360 console (libxsm3 auth) | `37444c2` (#296) — 파일을 `mode_xbox360.*`로 개명하여 이관 | `ET_XBOX` | yes — `xboxClean` 치환 (`g_usbMode==MODE_XBOX360`) | 채택 (신규 모드로) |
-| 16 | `MODE_WAKE 16` | wake keyboard (Alt+P) | `7e703b5` (#235, 10→16 재번호) | `ET_NONE` | n/a (키보드만 노출) | partial-port 또는 defer |
 | 17 | `MODE_SW_PRO2 17` | Switch 2 Pro USB (057E:2069) | `3f07eb6` (13→17 재번호) | `ET_SWITCH` | yes | **defer (M4)**, 번호 예약 |
 | — | `MODE_MAX 16` | (17은 예약, PRO2 착수 시 17로 확정) | — | — | — | — |
 
 구체 변경 파일:줄 (구현 시):
 - `OpenPuck/config.h:60-86` — 위 표대로 `#define` 추가, `MODE_MAX 16`. `modeValid()`(106-109)는 `m<=MODE_MAX`라 자동 확장. `modeIsCleanPS()`(91-94)에 `MODE_PS5_AUTH` 추가. `etypeForMode()`(117-143)에 13→ET_DS5, 14→ET_SWITCH, 15→ET_XBOX, 16→ET_NONE(default) 추가.
-- `OpenPuck/OpenPuck.ino:74-76` — `MODE_SUFFIX[]` 13→17문자 확장: 13=`'A'`(auth), 14=`'2'`(#343과 동일), 15=`'6'`(xbox**360**), 16=`'W'`(wake). (기존 'X','3' 등과 중복 금지 — '3'은 PS3, '2'는 미사용 확인.)
-- `OpenPuck/OpenPuck.ino:330-341` — `MODE_NAME[]` 13..16 추가: `"PS5(auth)"`, `"SWITCH2(joycon2+mouse)"`, `"XBOX360(console)"`, `"WAKE(kbd)"`.
-- `OpenPuck/controllers.cpp:20-53` — `controllerFor()`에 `case MODE_PS5_AUTH: return &g_ps5Auth;` 등. 13/14/15는 각 mode 파일의 싱글톤, 16은 `&g_wakeKbd`.
+- `OpenPuck/OpenPuck.ino:74-76` — `MODE_SUFFIX[]` 13→16문자 확장: 13=`'A'`(auth), 14=`'2'`(#343과 동일), 15=`'6'`(xbox**360**). (기존 'X','3' 등과 중복 금지 — '3'은 PS3, '2'는 미사용 확인.)
+- `OpenPuck/OpenPuck.ino:330-341` — `MODE_NAME[]` 13..15 추가: `"PS5(auth)"`, `"SWITCH2(joycon2+mouse)"`, `"XBOX360(console)"`.
+- `OpenPuck/controllers.cpp:20-53` — `controllerFor()`에 `case MODE_PS5_AUTH: return &g_ps5Auth;` 등. 13/14/15는 각 mode 파일의 싱글톤.
 - `OpenPuck/controllers.h:21-90` — `IController`에 `virtual bool pollRadioCoex() { return false; }` 추가 (#343이 신설한 virtual; ripps IController와 병합).
 - `OpenPuck/OpenPuck.ino` loop() — `g_active->pollRadioCoex()`가 true면 `rfDiagTask()`/`rfLinkTask()` 스킵하고 coex 스텝 실행 (#343의 두 측정 블록 게이팅 이식).
 - `panel/status.js:14-33` — `MODE_NAMES`, `MODE_ORDER`, `MODE_GLYPHS`, `MODE_DESC`를 17 엔트리로 확장.
@@ -118,7 +116,7 @@
 ### 2.0 원칙
 
 1. **append-only**: ripps v30의 모든 offset/op 의미 불변. (CONFLICT_MATRIX §3; upstream webusb_config.cpp:324의 "append-only at p[196]" 규칙과 동일 철학.) ripps v30이 이미 `p[0..251]`을 점유했으므로 v31 신구역은 `p[252]+`.
-2. **단일 버전 계보**: `p[2]=31` (`WB_PAYLEN` 250→260). upstream v22/#235 v21/#290 "v22"는 이 계보에서 historia로만 참조.
+2. **단일 버전 계보**: `p[2]=31` (`WB_PAYLEN` 250→260). upstream v22/#290 "v22"는 이 계보에서 historia로만 참조.
 3. **capability negotiation**: 패널은 `p[2]>=31` AND `p[252]`(WB_CAP) 비트로 기능 노출 (§2.3). 구 패널(v30)은 p[2]=30을 보고 기존대로 동작.
 
 ### 2.1 v31 blob 재배치안
@@ -128,10 +126,8 @@
 | blob 바이트 | v31 내용 | 출처/근거 |
 |---|---|---|
 | `p[0..251]` | **불변** (v30 의미 그대로) | append-only |
-| `p[252]` | `WB_CAP` 비트맵: bit0=PADDLE_PROFILES(caden), bit1=LINKSTATS, bit2=PAD_DPAD(PS_DPAD_TOUCH/CLICK 존재), bit3=LAYOUT_FLIP, bit4=MODE_PS5_AUTH(13), bit5=MODE_SW_JC2(14), bit6=MODE_XBOX360(15), bit7=MODE_WAKE(16) | caden `WB_CAP_*`(p[197])를 이리로 relocation — **p[197]=audioHapticGain 유지** |
+| `p[252]` | `WB_CAP` 비트맵: bit0=PADDLE_PROFILES(caden), bit1=LINKSTATS, bit2=PAD_DPAD(PS_DPAD_TOUCH/CLICK 존재), bit3=LAYOUT_FLIP, bit4=MODE_PS5_AUTH(13), bit5=MODE_SW_JC2(14), bit6=MODE_XBOX360(15) | caden `WB_CAP_*`(p[197])를 이리로 relocation — **p[197]=audioHapticGain 유지** |
 | `p[253]` | `WB_CAP2`: bit0=JC2_BLE 구현 존재, bit1=PS5_AUTH 어댑터 attached, bit2=PRO2 예약(17), rest 0 | #343/#342 |
-| `p[254]` | wake hotkey modifier | #235의 `p[195]=wakeMod` relocation; field 161 |
-| `p[255]` | wake hotkey HID usage | #235의 `p[196]=wakeKey` relocation; field 162 |
 | `p[256]` | JC2 상태 nibble: bit0=connL, bit1=connR, bit2=pairing, bit3=secured | #343 (field 102를 대체하는 상태 보고) |
 | `p[257]` | `g_modeLed` (XIAO RGB 모드 컬러) | #219의 `p[195]=g_modeLed` relocation; field 163 |
 | `p[258..261]` | 예약 (0) | — |
@@ -154,7 +150,6 @@
 | `0x3F` | 2 | `[profile]` binds 활성화 (+확인 진동) | `0xB3` | Koutasora `0x2A` |
 | `0x40` | 1 | JC2 페어링 트리거 (1=pair, 2=grip pulse) | blob `p[256]` 갱신 | **#343 field 102** (ripps 102=trigger deadzone과 충돌) |
 | `0x41` | 1 | JC2 상세 상태 요청 (connR/L, sec, ltk, ci) | `0xBA` 프레임 | #343 CDC `JC2_STATUS`의 WebUSB 버전 |
-| `0x42` | 3 | wake hotkey 설정 `[mod][key]` | blob `p[254..255]` | #235 |
 
 프레임 마커 v31 할당 (ripps 기존 `0xA5..0xB1` 불변, 여유분 사용):
 
@@ -172,8 +167,6 @@ field (op 0x02) v31 — ripps 점유(§0.2) 회피, 여유구간 160..189 사용
 | field | v31 내용 | 출처 |
 |---|---|---|
 | `160` | JC2 pairing/grip pulse (1/2) — op `0x40`과 동일 효과, 하위호환용 | #343의 field 102 **이전** |
-| `161` | wake modifier byte | #235 |
-| `162` | wake HID usage | #235 |
 | `163` | `g_modeLed` (XIAO RGB) | #219 |
 | `164..189` | 예약 | — |
 
@@ -223,7 +216,7 @@ field (op 0x02) v31 — ripps 점유(§0.2) 회피, 여유구간 160..189 사용
 
 v31 설계:
 1. `CFG_MAGIC` **0xCF 유지** (레이아웃 변경 아님 — 모드 번호만 늘었을 뿐, 저장 구조 불변).
-2. 신 영속 필드(wake hotkey `mod/key`, JC2 본드 메타, `g_modeLed` 등)가 필요하면 `struct Cfg` **tail에만** 추가하고 `CFG_LEN_MIN`은 현행 유지 (구버전 파일 수용 유지).
+2. 신 영속 필드(JC2 본드 메타, `g_modeLed` 등)가 필요하면 `struct Cfg` **tail에만** 추가하고 `CFG_LEN_MIN`은 현행 유지 (구버전 파일 수용 유지).
 3. migration 테스트 (tests/storage/run.py 패턴 — 호스트 clang 심빌드):
    - golden fixture 추가: `tests/storage/fixtures/cfg_v30_full.bin` (현 `sizeof(Cfg)` 길이), `cfg_v30_short.bin` (CFG_LEN_MIN 길이), `cfg_blank.bin`.
    - 단언: (a) short 파일 로드 시 tail 필드=기본값; (b) `padStick=3`→`PS_DPAD_TOUCH`, `padStick=6`→`PS_MOUSE`(신규), `padStick=7`→무시; (c) `chordBtn`에 13..16이 저장된 파일을 MODE_MAX=16 펌웨어가 로드하면 유지, MODE_MAX=12인 구 펌웨어에서는 기본값 — 회귀는 "구 펌웨어가 신 cfg를 읽지 않음" 방향이라 안전; (d) magic 불일치 시 전량 기본값 + 재작성.
@@ -243,7 +236,6 @@ v31 설계:
 | C3 | `port #343: MODE_SW_JC2=14 (c341e20 + d306df0)` | `OpenPuck/src/libjoycon2/` (17파일, MIT LICENSE+NOTICE), `jc2_esb_coex.{cpp,h}`, `mode_joycon2_ble.{cpp,h}`, `jc2_pad_mouse.{cpp,h}`, controllers case 14 + loop 게이팅, `PS_MOUSE=6` 사용으로 전환, `save_bond_fs` erase 회피 수정, serial_console `JC2_*`, webusb field 102→**v31 op 0x40/field 160로 이전** (C4와 함께 landed 원칙 — C3에서는 임시로 field 160 사용), tests/joycon2/, tools/test-joycon2.py (+CI 연결은 CI 복구 후) | C1, C2 (config.h 13/14 동시 편집 회피 + upstream과 번호 일치) | make build + tests + `tools/test-joycon2.py` + .map RAM/flash 확인 |
 | C4 | `webusb v31: blob p[252..261], ops 0x37-0x42, frames 0xB6-0xBA, caps` | webusb_config.cpp (WB_PAYLEN 260, p[2]=31, 파서 게이트 0x42까지, cap 바이트, op 핸들러), Makefile (TX_BUFSIZE 512), panel/protocol.js + 신기능 패널 파일, `make panel`, docs/PROTOCOL.md §10 | C1 (cap bit가 모드 존재 광고), C3의 field 102 이전 | make build + tests + panel jsdom 테스트(4종) + `build_panel.py --check` |
 | C5 | `port #296 as MODE_XBOX360=15 (37444c2 → mode_xbox360.*)` | `mode_xbox360.{cpp,h}` (구 mode_xinput.cpp 재작성본을 개명), `xinput_auth.{cpp,h}`, `xinput_auth_platform.cpp`, `xinput_descriptors.h`, `xinput_strings.cpp`, `xinput_usb.cpp`, `OpenPuck/src/libxsm3/` (LICENSE+NOTICE), tests/xinput/, tools/test-xinput.py, tools/check-xinput-usb.py; ripps `mode_xinput.cpp`(mode 1, PC용) **무변경**; `xboxClean`을 `MODE_XBOX360`로 치환 | C1 | make build + tests + test-xinput.py |
-| C6 (defer) | `port #235 as MODE_WAKE=16 (7e703b5)` | `mode_wake.{cpp,h}`, docs/WAKE_MODE.md, blob p[254..255]/field 161-162 (C4에서 자리만 확보) | C1, C4 | make build + tests |
 | C7 (defer, M4) | `crazynoob458 MODE_SW_PRO2=17 (3f07eb6)` | `mode_switch_pro2.cpp` 단독 추출 가능성 선검증, haptics 선별 추출 (워커 B 협의) | C1 | — |
 
 ### 4.1 순서 권고와 의존성 reasoning
@@ -272,16 +264,15 @@ v31 설계:
 | mode 13 PS5 auth 실기 | `docs/PS5_AUTH.md`의 배선/브링업 + `tools/p5_check.py`로 서명 스트림 확인, modded PS5 또는 UHS mini v2.0에서 실기 (512a406 커밋 메시지 기준 "bench-verified, not yet on a real PS5") |
 | mode 14 페어링/200Hz/공존 | joycon2-ble.md §1 Acceptance 1-7 (WebUSB op 0x40 페어링 → `JC2_STATUS` ci=4 확인 → 60초 0x000E 보고율 ≈200Hz 스니퍼 → back4+A 복귀 → 리부트 후 자동 재연결) |
 | mode 15 Xbox360 콘솔 인증 | tests/xinput fixtures로 crypto 회귀 + 실 Xbox 360에서 인증/입력 시험 |
-| mode 16 wake 핫키 사이클 | S5 상태 PC에서 SC2 연결 시 Alt+P 전송→부팅→puck 복귀 (7e703b5 Acceptance) |
 | v31 패널 하위호환 | v30 펌웨어에 v31 패널 연결 시 신기능 자동 숨김 확인; v31 펌웨어에 구 패널 연결 시 p[2]=31≥30으로 기존 동작 확인 |
 
 ---
 
 ## 5. 결정 요약 (구현자가 그대로 따르는 체크리스트)
 
-1. 모드: 13=`MODE_PS5_AUTH`(#342), 14=`MODE_SW_JC2`(#343), 15=`MODE_XBOX360`(#296, 파일 개명), 16=`MODE_WAKE`(#235, 10→16), 17=`MODE_SW_PRO2` 예약(crazynoob458, defer), `MODE_MAX 16`. 기존 0..12 불변.
-2. blob: v31=`p[2]=31`, `WB_PAYLEN 260`, TX 버퍼 512; 신구역 `p[252]`=WB_CAP, `p[253]`=WB_CAP2, `p[254..255]`=wake hotkey, `p[256]`=JC2 상태, `p[257]`=g_modeLed; `p[0..251]` 불변.
-3. op: ripps `0x01..0x1A`,`0x20..0x36` 불변; 신 `0x37..0x3F`=caden/Koutasora 재배치, `0x40`=JC2 pair, `0x41`=JC2 status, `0x42`=wake hotkey; 프레임 `0xB6..0xBA` 신할당, Koutasora `0xB0→0xB9`/`0xB4→0xB8`, caden `0xB4→0xB6`/`0xB5→0xB7`.
-4. field: 신 `160`=JC2(#343의 102 이전), `161/162`=wake, `163`=modeLed; ripps 기존 필드 불변.
+1. 모드: 13=`MODE_PS5_AUTH`(#342), 14=`MODE_SW_JC2`(#343), 15=`MODE_XBOX360`(#296, 파일 개명), 17=`MODE_SW_PRO2` 예약(crazynoob458, defer), `MODE_MAX 16`. 기존 0..12 불변.
+2. blob: v31=`p[2]=31`, `WB_PAYLEN 260`, TX 버퍼 512; 신구역 `p[252]`=WB_CAP, `p[253]`=WB_CAP2, `p[256]`=JC2 상태, `p[257]`=g_modeLed; `p[0..251]` 불변.
+3. op: ripps `0x01..0x1A`,`0x20..0x36` 불변; 신 `0x37..0x3F`=caden/Koutasora 재배치, `0x40`=JC2 pair, `0x41`=JC2 status; 프레임 `0xB6..0xBA` 신할당, Koutasora `0xB0→0xB9`/`0xB4→0xB8`, caden `0xB4→0xB6`/`0xB5→0xB7`.
+4. field: 신 `160`=JC2(#343의 102 이전), `163`=modeLed; ripps 기존 필드 불변.
 5. config: ripps PS enum 기준, `PS_MOUSE=6` 신설(`PS_MAX 6`), caden `PS_DPAD=3`≡`PS_DPAD_TOUCH=3` 호환; `CFG_MAGIC 0xCF` 유지 + tail-append + tests/storage golden fixture.
 6. 순서: C1 테이블 → C2 #342 → C3 #343 → C4 v31 → C5 #296 → C6/C7 defer. 각 커밋 게이트 = `make build` + `tests/*/run.py` 16종(기지실패 2종 diff 확인) + 패널 변경 시 `tools/build_panel.py --check`.

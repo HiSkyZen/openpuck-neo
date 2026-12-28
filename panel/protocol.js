@@ -315,7 +315,7 @@ export function capsV31(){
   if(!p || p[0]<V31_MIN_VER || p.length<252) return {cap:0, cap2:0};
   return {cap:p[250], cap2:p[251]};
 }
-// WB_CAP bit for a consolidated mode ID: mode 13 -> bit4 ... mode 16 -> bit7
+// WB_CAP bit for a consolidated mode ID: mode 13 -> bit4 ... mode 15 -> bit6
 export const modeCapBit = m => 1<<(m-9);
 export const CAP2_JC2 = 0x01;    // Joy-Con 2 USB interface (ops 0x40/0x41 live)
 export const CAP2_HITCH = 0x08;  // hitch / quality readout (RF recovery port wires it in)

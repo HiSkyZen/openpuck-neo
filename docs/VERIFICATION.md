@@ -24,7 +24,7 @@ Mode IDs match `OpenPuck/config.h`.
 | 13 | DualSense console (PS5) | no | Verified | Requires MAX3421E adapter and P5General auth adapter ([PS5_AUTH.md](PS5_AUTH.md)); disconnects panel. |
 | 14 | Joy-Con 2 (BLE) | yes | Verified | Core BLE mode verified on hardware; HD Rumble 2 remains unverified ([JOYCON2_BLE_MODE.md](JOYCON2_BLE_MODE.md)). |
 | 15 | Xbox 360 console | no | Verified (PC only) | Verified on a PC only; acceptance by a real Xbox 360 console is NOT verified ([XBOX360.md](XBOX360.md)); disconnects panel. |
-| 16 | Wake Keyboard | no | Unverified | One-shot BIOS power-on keyboard; returns to previous mode after typing hotkey ([WAKE_MODE.md](WAKE_MODE.md)); disconnects panel. |
+| 16 | (reserved) | - | - | Kept for Xbox Series X (Auth Adapter). |
 | 17 | Switch 2 Pro Controller (Bluetooth) | yes | Verified | Switch 2 Pro Controller over Bluetooth ([NINTENDO_MODES.md](NINTENDO_MODES.md)). |
 | 18 | Switch 2 Pro Controller (USB) | no | Verified | Wired `057E:2069` with optional USB audio ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
 | 19 | GameCube Adapter | no | Verified | WUP-028 (`057E:0337`), 4 ports ([NINTENDO_MODES.md](NINTENDO_MODES.md)); disconnects panel. |
@@ -41,10 +41,9 @@ Mode IDs match `OpenPuck/config.h`.
 
 - **Steam lists Xbox Series X|S modes (20, 24) as an "Xbox One" controller:** every GIP mode sends a Hello device ID with the `7E ED 8x` prefix, which the Xbox Accessories app requires; without it, the app reports the pad as needing an update ("firmware corrupt"). This is an accepted trade-off.
 - **In-panel firmware updates require Steam mode:** a transfer in PS5 mode stalled, so the panel asks you to switch to Steam mode first.
-- **Modes without WebUSB disconnect the panel:** modes 7, 8, 9, 13, 15, 16, 18, 19, 20, 21, 23, 24, 25, and 26 do not expose the WebUSB interface. Return to Steam mode with the shortcut modifier + A.
+- **Modes without WebUSB disconnect the panel:** modes 7, 8, 9, 13, 15, 18, 19, 20, 21, 23, 24, 25, and 26 do not expose the WebUSB interface. Return to Steam mode with the shortcut modifier + A.
 - **Single-HID PlayStation and GIP modes present one controller:** the single-HID PlayStation modes (7, 8, 23) and the GIP modes (20, 21, 24, 25) present one controller rather than multi-slot dynamic mounting.
 - **Console hardware requirements and limits:** Xbox 360 console acceptance (mode 15) is unverified on a real console. PS5 console mode (13) requires an external MAX3421E USB host shield and a P5General auth adapter ([PS5_AUTH.md](PS5_AUTH.md)).
-- **Mode 16 is one-shot:** Wake Keyboard returns to the previous mode automatically after typing its hotkey sequence.
 
 ## Features still unverified on hardware
 
@@ -56,7 +55,7 @@ The following subsystems pass host tests (`tests/*/run.py`) and firmware compila
 | Elite Series 2 features (mode 21) | Full Xbox Accessories app profile write/commit round-trips, shift slot B, stick/trigger curves, and Quick Access + Start profile stepping | Edit profiles in the Xbox Accessories app, commit, power-cycle, and step profiles with Quick Access + Start |
 | Gyro gates, dampening, and Lizard gyro mouse | Grip-sense gyro gating (ALWAYS/EITHER/BOTH/LEFT/RIGHT), button-group dampening and release-hold timing, Lizard gyro mouse steering styles (yaw/roll/player-space) and tilted-grip player-space | Test in DS4/DS5/Switch modes with a host gyro viewer, and in Lizard mode on a desktop aim test |
 | RF hitch-aware channel moves | Hitch moves under real Wi-Fi congestion (opt-in, default off), two-controller cohort stats, `0x43`/`0x44` (`0xBB`) quality readout on the Advanced page | Enable hitch moves next to active Wi-Fi traffic; check `0xBB` readout and move log in the panel |
-| Console modes (15, 16) | Xbox 360 xSM3 auth on a real Xbox 360 (mode 15), BIOS power-on hotkey and optional `WAKE_AUTO_REARM` (mode 16) | Follow [XBOX360.md](XBOX360.md) and [WAKE_MODE.md](WAKE_MODE.md) |
+| Console mode (15) | Xbox 360 xSM3 auth on a real Xbox 360 | Follow [XBOX360.md](XBOX360.md) |
 | Button binds, macros, and paddle profiles | On-device KEY/MOUSE bind execution, two-button binds, macro timing, Joy-Con 2 binds table, host detection (`/host.bin`), on-controller paddle learn flow, and `/binds.bin` persistence | Bind keys, combos, two-button binds, and macros on the Advanced page; test across reboot and profile switches |
 | Analog pressure and trackpad haptics | Trackpad pressure scale for PS3/Original Xbox analog pressure (fields 164..169); puck-generated trackpad tick spacing and tick strength | Test analog pressure on PS3 / Original Xbox; test non-default tick spacing and click/tick strength sliders |
 | WebUSB v30/v31 cross-version | Older v30 panel against v31 firmware and v31 panel against v30 firmware degrading safely | Connect a v30 panel build to current firmware and current panel to a v30 firmware build |

@@ -153,10 +153,6 @@ uint8_t g_hitchEnable = 0;
 uint8_t g_stickDz[2] = {};
 uint8_t g_stickDzOuter[2] = {};
 uint8_t g_diPadFlags = 0;
-uint8_t g_wakeHandoffArm = 0;
-bool g_wakeHandoffBoot = false, g_wakeRearmBoot = false;
-uint8_t g_wakeMod = WAKE_MOD_DEFAULT, g_wakeKey = WAKE_KEY_DEFAULT;
-static uint8_t g_modePersist = 0;
 bool g_isMachineInternal = false;
 uint16_t g_rumbleScale = RUMBLE_SCALE_PCT;
 uint8_t g_suspendOff = 1;
@@ -242,11 +238,6 @@ static void resetAll(const Snapshot &d)
 	g_stickDzOuter[0] = g_stickDzOuter[1] = 7;
 	g_diPadFlags = 1;
 	g_audioSpeakerOut = 0xEE;
-	g_wakeHandoffArm = 0;
-	g_wakeHandoffBoot = g_wakeRearmBoot = false;
-	g_wakeMod = WAKE_MOD_DEFAULT;
-	g_wakeKey = WAKE_KEY_DEFAULT;
-	g_modePersist = 0;
 	g_isMachineInternal = false;
 	g_rumbleScale = RUMBLE_SCALE_PCT;
 	g_suspendOff = 1;
@@ -291,7 +282,7 @@ static std::vector<uint8_t> makeFull()
 	c.pollU100 = (uint8_t)(POLL_US_DEFAULT / 100);
 	c.persistMode = 1;
 	c.bootMode = 0xFF;
-	// chord targets on the NEW mode IDs: kept by the MODE_MAX=16 gate
+	// chord targets on the NEW mode IDs: kept by modeValid()
 	c.chordBtn[0] = MODE_PS5_AUTH;
 	c.chordBtn[1] = MODE_SW_JC2;
 	c.chordBtn[2] = MODE_XBOX360;
@@ -305,7 +296,7 @@ static std::vector<uint8_t> makeFull()
 				      { { 13, 14, 15, 16 }, 0, 0, 1, 30, 0 } };
 	for (int i = 0; i < ET_COUNT; i++)
 		c.type[i] = t[i];
-	c.chordDpad[0] = MODE_WAKE; // a D-pad chord rides a new ID too
+	c.chordDpad[0] = MODE_NSO_GC_BLE; // a D-pad chord rides a new ID too
 	c.chordDpad[1] = MODE_PS3;
 	c.chordDpad[2] = MODE_DS4_GAME;
 	c.chordDpad[3] = MODE_PS5_GAME;
@@ -377,9 +368,6 @@ static std::vector<uint8_t> makeFull()
 	c.lzGyroDz = 51; // past the 50 cap -> the default 15
 	c.lzGyroPrec = 30;
 	c.hitchEnable = 1;
-	c.wakeHandoff = 0; // no one-shot pending
-	c.wakeMod = 0x01; // left Ctrl
-	c.wakeKey = 0x3A; // F1
 	c.stickDz[0] = 20;
 	c.stickDz[1] = 51; // past the 50 cap -> off
 	c.spkOut = SPK_OUT_BOTH;
@@ -448,7 +436,7 @@ int main(int argc, char **argv)
 	// the C1 contract this file pins
 	assert(MODE_MAX == 27);
 	assert(modeValid(MODE_PS5_AUTH) && modeValid(MODE_SW_JC2) &&
-	       modeValid(MODE_XBOX360) && modeValid(MODE_WAKE));
+	       modeValid(MODE_XBOX360) && !modeValid(16));
 	assert(modeValid(MODE_SW_PRO2_BLE) && modeValid(MODE_SW_PRO2_USB) &&
 	       modeValid(MODE_GC_ADAPTER) && modeValid(MODE_NSO_GC_USB) &&
 	       modeValid(MODE_NSO_GC_BLE) && !modeValid(28));
@@ -495,7 +483,7 @@ int main(int argc, char **argv)
 	assert(g_mDiv == 32 && g_mFric == 50);
 	assert(g_chordBtn[0] == MODE_PS5_AUTH && g_chordBtn[1] == MODE_SW_JC2 &&
 	       g_chordBtn[2] == MODE_XBOX360);
-	assert(g_chordDpad[0] == MODE_WAKE && g_chordDpad[1] == MODE_PS3 &&
+	assert(g_chordDpad[0] == MODE_NSO_GC_BLE && g_chordDpad[1] == MODE_PS3 &&
 	       g_chordDpad[2] == MODE_DS4_GAME &&
 	       g_chordDpad[3] == MODE_PS5_GAME);
 	assert(g_padStickCfg[ET_XBOX][0] == PS_DPAD_TOUCH &&
@@ -560,47 +548,33 @@ int main(int argc, char **argv)
 	assert(g_lzGyroDz == 15); // 51 past the cap -> the default
 	assert(g_lzGyroPrec == 30);
 	assert(g_hitchEnable == 1);
-	assert(g_wakeMod == 0x01 && g_wakeKey == 0x3A);
 	assert(g_stickDz[0] == 20 && g_stickDz[1] == 0);
 	assert(g_stickDzOuter[0] == 10 && g_stickDzOuter[1] == 0);
 	assert(g_diPadFlags == DI_PAD_CENTER_CLICK);
 	assert(g_audioSpeakerOut == SPK_OUT_BOTH);
-	assert(!g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!g_debugCdcThisBoot);
 	assert(s_btnmapLoads == 1 && s_applies == 1 && s_saves == 0);
 	assert(jc2SetField(196, 0) && g_jc2Set[J2_PRO2_AUDIO] == 0);
 	assert(!jc2SetField(196, 2) && g_jc2Set[J2_PRO2_AUDIO] == 0);
 	assert(jc2SetField(196, 1) && g_jc2Set[J2_PRO2_AUDIO] == 1);
 
-	// ---- wake one-shots: honored for this boot, consumed (one rewrite) ----
-	{
+	// ---- 16 stored by an older build (last mode, one-shot, shortcuts): Steam and the default shortcuts ----
+	for (int oneShot = 0; oneShot < 2; oneShot++) {
 		std::vector<uint8_t> v = fullFx;
 		Cfg *pc = (Cfg *)v.data();
-		pc->wakeHandoff = 0xA5;
-		resetAll(d);
-		files["/cfg.bin"] = v;
-		loadCfg();
-		assert(g_wakeHandoffBoot && !g_wakeRearmBoot);
-		assert(g_wakeHandoffArm == 0 && s_saves == 1);
-		pc->wakeHandoff = 0xC3;
-		resetAll(d);
-		files["/cfg.bin"] = v;
-		loadCfg();
-		assert(!g_wakeHandoffBoot && g_wakeRearmBoot && s_saves == 1);
-		pc->wakeHandoff = 7; // a stray value: not honored, still scrubbed
-		resetAll(d);
-		files["/cfg.bin"] = v;
-		loadCfg();
-		assert(!g_wakeHandoffBoot && !g_wakeRearmBoot && s_saves == 1);
-		// an invalid key keeps the default; a wake mode persisted by an older build boots the last real mode
-		pc->wakeHandoff = 0;
-		pc->wakeKey = 0xF0;
+		memset(pc->rsvd16, 0xA5, sizeof pc->rsvd16); // its settings
 		pc->persistMode = 1;
-		pc->mode = MODE_WAKE;
+		pc->mode = 16;
+		pc->bootMode = oneShot ? 16 : 0xFF;
+		pc->chordBtn[1] = 16;
+		pc->chordDpad[2] = 16;
 		resetAll(d);
 		files["/cfg.bin"] = v;
 		loadCfg();
-		assert(g_wakeKey == WAKE_KEY_DEFAULT && g_usbMode == 0);
+		assert(g_usbMode == MODE_STEAM && g_persistMode);
+		assert(g_chordBtn[1] == MODE_XBOX && g_chordDpad[2] == MODE_PS5_GAME);
+		assert(g_stickDz[0] == 20); // the fields after the unused bytes still load
+		assert(s_saves == oneShot); // the one-shot is consumed
 	}
 
 	// ---- short file: the head loads, the tail stays at defaults ----
@@ -650,8 +624,6 @@ int main(int argc, char **argv)
 	// an older file: the speaker stays on the grips if it was on, else the trackpad default
 	assert(g_audioSpeakerOut ==
 	       (g_audioSpeaker ? SPK_OUT_GRIPS : SPK_OUT_PADS));
-	assert(g_wakeMod == WAKE_MOD_DEFAULT && g_wakeKey == WAKE_KEY_DEFAULT &&
-	       !g_wakeHandoffBoot && !g_wakeRearmBoot);
 	assert(!s_ledCalled);
 	// a pre-tail file forces one rewrite (the missing ext region is added)
 	assert(s_saves == 1);

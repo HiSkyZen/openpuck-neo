@@ -36,7 +36,6 @@ upstream WIP 브랜치: `ble-test` (2026-07-05), `HID-and-Sinput` (2026-08-21), 
 |---|---|---|---|---|---|
 | #217 | Enable MakerDiary ConnectKit (and possibly other nosd boards) | Cameron Mehl | 5 | 11 | `9c79f53` |
 | #219 | Support for XIAO nrf52840 Board | N1GHT | 10 | 21 | `42af0ca` |
-| #235 | Add MODE_WAKE: smart-power-on wake personality (Lenovo Alt+P) | Noah Saffer | 7 | 15 | `7e703b5` |
 | #236 | RGB mode LED display for XIAO nrf52840 | KabanFriends | 1 | 7 | `2c44f1b` |
 | #238 | feat: DualSense audio haptics, Switch Pro HD rumble and full-rate PCM haptics | ripps818 | 29 | 32 | `3e2e07e` |
 | #245 | Add per-section reset-to-defaults buttons in WebUSB panel | Jari | 2 | 1 | `714d3e4` |
@@ -63,7 +62,7 @@ upstream WIP 브랜치: `ble-test` (2026-07-05), `HID-and-Sinput` (2026-08-21), 
 
 1. **계획서 수치 재확인**: ripps818 `main` up-only 9 / fork-only 239 / 168 파일 — 계획서 스냅샷과 동일. bmmund `feat/joycon2-ble` 2커밋/38파일, caden 10커밋/25파일도 동일.
 2. **bmmund/main은 upstream 미러**. 계획서 표의 "2 ahead / 0 behind"는 실제로는 feat 브랜치 기준. Joy-Con 2 작업은 전부 `feat/joycon2-ble`에 있음.
-3. **계획서에 없는 open PR 4개**: #217(MakerDiary ConnectKit), #235(MODE_WAKE), #236(XIAO RGB LED), #336(패널 탭 레이아웃) — 감사 배정함.
+3. **계획서에 없는 open PR 3개**: #217(MakerDiary ConnectKit), #236(XIAO RGB LED), #336(패널 탭 레이아웃) — 감사 배정함.
 4. **#347 실제 내용**: "Mode 13: fix input stalls and latency; add hold-to-bootloader chord". 계획서의 "PS5 인증 모드 개선 후보" 요약과 달리 **mode 13(PS5 auth)의 입력 스톨/지연 수정 + hold-to-bootloader** 이며 core 품질에 직결됨.
 5. **계획서에 없는 유의미 포크 2개**: StonedModder(2026-11-26 활동, OpenPuck-Flasher GUI 도구 + fw changes, 베이스 92-behind), crazynoob458(Switch 2 지원/haptics/motion/calibration/grip pin, fork-only 54커밋 — bmmund #343과 경쟁하는 Switch 2 구현).
 6. **upstream은 계획서 작성 이후에도 활발**: 최근 병합 PR에 RF recovery(#273), DualSense framing fix(#295), Xbox360(#296), raw IMU gyro(#308), clone pairings(#311), fading-slot poll fix(#313), Lizard 보수(#314, #270), mode 13 PS5 auth(#342) 포함. **열린 PR(#267, #332 등)이 이미 병합된 upstream 기능과 부분 중복일 수 있음** — 감사 시 `already-upstream` 분류 필수.
@@ -87,7 +86,7 @@ upstream WIP 브랜치: `ble-test` (2026-07-05), `HID-and-Sinput` (2026-08-21), 
 | B | `docs/audit/haptics.md` | ripps 햅틱 스택, PR #238, #346, #303, PCM 큐 설계 |
 | C | `docs/audit/joycon2-ble.md` | PR #343, libjoycon2, BLE/ESB 공존, crazynoob458 Switch 2 |
 | D | `docs/audit/mapping-config.md` | PR #309, #333, Koutasora, silevence, config/storage 스키마 |
-| E | `docs/audit/ui-boards-misc.md` | WebUI PR #257/#260/#336/#245, 보드 PR #219/#217/#268/#310/#236, #290, #235, ReversePuck #325-327, StonedModder Flasher |
+| E | `docs/audit/ui-boards-misc.md` | WebUI PR #257/#260/#336/#245, 보드 PR #219/#217/#268/#310/#236, #290, ReversePuck #325-327, StonedModder Flasher |
 
 ## 7. 수집 한계 (미검증 항목)
 

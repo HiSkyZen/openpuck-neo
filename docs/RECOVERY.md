@@ -4,7 +4,7 @@ A puck inside a sealed case has USB as its only access, with no reachable reset 
 
 ## 1. Mode shortcut (controller chord)
 
-Hold the shortcut modifier (all four back buttons by default, or Quick Access if configured) and press **A**. This switches to Steam mode from every mode, including panel-less modes (7, 8, 9, 13, 15, 16, 20, 21, 23, 24, 25), as long as mode shortcuts are enabled (default on).
+Hold the shortcut modifier (all four back buttons by default, or Quick Access if configured) and press **A**. This switches to Steam mode from every mode, including panel-less modes (7, 8, 9, 13, 15, 20, 21, 23, 24, 25), as long as mode shortcuts are enabled (default on).
 
 ## 2. Replug
 

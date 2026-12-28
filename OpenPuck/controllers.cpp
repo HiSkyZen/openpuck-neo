@@ -14,7 +14,6 @@
 #include "mode_joycon2_ble.h"
 #include "mode_xbox360.h"
 #include "mode_xbox_gip.h"
-#include "mode_wake.h"
 #include "mode_gc_adapter.h"
 #include "mode_ns2_usb.h"
 
@@ -63,8 +62,6 @@ IController *controllerFor(uint8_t mode)
 		return &g_joycon2Ble;
 	case MODE_XBOX360:
 		return &g_xbox360Ctl;
-	case MODE_WAKE:
-		return &g_wakeCtl;
 	case MODE_XBOX_SX:
 	case MODE_XBOX_ELITE2:
 	case MODE_XBOX_SX_CLEAN:

@@ -23,8 +23,8 @@
 
 | 충돌면 | 관련 구현 | 처리 방침 |
 |---|---|---|
-| blob 버전 계보 | upstream v22 vs ripps v30 vs #235 v21 vs #290 "v22" | **v31 단일 계보 수립.** append-only(p[197]+), 기존 offset 의미 불변(계획서 4.3절) |
-| p[195]/p[196] 점유 | upstream v22: p[195]=rumble style, p[196]=RF marker vs #219(p[195]=g_modeLed), #235(p[195..196]), #290(WB_PAYLEN 200) | 기존 점유 우선. 신규는 p[197]+로 할당 |
+| blob 버전 계보 | upstream v22 vs ripps v30 vs #290 "v22" | **v31 단일 계보 수립.** append-only(p[197]+), 기존 offset 의미 불변(계획서 4.3절) |
+| p[195]/p[196] 점유 | upstream v22: p[195]=rumble style, p[196]=RF marker vs #219(p[195]=g_modeLed), #290(WB_PAYLEN 200) | 기존 점유 우선. 신규는 p[197]+로 할당 |
 | op 코드 공간 | caden 0x26-0x28·0xB4 vs ripps v30 0x2C-0x34·0xB0 vs Koutasora 0x26-0x31·0xB0/0xB4 | 단일 op 할당표 작성 후 재배치. `p[197](WB_CAP)`(caden) vs `p[197](audioHapticGain)`(ripps) 충돌 해소 |
 | capability negotiation | 기존 패널(v30) | 신규 기능 노출은 capability 비트로 제어(계획서 4.3절) |
 
@@ -32,7 +32,7 @@
 
 | 충돌면 | 관련 구현 | 처리 방침 |
 |---|---|---|
-| 모드 번호 | ripps MODE_MAX=12 vs upstream mode 13(PS5 auth, #342) vs #343 mode 14 vs #235 MODE_WAKE 10(=upstream MODE_XBOX_OG 10) vs crazynoob458 MODE_SW_PRO2 13 | **모드 번호 체계 단일화**: #342→13, #343→14 유지(계획서: 기존 값 함부로 재번호화 금지), #235는 15+로 재번호화, crazynoob458 SW_PRO2는 15+로. 모드 테이블 + 문서 동기화 |
+| 모드 번호 | ripps MODE_MAX=12 vs upstream mode 13(PS5 auth, #342) vs #343 mode 14 vs crazynoob458 MODE_SW_PRO2 13 | **모드 번호 체계 단일화**: #342→13, #343→14 유지(계획서: 기존 값 함부로 재번호화 금지), crazynoob458 SW_PRO2는 15+로. 모드 테이블 + 문서 동기화 |
 | config 값 충돌 | caden `PS_DPAD=3` vs ripps `PS_DPAD_TOUCH=3` | cfg.bin 공유 시 오해석 방지 — 통합 enum 설계에서 값 재조정 + migration 테스트 |
 | 설정 저장 포맷 | ripps storage(원자적 쓰기) 기준 | 다른 포크의 config.cpp/h 변경은 ripps 스키마에 매핑해 이식. 스키마 버전 + fixture 기반 migration 테스트 |
 | 프로필 전환 안전성 | caden #333 `g_back[]` 교체 시 패들 미마스킹 | release-first 미구현 — Koutasora의 back4 홀드 parking 패턴으로 수정 후 채택 |

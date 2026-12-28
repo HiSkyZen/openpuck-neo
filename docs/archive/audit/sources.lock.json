@@ -330,19 +330,6 @@
       "owner_worker": null
     },
     {
-      "number": 235,
-      "url": "https://github.com/safijari/openpuck/pull/235",
-      "head_sha": "7e703b51df0bd2380e5ee51c475951c708c465ca",
-      "state": "open",
-      "merged": false,
-      "title": "Add MODE_WAKE: smart-power-on wake personality (Lenovo Alt+P)",
-      "author": "Noah Saffer",
-      "commits": 7,
-      "changed_files": 15,
-      "audit_status": "pending",
-      "owner_worker": null
-    },
-    {
       "number": 236,
       "url": "https://github.com/safijari/openpuck/pull/236",
       "head_sha": "2c44f1ba25f3c1c9b6090c98598d129d5e62b51e",

@@ -17,14 +17,15 @@ import { onProfset, psCapable, psOverlay, psReset } from './profset.js';
 // another profile on screen, or its record changed: the feedback cards redraw from the last blobs
 onProfset(() => { if(S.lastP) applyBlob(S.realP || S.lastP, true); if(S.lastSw) applySw(S.lastSw); });
 
-export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","Wake Keyboard","Switch 2 Pro Controller (Bluetooth)","Switch 2 Pro Controller","GameCube Adapter","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)","NSO GameCube Controller","NSO GameCube Controller (Bluetooth)"];
+// "" = a reserved number (16)
+export const MODE_NAMES = ["Steam","Xbox 360","Switch HORIPAD","Lizard","Switch Pro","DualSense","DualShock 4","DualSense (single HID)","DualShock 4 (single HID)","DualShock 3","Original Xbox","DirectInput","SInput","DualSense — Console (PS5)","Joy-Con 2","Xbox 360 — Console (xSM3)","","Switch 2 Pro Controller (Bluetooth)","Switch 2 Pro Controller","GameCube Adapter","Xbox Series X","Xbox Elite Series 2","DualSense Edge","DualSense Edge (single HID)","Xbox Series X (single HID)","Xbox Elite Series 2 (single HID)","NSO GameCube Controller","NSO GameCube Controller (Bluetooth)"];
 // display order for mode lists (MODE_NAMES is indexed by the firmware's mode number); single-HID after their base
-export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 18, 17, 26, 27, 19, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12, 16];
+export const MODE_ORDER = [0, 3, 20, 24, 21, 25, 1, 15, 10, 4, 2, 14, 18, 17, 26, 27, 19, 5, 7, 13, 22, 23, 6, 8, 9, 11, 12];
 // Modes without the WebUSB interface. Mirrors firmware config.h modeHasWebUsb(), the source of truth; tests/mode_lockout
 // fails if the two lists differ.
 // Modes 17..19, 26, 27 (WB_CAP4 bit 0): the Nintendo Switch 2 Pro Controller, GameCube adapter and NSO GameCube controller
 export const NINTENDO_MODES = [17, 18, 19, 26, 27];
-export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26]);
+export const NO_WEBUSB = new Set([7, 8, 9, 13, 15, 18, 19, 20, 21, 23, 24, 25, 26]);
 // The firmware's reasons for turning "Remember last mode" off by itself (config.h PERSIST_GUARD_*)
 const PERSIST_GUARD_WHY = ["",
   "The puck turned this off when you switched to a mode without WebUSB while mode shortcuts were off. A replug returns to Steam mode, so the puck stays reachable.",
@@ -47,11 +48,10 @@ export const MODE_MAINLINES = [
   { id: "ps3", family: "PlayStation", name: "DualShock 3", modes: [9] },
   { id: "dinput", family: "PC", name: "DirectInput", modes: [11] },
   { id: "sinput", family: "PC", name: "SInput", modes: [12] },
-  { id: "wake", family: "PC", name: "Wake Keyboard", modes: [16] },
 ];
 export function modeAvailable(m){
   if(m <= 12) return true;
-  if(m >= 13 && m <= 16) return !!(S.cap & (1 << (m - 9)));
+  if(m >= 13 && m <= 15) return !!(S.cap & (1 << (m - 9)));
   if(m >= 20 && m <= 25) return !!(S.cap3 & (1 << (m - 20)));
   if(NINTENDO_MODES.includes(m)) return !!(S.cap4 & 1);
   return false;
@@ -62,7 +62,7 @@ export function mainlineForMode(m){
 let modePickerSyncCb = null;
 export function onModePickerSync(fn){ modePickerSyncCb = fn; }
 // the glyph for each mode's console (panel/icons.js), indexed like MODE_NAMES
-const MODE_GLYPHS = ["sysSteam","sysXbox","sysSwitch","sysLizard","sysSwitch","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysXbox","sysGamepad","sysGamepad","sysPlayStation","sysSwitch","sysXbox","sysLizard","sysSwitch","sysSwitch","sysSwitch","sysXbox","sysXbox","sysPlayStation","sysPlayStation","sysXbox","sysXbox","sysSwitch","sysSwitch"];
+const MODE_GLYPHS = ["sysSteam","sysXbox","sysSwitch","sysLizard","sysSwitch","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysPlayStation","sysXbox","sysGamepad","sysGamepad","sysPlayStation","sysSwitch","sysXbox","","sysSwitch","sysSwitch","sysSwitch","sysXbox","sysXbox","sysPlayStation","sysPlayStation","sysXbox","sysXbox","sysSwitch","sysSwitch"];
 // one line per mode for the Mode page (shown for the running mode, or the mode button under the pointer/focus)
 const MODE_DESC = [
   "The Steam Controller puck: Steam Input sees a genuine Steam Controller. Without Steam running it works as a keyboard and mouse.",
@@ -81,7 +81,7 @@ const MODE_DESC = [
   N("Connects to a real PS5 console via a MAX3421E host adapter.", ["WebUSB is disabled, so this panel cannot connect in this mode."], "Uses the P5General authentication handshake."),
   N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Joy-Con 2."]),
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
-  N("Wakes a powered-off PC via its BIOS keyboard power-on hotkey when you turn on a controller.", ["Types the configured hotkey (default Alt+P, set in Advanced), then reboots to normal mode.", "WebUSB is disabled, so this panel cannot connect in this mode."]),
+  "",
   N("Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.", ["Pair it from the console's Controllers menu while the puck advertises.", "This panel stays connected over USB.", "Uses the Switch 2 profile."]),
   N("Wired Switch 2 Pro Controller (057E:2069) for a Switch 2 console, with gyro, HD rumble and GL / GR.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the Switch 2 profile."]),
   N("GameCube controller adapter (057E:0337) for a Switch, Switch 2, Wii U or Dolphin, with your controllers on its four ports.", ["WebUSB is disabled, so this panel cannot connect in this mode; the modifier + A shortcut returns to Steam mode.", "Uses the GameCube profile."]),

@@ -31,17 +31,6 @@ uint8_t g_chordDpad[4] = { MODE_PS3, MODE_DS4_GAME, MODE_PS5_GAME,
 bool g_touchpadDisabled = false;
 bool g_persistMode = false;
 uint8_t g_bootMode = 0xFF;
-// wake-mode one-shots (Cfg.wakeHandoff) and hotkey, see config.h / mode_wake.h
-uint8_t g_wakeHandoffArm = 0;
-bool g_wakeHandoffBoot = false;
-bool g_wakeRearmBoot = false;
-uint8_t g_wakeMod = WAKE_MOD_DEFAULT;
-uint8_t g_wakeKey = WAKE_KEY_DEFAULT;
-// The mode saveCfg persists as Cfg.mode: the last REAL (non-wake) personality. While the live mode is
-// MODE_WAKE every saveCfg (the loadCfg consume-save included) writes this instead, or a persist-last-mode
-// puck would boot into the panel-less keyboard on every replug.
-static uint8_t g_modePersist = 0;
-
 bool g_isMachineInternal = false;
 
 bool g_debugCdcThisBoot = false;
@@ -563,12 +552,8 @@ struct Cfg {
 		lzGyroPrec;
 	// hitch-aware channel moves (g_hitchEnable); 0xFF (an older cfg.bin) -> off
 	uint8_t hitchEnable;
-	// MODE_WAKE one-shot boot marker: 0xA5 = the next boot follows a wake-hotkey fire, 0xC3 = the next boot is an
-	// auto re-arm against a host proven down. Honored exactly, consumed when nonzero; 0xFF (older file) and 0 =
-	// none. Flash, not .noinit: this board class's bootloader wipes .noinit RAM on every reset.
-	uint8_t wakeHandoff;
-	// MODE_WAKE hotkey: modifier bitmask + HID key usage; 0xFF (older file) -> Alt+P
-	uint8_t wakeMod, wakeKey;
+	// was the removed mode 16's settings; written as 0xFF (unset), never read
+	uint8_t rsvd16[3];
 	// left / right stick deadzone, percent (g_stickDz); 0xFF (older file) or out of range -> 0 (off)
 	uint8_t stickDz[2];
 	// DualSense speaker output (g_audioSpeakerOut, SPK_OUT_*); 0xFF (older file) -> grips if the speaker was
@@ -653,7 +638,7 @@ void saveCfg()
 	}
 	g_cfgSavePending = false;
 	// every settings write lands here: never persist a lockout state, whoever asked for it
-	persistModeGuard(persistedModeNow(), PERSIST_GUARD_SAVE);
+	persistModeGuard(g_usbMode, PERSIST_GUARD_SAVE);
 	profsetCapture();
 	// ext byte 3 held the gain on the old 10-500% scale; 0 leaves an older build on Auto
 	cfgExtWrite(3u, 0);
@@ -671,7 +656,7 @@ void saveCfg()
 	cfgExtWrite(9u, g_ledModeB);
 	cfgExtWrite(10u, g_ledActiveLevelB);
 	Cfg c = { CFG_MAGIC,
-		  persistedModeNow(),
+		  g_usbMode,
 		  (uint8_t)g_mDiv,
 		  (uint8_t)g_mFric,
 		  g_debugCdc,
@@ -727,9 +712,7 @@ void saveCfg()
 	c.lzGyroDz = g_lzGyroDz;
 	c.lzGyroPrec = g_lzGyroPrec;
 	c.hitchEnable = g_hitchEnable;
-	c.wakeHandoff = g_wakeHandoffArm;
-	c.wakeMod = g_wakeMod;
-	c.wakeKey = g_wakeKey;
+	memset(c.rsvd16, 0xFF, sizeof c.rsvd16);
 	c.stickDz[0] = g_stickDz[0];
 	c.stickDz[1] = g_stickDz[1];
 	c.spkOut = g_audioSpeakerOut;
@@ -799,12 +782,6 @@ void loadCfg()
 								     c.mode :
 								     0) :
 							    0;
-			// the persisted-mode slot must survive a trip through MODE_WAKE (see g_modePersist)
-			if (modeValid(c.mode) && !modeIsWake(c.mode))
-				g_modePersist = c.mode;
-			if (modeIsWake(g_usbMode) && g_persistMode)
-				g_usbMode =
-					g_modePersist; // an older build may have persisted 16
 			static const uint8_t CHORD_DEF[3] = { MODE_LIZARD,
 							      MODE_XBOX,
 							      MODE_SW_PRO };
@@ -986,19 +963,6 @@ void loadCfg()
 	// Hitch-aware channel moves: only 0/1 are valid; 0xFF (older file) keeps the default (off).
 	if (c.hitchEnable <= 1)
 		g_hitchEnable = c.hitchEnable;
-	// Wake one-shot: honor the exact sentinels for THIS boot, consume anything else that is set so a stale value
-	// is scrubbed, not resurrected later. 0xFF is an older file's unset tail (grown by the save below anyway).
-	g_wakeHandoffBoot = c.wakeHandoff == 0xA5;
-	g_wakeRearmBoot = c.wakeHandoff == 0xC3;
-	if (c.wakeHandoff != 0 && c.wakeHandoff != 0xFF) {
-		g_wakeHandoffArm = 0;
-		consume = true;
-	}
-	// wake hotkey: any modifier byte but the 0xFF unset fill; the key must be a defined keyboard usage
-	if (c.wakeMod != 0xFF)
-		g_wakeMod = c.wakeMod;
-	if (wakeKeyValid(c.wakeKey))
-		g_wakeKey = c.wakeKey;
 	for (int i = 0; i < 2; i++) {
 		g_stickDz[i] = c.stickDz[i] <= STICK_DZ_MAX ? c.stickDz[i] : 0;
 		g_stickDzOuter[i] = c.stickDzOuter[i] <= STICK_DZ_OUTER_MAX ?
@@ -1022,7 +986,7 @@ void loadCfg()
 	g_diPadFlags = c.diPadFlags <= DI_PAD_ALL ? c.diPadFlags : 0;
 	// Lockout guard at boot: a stored state that would boot a no-WebUSB mode with the mode shortcuts off (written
 	// by a build without the guard, or a restore) boots Steam instead and saves remember-last-mode off.
-	if (persistModeGuard(persistedModeNow(), PERSIST_GUARD_BOOT)) {
+	if (persistModeGuard(g_usbMode, PERSIST_GUARD_BOOT)) {
 		if (c.bootMode == 0xFF && !modeHasWebUsb(g_usbMode))
 			g_usbMode = MODE_STEAM;
 		consume = true;
@@ -1041,11 +1005,6 @@ void loadCfg()
 	}
 }
 
-uint8_t persistedModeNow(void)
-{
-	return modeIsWake(g_usbMode) ? g_modePersist : g_usbMode;
-}
-
 bool persistModeGuard(uint8_t mode, uint8_t why)
 {
 	if (!persistLocksOut(g_persistMode,
@@ -1060,11 +1019,8 @@ void saveMode(uint8_t m)
 {
 	// the lockout guard first: a switch it refuses to remember becomes a one-shot below (the next replug is Steam)
 	persistModeGuard(m, PERSIST_GUARD_SWITCH);
-	// MODE_WAKE is transient (one wake, then back): always a one-shot bootMode, even with persist-last-mode,
-	// so a wake trip never overwrites the persisted personality and the return reboot lands in the user's mode.
-	if (g_persistMode && !modeIsWake(m)) {
+	if (g_persistMode) {
 		g_usbMode = m;
-		g_modePersist = m;
 		g_bootMode = 0xFF;
 	} else {
 		g_bootMode = m;

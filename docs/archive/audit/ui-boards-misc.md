@@ -1,7 +1,7 @@
 # Phase 0 감사 보고서 — WebUSB 패널 / 보드 지원 / 주변 도구 (워커 E)
 
 - 작성 기준일: 2026-12-01 (KST), fetch 기준 2026-11-30 17:22 UTC
-- 범위: WebUSB 패널(PR #257/#260/#336/#245, ripps `panel/` 및 UI 브랜치), 보드 PR(#219/#217/#268/#310/#236/#235/#290), ReversePuck(#325/#326/#327), StonedModder `OpenPuck-Flasher/`, 빌드·릴리스 체계
+- 범위: WebUSB 패널(PR #257/#260/#336/#245, ripps `panel/` 및 UI 브랜치), 보드 PR(#219/#217/#268/#310/#236/#290), ReversePuck(#325/#326/#327), StonedModder `OpenPuck-Flasher/`, 빌드·릴리스 체계
 - 방법: git 읽기 전용 명령(log/diff/show/blame/ls-tree/merge-base/cherry/patch-id)으로 실제 diff를 직접 확인. PR 제목·설명은 검증 대상이 아니며. `git cherry upstream/main refs/audit/pr/<N>`와 `git diff ripps/main...ripps/<branch>`로 already-upstream 여부를 patch-id 단위로 확인. 하드웨어 실기 없이 모든 동작 검증은 **미검증**으로 기록.
 - 고정 ref: `upstream/main` = `512a406e4749ee31b8887f57ad2f9160d89e9e80`, `ripps/main` = `ea8cf8bd0958019ebcbdd16d02e0d4d95217af8d` (상세는 `docs/audit/SOURCES.md`, `sources.lock.json`)
 
@@ -146,13 +146,7 @@ USB 동글 계열(PCA10059, MDK)은 VBUS 상시 전원 + dongle UX가 핵심이�
 - **Decision**: **duplicate** — #219의 LED 구현 채택, #236은 기각. (둘을 동시에 머지하면 `status_led.*`에서 충돌.)
 - **Acceptance**: #219 참조.
 
-### 2.6 PR #235 — MODE_WAKE wake personality (Noah Saffer, head `7e703b5`, 7커밋 15파일) 및 PR #290 — 상태 LED 설정 (ripps818, head `1c92d03`)
-
-**#235 MODE_WAKE:**
-- **Feature**: 새 USB 페르소나 — 단일 boot-protocol HID **키보드**(VID:PID `28DE:574B`, bcdDevice 0x0100)만 노출, RF link-up edge 시 설정된 핫키(기본 Alt+P, Lenovo Smart Power On용) 전송 후 `modeSwitchReboot(WAKE_RETURN_MODE)`로 puck 복귀. `mode_wake.{cpp,h}` + `docs/WAKE_MODE.md` + 패널 핫키 설정. Endpoint 7개 중 6개를 puck 복합 descriptor가 쓰고 남은 1개마저 여유가 없어 "두 단계(two-phase)" 설계 — 타당. `WAKE_AUTO_REARM` 옵션(USB suspend 시 자동 재무장).
-- **Baseline delta — 충돌 2건**: (a) **모드 번호 충돌**: #235는 `MODE_WAKE 10`으로 정의하지만 현재 upstream/main은 `MODE_XBOX_OG 10`(config.h:54, #296 병합) — **그대로 포팅 불가**, 15 이후로 재번호 필요(#343의 mode 14와도 무관). (b) **blob 버전/offset 충돌**: #235의 base는 blob v20(`WB_PAYLEN 193`)이라 v21로 올리며 `p[195..196]`에 wake hotkey를 쓰나, 현재 upstream은 **v22에서 p[195]=rumble style, p[196]=RF marker 사용 중** — 재베이스 필수(v23, p[197..198]).
-- **Decision**: **partial-port (재번호 후)** — 기능 자체는 유용하나 USB 페르소나 추가라 계획서 §4.3 모드 ID 충돌 검사 대상. **defer**를 권하되, 채택 시 mode 15 + blob v23+ append로.
-- **Acceptance**: S5 상태 PC에서 컨트롤러 연결 시 핫키 전송→부팅→puck 모드 복귀 사이클 — **실기 미검증**.
+### 2.6 PR #290 — 상태 LED 설정 (ripps818, head `1c92d03`)
 
 **#290 상태 LED 설정 (`ripps/status-led` 브랜치 = 동일 커밋, ripps/main 미병합 확인):**
 - **Feature**: `status_led`를 wake-debugger에서 **상태 표시기**로 전환 (연결=solid, 페어링/스캔=5 Hz, idle=1 Hz), 핀 2개·극성·모드(STATUS/HEARTBEAT/WAKE_ONLY/OFF/ON)·하드웨어 프리셋을 config에 저장, WebUSB 패널 제어, 프로토콜 "v22" + `WB_PAYLEN 200`.
@@ -217,7 +211,6 @@ USB 동글 계열(PCA10059, MDK)은 VBUS 상시 전원 + dongle UX가 핵심이�
 | PR #268 (MDK) | **defer** | `0d1b378`, 커스텀 부트로더 = 비가역 플래시 변경 |
 | PR #217 (ConnectKit nosd) | **partial-port/defer** | `9c79f53`, 전역 `-include nosd.h`는 전 보드 회귀 위험 |
 | PR #236 (XIAO RGB LED) | **duplicate** | `2c44f1b`, #219가 동일 기능의 상위 구현 |
-| PR #235 (MODE_WAKE) | **partial-port (재번호) 또는 defer** | `7e703b5`, mode 10 = MODE_XBOX_OG과 충돌, blob v21 = 현재 v22와 충돌 |
 | PR #290 (상태 LED 설정) | **defer** | `1c92d03`, 버전 v22 충돌 + 기본 LED 동작 변경 리스크 |
 | ReversePuck #325/#326/#327 | **defer (Phase 6)**, #325의 `ctrl_link.cpp` framing 수정만 partial-port | `c8db85b`/`7c1572c`/`0ad3c45` |
 | StonedModder `OpenPuck-Flasher/` | **partial-port (도구로)** | `5028c691`, Windows-centric, requirements 부재 |
@@ -225,8 +218,8 @@ USB 동글 계열(PCA10059, MDK)은 VBUS 상시 전원 + dongle UX가 핵심이�
 
 ### 예상 충돌 파일 (계획서 §5 CONFLICT_MATRIX 입력용)
 
-1. `OpenPuck/webusb_config.cpp` — **blob 버전/offset**: upstream v22(p[195]=rumble style, p[196]=RF marker) vs ripps v30 vs #219(`p[195]=g_modeLed`) vs #235(v21→p[195..196]) vs #290("v22", WB_PAYLEN 200). 처리: append-only (p[197]+), 단일 버전 계보로 재번호.
-2. `OpenPuck/config.h` — **모드 번호**: #235 `MODE_WAKE 10` vs upstream `MODE_XBOX_OG 10`; #343 `MODE_SW_JC2 14`. 처리: #235는 15 이후.
+1. `OpenPuck/webusb_config.cpp` — **blob 버전/offset**: upstream v22(p[195]=rumble style, p[196]=RF marker) vs ripps v30 vs #219(`p[195]=g_modeLed`) vs #290("v22", WB_PAYLEN 200). 처리: append-only (p[197]+), 단일 버전 계보로 재번호.
+2. `OpenPuck/config.h` — **모드 번호**: #343 `MODE_SW_JC2 14`.
 3. `OpenPuck/status_led.{h,cpp}` — #219 vs #236 vs #290 세 구현. 처리: 하나만 (권고: #219).
 4. `OpenPuck/board_config.h`, `Makefile`, `.github/workflows/*` — 보드 PR마다 동일 지점에 분기/목표 추가. 처리: `OPK_BOARD_*` define + 보드별 make goal 패턴으로 순차 포팅.
 5. `docs/index.html` — upstream 단일 파일 vs ripps 번들 산출물 vs #245/#336/#257/#260. 처리: 단일 UI 결정 후 `make panel` 재생성.
@@ -240,4 +233,4 @@ USB 동글 계열(PCA10059, MDK)은 VBUS 상시 전원 + dongle UX가 핵심이�
 
 ### 미검증 항목 (실기 없음)
 
-모든 보드 PR의 빌드→플래시→동작, MODE_WAKE의 S5 핫키 사이클, #290 LED 패턴, ReversePuck Steam 인식, Flasher GUI 전체 — 각각 §2~§4의 Acceptance에 사용자 실행 절차로 기재. 컴파일 검증은 `make build`/`make build-xiao` 등으로 가능하나 본 감사는 코드 읽기로만 수행.
+모든 보드 PR의 빌드→플래시→동작, #290 LED 패턴, ReversePuck Steam 인식, Flasher GUI 전체 — 각각 §2~§4의 Acceptance에 사용자 실행 절차로 기재. 컴파일 검증은 `make build`/`make build-xiao` 등으로 가능하나 본 감사는 코드 읽기로만 수행.

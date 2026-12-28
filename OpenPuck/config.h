@@ -92,12 +92,9 @@
 // Xbox 360 console mode with the xSM3 auth handshake (upstream #296; mode 1
 // stays the PC XInput pad)
 #define MODE_XBOX360 15
-// Boot-keyboard-only wake personality (upstream safijari/openpuck#235, renumbered from that PR's 10,
-// which collides with MODE_XBOX_OG): types the firmware smart-power-on hotkey (default Alt+P, Lenovo
-// ThinkCentre) when a controller connects, then reboots back into the normal mode. One bare HID keyboard,
-// no wake mouse / WebUSB / CDC, because the EC that watches the port in S5 runs a minimal USB stack.
-// See mode_wake.h.
-#define MODE_WAKE 16
+// 16 is held back for "Xbox Series X (Auth Adapter)": no build implements it (modeReserved), and no other mode may
+// take the number, because configs of older builds can still hold 16.
+#define MODE_RESERVED_16 16
 // Switch 2 Pro Controller over BLE (PID 0x2069): libjoycon2's link layer with the Pro 2 profile, one link
 #define MODE_SW_PRO2_BLE 17
 // Switch 2 Pro Controller over USB (057E:2069): the genuine 5-interface device (HID, vendor bulk, UAC1). Clean: no
@@ -198,39 +195,31 @@ static inline bool modeIsPuck(uint8_t m)
 {
 	return m == MODE_STEAM || m == MODE_LIZARD;
 }
-// no mode number is held back now; kept as the one place a future gap would be declared
+// Numbers without a mode behind them: refused as a switch target, and a stored one falls back like any invalid mode
+// (loadCfg: Steam for the boot mode, the default for a shortcut).
 static inline bool modeReserved(uint8_t m)
 {
-	(void)m;
-	return false;
+	return m == MODE_RESERVED_16;
 }
 static inline bool modeValid(uint8_t m)
 {
 	return m <= MODE_MAX && !modeReserved(m);
 }
 
-// Wake mode is a one-shot utility personality, not a controller: it forwards no input and enumerates as a
-// bare keyboard, so setup() gates it out of the wake-mouse / WebUSB interfaces like the clean-PS modes.
-static inline bool modeIsWake(uint8_t m)
-{
-	return m == MODE_WAKE;
-}
-
-// A mode that is safe to SWITCH into. Every allocated mode has its port now (16 = wake landed with
-// mode_wake.cpp); kept as its own predicate so a future allocated-but-unported mode can be refused here
-// while stored chord targets holding it still load (modeValid).
+// A mode that is safe to SWITCH into; its own predicate so an allocated-but-unported mode can be refused here while
+// stored chord targets holding it still load (modeValid).
 static inline bool modeSwitchable(uint8_t m)
 {
 	return modeValid(m);
 }
 
 // The modes that enumerate WITHOUT the WebUSB panel interface: the clean PlayStation modes, the Xbox 360 console
-// mode, every Xbox GIP mode, wake mode and the Nintendo USB console modes (Pro Controller 2, GC adapter, NSO GC). The one source of truth: setup() gates usb_web on it, the lockout guard
+// mode, every Xbox GIP mode and the Nintendo USB console modes (Pro Controller 2, GC adapter, NSO GC). The one source of truth: setup() gates usb_web on it, the lockout guard
 // below reads it, and tests/mode_lockout checks that the panel's NO_WEBUSB fallback list (panel/status.js) matches.
 static inline bool modeHasWebUsb(uint8_t m)
 {
 	return !(modeIsCleanPS(m) || m == MODE_XBOX360 || modeIsXboxGip(m) ||
-		 modeIsWake(m) || modeIsNs2Usb(m) || m == MODE_GC_ADAPTER);
+		 modeIsNs2Usb(m) || m == MODE_GC_ADAPTER);
 }
 
 // Lockout rule. A sealed puck is reachable over USB only, so it must never boot into a mode that has no WebUSB
@@ -254,8 +243,6 @@ extern uint8_t g_persistGuard;
 // when it locks out. Returns true when it did. Called at every write path (saveMode, saveCfg, the WebUSB setters
 // of fields 16 / 240) and at boot (loadCfg).
 bool persistModeGuard(uint8_t mode, uint8_t why);
-// The mode saveCfg persists (a wake trip keeps the real personality).
-uint8_t persistedModeNow(void);
 
 // ---- Emulated controller TYPES. Button-remap config (back paddles / QAM / A-B swap / trackpad haptics) is kept
 //      per-type, not per-mode: the right mapping depends on what controller we present, and the variant modes of
@@ -331,25 +318,6 @@ extern bool g_touchpadDisabled;
 extern bool g_persistMode;
 // one-shot: boot into this mode once then clear (!persistMode + explicit switch)
 extern uint8_t g_bootMode;
-// One-shot wake-mode boot markers, both persisted in Cfg.wakeHandoff (flash: this board class's bootloader
-// wipes .noinit RAM on reset). g_wakeHandoffArm is what the next saveCfg writes; g_wakeHandoffBoot = this boot
-// follows a wake-hotkey fire (0xA5); g_wakeRearmBoot = this MODE_WAKE boot came from the auto re-arm against a
-// host already proven down (0xC3). See mode_wake.h.
-extern uint8_t g_wakeHandoffArm;
-extern bool g_wakeHandoffBoot;
-extern bool g_wakeRearmBoot;
-// MODE_WAKE hotkey: modifier bitmask (HID boot-keyboard modifier byte) + HID key usage. Default Alt+P (Lenovo
-// Smart Power On); WebUSB fields 185/186, persisted in cfg.bin.
-#define WAKE_MOD_DEFAULT 0x04u // KEYBOARD_MODIFIER_LEFTALT
-#define WAKE_KEY_DEFAULT 0x13u // HID_KEY_P
-extern uint8_t g_wakeMod, g_wakeKey;
-// A byte the wake press may type: the defined HID keyboard usages, A (0x04) .. right GUI (0xE7). Shared by
-// loadCfg and the WebUSB setter so the two accept policies cannot drift apart.
-static inline bool wakeKeyValid(uint8_t k)
-{
-	return k >= 0x04u && k <= 0xE7u;
-}
-
 extern bool g_isMachineInternal;
 
 // One-shot debug CDC. Puck mode normally DROPS the CDC serial console to free the USB endpoint its wake-mouse
@@ -722,13 +690,6 @@ void swProSaveCfg();
 // (host idle power-management) resumes in <1s and must not trigger a self-inflicted power-off -> the
 // resulting disconnect/reconnect churn looked like random controller drops. Real host sleep persists.
 #define SUSPEND_OFF_MS 4000u
-// Reset-style shutdowns: some ECs RESET the bus when they take the port for S5 instead of suspending it, so
-// suspended() never reads true and the edge above never fires. "Was mounted, then the bus stayed dead this
-// long" is the equivalent signal (mode_wake.h: only acted on around the wake flow). Long past a normal
-// reboot's re-enumeration gap.
-#define SUSPEND_OFF_LOST_MS 30000u
-// re-check window for the lost-bus / never-booted power-offs (see hapticTask)
-#define SUSPEND_OFF_RETRY_MS 4000u
 // RF poll cadence (us). Defaults to POLL_US_DEFAULT; live-adjustable via the console "PR<hz>" command
 // (session-only -- NOT persisted; loadCfg always forces the default on boot) so the sweet spot can be
 // swept on hardware while watching the delivered report rate.

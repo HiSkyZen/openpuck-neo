@@ -15,7 +15,6 @@
 #include "gamepad_util.h"
 
 #include "fault_diag.h" // faultDiagTrace() -- flight recorder
-#include "mode_wake.h" // wake-flow windows the suspend power-off must not fire in
 // USBDevice.suspended() -> autonomous controller power-off on host sleep
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
@@ -2145,82 +2144,15 @@ void hapticTask()
 			faultDiagTrace(FR_RESUME, 0);
 		suspArmed = false;
 	}
-	// Wake-flow windows where "suspend persisted" does NOT mean the host went to sleep, and firing would kill the
-	// controller that just triggered the wake (mode_wake.h): a hotkey sequence in flight (the EC hands the port
-	// to the chipset the moment the hotkey lands), the post-fire return boot (POST has not enumerated the
-	// reborn puck yet), and a connect-triggered re-arm boot waiting for the keyboard to be configured.
-	const bool wakeHold = wakeFireInFlight() || wakeHandoffActive() ||
-			      wakeRearmWaitActive();
 	// g_suspendOff: opt out of the power-off entirely -- keeps the controller awake through host sleep so its
 	// short-Steam-press remote wakeup stays available (see haptics.h). Disarm either way so re-enabling it
 	// mid-suspend can't fire late. In the Bluetooth modes the host is the console: whatever the USB side does,
-	// none of the power-offs below may take the controller out of a running game.
+	// the power-off below may not take the controller out of a running game.
 	const bool powerOff = g_suspendOff && !modeIsNs2Ble(g_usbMode);
-	if (suspArmed && vbus && !wakeHold &&
-	    (millis() - suspSinceMs) >= SUSPEND_OFF_MS) {
+	if (suspArmed && vbus && (millis() - suspSinceMs) >= SUSPEND_OFF_MS) {
 		if (powerOff)
 			hapticSendShutdown();
 		suspArmed = false; // fire once per suspend
-	}
-	{
-		// linked = replied within RF_LINK_UP_MS; the != 0 guard keeps a never-replied slot out of it
-		bool linked = false;
-		for (int ls = 0; ls < NSLOT; ls++)
-			if (g_slot[ls].used && g_connReplyMs[ls] != 0 &&
-			    millis() - g_connReplyMs[ls] < RF_LINK_UP_MS)
-				linked = true;
-		// Reset-style shutdown (SUSPEND_OFF_LOST_MS): some ECs RESET the bus when they take the port for S5, so
-		// suspended() never reads true and the edge above cannot fire. "Was mounted, then the bus stayed dead"
-		// is the equivalent. Only around the wake flow (a wake-handoff boot, or a WAKE_AUTO_REARM build, whose
-		// dead-bus re-arm expects the controller off first): elsewhere a dead bus with VBUS can be a KVM switched
-		// away, and nothing about that used to power the controller off. The decision holds a re-check window
-		// opened when the gates first allow it, so a deadline spent inside a wake window is not forfeited.
-		static bool everMounted = false, lostDone = false;
-		static unsigned long lostMs = 0, lostOpenMs = 0;
-		if (USBDevice.mounted()) {
-			everMounted = true;
-			lostMs = lostOpenMs = 0;
-			lostDone = false;
-		} else if ((WAKE_AUTO_REARM || g_wakeHandoffBoot) &&
-			   everMounted && !susp) {
-			if (!lostMs)
-				lostMs = millis() ? millis() : 1;
-			if (!lostDone &&
-			    (unsigned long)(millis() - lostMs) >=
-				    SUSPEND_OFF_LOST_MS &&
-			    !wakeHold) {
-				if (!lostOpenMs)
-					lostOpenMs = millis() ? millis() : 1;
-				if (vbus && linked) {
-					if (powerOff)
-						hapticSendShutdown();
-					lostDone = true;
-				} else if ((unsigned long)(millis() -
-							   lostOpenMs) >=
-					   SUSPEND_OFF_RETRY_MS) {
-					lostDone = true; // window closed
-				}
-			}
-		}
-		// Never-booted fallback: a failed wake's return boot never gets a SETUP packet, so neither mounted()
-		// nor suspended() ever reads true and both paths above are dead. Fires in a re-check window after the
-		// handoff grace expires, only if the bus never mounted this boot.
-		static bool fbEverMounted = false, fbDone = false;
-		static unsigned long fbExpiredMs = 0;
-		if (USBDevice.mounted())
-			fbEverMounted = true;
-		if (!fbDone && !fbEverMounted && wakeHandoffExpired()) {
-			if (!fbExpiredMs)
-				fbExpiredMs = millis() ? millis() : 1;
-			if (vbus && linked) {
-				if (powerOff)
-					hapticSendShutdown();
-				fbDone = true;
-			} else if ((unsigned long)(millis() - fbExpiredMs) >=
-				   SUSPEND_OFF_RETRY_MS) {
-				fbDone = true; // window closed
-			}
-		}
 	}
 	wasSusp = susp;
 	// Per-slot stuck-rumble watchdog: force zero after 2.5s without a refresh.

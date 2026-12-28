@@ -18,7 +18,6 @@ Documentation for OpenPuck-Neo. Button glyph images used in the README live in `
 - [PS5_AUTH.md](PS5_AUTH.md): PS5 console authentication via MAX3421E adapter (mode 13)
 - [JOYCON2_BLE_MODE.md](JOYCON2_BLE_MODE.md): Joy-Con 2 over BLE (mode 14), trackpad mice, and HD Rumble 2
 - [NINTENDO_MODES.md](NINTENDO_MODES.md): Switch 2 Pro Controller, NSO GameCube controller and GameCube adapter (modes 17, 18, 19, 26, 27)
-- [WAKE_MODE.md](WAKE_MODE.md): Wake Keyboard for BIOS power-on hotkeys (mode 16)
 
 ## Building and releasing
 

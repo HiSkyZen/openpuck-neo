@@ -233,7 +233,7 @@ async function requestModeSwitch(m){
   const modName=S.lastSw && (S.lastSw[46]&1)?"Quick Access":"all four back paddles";
   let msg="Switch to "+MODE_NAMES[m]+"? The copycat will reboot.";
   if(clean){
-    msg+="\n\nNote: Single-HID, console, and Wake modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+modName+" + A to return to Steam mode.";
+    msg+="\n\nNote: Single-HID and console modes drop WebUSB + host-wake, so this panel will disconnect and can't reach the device while it's in this mode. To get back, chord on the controller: hold "+modName+" + A to return to Steam mode.";
   }
   if(lockoutRisk){
     msg+='\n\nWarning: Mode shortcuts are off and "Remember last mode" is on. Switching to a mode without WebUSB would leave no way back to this panel, so "Remember last mode" will be turned off automatically (replug the puck to return to Steam mode).';

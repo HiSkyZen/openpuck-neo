@@ -342,10 +342,10 @@ Modes (`MODE_*` in `config.h`):
 | 13 | PS5 (auth) | TBD | PS5 console with the P5General auth handshake (#342); port pending |
 | 14 | Joy-Con 2 | TBD | Joy-Con 2 over BLE, pads as a mouse (#343); CDC + WebUSB, no HID; port pending |
 | 15 | Xbox 360 (console) | TBD | Xbox 360 console with the xSM3 auth handshake (#296); port pending |
-| 16 | Wake keyboard | TBD | keyboard-only wake hotkey (#235); port pending |
+| 16 | (reserved) | - | kept for Xbox Series X (Auth Adapter); `modeValid()` refuses it, so a stored 16 boots Steam and a shortcut on it returns to its default |
 | 17 | (reserved) | - | Switch 2 Pro (`057E:2069`), deferred; the number is not reused |
 
-Mode IDs 13..16 are assigned and `modeValid()` accepts them (chords, boot mode, config), but their
+Mode IDs 13..15 are assigned and `modeValid()` accepts them (chords, boot mode, config), but their
 controllers have not landed yet: until each port arrives the firmware runs the Steam puck controller for
 these IDs, so a switch into one presents a working puck rather than the mode's own personality.
 
@@ -515,7 +515,7 @@ PCM streaming, measured with the controller's IMU over USB (2026-10-03):
 
 ## 10. WebUSB control channel
 
-The WebUSB vendor interface is present in every mode except modes 7, 8, 9, 13, 15, 16, 20, 21, 23, 24, and 25
+The WebUSB vendor interface is present in every mode except modes 7, 8, 9, 13, 15, 20, 21, 23, 24, and 25
 (`modeHasWebUsb()` in `config.h`). From those, use the mode shortcut (modifier + A) to get back to Steam mode and the panel.
 
 Messages:
@@ -950,10 +950,10 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 
 | byte | name | bits / meaning |
 |---|---|---|
-| `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = mode 16 (wake) exists (13/14/15/16 advertised by this build) |
+| `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = 0 (mode 16 reserved) (13/14/15 advertised by this build) |
 | `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (the Bluetooth modes 14, 17, 27 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); bit6 = per-profile settings and binds (ops `0x48`/`0x49`, frame `0xBE`, op `0x4A`, section 10.5); bit7 = the profile switch's own modifier and pulse (op `0x4B`, frame `0xB0` gesture bytes 4/5) |
-| `p[254]` | mode lockout guard | JS `p[252]`: bit 7 = guard present in firmware (`persistLocksOut()` in `config.h`), bits 0..1 = `g_persistGuard` reason it last turned "Remember last mode" off (`0` none, `1` mode switch, `2` boot, `3` settings write). Previously reserved for wake hotkey modifier (now in `0xBC`); `0` on older firmware |
-| `p[255]` | DirectInput trackpads | JS `p[253]`: bit 7 = fields `234` / `235` present in firmware, bit 0 = center on finger lift (`234`), bit 1 = center on click (`235`) (`g_diPadFlags`). Previously the reserved wake hotkey usage; 0 on older firmware |
+| `p[254]` | mode lockout guard | JS `p[252]`: bit 7 = guard present in firmware (`persistLocksOut()` in `config.h`), bits 0..1 = `g_persistGuard` reason it last turned "Remember last mode" off (`0` none, `1` mode switch, `2` boot, `3` settings write). `0` on older firmware |
+| `p[255]` | DirectInput trackpads | JS `p[253]`: bit 7 = fields `234` / `235` present in firmware, bit 0 = center on finger lift (`234`), bit 1 = center on click (`235`) (`g_diPadFlags`). 0 on older firmware |
 | `p[256]` | JC2 status | `jc2UsbStatusNibble()`: bit0 connL, bit1 connR, bit2 pairing, bit3 secured (0 outside mode 14) |
 | `p[257]` | `WB_CAP4` | was the reserved mode LED field (written 0 before). bit0 = modes 17, 18, 19, 26, 27 (Switch 2 Pro Controller Bluetooth / USB, GameCube adapter, NSO GameCube USB / Bluetooth); bit1 = the GameCube map kind (`BM_GC` = 7, `PS_GC` = 7) in the profile ops and frames `0xB0` / `0xBE`, and binds table 6 (binds version 6); bit2 = the Nintendo entries of the Joy-Con 2 settings (fields `192` GameCube L / R end click percent, `193` Pro Controller 2 GL / GR native, `194` / `195` their sources; `196` Pro Controller 2 USB audio, 1 = the 268-byte configuration with the headset audio interfaces, 0 = the 80-byte one without them, sent as the 22nd entry of frame `0xBD`, so firmware without it sends 21) in ops `0x46` / `0x47`; bit3 = the GameCube kind's virtual octagonal gate (record fields `50..73`, section 10.5); bit4 = the GameCube kind takes record field 10 (the L / R end click pulses that side's trackpad, default on); bit5 = the impulse trigger tones (ops `0x4C` / `0x4D`, section 10.5), with record field 49 scaling the grips only |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
@@ -981,7 +981,7 @@ the op byte:
 | `0x3F` | 2 | **mapping profile activate** `[profile]` for the running type (binds actions are per emulated type and ride along with btnmap's active profile; the profile model itself stays btnmap's 3-per-type, switched on-controller by modifier+prev/next); confirms with profile-number buzzes → `0xB3` ack | **implemented (v31)** |
 | `0x40` | 2 | **JC2 pairing command** `[cmd]`: 1 = start pairing, 2 = grip pulse; calls `jc2UsbPairingTrigger()`, acked with a status blob | **implemented (v31)**, mode 14 only (refused elsewhere, still acked) |
 | `0x41` | 1 | **JC2 status detail request** → one `0xBA` frame, 9 bytes from `jc2UsbStatusFrame(out[9])`: `[ver=1][connL][connR][securedL][securedR][ltkL][ltkR][intervalL][intervalR]` (interval in 1.25 ms units); no frame until Bluetooth has started | **implemented (v31)**, mode 14 only |
-| `0x42` | 3 | wake hotkey `[mod][key]` (blob `p[254..255]`) | reserved — wake mode (mode 16) |
+| `0x42` | 3 | - | unused |
 | `0x43` | 1 | **hitch/connection-quality detail request** → one `0xBB` frame from `hitchQualitySnapshot()` (policy state, per-slot stutter/freeze/delivery, move log) | **implemented (v31)** |
 | `0x44` | 1 | **reset the quality counters and the move log** (`hitchStatsReset()`); acked with a status blob | **implemented (v31)** |
 | `0x45` | 1 | **advanced-settings readback** → one `0xBC` frame (section 10.3) | **implemented (v31, WB_CAP2 bit1)** |
@@ -1041,8 +1041,8 @@ Device→host frames (v31):
 | field | meaning | owner / status |
 |---|---|---|
 | `160` | JC2 pairing / grip pulse (1/2), same effect as op `0x40`; moved from #343's field 102 (which v24+ uses for the trigger deadzone) | reserved — mode-14 port |
-| `161` | wake hotkey modifier (blob `p[254]`) | reserved — wake mode |
-| `162` | wake hotkey HID usage (blob `p[255]`) | reserved — wake mode |
+| `161` | - | unused |
+| `162` | - | unused |
 | `163` | mode LED (blob `p[257]`) | reserved |
 | `164..169` | **analog pressure** (pressure.h), field = 164 + mode*3 + k, mode 0 = PS3, 1 = Original Xbox; k 0 = on, 1 = src (0 LT, 1 RT, 2 the trackpads on WB_CAP2 bit5: each pad cut by an X, the left pad's quarters the D-pad and the right pad's the face buttons in those places, at the pad's pressure (report bytes 20/26, 0x47: 22/28; full at the pad's click); the target is then unused), 2 = target. Persisted in `/binds.bin` (the blob tail), NOT in cfg.bin; readable back through the `0x3B` blob chunks. The flash write is deferred like `saveCfgSoon` (one write ~1.5 s after the last change, flushed before a reboot); the blob copy updates at once | **implemented (v31)** |
 | `170..188` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
@@ -1058,7 +1058,7 @@ answered. All but field 184 live in the `cfg.bin` tail (append-only bytes; an ol
 and keeps the compiled default) and are saved by the deferred `saveCfgSoon()` path. Read the current values
 back with op `0x45`, which the puck answers with one frame:
 
-`[0xBC][22][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting][wakeModifier][wakeKey][stickDzLeft][stickDzRight][stickDzOuterLeft][stickDzOuterRight]`
+`[0xBC][22][ver=1][gate ET0..ET3][dampGroups][dampPct][dampHold][lzFlags][lzDots][lzSens][lzMix][lzDz][lzPrec][hitch][hostSetting][0][0][stickDzLeft][stickDzRight][stickDzOuterLeft][stickDzOuterRight]`
 
 | field | value | meaning |
 |---|---|---|
@@ -1074,19 +1074,14 @@ back with op `0x45`, which the puck answers with one frame:
 | `182` | 0..100 | Lizard gyro precision speed, tenths of °/s (0 = off) |
 | `183` | 0/1 | **hitch-aware channel moves** (`g_hitchEnable`, default 0). 0: the hitch policy keeps judging the link and the `0x43` readout stays live, but only the average-delivery recovery (`g_qos`) and manual hops move the channel. 1: the policy may also move the channel when one controller's input stutters. Not used by Joy-Con 2 (mode 14 never steps `rfLinkTask`). `0xBB` flags bit3 (`LSP_AUTO`) = `g_qos && g_hitchEnable` |
 | `184` | 0..2 | keyboard/mouse host setting (`HOSTSET_*`: auto, PC, console) via `kbmFwSetHostSetting`, saved in `/host.bin` |
-| `185` | 0..254 | Wake Keyboard modifier bitmask: bits 0..7 are left Ctrl, Shift, Alt, GUI, right Ctrl, Shift, Alt, GUI; 0 = bare key, `0xFF` refused; default `0x04` (left Alt) |
+| `185` / `186` | - | unused, ignored |
 | `187` / `188` | 0..50 | **stick deadzone**, left / right physical stick, % of full deflection (`g_stickDz`, default 0 = off). Radial, with the travel past it rescaled to the full range; applied in `slotSticks()`, so every emulated controller mode (Xbox, Switch incl. Joy-Con 2, PlayStation) gets it, not Steam, Lizard, DInput or SInput |
 | `232` / `233` | 0..30 | **outer stick deadzone**, left / right, % (`g_stickDzOuter`, default 0 = off): past (100 - this)% of full deflection the stick reads full, along its direction; the travel from the inner deadzone (187/188) to there is rescaled over the full range. Inner = minimum cut-off, outer = reach the maximum early |
-| `186` | valid HID usage | Wake Keyboard key: `0x04..0xE7`; default `0x13` (P). Other values refused by `wakeKeyValid()` |
 
 The payload is 22 bytes (24 bytes including frame tag and length), still
 version 1. Bytes 18/19 append the stick deadzones (fields 187/188) and bytes
-20/21 the outer ones (232/233); a panel that reads fewer bytes ignores them. Payload bytes 0..15 retain the earlier layout; bytes 16/17 append
-the wake modifier/key. Older panels reading only the first 16 remain
-compatible. Fields 185/186 persist in `cfg.bin` and are edited on **Advanced >
-Wake keyboard (mode 16)**; they are not the reserved fields 161/162 or op
-`0x42`. `WB_CAP` bit7 advertises mode 16, while `WB_CAP2` bit1 advertises this
-advanced-settings path. See [WAKE_MODE.md](WAKE_MODE.md).
+20/21 the outer ones (232/233); a panel that reads fewer bytes ignores them. Payload bytes 0..15 retain the earlier layout; bytes 16/17
+are unused and sent as 0. `WB_CAP2` bit1 advertises this path.
 
 The panel's Advanced page uses these, plus fields `164..169`, ops `0x3B/0x3D/0x3E` (binds and macros), `0x40/0x41`
 (Joy-Con 2) and `0x43/0x44` (quality readout).

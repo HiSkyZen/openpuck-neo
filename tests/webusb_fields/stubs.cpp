@@ -26,7 +26,8 @@ W uint8_t g_e7b, g_fwdNewOnly, g_gyroDampBtns, g_gyroDampPct, g_gyroDampHold, g_
 W uint8_t g_ledActiveLevel, g_ledActiveLevelB, g_ledMode, g_ledModeB, g_ledPinA, g_ledPinB;
 W uint8_t g_lzGyroFlags, g_lzGyroDots, g_lzGyroSens, g_lzGyroMix, g_lzGyroDz, g_lzGyroPrec;
 W uint8_t g_persistGuard, g_qos, g_hopIdx, g_relayOp, g_relaySub, g_shortcutFlags;
-W uint8_t g_swDigTrig[2], g_swGyroLegacy, g_trigInner, g_trigOuter, g_wakeMod, g_wakeKey;
+W uint8_t g_usbMode;
+W uint8_t g_swDigTrig[2], g_swGyroLegacy, g_trigInner, g_trigOuter;
 W int g_mDiv, g_mFric;
 W bool g_isMachineInternal, g_persistMode, g_touchpadDisabled;
 W volatile uint8_t g_testHaptic;
@@ -43,7 +44,6 @@ W void ledApplyPins(uint8_t, uint8_t, uint8_t, uint8_t) {}
 W void ledTriggerTest(uint32_t) {}
 W bool lizardHapticSet(uint8_t, uint8_t) { return false; }
 W bool persistModeGuard(uint8_t, uint8_t) { return false; }
-W uint8_t persistedModeNow(void) { return 0; }
 W bool pressureFieldValid(uint8_t, uint8_t, uint8_t) { return false; }
 W void profsetCapture() {}
 W void rfRecoveryCancelJournalBuilder() {}

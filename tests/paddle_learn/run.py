@@ -274,7 +274,7 @@ int main()
 	std::fill(testFlash, testFlash + 7168, 0xFFFFFFFF);
 	assert(storageBegin());
 	for (int m = 0; m <= MODE_MAX; m++)
-		if (m != MODE_WAKE)
+		if (modeValid((uint8_t)m))
 			eachMode((uint8_t)m);
 	nativeGlGr();
 	puts("paddle_learn: OK");

@@ -145,20 +145,19 @@ extern uint8_t jc2UsbStatusNibble(void);
 
 // Capability bitmaps for the v31 blob tail. Each bit advertises one consolidated mode ID (13..16) so the
 // panel exposes only modes this build actually implements; a wave that lands a mode flips its bit here.
-// Bits 0..3 of WB_CAP stay reserved 0.
+// Bit 7 stays 0 while mode 16 is only reserved. Bits 0..3 of WB_CAP stay reserved 0.
 static uint8_t webusbCapBits(void)
 {
 	uint8_t cap = 0;
 	cap |= (uint8_t)(1u << 4); // mode 13 exists
 	cap |= (uint8_t)(1u << 5); // mode 14 exists
 	cap |= (uint8_t)(1u << 6); // mode 15 exists
-	cap |= (uint8_t)(1u << 7); // mode 16 (wake) exists
 	return cap;
 }
 // WB_CAP2 (blob p[253]): bit0 = the Joy-Con 2 USB interface speaks ops 0x40/0x41 -- only in mode 14,
 // because the pairing trigger starts Bluetooth and the ops are refused elsewhere (audit #2, finding 1);
 // bit1 = advanced settings: fields 170..188 and op 0x45 (frame 0xBC) -- grip gyro gate, gyro dampening, Lizard
-// gyro mouse, hitch moves on/off, keyboard host setting, wake-mode hotkey (185/186, frame bytes 16/17), stick
+// gyro mouse, hitch moves on/off, keyboard host setting, stick
 // deadzones (187/188, frame bytes 18/19);
 // bit3 = the hitch / quality readout speaks ops 0x43/0x44 (frame 0xBB);
 // bit4 = Joy-Con 2 mode's own settings, ops 0x46/0x47 (frame 0xBD);
@@ -302,8 +301,8 @@ static void webusbSendBlob()
 
 	// clang-format off
 	// protocol version
-	// (31 = +capability tail p[252..259]: p[252] WB_CAP mode-exists bits 4..7 (modes 13..16), p[253] WB_CAP2
-	// (bit0 Joy-Con 2 USB interface, bit1 advanced settings, bit3 hitch/quality readout), p[254..255] reserved wake hotkeys, p[256] reserved
+	// (31 = +capability tail p[252..259]: p[252] WB_CAP mode-exists bits 4..6 (modes 13..15), p[253] WB_CAP2
+	// (bit0 Joy-Con 2 USB interface, bit1 advanced settings, bit3 hitch/quality readout), p[254..255] below, p[256] reserved
 	// JC2 status nibble, p[257] reserved mode LED, p[258] reserved hitch channel-move marker, p[259] reserved; parser
 	// accepts ops 0x37..0x45 -- 0x37..0x39 paddle profiles (0xB6 frame), 0x3B..0x3F binds
 	// (frames 0xB2/0xB3/0xB8/0xB9), 0x40 JC2 pairing command, 0x41 JC2 status request (0xBA
@@ -555,11 +554,11 @@ static void webusbSendBlob()
 	p[252] = webusbCapBits();
 	p[253] = webusbCap2Bits();
 	// p[254] (JS p[252]): bit 7 = this firmware enforces the mode lockout guard itself (config.h persistLocksOut), so
-	// the panel only reads it back; bits 0..1 = g_persistGuard, why it last turned "remember last mode" off. Was the
-	// reserved wake hotkey modifier, which moved to frame 0xBC; 0 on older firmware.
+	// the panel only reads it back; bits 0..1 = g_persistGuard, why it last turned "remember last mode" off. 0 on
+	// older firmware.
 	p[254] = (uint8_t)(0x80u | (g_persistGuard & 3u));
 	// p[255] (JS p[253]): bit 7 = fields 234 / 235 exist, bits 0..1 = g_diPadFlags (DirectInput trackpad centering).
-	// Was the reserved wake hotkey usage, which moved to frame 0xBC; 0 on older firmware.
+	// 0 on older firmware.
 	p[255] = (uint8_t)(0x80u | (g_diPadFlags & DI_PAD_ALL));
 	p[256] =
 		jc2UsbStatusNibble(); // JC2 status: bit0 connL, bit1 connR, bit2 pairing, bit3 secured
@@ -1088,10 +1087,9 @@ static void webusbSendHitchQuality(void)
 // 0x45: advanced-settings readback, written from the usbd task like the blob (drop-on-full):
 //   [0xBC][16][ver=1][gyro gate x4 (per type, GYRO_*)][damp groups][damp %][damp hold]
 //   [lizard gyro flags][dots][sens][mix][dz][prec][hitch moves 0/1][host setting HOSTSET_*]
-//   [wake modifier][wake key]
-// Every value is the one the matching 0x02 field (170..188) writes. The two wake bytes were appended with ver
-// still 1: a panel that reads 16 bytes ignores them, a newer one finds them when the length is 18. The two
-// stick deadzone bytes (fields 187/188) followed the same way, length 20, and the outer deadzones (fields
+//   [0][0]
+// Every value is the one the matching 0x02 field (170..188) writes. Bytes 16/17 are
+// unused. The two stick deadzone bytes (fields 187/188) were appended with ver still 1, length 20, and the outer deadzones (fields
 // 232/233), length 22.
 #define ADV_FRAME_LEN 22
 static void webusbSendAdvanced(void)
@@ -1112,8 +1110,7 @@ static void webusbSendAdvanced(void)
 	p[13] = g_lzGyroPrec;
 	p[14] = g_hitchEnable;
 	p[15] = (uint8_t)((kbmFwHostByte() >> 2) & 0x03u);
-	p[16] = g_wakeMod;
-	p[17] = g_wakeKey;
+	p[16] = p[17] = 0;
 	p[18] = g_stickDz[0];
 	p[19] = g_stickDz[1];
 	p[20] = g_stickDzOuter[0];

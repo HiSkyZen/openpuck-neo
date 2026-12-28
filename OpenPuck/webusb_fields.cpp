@@ -157,16 +157,8 @@ uint8_t webusbSetField(uint8_t f, uint8_t v, uint8_t *rfPage)
 			ok = v <= 1;
 			if (ok)
 				g_hitchEnable = v;
-		} else if (f ==
-			   185) { // wake hotkey modifier bitmask; 0 = bare key, 0xFF = cfg's unset fill
-			ok = v != 0xFF;
-			if (ok)
-				g_wakeMod = v;
-		} else if (f ==
-			   186) { // wake hotkey HID key usage (config.h wakeKeyValid)
-			ok = wakeKeyValid(v);
-			if (ok)
-				g_wakeKey = v;
+		} else if (f == 185 || f == 186) { // unused
+			ok = false;
 		} else if (f >= 232) { // left / right outer stick deadzone, %
 			ok = v <= STICK_DZ_OUTER_MAX;
 			if (ok)
@@ -261,7 +253,7 @@ uint8_t webusbSetField(uint8_t f, uint8_t v, uint8_t *rfPage)
 		g_persistMode = v ? true : false;
 		// the user's own choice clears the old reason; the lockout guard may still refuse it
 		g_persistGuard = PERSIST_GUARD_NONE;
-		persistModeGuard(persistedModeNow(), PERSIST_GUARD_SAVE);
+		persistModeGuard(g_usbMode, PERSIST_GUARD_SAVE);
 		break;
 
 	// back4+B/X/Y mode assignments (CHORD_NONE = "none" is valid too, binds.h)
@@ -355,8 +347,7 @@ uint8_t webusbSetField(uint8_t f, uint8_t v, uint8_t *rfPage)
 			if (g_shortcutFlags & SHORTCUT_NO_TOUCHPAD)
 				g_touchpadDisabled = false;
 			g_persistGuard = PERSIST_GUARD_NONE;
-			persistModeGuard(persistedModeNow(),
-					 PERSIST_GUARD_SAVE);
+			persistModeGuard(g_usbMode, PERSIST_GUARD_SAVE);
 		}
 		break;
 	// 241..252 were the removed D-pad haptic shortcut presets / steps / slots: ignored

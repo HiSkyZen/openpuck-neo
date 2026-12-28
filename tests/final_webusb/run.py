@@ -13,7 +13,7 @@ uint16_t g_strengthSteps[2][3]={{200,300,500},{200,300,500}},g_hdPadScale=300,g_
 int applied=0,stored=0;void applyActiveType(){++applied;}
 #define PERSIST_GUARD_NONE 0u
 #define PERSIST_GUARD_SAVE 3u
-uint8_t g_persistGuard=0;int guards=0;uint8_t persistedModeNow(){return 0;}bool persistModeGuard(uint8_t,uint8_t why){++guards;return why!=PERSIST_GUARD_SAVE;}
+uint8_t g_persistGuard=0;int guards=0;bool persistModeGuard(uint8_t,uint8_t why){++guards;return why!=PERSIST_GUARD_SAVE;}
 #define ET_SWITCH 1
 #define ET_COUNT 4
 #define QAM_SELECT_MAX 20

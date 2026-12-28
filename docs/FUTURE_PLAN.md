@@ -49,7 +49,7 @@ section 1 ships.
 Already in Neo (checked line by line, no action): every commit on safijari/openpuck `main` up to #342
 (#273 RF recovery, #295 DualSense identity, #296 Xbox 360, #308 raw IMU, plus a 5 s IMU-on keepalive, #311
 clone pairings, #313 fading-slot polling, #314 Lizard drops, #270 Lizard mapping in an extended form), open
-PRs #235 (as mode 16), #238 (audio haptics / PCM relay), #257 (ES modules), #290 (status LEDs, PCA10059
+PRs #238 (audio haptics / PCM relay), #257 (ES modules), #290 (status LEDs, PCA10059
 preset), #303 (Switch Pro profiles / HD rumble emulation), #309/#333 (paddle profiles, paddle-assign, trackpad
 D-pad), #316, #332 (hitch-aware channel moves), #343 (as mode 14), #346 (0x88 grip PCM relay); Koutasora's
 analog pressure (fields 164..169); silevence's grip-sense gyro and gyro dampening; StonedModder's software
@@ -60,7 +60,7 @@ Not in Neo, worth doing (rough priority order):
 | Item | Source | Why | Notes |
 |---|---|---|---|
 | Mode 13 latency: no flash writes during play, sign each report as soon as input arrives | safijari `ps5-latency-dfu-chord` (8217333, 66964be), PR #347 | LittleFS writes stalled `loop()` 25 ms+ and the console held the last stick value (camera keeps turning) | Port once #347 settles upstream; needs the PS5 + P5General adapter to verify |
-| Hold-to-bootloader chord (4 back buttons + both triggers + A + D-pad down, 3 s) | safijari cdf395e, PR #347 | Reflash a puck in a panel-less console mode (13, 15, 16) without the reset pin | Must not collide with the back4 mode chords; Neo's chord table needs a check |
+| Hold-to-bootloader chord (4 back buttons + both triggers + A + D-pad down, 3 s) | safijari cdf395e, PR #347 | Reflash a puck in a panel-less console mode (13, 15) without the reset pin | Must not collide with the back4 mode chords; Neo's chord table needs a check |
 | Layout-flip gesture | cadenabelcannon-ctrl PR #333 (the part not yet ported) | Left-handed / swapped layouts without the panel | Paddle-assign half is already in Neo |
 | ReversePuck: show as a Steam Controller through a puck, per-slot pairing commands, Deck app without sudo | MisterAnderson91 PRs #325, #326, #327 | ReversePuck side has had no updates in Neo | Out of scope for `main` since the 2026-12-06 reorganization; work on the `side/reversepuck` branch |
 | Extra boards: nRF52840 Dongle PCA10059 build target, XIAO nRF52840, Makerdiary MDK / ConnectKit | PRs #310, #219, #236, #268, #217 | Cheaper hardware | Neo has a PCA10059 LED preset but no build target. `main` builds only the mainline puck; a board port goes on a `side/<board>` branch (BRANCHES.md), as the Raytac MDBT50Q-CX-40 target did |
@@ -100,5 +100,5 @@ References and licenses (exact revisions recorded in [verification/NS2_SOURCES.l
 
 ## 5. Neo's own follow-ups
 
-- Hardware verification of mode 16 (wake keyboard), the IMU-on keepalive, and the first CI release/nightly.
+- Hardware verification of the IMU-on keepalive, and the first CI release/nightly.
 - Native-speaker review of the configurator translations (ko, ja, zh-Hans, es, de, fr, pt-BR).

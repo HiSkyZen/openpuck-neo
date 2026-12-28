@@ -73,7 +73,6 @@
 | XIAO RGB LED | PR #236 `2c44f1b` | **duplicate** | #219가 상위 구현 |
 | Makerdiary MDK 동글 | PR #268 `0d1b378` | **defer** | 커스텀 부트로더 직접 빌드 = 비가역 플래시 변경 |
 | Makerdiary ConnectKit nosd | PR #217 `9c79f53` | **defer** | 전역 `-include nosd.h` 전 보드 회귀 위험 |
-| MODE_WAKE (Lenovo Alt+P wake) | PR #235 `7e703b5` | **partial-port(재번호) 또는 defer** | MODE_WAKE 10 = upstream MODE_XBOX_OG 10 충돌 |
 | 상태 LED 설정 | PR #290 `1c92d03` | **defer** | blob v22 충돌 + 기본 LED 동작 변경 |
 | ReversePuck (#325/#326/#327) | `c8db85b` 외 | **defer** (Phase 6) | 단, `ctrl_link.cpp` framing 버그(rfrx[6]→[7]) 수정만 partial-port |
 | OpenPuck-Flasher GUI (Python) | StonedModder `5028c691` | **partial-port** (도구) | Windows-centric(pywinusb), requirements 정리 후 별도 도구로 |
@@ -84,7 +83,7 @@
 
 | upstream 커밋 | 내용 | 판정 | 실측 결과 (2026-12-01) |
 |---|---|---|---|
-| `512a406` #342 | mode 13 PS5 auth | **보류 — 모드 통합 단계** | ripps MODE_MAX=12로 미포함 확인. #342(13) + #343(14) + Xbox360(15) + MODE_WAKE 재번호를 하나의 모드 체계 정비로 수행 |
+| `512a406` #342 | mode 13 PS5 auth | **보류 — 모드 통합 단계** | ripps MODE_MAX=12로 미포함 확인. #342(13) + #343(14) + Xbox360(15)를 하나의 모드 체계 정비로 수행 |
 | `d2f7581` #273 | RF recovery reconcile | **기각 — 동일 계보, delta 없음 (0001 분석 확정)** | rf_link.h·rf_journal_layout.h가 ripps `1db59dd`와 바이트 동일, rf_link.cpp 4347줄 중 42줄(비복구 기능)만 차이. ripps (B)가 상위집합(마스크/format 4/저널 클리어/패널/테스트). #273 전체 포팅 = 10파일 106헝크 비용 + (B) 고유기능 퇴행. 대신 **#332만 (B) 위 리베이스** (적응 4종: 4헝크 재배치, op 0x43/0x44·프레임 0xBB·p[258] 재할당, 마스크 정책 존중) — docs/analysis/0001 |
 | `165c62d` #313 | fading-slot full poll | **SKIP — 이미 존재** | ripps rf_link.cpp 558행(`g_slotPoweredOff`), 4386-4388행 주석까지 동일 |
 | `1585b75` #311 | clone pairings | **SKIP — 이미 존재** | webusb_config.cpp 456 + panel/backup.js의 clone 페어링 UI |

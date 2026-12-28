@@ -19,7 +19,7 @@ assert '#' not in body.replace(pwr, ''), 'loop() must not differ between builds'
 
 calls = (
     'faultDiagBeat', 'faultDiagStackTick', 'faultDiagFlightTick',
-    'hapticStabTask', 'clockDiagTick', 'wakeAutoRearmTask', 'bootGuardTask',
+    'hapticStabTask', 'clockDiagTick', 'bootGuardTask',
     'saveBonds', 'webusbPoll', 'g_active->task', 'serialConsolePoll',
     'g_active->pollRadioCoex', 'rfFlashKeepaliveArm', 'rfDiagTask',
     'rfLinkTask', 'hapticTask', 'shortcutModeTask', 'ledTask', 'pwrSwitchTask',
