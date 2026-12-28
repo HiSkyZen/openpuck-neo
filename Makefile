@@ -88,15 +88,22 @@ UF2_OUTPUT_DIR ?= build/openpuck
 # `arduino-cli board list`.) FLASH_PORT = whatever goal isn't one of our real targets; the catch-all rule at
 # the bottom swallows it so make doesn't try to build the port path as a target.
 FLASH_PORT := $(filter-out format format-check check panel panel-check glyphs build uf2 \
-	build-recovery build-debug flash deploy,$(MAKECMDGOALS))
+	build-recovery build-debug flash deploy version-stamp,$(MAKECMDGOALS))
 UPLOAD = arduino-cli upload -b $(FQBN) -p "$(FLASH_PORT)" OpenPuck
 
 .PHONY: format format-check check panel panel-check glyphs build uf2 build-recovery build-debug \
-	flash deploy install-wireplumber uninstall-wireplumber
+	flash deploy version-stamp install-wireplumber uninstall-wireplumber
+
+## Write OpenPuck/git_version.h when it is missing or its hash is not HEAD, so a local build never shows the version
+## of an older one. A header that already matches is left alone: CI writes it once with OPK_BUILD_VERSION set, which
+## make does not see, and writing it again would drop the release version.
+version-stamp:
+	@head=$$(git rev-parse --short=8 HEAD 2>/dev/null || echo unknown); \
+	grep -qs "^#define OPK_GIT_HASH \"$$head\"" OpenPuck/git_version.h || sh tools/gen_version.sh
 
 ## Compile the firmware with the required USB flags baked in. Override CFG_TUD_HID / CFG_TUD_TASK_QUEUE_SZ /
 ## EXTRA_FLAGS / FQBN as make variables if needed.
-build:
+build: version-stamp
 	arduino-cli compile -b $(FQBN) $(_PATH_FLAGS) --build-property "build.extra_flags=$(USB_EXTRA_FLAGS)" --build-property "compiler.c.elf.extra_flags=$(OPENPUCK_LINK_FLAGS)" $(OPT_PROPS) OpenPuck
 
 ## One-time factory-reset recovery image (wipes persistent storage once on first boot). See §6 of the build doc.

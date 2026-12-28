@@ -182,7 +182,6 @@ Re-flashing firmware does **not** erase the board's internal LittleFS. The paire
 - **Recovery build (`-DOPK_FACTORY_RESET=1`):** a firmware that wipes all persistent storage, including the learned RF channel journal, **once, on the first boot after flashing**, then behaves like a normal build that persists settings. Use it to recover a board from a bad config/bond without a console or panel:
 
   ```bash
-  tools/gen_version.sh   # recommended: embeds version (when tagged) + git hash provenance
   make build-recovery
   ```
 

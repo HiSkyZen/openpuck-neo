@@ -4,7 +4,7 @@ Build helpers, CI scripts and the side tools that are not part of the puck firmw
 
 | Path | What |
 |---|---|
-| `gen_version.sh` | Writes `OpenPuck/git_version.h` (version + git provenance). Run before a build you want stamped; CI does. |
+| `gen_version.sh` | Writes `OpenPuck/git_version.h` (version + git provenance). `make build` runs it when the header is missing or from another commit; run it yourself to refresh the dirty flag or a new tag on the same commit. |
 | `gen_uf2.sh` | `.hex` → `.uf2` for drag-and-drop flashing (`make uf2` calls it). |
 | `ci_build_firmware.sh` | Builds every published image with hashes and BUILDINFO ([docs/RELEASES.md](../docs/RELEASES.md)). |
 | `firmware_mirror.py` | Writes `manifest.json` / `releases.json` on the `firmware` branch. |
