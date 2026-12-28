@@ -126,6 +126,13 @@ void jc2_proto_build_adv(const jc2_proto_state_t *st, uint8_t side,
 			 bool reconnect, uint8_t adv_out[31],
 			 uint8_t scan_rsp_out[31], uint8_t *scan_rsp_len);
 
+/*
+ * OpenPuck-Neo local patch: byte 9 of the 0x0553 manufacturer data. 0x81 asks
+ * a sleeping console this controller is paired with to wake; 0x00 is the
+ * ordinary advertisement (ndeadly bluetooth_interface.md).
+ */
+void jc2_proto_adv_set_wake(uint8_t adv_out[31], bool on);
+
 #ifdef __cplusplus
 }
 #endif

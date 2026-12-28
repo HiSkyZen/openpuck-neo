@@ -1114,3 +1114,9 @@ void jc2_proto_build_adv(const jc2_proto_state_t *st, uint8_t side,
 	if (scan_rsp_len)
 		*scan_rsp_len = nlen ? (uint8_t)(nlen + 2u) : 0u;
 }
+
+void jc2_proto_adv_set_wake(uint8_t adv_out[31], bool on)
+{
+	if (adv_out)
+		adv_out[16] = on ? 0x81u : 0x00u;
+}

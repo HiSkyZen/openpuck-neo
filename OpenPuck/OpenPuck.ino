@@ -53,6 +53,8 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "usb_tx.h"
 #include "usb_safety.h"
 #include "mode_ns2_usb.h" // nintendoUsbConfigAttributes
+#include "mode_joycon2_ble.h" // jc2SaveNow
+#include "ns2_ble_dev.h" // ns2BleLinkUp
 #include <stdio.h>
 
 #if CFG_TUD_HID < 4
@@ -155,6 +157,7 @@ void modeSwitchReboot(uint8_t mode)
 	// streams waits for the stream to stop; the reboot must not drop either
 	btnmapFlush();
 	cfgSaveFlush();
+	jc2SaveNow();
 	if (USBDevice.mounted())
 		USBDevice.detach();
 
@@ -598,8 +601,9 @@ void loop()
 	kbmFwTask();
 	// deferred settings save (saveCfgSoon): without this call no panel setting ever reaches flash
 	cfgSaveTask();
-	// settings journal: saves journal only while a controller is linked; spare-page erase / idle write-back
-	sjTask(millis(), anySlotLinkUp());
+	// settings journal: saves journal only while a controller (or a console over Bluetooth) is linked; spare-page
+	// erase / idle write-back
+	sjTask(millis(), anySlotLinkUp() || ns2BleLinkUp());
 	faultDiagSetStage(8);
 	usbTxPump(); // drain queued device->host reports HERE, in loop -- never off-loop (jitters the RF poll)
 	puckCmdLogDrain(); // print captured USB feature commands (OPK_DIAG_FC builds)

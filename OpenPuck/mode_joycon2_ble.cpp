@@ -10,6 +10,7 @@
 #include "jc2_rumble.h"
 #include "nintendo_input.h"
 #include "ns2_ble.h"
+#include "ns2_ble_dev.h"
 #include "remap.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_ll.h"
@@ -20,23 +21,15 @@
 #include <string.h>
 
 #if !defined(OPK_HOST_TEST)
-#include <Adafruit_LittleFS.h>
 #include <Adafruit_TinyUSB.h>
 #include <Arduino.h>
-#include <InternalFileSystem.h>
 #include <nrf.h>
-using namespace Adafruit_LittleFS_Namespace;
 #endif
 
 JoyCon2BleController g_joycon2Ble;
 
 // SC2 accelerometer is +/-2g (16384 counts = 1g); Joy-Con 2 expects 4096 = 1g.
 #define JC2_SW_ACCEL_DIV 4
-#define JC2_BOND_FILE "/jc2_bonds.bin"
-// Modes 17 / 27 keep their own console bond: a Pro Controller 2 and a
-// GameCube controller are other devices to the console than the Joy-Con pair
-#define NS2P_BOND_FILE "/ns2p_bond.bin"
-#define NS2G_BOND_FILE "/ns2g_bond.bin"
 
 #if !defined(OPK_HOST_TEST)
 static jc2_device_t s_jc2;
@@ -60,95 +53,11 @@ static bool s_rumble_new = false;
 static bool s_rumble_on = false;
 static uint16_t s_rumble_last[2];
 
-// Bond persistence. jc2_types.h's callback contract: save_bond runs inside an
-// acquired radio coexistence gap (>= 1500 us while a Joy-Con 2 link is up), and
-// a full 4 KB LittleFS page erase (~85 ms) must NOT run there -- it would blow
-// past the BLE supervision window and drop the link (docs/archive/audit/joycon2-ble.md
-// risk 1). So while any link is connected we only stash the bond in RAM and
-// report success; the flash write happens in a safe window (no link connected):
-// on disconnect (on_jc2_disconnected) or from task()'s 1 ms tick. The bond stays
-// durable across reboot because the flush runs as soon as the link drops,
-// long before any mode-switch reboot.
-static jc2_bond_t s_pending_bond;
-static bool s_bond_pending = false;
-
-// ---- modes 17 / 27: the Pro Controller 2 / NSO GameCube profile ----
-// libjoycon2 runs the link, ATT and pairing; ns2_proto answers the commands
-// and builds the 0x05 / 0x09 / 0x0A reports, as on USB (mode_ns2_usb.cpp).
+// Which controller this mode is: libjoycon2 runs the link, ATT and pairing;
+// for modes 17 / 27 ns2_proto answers the commands and builds the 0x05 / 0x09
+// / 0x0A reports, as on USB (mode_ns2_usb.cpp).
 static uint8_t s_profile = JC2_PROFILE_JOYCON;
-static Ns2BleState s_ns2;
-
-static const char *bond_file(void)
-{
-	if (s_profile == JC2_PROFILE_PRO2)
-		return NS2P_BOND_FILE;
-	if (s_profile == JC2_PROFILE_NSO_GC)
-		return NS2G_BOND_FILE;
-	return JC2_BOND_FILE;
-}
-
-// link-layer bottom half: pure ns2_ble / ns2_proto, no flash, no blocking
-static uint16_t ns2_ble_cmd(uint8_t side, const uint8_t *cmd, uint16_t len,
-			    uint8_t *resp, jc2_ext_effects_t *eff,
-			    jc2_bond_t *bond, void *ctx)
-{
-	(void)ctx;
-	return ns2BleCommand(&s_ns2, side, cmd, len, resp, eff, bond);
-}
-
-static uint16_t ns2_ble_input(uint8_t side, uint16_t handle,
-			      const jc2_input_t *in, uint8_t *out,
-			      uint16_t max_len, void *ctx)
-{
-	(void)ctx;
-	(void)side;
-	return ns2BleInput(&s_ns2, handle, in, out, max_len, jc2_ll_now_us());
-}
-
-static bool jc2_any_link_connected(void)
-{
-	return jc2_ll_is_connected(JC2_SIDE_RIGHT) ||
-	       jc2_ll_is_connected(JC2_SIDE_LEFT);
-}
-
-static bool write_bond_fs(const jc2_bond_t *bond)
-{
-	File f(InternalFS);
-	InternalFS.remove(bond_file());
-	if (!f.open(bond_file(), FILE_O_WRITE))
-		return false;
-	size_t wr = f.write((const uint8_t *)bond, sizeof(*bond));
-	f.close();
-	return wr == sizeof(*bond);
-}
-
-static void flush_pending_bond(void)
-{
-	if (!s_bond_pending || jc2_any_link_connected())
-		return;
-	if (write_bond_fs(&s_pending_bond)) {
-		s_bond_pending = false;
-		Serial.printf("# JC2 bond flushed to %s\n", bond_file());
-	}
-}
-
-static bool save_bond_fs(const jc2_bond_t *bond, void *ctx)
-{
-	(void)ctx;
-	if (!bond)
-		return false;
-	if (jc2_any_link_connected()) {
-		// Unsafe window for a page erase: stash in RAM, flush on disconnect.
-		s_pending_bond = *bond;
-		s_bond_pending = true;
-		return true;
-	}
-	if (write_bond_fs(bond))
-		return true;
-	s_pending_bond = *bond; // keep for a later retry
-	s_bond_pending = true;
-	return false;
-}
+static Ns2BleDev s_ble;
 
 static void on_jc2_rumble(uint8_t side, const uint8_t *data, uint16_t len,
 			  void *ctx)
@@ -235,26 +144,6 @@ static void on_jc2_disconnected(uint8_t side, uint8_t reason, void *ctx)
 	// a Joy-Con that drops mid-pulse sends no silent block
 	memset(&s_rumble[side & 1u], 0, sizeof(s_rumble[0]));
 	s_rumble_new = true;
-	// A link just dropped: safe window for the deferred bond flush.
-	flush_pending_bond();
-}
-
-static bool load_bond_fs(jc2_bond_t *out, void *ctx)
-{
-	(void)ctx;
-	if (!out)
-		return false;
-	File f(InternalFS);
-	if (!f.open(bond_file(), FILE_O_READ))
-		return false;
-	jc2_bond_t tmp;
-	size_t rd = f.read((uint8_t *)&tmp, sizeof(tmp));
-	f.close();
-	if (rd == sizeof(tmp) && tmp.magic == JC2_BOND_MAGIC) {
-		*out = tmp;
-		return true;
-	}
-	return false;
 }
 
 static void on_slot_drop(int slot)
@@ -272,50 +161,14 @@ static void ensure_ble_started(unsigned long now_ms)
 	bool was_link_up = anySlotLinkUp();
 	if (!s_jc2_inited) {
 		jc2_config_t cfg;
-		jc2_config_default(&cfg);
-		s_profile = g_usbMode == MODE_SW_PRO2_BLE ? JC2_PROFILE_PRO2 :
-			    g_usbMode == MODE_NSO_GC_BLE  ? JC2_PROFILE_NSO_GC :
-							    JC2_PROFILE_JOYCON;
-		if (s_profile != JC2_PROFILE_JOYCON) {
-			cfg.profile = s_profile;
-			cfg.mode = JC2_MODE_RIGHT_ONLY;
-			cfg.ext.handle_cmd = ns2_ble_cmd;
-			cfg.ext.build_input = ns2_ble_input;
-			// its own Bluetooth address: a console must not take
-			// it for the Joy-Con it may also know
-			cfg.base_mac[1] ^= (uint8_t)(0x5Au * s_profile);
-			cfg.base_mac[2] ^= (uint8_t)(0x27u * s_profile);
-		}
-		cfg.cbs.load_bond = load_bond_fs;
-		cfg.cbs.save_bond = save_bond_fs;
+		s_profile = ns2BondKindForMode(g_usbMode);
+		if (s_profile >= NS2_BOND_KINDS)
+			s_profile = NS2_BOND_JOYCON;
+		ns2BleDevConfig(&s_ble, s_profile, &cfg);
 		cfg.cbs.on_disconnected = on_jc2_disconnected;
 		// task context (jc2_poll), so it may call into the haptics engine
 		cfg.cbs.on_rumble = on_jc2_rumble;
-		jc2_init(&s_jc2, &cfg);
-		if (s_profile != JC2_PROFILE_JOYCON) {
-			// serial in the genuine form, from the chip ID
-			char serial[16] = {};
-			const uint32_t id0 = NRF_FICR->DEVICEID[0];
-			const uint32_t id1 = NRF_FICR->DEVICEID[1];
-			memcpy(serial,
-			       s_profile == JC2_PROFILE_NSO_GC ? "HHW5" :
-								 "HEW1",
-			       4);
-			uint64_t v = (((uint64_t)id1 << 32) | id0) ^ 0x5A5Au;
-			for (int i = 13; i >= 4; i--) {
-				serial[i] = (char)('0' + v % 10u);
-				v /= 10u;
-			}
-			memset(&s_ns2, 0, sizeof s_ns2);
-			ns2Init(&s_ns2.dev,
-				s_profile == JC2_PROFILE_NSO_GC ? NS2_PAD_GC :
-								  NS2_PAD_PRO2,
-				NS2_TRANSPORT_BLE, serial,
-				s_jc2.proto.mac[JC2_SIDE_RIGHT]);
-			// a known console: its address and LTK as bonded
-			ns2BleRestoreBond(&s_ns2, &s_jc2.proto.bond,
-					  JC2_SIDE_RIGHT);
-		}
+		ns2BleDevInit(&s_ble, &cfg, &s_jc2);
 		jc2MotionReset(&s_motion);
 		s_jc2_inited = true;
 	}
@@ -498,6 +351,14 @@ void jc2TriggerPairing(bool clear_bonds)
 	jc2_start_pairing(&s_jc2, clear_bonds, (uint32_t)now);
 #else
 	(void)clear_bonds;
+#endif
+}
+
+void jc2SaveNow()
+{
+#if !defined(OPK_HOST_TEST)
+	if (s_jc2_inited)
+		jc2_save_now(&s_jc2);
 #endif
 }
 
@@ -699,8 +560,6 @@ void JoyCon2BleController::task()
 		ensure_ble_started(now);
 	if (jc2_is_started(&s_jc2))
 		jc2_poll(&s_jc2, (uint32_t)now);
-	// Safe window (no JC2 link up) for the deferred bond flash write.
-	flush_pending_bond();
 
 	if ((unsigned long)(now - s_last_stream_ms) < 1u)
 		return;

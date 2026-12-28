@@ -412,6 +412,45 @@ static void bondSlots()
 	assert(base["/bonds.bin"] == b);
 }
 
+// Each pairing file has its own kept copy, through write-back and compaction, next to the others'.
+static void everyPairingKept()
+{
+	const char *P[4] = { "/bonds.bin", "/jc2_bonds.bin", "/ns2p_bond.bin", "/ns2g_bond.bin" };
+	const size_t N[4] = { 100, 52, 52, 48 };
+	uint8_t t[128];
+	auto check = [&](int from) {
+		for (int i = from; i < 4; i++) {
+			const auto w = pattern(N[i], 10 + i);
+			assert(sjReadBackup(P[i], t, sizeof t) == (int)N[i] && !memcmp(t, w.data(), N[i]));
+			assert(sjRead(P[i], t, sizeof t) == -1);
+		}
+	};
+	fresh();
+	tick(false);
+	assert(!sjTakesSaves());
+	for (int i = 0; i < 4; i++)
+		sjKeepBackup(P[i], pattern(N[i], 10 + i).data(), N[i]);
+	check(0);
+	reboot();
+	check(0);
+	// one of them saved while linked: the journal's own content, the others' copies stay
+	tick(true);
+	assert(sjTakesSaves());
+	assert(wr(P[0], pattern(100, 50)));
+	check(1);
+	for (int i = 0; i < 3000; i++) {
+		assert(wr("/cfg.bin", pattern(300, i)));
+		tick(true);
+	}
+	check(1);
+	reboot();
+	assert(rd(P[0]) == pattern(100, 50));
+	check(1);
+	tick(false, 400);
+	check(1);
+	assert(sjReadBackup(P[0], t, sizeof t) == 100 && !memcmp(t, pattern(100, 50).data(), 100));
+}
+
 // The kept copy of bonds.bin: never in force (sjRead stays -1, no write-back), there after every way the file goes
 // back to LittleFS, and whole at every point of a power loss.
 static void bondsBackup()
@@ -486,6 +525,7 @@ static void bondsBackup()
 int main()
 {
 	bondsBackup();
+	everyPairingKept();
 	const char *CFG = "/cfg.bin", *PS = "/profset.bin";
 	bondSlots();
 	// no controller linked: the journal stays out of the way, LittleFS takes the file
@@ -631,7 +671,7 @@ int main()
 	assert(sjRead(CFG, tmp, sizeof tmp) == -1);
 	// files the journal does not handle always go to LittleFS
 	tick(true);
-	assert(!sjWrite("/jc2_bonds.bin", tmp, 4));
+	assert(!sjWrite("/rsttag", tmp, 4));
 
 	allFiles();
 	legacy();
@@ -641,17 +681,16 @@ int main()
 '''
 # Every journaled file must be read through storageReadFile and written through storageWriteFile: a direct
 # LittleFS open would miss what the journal holds (a read) or stall play with a page erase (a write). Only these
-# files open LittleFS themselves: storage.cpp (the base), the recovery build's reset tag (boot only) and the
-# Joy-Con 2 BLE bond, which is written once no Joy-Con link is up.
+# files open LittleFS themselves: storage.cpp (the base) and the recovery build's reset tag (boot only).
 import re
-direct_ok = {'storage.cpp', 'config.cpp', 'mode_joycon2_ble.cpp'}
+direct_ok = {'storage.cpp', 'config.cpp'}
 for src in sorted((r / 'OpenPuck').glob('*.cpp')):
 	text = src.read_text()
 	if src.name not in direct_ok:
 		assert not re.search(r'FILE_O_(READ|WRITE)|InternalFS\.remove', text), \
 			f'{src.name} opens LittleFS directly; use storageReadFile / storageWriteFile'
 journaled = re.findall(r'\{ "(/[\w.]+)", SJ_CAP_\w+ \}', (r / 'OpenPuck/settings_journal.cpp').read_text())
-assert len(journaled) == 19, journaled
+assert len(journaled) == 22, journaled
 
 with tempfile.TemporaryDirectory() as td:
 	p = Path(td) / 'test.cpp'
@@ -660,5 +699,5 @@ with tempfile.TemporaryDirectory() as td:
 			'-fsanitize=address,undefined', '-I' + str(r / 'OpenPuck'), str(p),
 			str(r / 'OpenPuck/settings_journal.cpp'), '-o', td + '/t'], check=True)
 	subprocess.run([td + '/t'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
-print('Settings journal: 19 files in 2x16 KB banks, patch/full records, compaction, power loss at every write, '
+print('Settings journal: 22 files in 2x16 KB banks, patch/full records, compaction, power loss at every write, '
       'idle write-back (TRIM), kept copy of the pairings, update prep, factory erase, window bounds, v1 and v2 layout migration')

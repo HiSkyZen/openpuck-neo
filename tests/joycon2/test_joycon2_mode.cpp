@@ -650,7 +650,11 @@ static void test_vendored_libjoycon2_integration(void)
 	assert(jc2_is_started(&dev));
 	jc2_start_pairing(&dev, true, 200u);
 	jc2_poll(&dev, 300u);
-	assert(store.save_calls >= 1);
+	// pairing anew saves nothing until a console has paired
+	assert(store.save_calls == 0);
+	jc2_forget(&dev, 400u);
+	jc2_poll(&dev, 500u);
+	assert(store.save_calls == 1 && !store.saved.has_host);
 
 	jc2_status_t st;
 	jc2_get_status(&dev, &st);

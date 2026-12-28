@@ -28,6 +28,8 @@ uint32_t ns2HostButtons(uint8_t slot, uint32_t raw);
 // Switch 2 "Change Grip/Order" registration.
 void jc2TriggerPairing(bool clear_bonds);
 void jc2PulseGripLR(uint32_t duration_ms);
+// Save a pairing made in the last moments, before a reset.
+void jc2SaveNow();
 
 // Handle Joy-Con 2 serial console commands (JC2_STATUS, JC2_PAIR).
 bool jc2HandleConsoleCmd(const char *line);

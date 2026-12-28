@@ -65,17 +65,18 @@ uint16_t ns2BleInput(Ns2BleState *s, uint16_t handle, const jc2_input_t *in,
 	return NS2_REPORT_LEN;
 }
 
-void ns2BleRestoreBond(Ns2BleState *s, const jc2_bond_t *bond, uint8_t side)
+void ns2BleSetIdentity(Ns2BleState *s, const uint8_t mac[6],
+		       const jc2_bond_t *bond, uint8_t side)
 {
 	side &= 1u;
-	if (bond->has_host) {
+	memcpy(s->dev.addr, mac, 6);
+	s->dev.bondNew = false;
+	s->dev.hasHost = bond->has_host != 0;
+	if (s->dev.hasHost)
 		memcpy(s->dev.hostAddr, bond->host_addr, 6);
-		s->dev.hasHost = true;
-	}
-	if (bond->has_ltk[side]) {
+	s->dev.hasLtk = bond->has_ltk[side] != 0;
+	if (s->dev.hasLtk)
 		memcpy(s->dev.ltk, bond->ltk[side], 16);
-		s->dev.hasLtk = true;
-	}
 }
 
 int ns2BleGcRumble(const uint8_t *data, uint16_t len)

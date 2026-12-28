@@ -29,9 +29,10 @@ uint16_t ns2BleCommand(Ns2BleState *s, uint8_t side, const uint8_t *cmd,
 uint16_t ns2BleInput(Ns2BleState *s, uint16_t handle, const jc2_input_t *in,
 		     uint8_t *out, uint16_t maxLen, uint32_t nowUs);
 
-// A known console's address and LTK (from the bond file) for 15/02 and
-// 18/07 after a reboot.
-void ns2BleRestoreBond(Ns2BleState *s, const jc2_bond_t *bond, uint8_t side);
+// The controller's own address and the console's address and link key, from the bond: at start, and whenever pairing
+// anew changes them. The console stores the address 15/01 answers, so it must be the advertised one.
+void ns2BleSetIdentity(Ns2BleState *s, const uint8_t mac[6],
+		       const jc2_bond_t *bond, uint8_t side);
 
 // Bluetooth rumble writes carry 0x00 where USB has the report ID: decode
 // them with ns2_proto's USB decoders. GameCube: 1 run, 0 stop, -1 not rumble.

@@ -236,9 +236,9 @@ static const struct {
 	{ "/swimucal3.bin", "/swcal.tmp", SJ_CAP_SWCAL },
 	{ "/elite2.bin", "/elite2.tmp", SJ_CAP_ELITE2 },
 	{ "/p5cap.bin", "/p5cap.tmp", SJ_CAP_P5CAP },
-	{ "/jc2_bonds.bin", "/jc2.tmp", 48 },
-	{ "/ns2p_bond.bin", "/ns2p.tmp", 48 },
-	{ "/ns2g_bond.bin", "/ns2g.tmp", 48 },
+	{ "/jc2_bonds.bin", "/jc2.tmp", SJ_CAP_NS2BOND },
+	{ "/ns2p_bond.bin", "/ns2p.tmp", SJ_CAP_NS2BOND },
+	{ "/ns2g_bond.bin", "/ns2g.tmp", SJ_CAP_NS2BOND },
 	{ "/rsttag", "/rsttag.tmp", 8 },
 };
 #define BONDS "/bonds.bin"

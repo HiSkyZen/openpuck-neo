@@ -21,8 +21,8 @@ Protocol notes and Switch 2 Joy-Con 2 BLE / GATT / report documentation live in
 
 ## Integration contract
 
-- OpenPuck instantiates a single static `jc2_device_t` and injects LittleFS
-  bond persistence (`/jc2_bonds.bin`) via `jc2_callbacks_t`.
+- OpenPuck instantiates a static `jc2_device_t` and injects bond persistence
+  (`ns2_bonds.cpp`, one file per controller type) via `jc2_callbacks_t`.
 - `jc2_ll_nrf52.c` owns `RADIO_IRQHandler`, `TIMER0_IRQHandler`, and
   `SWI0_EGU0_IRQHandler` while Joy-Con 2 BLE mode is active and exposes
   `jc2_ll_acquire_gap()` / `jc2_ll_remaining_gap_us()` / `jc2_ll_release_gap()`
@@ -103,5 +103,27 @@ Modes 17 and 27 run the same stack as another Switch 2 controller:
 The Joy-Con 2 pair (profile 0) behaves exactly as before
 (tests/ns2_ble checks its PIDs and UUIDs; tests/joycon2 is unchanged).
 
-OpenPuck fills them from `OpenPuck/jc2_motion.cpp` (live gyro/accel and the
+## Local patch: bonds that last, and console wake (OpenPuck-Neo, 2026-12-28)
+
+- `joycon2.c` `flush_pending_bond`: a changed bond is saved 500 ms after the
+  pairing exchange, with the link up. Upstream waited for 2 s of steady input
+  from every side, so a pairing the puck was unplugged after was lost.
+- `joycon2.c` `jc2_start_pairing(clear)`: the old bond is kept
+  (`jc2_device_t.kept_bond`) and stays the stored one until a console pairs;
+  it returns after 120 s without one, or with `jc2_cancel_pairing`. Upstream
+  saved the wiped bond at once. `jc2_forget` deletes for good, `jc2_save_now`
+  saves before a reset. `jc2_status_t` gains `pairing`, `pairing_kept`,
+  `pairing_left_s`, `wake_armed`.
+- `joycon2.c` `ll_cb_on_connected`: a peer that connects replaces the stored
+  console address only while there is no link key. `jc2_init`: a bond that did
+  not load is not overwritten with an empty one.
+- `jc2_types.h` `jc2_ext_cbs_t.on_identity`: tells the Pro Controller 2 /
+  GameCube glue the new address and bond when pairing anew changes them.
+- `joycon2.c` `grip_pulse_mask`: L + R for those two profiles (they have no
+  rail buttons), and only after pairing anew.
+- `jc2_proto.c` `jc2_proto_adv_set_wake`, `joycon2.c` `jc2_request_wake` /
+  `jc2_halt`: the wake byte in the advertisement and the end of a wake
+  excursion, after the same delta in upstream OpenPuck (MIT).
+
+OpenPuck fills the motion fields from `OpenPuck/jc2_motion.cpp` (live gyro/accel and the
 mouse pose lock, docs/JOYCON2_BLE_MODE.md).

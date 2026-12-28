@@ -2,7 +2,8 @@
 // panel settings (cfg.bin, profset.bin, imptone.bin, btnmap.bin, the three binds files, the Lizard maps,
 // swprocfg.bin), the
 // pairings (bonds.bin), the detected host (host.bin), and what a console writes (the Switch's motion calibration
-// swimucal0..3.bin, the Elite 2 on-controller profiles elite2.bin, the PS5 auth capture p5cap.bin).
+// swimucal0..3.bin, the Elite 2 on-controller profiles elite2.bin, the PS5 auth capture p5cap.bin), and the Switch 2
+// pairings of the Bluetooth modes (ns2_bonds.h).
 //
 // Why: a LittleFS save writes the core's 4 KB flash cache page back about six times (each an ~85 ms page erase +
 // program with the CPU stopped), so changing one setting froze loop() -- and with it the controller poll -- for
@@ -26,10 +27,10 @@
 // written back to LittleFS and the journal starts empty, so a downgrade to firmware without the journal still
 // finds current settings.
 //
-// The pairings are the exception: the journal keeps a copy of bonds.bin when it hands the file back to LittleFS (a
+// The pairings are the exception: the journal keeps a copy of bonds.bin and of the Switch 2 pairings when it hands the file back to LittleFS (a
 // FULL record followed by a BASE one). A save that loses power while LittleFS rewrites a flash page can take the
 // directory with it, and the pairings are the part that costs the most to lose. The copy is only used when the file is
-// missing or damaged (loadBonds).
+// missing or damaged (loadBonds, ns2BondLoad).
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -58,6 +59,8 @@
 #define SJ_CAP_P5CAP 432u
 // the impulse trigger tones: 3 profiles x 17 bytes + 6
 #define SJ_CAP_IMPTONE 60u
+// a Switch 2 pairing (ns2_bonds.h): the 48-byte record + crc32
+#define SJ_CAP_NS2BOND 52u
 
 // Scan the journal. Call once after storageBegin(), before any settings file is read.
 void sjBegin();
@@ -70,7 +73,10 @@ bool sjWrite(const char *path, const uint8_t *data, size_t len);
 int sjReadBackup(const char *path, uint8_t *buf, size_t max);
 // LittleFS now holds this content: refresh the kept copy (no-op for a file without one, or an unchanged one).
 void sjKeepBackup(const char *path, const uint8_t *data, size_t len);
-// Loop. linkUp = a controller is linked: saves go to the journal and the spare bank is erased in 2 ms steps.
+// True while a save of a journaled file is appended to the journal. False = it would go to LittleFS, whose page erase
+// stops the CPU long enough to drop a Bluetooth link.
+bool sjTakesSaves();
+// Loop. linkUp = a controller (or a console over Bluetooth) is linked: saves go to the journal and the spare bank is erased in 2 ms steps.
 // Without one, saves go straight to LittleFS (a CPU stop costs nothing then) and the journal is written back
 // and its spare erased right away -- the idle cleanup.
 void sjTask(uint32_t nowMs, bool linkUp);

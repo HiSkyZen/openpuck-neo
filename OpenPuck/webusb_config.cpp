@@ -30,6 +30,7 @@
 #include "usb_mount.h" // modeSwitchReboot()
 #include "profset_fw.h"
 #include "impulse_tone_fw.h"
+#include "mode_joycon2_ble.h" // jc2Usb*, jc2SaveNow
 #include <Arduino.h>
 #include <string.h>
 
@@ -136,13 +137,6 @@ static void bindsPostAck(uint8_t op, bool ok)
 	g_bindsAckLast = bindsFwProfileByte();
 	g_bindsAckPend = true;
 }
-// JC2 (Joy-Con 2, mode 14) contract hooks, implemented in mode_joycon2_ble.cpp. No weak fallbacks:
-// if that file ever drops out of the build, the link must fail, not silently answer nothing
-// while the caps still advertise the interface (audit #2, finding 11).
-extern void jc2UsbPairingTrigger(uint8_t cmd);
-extern bool jc2UsbStatusFrame(uint8_t out[9]);
-extern uint8_t jc2UsbStatusNibble(void);
-
 // Capability bitmaps for the v31 blob tail. Each bit advertises one consolidated mode ID (13..16) so the
 // panel exposes only modes this build actually implements; a wave that lands a mode flips its bit here.
 // Bit 7 stays 0 while mode 16 is only reserved. Bits 0..3 of WB_CAP stay reserved 0.
@@ -1196,6 +1190,7 @@ static void settingsPrepareUpdate()
 {
 	btnmapFlush();
 	cfgSaveFlush();
+	jc2SaveNow();
 	(void)sjPrepareUpdate();
 }
 

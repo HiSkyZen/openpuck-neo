@@ -12,6 +12,8 @@
 #define JC2_ADV_ALT_PAIR_MS 2200u
 #define JC2_ADV_ALT_RECONN_MS 1100u
 #define JC2_BOND_FLUSH_GAP_US 1500u
+/* OpenPuck-Neo local patch: a save waits until the pairing exchange is over */
+#define JC2_BOND_SETTLE_MS 500u
 
 static bool is_side_enabled(const jc2_device_t *dev, uint8_t side)
 {
@@ -42,6 +44,9 @@ static bool all_enabled_have_ltk(const jc2_device_t *dev)
 
 static uint32_t grip_pulse_mask(const jc2_device_t *dev)
 {
+	/* OpenPuck-Neo local patch: the other profiles have no rail buttons */
+	if (jc2_profile_get() != JC2_PROFILE_JOYCON)
+		return JC2_BTN_L | JC2_BTN_R;
 	if (dev->cfg.mode == JC2_MODE_RIGHT_ONLY)
 		return JC2_BTN_R_SL | JC2_BTN_R_SR;
 	if (dev->cfg.mode == JC2_MODE_LEFT_ONLY)
@@ -98,6 +103,8 @@ static void start_adv_for_side(jc2_device_t *dev, uint8_t side, uint32_t now_ms)
 	dev->adv_switch_ms = now_ms;
 	jc2_proto_build_adv(&dev->proto, side, dev->adv_use_reconnect[side],
 			    adv31, srsp, &srsp_len);
+	if (dev->wake_pending)
+		jc2_proto_adv_set_wake(adv31, true);
 	jc2_ll_start_adv(side, adv31, sizeof(adv31), srsp, srsp_len);
 }
 
@@ -120,8 +127,14 @@ static void ll_cb_on_connected(uint8_t side, const uint8_t peer_addr[6],
 	if (!dev)
 		return;
 	side &= 1u;
-	memcpy(dev->proto.bond.host_addr, peer_addr, 6);
-	dev->proto.bond.has_host = 1u;
+	/*
+	 * OpenPuck-Neo local patch: only before there is a bond. Anything may
+	 * connect; it must not replace the console the link keys belong to.
+	 */
+	if (!dev->proto.bond.has_ltk[0] && !dev->proto.bond.has_ltk[1]) {
+		memcpy(dev->proto.bond.host_addr, peer_addr, 6);
+		dev->proto.bond.has_host = 1u;
+	}
 	if (dev->proto.bond.has_ltk[side])
 		dev->adv_use_reconnect[side] = true;
 	dev->proto.side_stream_ready[side] = false;
@@ -255,12 +268,20 @@ static void ll_cb_on_att_write(uint8_t side, uint16_t handle,
 	dev->last_cmd_ms[side] = dev->last_poll_ms ? dev->last_poll_ms : 1u;
 	if (eff.bond_updated) {
 		dev->adv_use_reconnect[side] = true;
+		dev->have_kept = false;
+		dev->bond_dirty_ms = dev->last_poll_ms;
 		dev->bond_dirty = true;
 	}
 	if (eff.led_updated)
 		push_cb_evt(dev, JC2_CB_EVT_PLAYER_LED, side, eff.led_mask,
 			    NULL);
-	if (eff.stream_started && dev->grip_pulse_end_ms <= dev->last_poll_ms) {
+	/*
+	 * OpenPuck-Neo local patch: a single controller presses L + R only for
+	 * Change Grip/Order, not each time the console takes it back
+	 */
+	if (eff.stream_started &&
+	    (jc2_profile_get() == JC2_PROFILE_JOYCON || dev->fresh_sync_pair) &&
+	    dev->grip_pulse_end_ms <= dev->last_poll_ms) {
 		dev->grip_pulse_start_ms = dev->last_poll_ms + 1200u;
 		dev->grip_pulse_end_ms = dev->last_poll_ms + 1900u;
 	}
@@ -453,7 +474,11 @@ void jc2_init(jc2_device_t *dev, const jc2_config_t *cfg)
 		dev->proto.bond.has_ltk[JC2_SIDE_RIGHT] = 0u;
 		dev->proto.bond.has_ltk[JC2_SIDE_LEFT] = 0u;
 		dev->proto.bond.has_host = 0u;
-		dev->bond_dirty = true;
+		/*
+		 * OpenPuck-Neo local patch: not saved. An empty bond is what a
+		 * missing one reads as, and a file that failed to load once
+		 * must not be overwritten.
+		 */
 	}
 
 	dev->adv_use_reconnect[JC2_SIDE_RIGHT] =
@@ -491,6 +516,31 @@ void jc2_start(jc2_device_t *dev, uint32_t now_ms)
 	start_adv_for_side(dev, primary_adv_side(dev), dev->last_poll_ms);
 }
 
+static void bump_epoch(jc2_device_t *dev)
+{
+#if JC2_DEFAULT_MAC_EPOCH > 0u
+	if (dev->proto.bond.mac_epoch < JC2_DEFAULT_MAC_EPOCH)
+		dev->proto.bond.mac_epoch = JC2_DEFAULT_MAC_EPOCH;
+	else
+		dev->proto.bond.mac_epoch++;
+	if (dev->proto.bond.mac_epoch < JC2_DEFAULT_MAC_EPOCH)
+		dev->proto.bond.mac_epoch = JC2_DEFAULT_MAC_EPOCH;
+#else
+	dev->proto.bond.mac_epoch++;
+#endif
+}
+
+/* The address follows the bond's epoch, everywhere it is kept. */
+static void apply_identity(jc2_device_t *dev)
+{
+	jc2_proto_apply_mac_epoch(&dev->proto);
+	jc2_ll_set_mac(JC2_SIDE_RIGHT, dev->proto.mac[JC2_SIDE_RIGHT]);
+	jc2_ll_set_mac(JC2_SIDE_LEFT, dev->proto.mac[JC2_SIDE_LEFT]);
+	if (dev->cfg.ext.on_identity)
+		dev->cfg.ext.on_identity(dev->proto.mac[JC2_SIDE_RIGHT],
+					 &dev->proto.bond, dev->cfg.user_ctx);
+}
+
 void jc2_start_pairing(jc2_device_t *dev, bool clear_bonds, uint32_t now_ms)
 {
 	uint32_t bh;
@@ -521,23 +571,23 @@ void jc2_start_pairing(jc2_device_t *dev, bool clear_bonds, uint32_t now_ms)
 		dev->fresh_sync_pair = true;
 		dev->adv_use_reconnect[0] = false;
 		dev->adv_use_reconnect[1] = false;
-#if JC2_DEFAULT_MAC_EPOCH > 0u
-		if (dev->proto.bond.mac_epoch < JC2_DEFAULT_MAC_EPOCH)
-			dev->proto.bond.mac_epoch = JC2_DEFAULT_MAC_EPOCH;
-		else
-			dev->proto.bond.mac_epoch++;
-		if (dev->proto.bond.mac_epoch < JC2_DEFAULT_MAC_EPOCH)
-			dev->proto.bond.mac_epoch = JC2_DEFAULT_MAC_EPOCH;
-#else
-		dev->proto.bond.mac_epoch++;
-#endif
+		/* OpenPuck-Neo local patch: see kept_bond */
+		jc2_save_now(dev);
+		if (!dev->have_kept && dev->proto.bond.has_host &&
+		    (dev->proto.bond.has_ltk[0] ||
+		     dev->proto.bond.has_ltk[1])) {
+			dev->kept_bond = dev->proto.bond;
+			dev->have_kept = true;
+		}
+		dev->pair_start_ms = dev->last_poll_ms;
+		dev->wake_pending = false;
+		bump_epoch(dev);
 		dev->proto.bond.has_ltk[0] = 0u;
 		dev->proto.bond.has_ltk[1] = 0u;
 		dev->proto.bond.has_host = 0u;
-		jc2_proto_apply_mac_epoch(&dev->proto);
-		jc2_ll_set_mac(JC2_SIDE_RIGHT, dev->proto.mac[JC2_SIDE_RIGHT]);
-		jc2_ll_set_mac(JC2_SIDE_LEFT, dev->proto.mac[JC2_SIDE_LEFT]);
-		dev->bond_dirty = true;
+		/* nothing to save until a console pairs */
+		dev->bond_dirty = false;
+		apply_identity(dev);
 	} else {
 		dev->fresh_sync_pair = !all_enabled_have_ltk(dev);
 		dev->adv_use_reconnect[0] = (dev->proto.bond.has_ltk[0] &&
@@ -547,6 +597,81 @@ void jc2_start_pairing(jc2_device_t *dev, bool clear_bonds, uint32_t now_ms)
 	}
 	jc2_ll_unlock_bottom_half(bh);
 	start_adv_for_side(dev, primary_adv_side(dev), dev->last_poll_ms);
+}
+
+bool jc2_cancel_pairing(jc2_device_t *dev, uint32_t now_ms)
+{
+	uint32_t bh;
+
+	if (!dev || !dev->started || !dev->have_kept)
+		return false;
+	bh = jc2_ll_lock_bottom_half();
+	/* a console may have paired just now */
+	if (!dev->have_kept) {
+		jc2_ll_unlock_bottom_half(bh);
+		return false;
+	}
+	dev->proto.bond = dev->kept_bond;
+	dev->have_kept = false;
+	dev->bond_dirty = false;
+	apply_identity(dev);
+	jc2_ll_unlock_bottom_half(bh);
+	jc2_start_pairing(dev, false, now_ms);
+	return true;
+}
+
+void jc2_forget(jc2_device_t *dev, uint32_t now_ms)
+{
+	if (!dev)
+		return;
+	jc2_start_pairing(dev, true, now_ms);
+	dev->have_kept = false;
+	/* saved, so a reboot does not return to an address the console knows */
+	dev->bond_dirty_ms = dev->last_poll_ms;
+	dev->bond_dirty = true;
+}
+
+void jc2_save_now(jc2_device_t *dev)
+{
+	if (!dev || !dev->bond_dirty || !dev->cfg.cbs.save_bond)
+		return;
+	if (dev->cfg.cbs.save_bond(&dev->proto.bond, dev->cfg.user_ctx))
+		dev->bond_dirty = false;
+}
+
+void jc2_request_wake(jc2_device_t *dev, bool on, uint32_t now_ms)
+{
+	uint32_t bh;
+
+	if (!dev)
+		return;
+	if (on && !(dev->proto.bond.has_host && (dev->proto.bond.has_ltk[0] ||
+						 dev->proto.bond.has_ltk[1])))
+		return;
+	dev->wake_pending = on;
+	if (!dev->started || dev->halted || !jc2_ll_is_advertising())
+		return;
+	bh = jc2_ll_lock_bottom_half();
+	/* a connection made just now ended the advertisement */
+	if (jc2_ll_is_advertising())
+		start_adv_for_side(dev, jc2_ll_adv_side(),
+				   now_ms ? now_ms : 1u);
+	jc2_ll_unlock_bottom_half(bh);
+}
+
+void jc2_halt(jc2_device_t *dev)
+{
+	if (!dev)
+		return;
+	dev->halted = true;
+	dev->wake_pending = false;
+	if (!dev->started)
+		return;
+	jc2_ll_stop_adv();
+	if (jc2_ll_is_connected(JC2_SIDE_RIGHT))
+		jc2_ll_disconnect(JC2_SIDE_RIGHT, 0x13u);
+	if (jc2_ll_is_connected(JC2_SIDE_LEFT))
+		jc2_ll_disconnect(JC2_SIDE_LEFT, 0x13u);
 }
 
 void jc2_pulse_grip_lr(jc2_device_t *dev, uint32_t now_ms, uint32_t duration_ms)
@@ -773,7 +898,6 @@ static void drain_pending_callbacks(jc2_device_t *dev)
 static void flush_pending_bond(jc2_device_t *dev, uint32_t now)
 {
 	bool any_conn;
-	bool steady_stream;
 	uint32_t min_gap;
 
 	if (!dev->bond_dirty || !dev->cfg.cbs.save_bond)
@@ -781,9 +905,12 @@ static void flush_pending_bond(jc2_device_t *dev, uint32_t now)
 
 	any_conn = jc2_ll_is_connected(JC2_SIDE_RIGHT) ||
 		   jc2_ll_is_connected(JC2_SIDE_LEFT);
-	steady_stream = dev->game_ready && dev->game_ready_ms != 0u &&
-			(uint32_t)(now - dev->game_ready_ms) >= 2000u;
-	if (any_conn && !steady_stream)
+	/*
+	 * OpenPuck-Neo local patch: upstream waited for 2 s of steady input
+	 * from every side, so a pairing left before that was lost.
+	 */
+	if (any_conn &&
+	    (uint32_t)(now - dev->bond_dirty_ms) < JC2_BOND_SETTLE_MS)
 		return;
 
 	/*
@@ -822,6 +949,16 @@ void jc2_poll(jc2_device_t *dev, uint32_t now_ms)
 	dev->last_poll_ms = now;
 	jc2_ll_poll();
 	drain_pending_callbacks(dev);
+	/* OpenPuck-Neo local patches */
+	if (dev->halted) {
+		flush_pending_bond(dev, now);
+		return;
+	}
+	if (dev->have_kept &&
+	    (uint32_t)(now - dev->pair_start_ms) >= JC2_PAIR_KEEP_MS &&
+	    !jc2_ll_is_connected(JC2_SIDE_RIGHT) &&
+	    !jc2_ll_is_connected(JC2_SIDE_LEFT))
+		(void)jc2_cancel_pairing(dev, now);
 	update_adv_fsm(dev, now);
 	flush_pending_bond(dev, now);
 }
@@ -852,6 +989,19 @@ void jc2_get_status(const jc2_device_t *dev, jc2_status_t *out)
 	out->game_ready = dev->game_ready;
 	out->adv_side = jc2_ll_adv_side();
 	out->mac_epoch = dev->proto.bond.mac_epoch;
+	out->pairing = dev->started && !dev->halted &&
+		       !dev->proto.bond.has_ltk[0] &&
+		       !dev->proto.bond.has_ltk[1];
+	out->pairing_kept = dev->have_kept;
+	if (dev->have_kept) {
+		uint32_t t = dev->last_poll_ms - dev->pair_start_ms;
+
+		out->pairing_left_s =
+			t < JC2_PAIR_KEEP_MS ?
+				(uint16_t)((JC2_PAIR_KEEP_MS - t) / 1000u) :
+				0u;
+	}
+	out->wake_armed = dev->wake_pending;
 	out->last_cmd_id = dev->proto.last_cmd_id;
 	out->last_sub_id = dev->proto.last_sub_id;
 	out->cmd_count = dev->proto.cmd_count;

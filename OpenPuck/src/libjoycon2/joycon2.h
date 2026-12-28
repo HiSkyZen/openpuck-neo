@@ -19,6 +19,8 @@ extern "C" {
 /* Power-of-two callback event ring depth for thread-safe jc2_poll() draining. */
 #define JC2_CB_EVT_Q_DEPTH 16u
 #define JC2_RUMBLE_MAX_LEN 64u
+/* OpenPuck-Neo local patch: how long pairing anew keeps the old bond */
+#define JC2_PAIR_KEEP_MS 120000u
 
 #define JC2_CB_EVT_CONNECTED 1u
 #define JC2_CB_EVT_DISCONNECTED 2u
@@ -54,6 +56,19 @@ typedef struct {
 	bool both_ready_fired;
 	bool fresh_sync_pair;
 	volatile bool bond_dirty;
+	/* OpenPuck-Neo local patches (NOTICE.md) from here to adv_use_reconnect */
+	uint32_t bond_dirty_ms;
+	/*
+	 * Pairing anew: the bond it replaces, until a console has paired with
+	 * the new address. Without one within JC2_PAIR_KEEP_MS it comes back.
+	 */
+	jc2_bond_t kept_bond;
+	bool have_kept;
+	uint32_t pair_start_ms;
+	/* 0x81 in every advertisement: asks a sleeping console to wake */
+	bool wake_pending;
+	/* no advertising any more; jc2_poll only drains events */
+	bool halted;
 	bool adv_use_reconnect[JC2_MAX_LINKS];
 	uint32_t adv_switch_ms;
 	uint32_t conn_ms[JC2_MAX_LINKS];
@@ -81,8 +96,36 @@ void jc2_init(jc2_device_t *dev, const jc2_config_t *cfg);
 /* Start BLE Link Layer and begin advertising/reconnecting enabled side(s). */
 void jc2_start(jc2_device_t *dev, uint32_t now_ms);
 
-/* Disconnect active links, optionally rotate MAC epoch & wipe bonds, and advertise. */
+/*
+ * Disconnect active links, optionally rotate MAC epoch & wipe bonds, and advertise.
+ * OpenPuck-Neo local patch: the wiped bond is not saved as such; the old one
+ * stays stored until the new pairing is made, and returns if none is.
+ */
 void jc2_start_pairing(jc2_device_t *dev, bool clear_bonds, uint32_t now_ms);
+
+/* OpenPuck-Neo local patches: */
+
+/* Give up pairing anew: back to the bond it was to replace. False = none. */
+bool jc2_cancel_pairing(jc2_device_t *dev, uint32_t now_ms);
+
+/* Delete the bond for good and advertise for pairing under a new address. */
+void jc2_forget(jc2_device_t *dev, uint32_t now_ms);
+
+/* A bond change is not saved yet: hand it to save_bond now (before a reset). */
+void jc2_save_now(jc2_device_t *dev);
+
+/*
+ * Arm (or take off) the wake byte in the advertisement, also in one already
+ * on the air. For a moment only: with it standing, the console would wake
+ * again as soon as it sleeps. Ignored without a bond.
+ */
+void jc2_request_wake(jc2_device_t *dev, bool on, uint32_t now_ms);
+
+/*
+ * Stop advertising and drop the links, for good until jc2_init(): the radio
+ * can go back to another protocol once nothing is connected.
+ */
+void jc2_halt(jc2_device_t *dev);
 
 /*
  * Pulse virtual grip registration buttons for Switch 2 "Change Grip/Order"

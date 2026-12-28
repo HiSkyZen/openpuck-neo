@@ -228,6 +228,7 @@ typedef struct {
  *    LTK) and reports what changed in eff. Returns the reply length.
  *  - build_input fills a notification / read of handle 0x000A (common 0x05)
  *    or 0x000E (native 0x09 / 0x0A) from in. Returns the length, 0 = none.
+ *  - on_identity runs in task context with the bottom half locked.
  */
 typedef struct {
 	bool bond_updated;
@@ -243,6 +244,9 @@ typedef struct {
 	uint16_t (*build_input)(uint8_t side, uint16_t handle,
 				const jc2_input_t *in, uint8_t *out,
 				uint16_t max_len, void *user_ctx);
+	/* the side's address or bond changed (pairing anew, or back) */
+	void (*on_identity)(const uint8_t mac_le[6], const jc2_bond_t *bond,
+			    void *user_ctx);
 } jc2_ext_cbs_t;
 
 typedef struct {
@@ -304,6 +308,11 @@ typedef struct {
 	bool game_ready;
 	uint8_t adv_side;
 	uint8_t mac_epoch;
+	/* OpenPuck-Neo local patch: see joycon2.h */
+	bool pairing;
+	bool pairing_kept;
+	uint16_t pairing_left_s;
+	bool wake_armed;
 	uint8_t last_cmd_id;
 	uint8_t last_sub_id;
 	uint32_t cmd_count;
