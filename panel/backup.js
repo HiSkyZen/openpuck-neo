@@ -162,7 +162,7 @@ export async function importBackup(file){
      (hc.xbsxProfiles!==undefined && !profOk(hc.xbsxProfiles)) ||
      (hc.gcProfiles!==undefined && !profOk(hc.gcProfiles)) ||
      (hc.profileSettings!==undefined && !(Array.isArray(hc.profileSettings) && hc.profileSettings.length<=8 &&
-       hc.profileSettings.every(k=>Array.isArray(k) && k.length<=3 && k.every(r=>Array.isArray(r) && r.length<=64 && r.every(byte))))) ||
+       hc.profileSettings.every(k=>Array.isArray(k) && k.length<=3 && k.every(r=>Array.isArray(r) && r.length<=255 && r.every(byte))))) ||
      (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
