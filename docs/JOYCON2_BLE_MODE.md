@@ -116,11 +116,17 @@ hardware. See [VERIFICATION.md](VERIFICATION.md).
 - `PS_MOUSE` is **6** here, not 3 (3 is `PS_DPAD_TOUCH` on the consolidated
   table). All pad-mouse comparisons use the `PS_MOUSE` symbol; the only
   hardcoded literals were the host-test asserts, updated to 6.
-- `save_bond_fs` no longer touches LittleFS while a Joy-Con 2 link is
-  connected: the remove+rewrite can trigger a ~85 ms 4 KB page erase inside
-  the 1500 us coex gap, which would break BLE supervision (audit risk 1).
-  The bond is stashed in RAM and flushed on disconnect / from `task()` when
-  no link is up, keeping it durable across reboot.
+- Bond saving (`ns2_bonds.cpp`, `ns2_ble_dev.cpp`) never writes LittleFS
+  while a Bluetooth link is up (audit risk 1: a ~85 ms 4 KB page erase inside
+  the 1500 us coex gap would break BLE supervision). Each controller type has
+  its own CRC-checked file (`jc2_bonds.bin`, `ns2p_bond.bin`,
+  `ns2g_bond.bin`) saved through the settings journal about 0.5 s after
+  pairing completes while the link is still up, and before a mode switch,
+  reboot, or bootloader command. The journal keeps a `FULL` copy of each
+  file, restored if the file is missing or damaged. Pairing anew keeps the
+  saved pairing until a console completes the new one (reverting after 120 s,
+  on cancel, or on reboot), and a console connecting without pairing no
+  longer replaces the saved host.
 - The `rfConnFlushRelay` → `hapticPopRelayFrame`/`hapticPopRelayPayload`
   extraction was re-done against the evolved ripps relay ring (PCM retries,
   `requeued` out-param); framing bytes are unchanged.

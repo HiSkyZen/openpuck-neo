@@ -952,10 +952,10 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 |---|---|---|
 | `p[252]` | `WB_CAP` | bit0..3 reserved 0; bit4 = mode 13 exists, bit5 = mode 14 exists, bit6 = mode 15 exists, bit7 = 0 (mode 16 reserved) (13/14/15 advertised by this build) |
 | `p[253]` | `WB_CAP2` | bit0 = JC2 (Joy-Con 2 USB interface, ops `0x40`/`0x41`) present (the Bluetooth modes 14, 17, 27 only); bit1 = advanced settings (fields `170..186`, op `0x45`, frame `0xBC`, section 10.3); bit2 = Joy-Con 2 mapping profiles (type `5` in ops `0x2C`-`0x33`, section 6); bit3 = hitch/quality readout (ops `0x43`/`0x44`, frame `0xBB`); bit4 = Joy-Con 2 mode's own settings (ops `0x46`/`0x47`, frame `0xBD`, section 10.4); bit5 = the analog pressure source can be the trackpads (fields `165`/`168` value `2`); bit6 = per-profile settings and binds (ops `0x48`/`0x49`, frame `0xBE`, op `0x4A`, section 10.5); bit7 = the profile switch's own modifier and pulse (op `0x4B`, frame `0xB0` gesture bytes 4/5) |
-| `p[254]` | mode lockout guard | JS `p[252]`: bit 7 = guard present in firmware (`persistLocksOut()` in `config.h`), bits 0..1 = `g_persistGuard` reason it last turned "Remember last mode" off (`0` none, `1` mode switch, `2` boot, `3` settings write). `0` on older firmware |
+| `p[254]` | mode lockout guard / wake | JS `p[252]`: bit 7 = guard present in firmware (`persistLocksOut()` in `config.h`), bits 0..1 = `g_persistGuard` reason it last turned "Remember last mode" off (`0` none, `1` mode switch, `2` boot, `3` settings write), bit 2 = Switch 2 console wake enabled (field `236`, `WB_CAP4` bit6). `0` on older firmware |
 | `p[255]` | DirectInput trackpads | JS `p[253]`: bit 7 = fields `234` / `235` present in firmware, bit 0 = center on finger lift (`234`), bit 1 = center on click (`235`) (`g_diPadFlags`). 0 on older firmware |
 | `p[256]` | JC2 status | `jc2UsbStatusNibble()`: bit0 connL, bit1 connR, bit2 pairing, bit3 secured (0 outside mode 14) |
-| `p[257]` | `WB_CAP4` | was the reserved mode LED field (written 0 before). bit0 = modes 17, 18, 19, 26, 27 (Switch 2 Pro Controller Bluetooth / USB, GameCube adapter, NSO GameCube USB / Bluetooth); bit1 = the GameCube map kind (`BM_GC` = 7, `PS_GC` = 7) in the profile ops and frames `0xB0` / `0xBE`, and binds table 6 (binds version 6); bit2 = the Nintendo entries of the Joy-Con 2 settings (fields `192` GameCube L / R end click percent, `193` Pro Controller 2 GL / GR native, `194` / `195` their sources; `196` Pro Controller 2 USB audio, 1 = the 268-byte configuration with the headset audio interfaces, 0 = the 80-byte one without them, sent as the 22nd entry of frame `0xBD`, so firmware without it sends 21) in ops `0x46` / `0x47`; bit3 = the GameCube kind's virtual octagonal gate (record fields `50..73`, section 10.5); bit4 = the GameCube kind takes record field 10 (the L / R end click pulses that side's trackpad, default on); bit5 = the impulse trigger tones (ops `0x4C` / `0x4D`, section 10.5), with record field 49 scaling the grips only |
+| `p[257]` | `WB_CAP4` | was the reserved mode LED field (written 0 before). bit0 = modes 17, 18, 19, 26, 27 (Switch 2 Pro Controller Bluetooth / USB, GameCube adapter, NSO GameCube USB / Bluetooth); bit1 = the GameCube map kind (`BM_GC` = 7, `PS_GC` = 7) in the profile ops and frames `0xB0` / `0xBE`, and binds table 6 (binds version 6); bit2 = the Nintendo entries of the Joy-Con 2 settings (fields `192` GameCube L / R end click percent, `193` Pro Controller 2 GL / GR native, `194` / `195` their sources; `196` Pro Controller 2 USB audio, 1 = the 268-byte configuration with the headset audio interfaces, 0 = the 80-byte one without them, sent as the 22nd entry of frame `0xBD`, so firmware without it sends 21) in ops `0x46` / `0x47`; bit3 = the GameCube kind's virtual octagonal gate (record fields `50..73`, section 10.5); bit4 = the GameCube kind takes record field 10 (the L / R end click pulses that side's trackpad, default on); bit5 = the impulse trigger tones (ops `0x4C` / `0x4D`, section 10.5), with record field 49 scaling the grips only; bit6 = Switch 2 pairings and console wake (ops `0x4E` / `0x4F`, field `236`, section 10.6) |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | DualSense speaker output + 1 (field `189`): 1 off, 2 trackpads, 3 grips, 4 trackpads + grips | 0 = firmware without the setting |
 | `p[260]` | `WB_CAP3` | bit0 = mode 20 (`MODE_XBOX_SX`), bit1 = mode 21 (`MODE_XBOX_ELITE2`), bit2 = mode 22 (`MODE_PS5_EDGE`), bit3 = mode 23 (`MODE_PS5_EDGE_GAME`), bit4 = mode 24 (`MODE_XBOX_SX_CLEAN`), bit5 = mode 25 (`MODE_XBOX_ELITE2_CLEAN`), bit6 = Xbox Series X profile kind (`BM_XBSX` = 6, `PS_XBSX` = 6) and Elite 2 / DualSense Edge extension fields (`PSF_EXT_*`), bit7 = modes 24/25 are single HID (the GIP data interface alone), pad value `7` (`PS_TOUCH_FULL`) and the Xbox / PlayStation digital triggers (`PSF_DT_ON`) |
@@ -993,6 +993,8 @@ the op byte:
 | `0x4C` | 1 | **impulse trigger tones readback** → one `0xBF` frame (section 10.5) | **implemented (WB_CAP4 bit5)** |
 | `0x4D` | 19 | **impulse trigger tones** `[profile][17-byte record]`, replaced as a whole → one `0xBF` frame; a refused record reads back unchanged (section 10.5) | **implemented (WB_CAP4 bit5)** |
 | `0x4A` | 2 | **binds profile select** `[profile 0..2 \| 0xFF]`: the profile `0x3B`/`0x3D`/`0x3E` read and write from now on; `0xFF` = the live view, as before → `0xB3` ack (section 10.5) | **implemented (WB_CAP2 bit6)** |
+| `0x4E` | 3 | **Switch 2 pairings and console wake** `[action][kind]` → one `0xC0` frame (or `0xC1` for action `6`), section 10.6 | **implemented (WB_CAP4 bit6)** |
+| `0x4F` | 56 | **Switch 2 pairing import** `[kind][base address 6][pairing 48]` → one `0xC0` frame, section 10.6 | **implemented (WB_CAP4 bit6)** |
 
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
 unassigned ops inside the older ranges are treated. Nothing may be built on them.
@@ -1035,6 +1037,8 @@ Device→host frames (v31):
 | `0xBD` | 2 + n | **Joy-Con 2 settings** (answers `0x46`/`0x47`), section 10.4 | **implemented (WB_CAP2 bit4)** |
 | `0xBE` | 68 or 128 | **per-profile settings** (answers `0x48`/`0x49`), section 10.5 | **implemented (WB_CAP2 bit6)** |
 | `0xBF` | 55 | **impulse trigger tones** (answers `0x4C`/`0x4D`), section 10.5 | **implemented (WB_CAP4 bit5)** |
+| `0xC0` | 26 | **Switch 2 BLE status and pairings** (answers `0x4E` actions 0..5 and `0x4F`), section 10.6 | **implemented (WB_CAP4 bit6)** |
+| `0xC1` | 56 | **Switch 2 pairing export** (answers `0x4E` action `6`), section 10.6 | **implemented (WB_CAP4 bit6)** |
 
 `0x02` fields (v31) — the free range above 159:
 
@@ -1048,6 +1052,7 @@ Device→host frames (v31):
 | `170..188` | **advanced settings**, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
 | `189` | DualSense speaker output (see the `114` notes above) | **implemented (v31)** |
 | `234` / `235` | DirectInput trackpad axes, both pads, 0/1 (default 0), other values ignored: `234` centers them when the finger lifts, `235` on a click, until the finger lifts. Kept in the `cfg.bin` tail (`diPadFlags`), read back in blob `p[255]` | **implemented (v31, blob p[255] bit 7)** |
+| `236` | Switch 2 console wake, 0/1 (default 1, other values ignored); kept in the `cfg.bin` tail (`ns2Wake`), read back in blob `p[254]` bit 2 (JS `p[252]`) | **implemented (WB_CAP4 bit6)** |
 | `232` / `233` | outer stick deadzones, section 10.3 | **implemented (v31, WB_CAP2 bit1)** |
 
 ### 10.3 Advanced settings (WB_CAP2 bit1)
@@ -1083,8 +1088,8 @@ version 1. Bytes 18/19 append the stick deadzones (fields 187/188) and bytes
 20/21 the outer ones (232/233); a panel that reads fewer bytes ignores them. Payload bytes 0..15 retain the earlier layout; bytes 16/17
 are unused and sent as 0. `WB_CAP2` bit1 advertises this path.
 
-The panel's Advanced page uses these, plus fields `164..169`, ops `0x3B/0x3D/0x3E` (binds and macros), `0x40/0x41`
-(Joy-Con 2) and `0x43/0x44` (quality readout).
+The panel's Advanced page uses these, plus fields `164..169`, ops `0x3B/0x3D/0x3E` (binds and macros), `0x4E/0x4F`
+(Switch 2 BLE) and `0x43/0x44` (quality readout); ops `0x40/0x41` stay for older panels.
 
 ### 10.4 Joy-Con 2 mode's own settings (WB_CAP2 bit4)
 
@@ -1228,3 +1233,53 @@ them. Falling back to the range before takes 5 % less than its start.
 also reset / copy the record. Storage: `/imptone.bin` = `[0x54][version 1][3][17]`, the records, then a u16 LE byte
 sum. A puck without the file starts every profile at the defaults, with the level lowered by 12, 6 or 2 dB where
 field 49 was 25, 50 or 75 %.
+
+### 10.6 Switch 2 pairings and console wake (WB_CAP4 bit6)
+
+Ops `0x4E` and `0x4F` (`ns2_panel.h`) manage the three Switch 2 Bluetooth pairings and console wake in every mode
+that exposes WebUSB; actions that require a running Bluetooth mode are ignored elsewhere and read back unchanged.
+Pairing `kind` is `0` Joy-Con 2 (mode 14), `1` Pro Controller 2 (mode 17), `2` NSO GameCube (mode 27).
+
+**Op `0x4E [action][kind]`** (len 3):
+
+| action | name | effect | reply |
+|---|---|---|---|
+| `0` | `NS2P_READ` | read current status and saved pairings | `0xC0` |
+| `1` | `NS2P_PAIR` | start pairing anew (running Bluetooth mode of `kind` only); keeps the saved pairing until a console completes the new one | `0xC0` |
+| `2` | `NS2P_CANCEL` | cancel re-pairing and restore the saved pairing (running Bluetooth mode of `kind` only) | `0xC0` |
+| `3` | `NS2P_DELETE` | delete the saved pairing for `kind` and advance `mac_epoch` | `0xC0` |
+| `4` | `NS2P_GRIP` | pulse L + R (SL + SR) for 3 s for Change Grip/Order (running Bluetooth mode of `kind` only) | `0xC0` |
+| `5` | `NS2P_WAKE` | request a console wake (`ns2WakeRequest()`) | `0xC0` |
+| `6` | `NS2P_EXPORT` | export the saved pairing of `kind` (invalid `kind` falls through to `0xC0`) | `0xC1` |
+
+**Op `0x4F [kind][base address 6][pairing 48]`** (len 56): restore one pairing from a backup of this same puck.
+Refused if `kind >= 3`, if the 6-byte base address does not match this puck's `ns2BondBaseMac(kind)`, or if the
+48-byte `jc2_bond_t` is invalid or unpaired. A saved import takes effect on the next reboot. Always answers `0xC0`.
+
+**Frame `0xC0`** (payload 26 bytes, `[0xC0][26][payload 0..25]`):
+
+| offset | size | meaning |
+|---|---|---|
+| `0` | 1 | version (`1`) |
+| `1` | 1 | `live` kind (`0..2`), or `3` when no Switch 2 Bluetooth mode is running |
+| `2` | 1 | flags: bit 0 advertising, bit 1 pairing, bit 2 `game_ready`, bit 3 wake enabled (`g_ns2Wake`), bit 4 wake available now, bit 5 saved pairing kept during re-pairing, bit 6 running mode is Switch 2 Bluetooth |
+| `3` | 1 | wake state: `0` idle, `1` calling, `2` unlocking, `3` leaving |
+| `4..5` | 2 | seconds left before the kept pairing returns (u16 LE) |
+| `6..13` | 2 × 4 | Bluetooth link slots `s = 0, 1` (`0` right / single, `1` left) at `6 + 4*s`: `+0` flags (bit 0 connected, bit 1 secured, bit 2 streaming input), `+1` connection interval in 1.25 ms units (0 if disconnected), `+2` last disconnect reason, `+3` disconnect count |
+| `14..25` | 3 × 4 | saved pairing kinds `k = 0..2` at `14 + 4*k` (zero if absent): `+0` flags (bit 0 right LTK, bit 1 left LTK, bit 2 host address), `+1` `host_addr[1]`, `+2` `host_addr[0]`, `+3` `mac_epoch` |
+
+**Frame `0xC1`** (payload 56 bytes, `[0xC1][56][payload 0..55]`):
+
+| offset | size | meaning |
+|---|---|---|
+| `0` | 1 | `kind` (`0..2`) |
+| `1` | 1 | `present`: `1` if a paired record is stored, `0` otherwise (bytes `2..55` are zero when `0`) |
+| `2..7` | 6 | puck's base Bluetooth address for `kind` (`ns2BondBaseMac`) |
+| `8..55` | 48 | `jc2_bond_t` record |
+
+Field `236` (`cfg.bin` tail `ns2Wake`, default 1, read back in blob `p[254]` bit 2 / JS `p[252]`) enables console wake.
+Holding the four back buttons + QAM for 500 ms triggers it in Bluetooth modes 14, 17, 27 (sets the wake byte in the
+running advertisement until connect or 15 s) and in USB modes 4, 18, 26 (borrows the radio over Bluetooth with a saved
+pairing, own controller type first, connects, presses HOME then B four times to clear the lock screen, disconnects and
+returns the radio). While a wake is available, those five buttons held together do not reach the host, console or
+profile gesture.

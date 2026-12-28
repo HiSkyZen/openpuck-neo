@@ -11,14 +11,14 @@ Every file the puck rewrites during play is journaled:
 
 - the panel settings: `cfg.bin` (its append-only tail includes `persistGuard`, recording why the lockout guard last turned "Remember last mode" off), `profset.bin`, `btnmap.bin`, `binds.bin`, `binds1.bin`, `binds2.bin`, `imptone.bin` (the impulse trigger tones), the
   Lizard maps `lizard_map.bin`, `lizard_map2.bin`, `lizard_map3.bin`, and `swprocfg.bin`;
-- the pairings `bonds.bin` (Steam's pairing, the panel's USB pairing and slot moves) and the detected host
-  `host.bin`;
+- the pairings `bonds.bin` (Steam's pairing, the panel's USB pairing and slot moves), the Switch 2 Bluetooth
+  pairings `jc2_bonds.bin`, `ns2p_bond.bin`, `ns2g_bond.bin`, and the detected host `host.bin`;
 - what a console writes: the Switch's motion calibration `swimucal0..3.bin`, the Elite Series 2 on-controller
   profiles `elite2.bin` (Xbox Accessories app), and the PS5 auth capture `p5cap.bin` (mode 13).
 
 Every loader reads them through `storageReadFile` and every writer goes through `storageWriteFile`;
-`tests/settings_journal` fails on any source that opens LittleFS itself (outside `storage.cpp`, the recovery
-build's boot-time reset tag, and the Joy-Con 2 BLE bond, which is written only once no Joy-Con link is up).
+`tests/settings_journal` fails on any source that opens LittleFS itself (outside `storage.cpp` and the recovery
+build's boot-time reset tag).
 
 - **Where:** two banks of 16 KB (four 4 KB pages each) at `0x88000..0x8FFFF`, between the RF channel journal
   (`0x86000..0x87FFF`) and the WebUSB update staging area, which starts at `0x90000` (the staged-image cap is
@@ -72,18 +72,18 @@ A dropped file costs what it held, unless the journal has a newer record of it:
 
 | File | After it is lost |
 |---|---|
-| `bonds.bin` | restored from the kept copy (below) |
-| `jc2_bonds.bin`, `ns2p_bond.bin`, `ns2g_bond.bin` | no copy: pair with the console again |
+| `bonds.bin`, `jc2_bonds.bin`, `ns2p_bond.bin`, `ns2g_bond.bin` | restored from the kept copy (below) |
 | `cfg.bin` | panel settings and mode back to defaults |
 | `btnmap.bin` | rebuilt from the older fields in `cfg.bin` |
 | `binds1.bin`, `binds2.bin` | copied from profile 1 |
 | `binds.bin`, `profset.bin`, `imptone.bin`, `lizard_map*.bin`, `swprocfg.bin` | defaults |
 | `host.bin`, `swimucal*.bin`, `elite2.bin`, `p5cap.bin` | defaults until the host writes or is detected again |
 
-**The kept copy of the pairings:** each `bonds.bin` that reaches LittleFS is also left in the journal, as a `FULL` record
-followed by a `BASE` record. Firmware that does not know the copy reads that as "LittleFS holds this file" and ignores
-it. `loadBonds` uses it when the file is missing, empty, torn or not a bonds file, or when storage is unavailable, and
-saves it back. A factory erase drops it with the rest of the journal.
+**The kept copy of the pairings:** each `bonds.bin`, `jc2_bonds.bin`, `ns2p_bond.bin`, and `ns2g_bond.bin` that reaches
+LittleFS is also left in the journal, as a `FULL` record followed by a `BASE` record. Firmware that does not know the
+copy reads that as "LittleFS holds this file" and ignores it. `loadBonds` and `ns2BondLoad` use it when the file is
+missing, empty, torn, fails its CRC (`ns2_bonds.cpp`), or is not a valid pairing file, or when storage is unavailable,
+and save it back. A factory erase drops it with the rest of the journal.
 
 ## Flash write-back that yields (`flash_yield.cpp`)
 

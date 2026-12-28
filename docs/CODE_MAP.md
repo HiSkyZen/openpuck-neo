@@ -391,6 +391,46 @@ JC_SETCB[s])`).
   - `g_jcTimer[]` — incremented in both contexts, not atomic (benign).
   - `g_in[bond]` — read from both `jcInputPrefix` (usbd) and `switchProBuild` (loop).
 
+### `ns2_bonds.cpp` / `ns2_bonds.h` (loop task)
+- Stores one Switch 2 Bluetooth pairing per controller kind: `NS2_BOND_JOYCON` (mode 14, `/jc2_bonds.bin`),
+  `NS2_BOND_PRO2` (mode 17, `/ns2p_bond.bin`), and `NS2_BOND_GC` (mode 27, `/ns2g_bond.bin`). Each file holds
+  the 48-byte `jc2_bond_t` plus a trailing CRC32; older 48-byte files also load.
+- Writes go through `storageWriteFile`, so the settings journal accepts them while a Bluetooth link is up and
+  keeps a full backup copy of all three files, restored when a file is missing or damaged. Each kind is cached
+  in RAM (`s_bond[]`) for panel queries and the wake chord.
+- `ns2BondBaseMac(kind, mac)` derives a distinct base address per kind from the chip address so a console does
+  not confuse the three controller types. Test: `tests/ns2_pairing`.
+
+### `ns2_ble_dev.cpp` / `ns2_ble_dev.h` (loop task + BLE link-layer callbacks)
+- Owns the single `g_ns2Dev` (`Ns2BleDev`) and `g_ns2Jc2` (`jc2_device_t`) shared by the Bluetooth modes
+  (14, 17, 27) and the USB modes' console wake.
+- `ns2BleDevConfig`, `ns2BleDevInit`, and `ns2BleDevStart` configure `libjoycon2` for a pairing kind, wire
+  `ns2_bonds` (`save_bond` defers while a link is up unless the settings journal is taking saves), attach the
+  `ns2_ble` command/input/identity callbacks for Pro Controller 2 and NSO GameCube (keeping the advertised
+  address in sync across pairing epochs), and set interrupt priorities. Test: `tests/ns2_pairing`.
+
+### `ns2_wake.cpp` / `ns2_wake.h` (loop task)
+- Console wake chord (`CHORD_BACK4 | TB_QAM`, 500 ms hold) and setting `g_ns2Wake` (`cfg.bin` tail, field 236,
+  default on). While a wake is available, `ns2WakeInput` parks the five chord buttons in `g_paddlePark` and
+  `ns2WakeHolds` keeps other gestures from reading them.
+- In Bluetooth modes (14, 17, 27), `ns2WakeBleTask` sets the wake byte in the running advertisement until the
+  console connects or 15 s elapse.
+- In USB Switch modes (4, 18, 26), `ns2WakeUsbTask` borrows the radio using a saved pairing (own controller
+  type first, then Joy-Con 2), advertises with the wake byte, connects, presses HOME then B four times
+  (`ns2WakeUnlockButtons`, `NS2_WAKE_UNLOCK_MS` = 4560 ms), disconnects, and restores `NRF_RADIO` for ESB.
+  Test: `tests/ns2_wake`.
+
+### `ns2_panel.cpp` / `ns2_panel.h` (loop task, called from `webusb_config.cpp`)
+- Handles WebUSB ops `0x4E` (`ns2PanelOp`: actions `0..6` for read, pair anew, cancel pairing, delete, grip L+R
+  pulse, wake, and export) and `0x4F` (`ns2PanelImport`: restores a pairing from a backup only when the base
+  address matches this puck), answering with frames `0xC0` (26-byte status) and `0xC1` (56-byte export).
+  Test: `tests/ns2_wake`.
+
+### `panel/sw2ble.js` (WebUSB panel)
+- Drives the **Advanced > Switch 2 BLE** tab and the Mode-page wake card when `WB_CAP4` bit 6 is set: polls
+  `0x4E` / `0xC0`, sends pair/cancel/delete/grip/wake actions, toggles field 236 (read back in JS `p[252]`
+  bit 2), and exports/imports pairings (`sw2ReadAll` / `sw2Restore`) for panel backups. Test: `tests/sw2ble`.
+
 ---
 
 ## 10. PlayStation personalities
