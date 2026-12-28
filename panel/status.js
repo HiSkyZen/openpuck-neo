@@ -9,6 +9,7 @@ import { syncMapNav, syncNav } from './nav.js';
 import { syncMotionCap } from './motion.js';
 import { advApplyCaps } from './advanced.js';
 import { dinputApply } from './dinput.js';
+import { sw2Apply } from './sw2ble.js';
 import { repaintGlyphSelects } from './glyphselect.js';
 import { fillIcon } from './icons.js';
 import { jc2SetApply, jc2SetNoteBlob } from './jc2set.js';
@@ -79,7 +80,7 @@ const MODE_DESC = [
   N("Exposes all analog inputs at once across two joysticks for flight and space sims.", ["Joystick 1 carries sticks, triggers, and buttons; Joystick 2 carries trackpads and gyro.", "Trackpad axes hold their last position; you can turn on recentering in Advanced."]),
   N("Open SDL-native protocol supported by SDL3 and Steam Input.", ["Reports sticks, analog triggers, gyro, both trackpads, and battery, with host rumble."]),
   N("Connects to a real PS5 console via a MAX3421E host adapter.", ["WebUSB is disabled, so this panel cannot connect in this mode."], "Uses the P5General authentication handshake."),
-  N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Joy-Con 2."]),
+  N("Emulates Joy-Con 2 over Bluetooth LE, with trackpads acting as a mouse.", ["This panel stays connected; pair in Advanced > Switch 2 BLE."]),
   "A real Xbox 360 console, with the xSM3 authentication handshake. The panel can't connect in this mode.",
   "",
   N("Switch 2 Pro Controller over Bluetooth LE, for a Switch 2 console.", ["Pair it from the console's Controllers menu while the puck advertises.", "This panel stays connected over USB.", "Uses the Switch 2 profile."]),
@@ -200,8 +201,9 @@ export function applyBlob(p, again){
     // other firmware: the per-profile records read so far are not its own
     if(was2 !== S.cap2 || was3 !== S.cap3 || was4 !== S.cap4){ psReset(); queueMicrotask(() => document.dispatchEvent(new CustomEvent("profctx"))); } }
   if(modePickerSyncCb) modePickerSyncCb(mode);
-  advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit0 Joy-Con 2, bit3 hitch readout)
+  advApplyCaps(); // Advanced page cards follow WB_CAP2 (bit1 settings, bit3 hitch readout)
   dinputApply(p);
+  sw2Apply(p);
   if(S.hoveredMode===null) showModeDesc(mode);
   $("#hdrMode").textContent = MODE_NAMES[mode] || ("mode "+mode);
   $("#hdrModeIc").classList.toggle("hide", !MODE_GLYPHS[mode]);

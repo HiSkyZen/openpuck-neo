@@ -321,15 +321,8 @@ export function capsV31(){
 }
 // WB_CAP bit for a consolidated mode ID: mode 13 -> bit4 ... mode 15 -> bit6
 export const modeCapBit = m => 1<<(m-9);
-export const CAP2_JC2 = 0x01;    // Joy-Con 2 USB interface (ops 0x40/0x41 live)
 export const CAP2_HITCH = 0x08;  // hitch / quality readout (RF recovery port wires it in)
 export function modeCapable(m){ return !!(capsV31().cap & modeCapBit(m)); }
-export function jc2Capable(){ return !!(capsV31().cap2 & CAP2_JC2); }
-// op 0x40 <cmd>: JC2 pairing command (1 = start pairing, 2 = grip pulse). Sent only when WB_CAP2 bit0
-// is set, so an older firmware that would silently drop the op is never sent it.
-export async function jc2PairingTrigger(cmd){ if(!jc2Capable()) return false; return command([0x40, cmd&0xff]); }
-// op 0x41: request the JC2 status detail; the puck answers with one 0xBA frame (9-byte payload).
-export async function readJc2Status(){ if(!jc2Capable()) return null; return transact(async()=>{ await send([0x41]); return readFrame(0xBA, 9, 384); }); }
 export function hitchCapable(){ return !!(capsV31().cap2 & CAP2_HITCH); }
 // Blob payload byte 256 (firmware frame p[258]): channel moves since the last 0x44 reset, low byte.
 // The UI re-requests readHitchQuality() whenever it changes between polls.

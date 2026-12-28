@@ -625,6 +625,20 @@
       </div>
       <p id="dpadOld" class="note hide">This puck's firmware predates the D-pad chords — update it to configure them.</p>
     </div>
+
+    <div class="card hide" id="ns2WakeCard">
+      <h2>Switch 2 wake</h2>
+      <div class="row"><label><span data-ic="back4"></span><span class="ic-plus">+</span><span data-ic="qam"></span></label>
+        <select id="ns2Wake"><option value="0">Off</option><option value="1">On</option></select>
+        <div class="note" style="flex:1"><span class="note-lead">Hold the four back buttons and QAM together for half a second to wake a sleeping Switch 2.</span><ul class="note-list">
+          <li>Needs a saved pairing: pair once in a Bluetooth mode (Advanced &gt; Switch 2 BLE).</li>
+          <li><span>Works in:</span> <span id="sw2WakeModes"></span></li>
+          <li>The USB modes switch to Bluetooth for a few seconds, wake the console and leave its lock screen.</li>
+          <li>If the controller turned off with the console, turn it on first.</li>
+          <li>While a wake is possible, these five buttons held together do nothing else.</li>
+          <li>Not yet confirmed on a console with a Pro Controller 2 or GameCube pairing.</li></ul></div>
+      </div>
+    </div>
     </section>
     <section class="page hide" id="pgMap">
     <div class="slot-tabs map-tabs" id="mapTabs"></div>
@@ -776,7 +790,7 @@
     </section>
     <section class="page hide" id="pgAdv">
     <div class="row nodev-only" style="margin-top:0"><button id="toolsClose">← Back</button></div>
-    <div class="note hide dev-only" id="advOld" style="margin-top:0"><span class="note-lead">Your puck's firmware is too old for these settings. Update firmware to unlock them.</span><ul class="note-list"><li>Unlocks gyro activation and dampening, Lizard gyro mouse, binds and macros, and analog pressure.</li><li>Also unlocks Joy-Con 2 pairing and RF stutter channel moves.</li></ul></div>
+    <div class="note hide dev-only" id="advOld" style="margin-top:0"><span class="note-lead">Your puck's firmware is too old for these settings. Update firmware to unlock them.</span><ul class="note-list"><li>Unlocks gyro activation and dampening, Lizard gyro mouse, binds and macros, and analog pressure.</li><li>Also unlocks RF stutter channel moves.</li></ul></div>
     <div class="row dev-only" style="margin-top:0"><button id="advReload">Reload from puck</button><span class="note" style="flex:1;margin:0">Every change here is sent and saved at once; the puck writes flash about 1.5 s after the last change.</span></div>
     <div class="slot-tabs cat-tabs" id="advTabs" role="tablist"></div>
     <div data-adv="rf" class="cat-off">
@@ -865,13 +879,24 @@
     </div>
     </div>
     <div data-adv="sw2ble" class="cat-off">
-    <div class="card hide" id="advJc2Card">
-      <h2>Joy-Con 2</h2>
-      <div class="row"><button id="advJc2Pair" class="primary">Pair Joy-Con 2</button><button id="advJc2Grip">Send Grip/Order press</button><button id="advJc2Read">Read status</button></div>
-      <div class="adv-out" id="advJc2State">—</div>
-      <div class="note"><span class="note-lead">Manages Bluetooth pairing for Joy-Con 2 mode.</span><ul class="note-list"><li>Pair Joy-Con 2 clears saved bonds; click it, then hold the sync button on each Joy-Con 2.</li><li>Send Grip/Order press holds the Switch 2 "Change Grip/Order" combo for 3 s.</li></ul></div>
+    <div class="card hide" id="sw2PairCard">
+      <h2>Saved pairings</h2>
+      <div id="sw2Pairs"></div>
+      <div class="note"><span class="note-lead">Each controller type keeps its own Switch 2 pairing and reconnects with it after a restart or a mode switch.</span><ul class="note-list"><li>To pair, use that Bluetooth mode and open Controllers &gt; Change Grip/Order on the Switch 2.</li><li>Pair anew keeps the saved pairing until a console has paired, for at most 2 minutes.</li><li>Pairings are part of the settings backup, for this puck only.</li></ul></div>
     </div>
-
+    <div class="card hide" id="sw2LinkCard">
+      <h2>Connection</h2>
+      <p class="note" style="margin-top:0" id="sw2Now">—</p>
+      <p class="note warn hide" id="sw2Left"></p>
+      <div id="sw2Links"></div>
+      <div class="row"><button id="sw2Grip">Press L + R</button>
+        <div class="note" style="flex:1;margin:0"><span class="note-lead">Holds the buttons Change Grip/Order asks for, for 3 seconds.</span></div></div>
+    </div>
+    <div class="card hide" id="sw2WakeCard">
+      <h2>Console wake</h2>
+      <div class="row"><button id="sw2WakeNow">Wake now</button><span id="sw2WakeState" class="pill dn">—</span></div>
+      <div class="note"><span class="note-lead">Does the same as holding the four back buttons and QAM. Turn it on or off on the Mode page.</span></div>
+    </div>
     <div class="card tool-ok adv-need hide"><p class="note" style="margin:0"></p></div>
     </div>
     <div data-adv="gatt" class="cat-off">

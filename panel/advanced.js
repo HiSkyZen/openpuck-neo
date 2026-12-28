@@ -1,7 +1,7 @@
 import { i18nDialog } from './i18n.js';
 import { S } from './state.js';
 import { $, log } from './util.js';
-import { CAP2_HITCH, CAP2_JC2, readIn, send } from './protocol.js';
+import { CAP2_HITCH, readIn, send } from './protocol.js';
 import { transact } from './pipe.js';
 import { applyBlob, syncRfCard } from './status.js';
 import { syncNav } from './nav.js';
@@ -20,7 +20,7 @@ import { PSF, PS_GC, PS_JC2, PS_XBSX, fieldPsf, onProfset, pressModeOf, psCapabl
 // and only accepts a reply whose FIRST byte is the expected marker: a frame for something else is skipped whole,
 // never searched for the marker byte, so a payload byte can't pass for a frame header.
 
-const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_JC2 / CAP2_HITCH come from protocol.js)
+const CAP2_ADV = 0x02; // WB_CAP2 bit1: fields 170..184 + op 0x45 (CAP2_HITCH comes from protocol.js)
 // the binds tables: the four types, then Joy-Con 2 mode (binds version 4)
 export const GATE_NAMES = ["Always on", "While either grip is touched", "While both grips are touched", "While the left grip is touched", "While the right grip is touched"];
 const DAMP_GROUPS = [[0x01, "Triggers (past ~8%)"], [0x02, "Bumpers (LB / RB)"], [0x04, "Face buttons (A B X Y)"], [0x08, "Back paddles"], [0x10, "Stick clicks"], [0x20, "D-pad"], [0x40, "Trackpad clicks"]];
@@ -176,17 +176,6 @@ async function hitchRead() {
     lines.push(`move ${u16(p, o)} s ago: ch ${p[o + 2]} → ${p[o + 3]} by ${(cause & 0x7f) === 1 ? "hitch policy" : "recovery/manual"}, ${cause & 0x80 ? "landed" : "rolled back"}`);
   }
   $("#advHitchQ").textContent = lines.join("\n");
-}
-
-// ---- Joy-Con 2 (ops 0x40 / 0x41, mode 14 only) ----
-async function jc2Status() {
-  const p = await withPipe(async () => { if (!(await send([0x41]))) return null; return readExact(0xBA, 9); });
-  if (!p) { $("#advJc2State").textContent = "No status (Bluetooth not started yet: press Pair first)."; return; }
-  const side = (i, n) => `${n}: ${p[1 + i] ? "connected" : "not connected"}${p[3 + i] ? ", encrypted" : ""}${p[5 + i] ? ", bonded" : ""}${p[7 + i] ? `, interval ${(p[7 + i] * 1.25).toFixed(2)} ms` : ""}`;
-  $("#advJc2State").textContent = side(0, "Left") + "\n" + side(1, "Right");
-}
-async function jc2Cmd(cmd) {
-  await withPipe(async () => { await send([0x40, cmd]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; });
 }
 
 // ---- binds blob ----
@@ -492,7 +481,6 @@ export function advApplyCaps() {
   $("#advHitchCard").classList.toggle("hide", !(c2 & (CAP2_ADV | CAP2_HITCH)));
   $("#advHitchSet").classList.toggle("hide", !adv);
   syncRfCard();
-  $("#advJc2Card").classList.toggle("hide", !(c2 & CAP2_JC2));
   $("#advOld").classList.toggle("hide", adv || !S.dev);
   if (c2 !== lastCap2) { lastCap2 = c2; advVals = null; binds = null; }
   // the page was opened from the URL (no nav click): load once the puck has said what it supports
@@ -541,9 +529,6 @@ export function initAdvanced() {
   $("#advHitchReset").onclick = async () => { await withPipe(async () => { await send([0x44]); const b = await readExact(0xA5, 12); if (b) applyBlob(b); return true; }); await hitchRead(); };
   opt($("#advHost"), ["Auto-detect", "Always PC", "Always console"]);
   $("#advHost").onchange = () => setAdv(184, +$("#advHost").value);
-  $("#advJc2Pair").onclick = () => { if (confirm(i18nDialog("Start a fresh Joy-Con 2 pairing?\n\nThis clears the stored Joy-Con 2 bonds. Put both Joy-Con 2 in pairing mode (hold the sync button) after pressing OK."))) jc2Cmd(1); };
-  $("#advJc2Grip").onclick = () => jc2Cmd(2);
-  $("#advJc2Read").onclick = jc2Status;
   for (let m = 0; m < 2; m++) {
     opt($("#advPress" + m + "on"), ["Off", "On"]);
     makeOnOff($("#advPress" + m + "on"));

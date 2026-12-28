@@ -16,6 +16,7 @@ import { initIcons } from './icons.js';
 import { buildLizardProfiles } from './profiles.js';
 import { initAdvanced } from './advanced.js';
 import { initDinput } from './dinput.js';
+import { initSw2 } from './sw2ble.js';
 import { initSniffer } from './sniffer.js';
 import { initGattProbe } from './gattprobe.js';
 import { initPwa } from './pwa.js';
@@ -42,6 +43,7 @@ initProtocol();
 initMotion();
 initAdvanced();
 initDinput();
+initSw2();
 initSniffer();
 initGattProbe();
 initProfset();
@@ -226,6 +228,7 @@ const WU_YES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const WU_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
 for(const w of document.querySelectorAll(".mode-legend .wu")) w.innerHTML=w.classList.contains("yes")?WU_YES:WU_NO;
 
+document.addEventListener("requestmode",e=>requestModeSwitch(e.detail));
 async function requestModeSwitch(m){
   const clean=NO_WEBUSB.has(m);
   const persistOn=!!(S.lastP && S.lastP.length>22 && S.lastP[22]);

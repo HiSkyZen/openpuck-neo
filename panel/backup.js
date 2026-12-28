@@ -5,6 +5,7 @@ import { readBlob, readFrame, send } from './protocol.js';
 import { STALE, transact } from './pipe.js';
 import { CHORD_DPAD_FIELD } from './status.js';
 import { DI_PAD_FIELD0, diPadFlags } from './dinput.js';
+import { WAKE_FIELD, sw2Capable, sw2ReadAll, sw2Restore, wakeOn } from './sw2ble.js';
 import { HAP_KEYS, PAD_STICK_FIELD0, TYPE_DEFS, hapField, hapValue, lizardHapticsValues } from './types.js';
 import { LZ_MAX, lizardCapable, lzReadProfile, lzWriteProfile, readLizard } from './lizard.js';
 import { modalDone, modalOpen, modalStage } from './firmware.js';
@@ -55,6 +56,9 @@ export function buildBackup(p, bp){
   }
   // DirectInput trackpad centering [on lift, on click], on firmware that has it (blob p[255], fields 234/235)
   const dip=diPadFlags(p); if(dip!==null) cfg.dinputPads=[dip&1, dip>>1];
+  // the Switch 2 console wake (field 236), and the Switch 2 pairings: they only fit this same puck
+  const wk=wakeOn(p); if(wk!==null) cfg.ns2Wake=wk;
+  if(S.sw2Backup && S.sw2Backup.length) cfg.sw2Pairings=S.sw2Backup;
   // Lizard trackpad haptics: Trackpad haptics, click strength, tick spacing, tick strength (fields 156..159)
   const lzh=lizardHapticsValues(S.lastSw); if(lzh) cfg.lizardHaptics=lzh;
   // version 2: include the lizard map so it survives a backup/restore cycle.
@@ -110,7 +114,8 @@ export async function exportBackup(){
     let bp=null;
     for(let t=0; t<8 && !bp; t++) bp=await readFrame(0xA7, 2+4*24);
     if(!bp){ log("export: no bond data (firmware too old for 0x09 export — reflash)"); return; }
-    S.lizardProfileMaps=null; S.profsetBackup=null; S.impTonesBackup=null;
+    S.lizardProfileMaps=null; S.profsetBackup=null; S.impTonesBackup=null; S.sw2Backup=null;
+    if(sw2Capable() && !(S.sw2Backup=await sw2ReadAll())){ log("export: could not read the Switch 2 pairings — retry"); return; }
     if(profilesCapable()){
       S.profsetBackup=await psReadAll();
       if(impCapable() && !(S.impTonesBackup=await impReadAll())){ log("export: could not read the impulse trigger settings — retry"); return; }
@@ -216,10 +221,11 @@ export async function importBackup(file){
   // the Switch type's digital ZL/ZR, where this puck has them (a backup from before has none)
   const digTrigN=(Array.isArray(c.swDigTrig) && S.lastSw && S.lastSw[1])?2:0;
   // DirectInput trackpad centering, where this puck has it
+  const wakeN=(c.ns2Wake!==undefined && S.lastP && wakeOn(S.lastP)!==null)?1:0;
   const dipN=(Array.isArray(c.dinputPads) && S.lastP && diPadFlags(S.lastP)!==null)?2:0;
   // Joy-Con 2 mode's own settings where both sides have them; a field this puck doesn't know is skipped
   const jc2SetList=(Array.isArray(c.jc2Settings) && jc2SetCapable())?c.jc2Settings.filter(([f])=>jc2SetFieldOk(f)):[];
-  const total=jc2SetList.length + dipN + digTrigN + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
+  const total=jc2SetList.length + wakeN + dipN + digTrigN + lzhN + baseN + typeN*9 + padStickN + hapN + qamN + profList.length*4 + (profN && c.profileGesture?1:0) + lizardN + 4 + 1 + (c.swDpadHaptics!==undefined?1:0) + (c.rumbleScale!==undefined?1:0) + (c.hdPadScale!==undefined?1:0) + (c.swQamSelect!==undefined?1:0) + (c.shortcutFlags!==undefined?1:0);
   let step=0, stage="";
   const tick=()=>modalStage(stage, Math.min(99,Math.floor(step*100/total)));
   try{ const ran=await transact(async()=>{
@@ -281,6 +287,7 @@ export async function importBackup(file){
     if(c.swQamSelect!==undefined)await sf(239,c.swQamSelect);
     if(c.shortcutFlags!==undefined)await sf(240,c.shortcutFlags);
     if(digTrigN){ await sf(190,c.swDigTrig[0]); await sf(191,c.swDigTrig[1]); }
+    if(wakeN) await sf(WAKE_FIELD, c.ns2Wake?1:0);
     if(dipN) for(let k=0;k<2;k++) await sf(DI_PAD_FIELD0+k, c.dinputPads[k]?1:0);
     if(lzhN) for(let k=0;k<4;k++) await sf(156+k, c.lizardHaptics[k]);
     for(const [f,v] of jc2SetList){ await send([0x46, f, v]); await readFrame(0xBD, 2, 384); step++; tick(); }
@@ -348,6 +355,11 @@ export async function importBackup(file){
       const n=await impRestore(tones);
       if(n===null) throw new Error("the impulse trigger settings did not save");
       log("impulse trigger settings restored — "+n+" changed");
+    }
+    if(Array.isArray(c.sw2Pairings) && sw2Capable()){
+      const [n,no]=await sw2Restore(c.sw2Pairings);
+      if(n) log("Switch 2 pairings restored — "+n);
+      if(no) log("Switch 2 pairings not restored — "+no+" (made on another puck: pair again)", {level:"warn"});
     }
     if(c.rf){
       stage="Restoring RF channel set"; tick();

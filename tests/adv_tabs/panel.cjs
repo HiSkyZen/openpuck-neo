@@ -29,7 +29,7 @@ const open=()=>$$('#pgAdv [data-adv]').filter(p=>!hidden(p)).map(p=>p.dataset.ad
 // ---- the tabs ----
 assert.deepEqual($$('#advTabs .slot-tab').map(b=>b.textContent),['RF channels','RF Sniffer','Switch 2 BLE','Switch 2 GATT','PC & DirectInput','Feedback & gyro']);
 assert.equal($$('#pgAdv .card').filter(c=>!c.closest('[data-adv]')).length,0,'a card outside the tabs');
-const home={rfRecoveryCard:'rf',advHitchCard:'rf',advHostCard:'pc',advDiCard:'pc',rumbleTest:'feel',rumbleHdTest:'feel',imuView:'feel',stImu:'feel',snfConnect:'sniffer',gpConnect:'gatt'};
+const home={rfRecoveryCard:'rf',advHitchCard:'rf',advHostCard:'pc',advDiCard:'pc',rumbleTest:'feel',rumbleHdTest:'feel',imuView:'feel',stImu:'feel',sw2PairCard:'sw2ble',sw2LinkCard:'sw2ble',sw2WakeCard:'sw2ble',snfConnect:'sniffer',gpConnect:'gatt'};
 for(const [id,t] of Object.entries(home)) assert.equal($('#'+id).closest('[data-adv]').dataset.adv,t,id);
 
 // ---- no puck: the address of the old sniffer page opens the tool ----
