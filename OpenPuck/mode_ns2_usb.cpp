@@ -13,6 +13,7 @@
 // isochronous OUT endpoint and drops what the host sends, alt 1 of IF4 sends
 // silence, and the mute / volume controls hold what the host set.
 #include "mode_ns2_usb.h"
+#include "ns2_wake.h"
 #include "ns2_proto.h"
 #include "ns2_usb_desc.h"
 #include "nintendo_input.h"
@@ -756,6 +757,11 @@ static void ns2uRumbleTask(unsigned long now)
 	const uint16_t left = L.lowAmp > L.highAmp ? L.lowAmp : L.highAmp;
 	const uint16_t right = R.lowAmp > R.highAmp ? R.lowAmp : R.highAmp;
 	hapticSteamRumble(left, right, slot);
+}
+
+bool Ns2UsbController::pollRadioCoex()
+{
+	return ns2WakeUsbTask(millis());
 }
 
 void Ns2UsbController::task()

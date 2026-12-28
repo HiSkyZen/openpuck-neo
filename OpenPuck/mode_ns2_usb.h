@@ -14,6 +14,7 @@ class Ns2UsbController : public IController {
     public:
 	void begin() override;
 	void task() override;
+	bool pollRadioCoex() override; // the console wake
 	void usbIdentity() override;
 };
 

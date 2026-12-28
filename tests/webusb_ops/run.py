@@ -77,7 +77,7 @@ int main()
 		if (c.size() > 1)
 			assert(run(Bytes(c.begin(), c.end() - 1)).empty());
 		// behind bytes no command starts with
-		Bytes g = { 0x00, 0x1B, 0x1F, 0x4E, 0xA5, 0xFF };
+		Bytes g = { 0x00, 0x1B, 0x1F, 0x50, 0xA5, 0xFF };
 		g.insert(g.end(), c.begin(), c.end());
 		assert(run(g) == Cmds{ c });
 		// over-long: the extra byte is its own command (or garbage), the one in front is unharmed

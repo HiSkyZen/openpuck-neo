@@ -1047,6 +1047,8 @@ struct ShortcutFeedback {
 	unsigned long started;
 	uint8_t count, pulse;
 	bool stopped;
+	// asked for with force: also while the host sleeps (the Switch 2 console wake)
+	bool asleep;
 };
 static ShortcutFeedback g_shortcutFeedback[NSLOT] = {};
 
@@ -1059,12 +1061,12 @@ void hapticShortcutFeedback(uint8_t slot, uint8_t pulses, bool force)
 {
 	if ((!force && !(g_shortcutFlags & SHORTCUT_FEEDBACK)) ||
 	    slot >= NSLOT || !pulses || pulses > 3 || !hapticLinkUp(slot) ||
-	    haptic82Blocked(slot) || !g_hapticRelay || hostAsleep())
+	    haptic82Blocked(slot) || !g_hapticRelay || (hostAsleep() && !force))
 		return;
 	hapticCancelPendingOn(slot);
 	hdPadOff(slot, HSIDE_PADS);
 	g_hdRumble[slot].tone[1].on = g_hdRumble[slot].tone[3].on = false;
-	g_shortcutFeedback[slot] = { millis(), pulses, 0xFF, false };
+	g_shortcutFeedback[slot] = { millis(), pulses, 0xFF, false, force };
 }
 
 static void hapticShortcutFeedbackTask()
@@ -1075,7 +1077,7 @@ static void hapticShortcutFeedbackTask()
 			continue;
 		unsigned long elapsed = millis() - f.started;
 		if (!hapticLinkUp(slot) || haptic82Blocked(slot) ||
-		    !g_hapticRelay || hostAsleep() ||
+		    !g_hapticRelay || (hostAsleep() && !f.asleep) ||
 		    elapsed >= (unsigned long)f.count * 400u - 150u) {
 			hdPadOff(slot, HSIDE_PADS);
 			f.count = 0;

@@ -12,6 +12,7 @@ class SwitchProController : public IController {
     public:
 	void begin() override;
 	void task() override;
+	bool pollRadioCoex() override; // the console wake
 	bool dynamicMount() const override
 	{
 		return true;

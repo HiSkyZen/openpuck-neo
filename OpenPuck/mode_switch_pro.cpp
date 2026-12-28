@@ -2,6 +2,7 @@
 #pragma GCC optimize("O2")
 
 #include "mode_switch_pro.h"
+#include "ns2_wake.h"
 #include "triton.h"
 #include "gamepad_util.h"
 #include "remap.h"
@@ -977,6 +978,11 @@ void SwitchProController::mountSlots(uint8_t k)
 		USBDevice.addInterface(g_swPro[u]);
 	}
 }
+bool SwitchProController::pollRadioCoex()
+{
+	return ns2WakeUsbTask(millis());
+}
+
 void SwitchProController::task()
 {
 	for (uint8_t s = 0; s < g_usbMountCount; s++) {

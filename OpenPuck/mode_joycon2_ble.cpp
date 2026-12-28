@@ -11,6 +11,7 @@
 #include "nintendo_input.h"
 #include "ns2_ble.h"
 #include "ns2_ble_dev.h"
+#include "ns2_wake.h"
 #include "remap.h"
 #include "rf_link.h"
 #include "src/libjoycon2/jc2_ll.h"
@@ -32,7 +33,6 @@ JoyCon2BleController g_joycon2Ble;
 #define JC2_SW_ACCEL_DIV 4
 
 #if !defined(OPK_HOST_TEST)
-static jc2_device_t s_jc2;
 static bool s_jc2_inited = false;
 // one optical-mouse filter per Joy-Con 2 (JC2_SIDE_*): each SC2 trackpad set
 // to Mouse drives the Joy-Con on its own side
@@ -57,7 +57,6 @@ static uint16_t s_rumble_last[2];
 // for modes 17 / 27 ns2_proto answers the commands and builds the 0x05 / 0x09
 // / 0x0A reports, as on USB (mode_ns2_usb.cpp).
 static uint8_t s_profile = JC2_PROFILE_JOYCON;
-static Ns2BleDev s_ble;
 
 static void on_jc2_rumble(uint8_t side, const uint8_t *data, uint16_t len,
 			  void *ctx)
@@ -156,7 +155,7 @@ static void on_slot_drop(int slot)
 
 static void ensure_ble_started(unsigned long now_ms)
 {
-	if (jc2_is_started(&s_jc2))
+	if (jc2_is_started(&g_ns2Jc2))
 		return;
 	bool was_link_up = anySlotLinkUp();
 	if (!s_jc2_inited) {
@@ -164,18 +163,15 @@ static void ensure_ble_started(unsigned long now_ms)
 		s_profile = ns2BondKindForMode(g_usbMode);
 		if (s_profile >= NS2_BOND_KINDS)
 			s_profile = NS2_BOND_JOYCON;
-		ns2BleDevConfig(&s_ble, s_profile, &cfg);
+		ns2BleDevConfig(&g_ns2Dev, s_profile, &cfg);
 		cfg.cbs.on_disconnected = on_jc2_disconnected;
 		// task context (jc2_poll), so it may call into the haptics engine
 		cfg.cbs.on_rumble = on_jc2_rumble;
-		ns2BleDevInit(&s_ble, &cfg, &s_jc2);
+		ns2BleDevInit(&g_ns2Dev, &cfg, &g_ns2Jc2);
 		jc2MotionReset(&s_motion);
 		s_jc2_inited = true;
 	}
-	jc2_start(&s_jc2, (uint32_t)now_ms);
-	// Keep OpenPuck fault-diag timers below priority-0 BLE radio IRQs.
-	NVIC_SetPriority(WDT_IRQn, 2);
-	NVIC_SetPriority(TIMER4_IRQn, 2);
+	ns2BleDevStart(&g_ns2Jc2, (uint32_t)now_ms);
 	// TODO(fw-update interlock): fw_update.cpp's NVMC erase/write (fwupBegin /
 	// fwupChunk / fwupEnd, ~85 ms CPU halt per page) can run from the WebUSB
 	// staging path while these priority-0 radio ISRs are live, and the WDT at
@@ -348,7 +344,7 @@ void jc2TriggerPairing(bool clear_bonds)
 #if !defined(OPK_HOST_TEST)
 	unsigned long now = millis();
 	ensure_ble_started(now);
-	jc2_start_pairing(&s_jc2, clear_bonds, (uint32_t)now);
+	jc2_start_pairing(&g_ns2Jc2, clear_bonds, (uint32_t)now);
 #else
 	(void)clear_bonds;
 #endif
@@ -358,14 +354,14 @@ void jc2SaveNow()
 {
 #if !defined(OPK_HOST_TEST)
 	if (s_jc2_inited)
-		jc2_save_now(&s_jc2);
+		jc2_save_now(&g_ns2Jc2);
 #endif
 }
 
 void jc2PulseGripLR(uint32_t duration_ms)
 {
 #if !defined(OPK_HOST_TEST)
-	jc2_pulse_grip_lr(&s_jc2, (uint32_t)millis(), duration_ms);
+	jc2_pulse_grip_lr(&g_ns2Jc2, (uint32_t)millis(), duration_ms);
 #else
 	(void)duration_ms;
 #endif
@@ -388,10 +384,10 @@ void jc2UsbPairingTrigger(uint8_t action)
 uint8_t jc2UsbStatusNibble(void)
 {
 #if !defined(OPK_HOST_TEST)
-	if (!jc2_is_started(&s_jc2))
+	if (!jc2_is_started(&g_ns2Jc2))
 		return 0u;
 	jc2_status_t st;
-	jc2_get_status(&s_jc2, &st);
+	jc2_get_status(&g_ns2Jc2, &st);
 	uint8_t n = 0u;
 	if (st.connected[JC2_SIDE_LEFT])
 		n |= 0x01u;
@@ -412,10 +408,10 @@ uint8_t jc2UsbStatusNibble(void)
 bool jc2UsbStatusFrame(uint8_t out[9])
 {
 #if !defined(OPK_HOST_TEST)
-	if (!out || !jc2_is_started(&s_jc2))
+	if (!out || !jc2_is_started(&g_ns2Jc2))
 		return false;
 	jc2_status_t st;
-	jc2_get_status(&s_jc2, &st);
+	jc2_get_status(&g_ns2Jc2, &st);
 	out[0] = 1u; // frame version
 	out[1] = st.connected[JC2_SIDE_LEFT] ? 1u : 0u;
 	out[2] = st.connected[JC2_SIDE_RIGHT] ? 1u : 0u;
@@ -437,7 +433,7 @@ bool jc2UsbStatusFrame(uint8_t out[9])
 static void print_ble_status(void)
 {
 	jc2_status_t st;
-	jc2_get_status(&s_jc2, &st);
+	jc2_get_status(&g_ns2Jc2, &st);
 
 	Serial.printf(
 		"# JC2_STATUS ble=%u adv=%u side=%c rec=%u/%u connR=%d connL=%d "
@@ -526,10 +522,10 @@ bool jc2HandleConsoleCmd(const char *line)
 bool JoyCon2BleController::pollRadioCoex()
 {
 #if !defined(OPK_HOST_TEST)
-	if (!jc2_is_started(&s_jc2))
+	if (!jc2_is_started(&g_ns2Jc2))
 		return false;
 	jc2_ll_poll();
-	jc2EsbCoexStep(jc2_is_ready(&s_jc2), on_slot_drop);
+	jc2EsbCoexStep(jc2_is_ready(&g_ns2Jc2), on_slot_drop);
 	return true;
 #else
 	return false;
@@ -556,10 +552,11 @@ void JoyCon2BleController::task()
 {
 #if !defined(OPK_HOST_TEST)
 	unsigned long now = millis();
-	if (!jc2_is_started(&s_jc2) && now >= 1500u)
+	if (!jc2_is_started(&g_ns2Jc2) && now >= 1500u)
 		ensure_ble_started(now);
-	if (jc2_is_started(&s_jc2))
-		jc2_poll(&s_jc2, (uint32_t)now);
+	if (jc2_is_started(&g_ns2Jc2))
+		jc2_poll(&g_ns2Jc2, (uint32_t)now);
+	ns2WakeBleTask((uint32_t)now);
 
 	if ((unsigned long)(now - s_last_stream_ms) < 1u)
 		return;
@@ -664,6 +661,6 @@ void JoyCon2BleController::task()
 	}
 	rumble_task(slot, now);
 
-	jc2_set_input(&s_jc2, &in);
+	jc2_set_input(&g_ns2Jc2, &in);
 #endif
 }

@@ -1,6 +1,7 @@
 // WebUSB op 0x02 <field> <value>: every settable byte field. Apart from webusb_config.cpp so the host tests can
 // link it (tests/webusb_fields_stubs.cpp); the dispatcher sends whatever the return value asks for.
 #include "webusb_fields.h"
+#include "ns2_wake.h"
 #include "binds.h"
 #include "binds_fw.h" // bindsFwSaveSoon
 #include "btnmap.h"
@@ -190,6 +191,10 @@ uint8_t webusbSetField(uint8_t f, uint8_t v, uint8_t *rfPage)
 						 (v ? bit : 0));
 		break;
 	}
+	case 236: // Switch 2 console wake, 0/1; blob p[254] bit 2 reads it back
+		if (v <= 1)
+			g_ns2Wake = v;
+		break;
 	// the Switch-only D-pad click feedback of older panels, now the Switch's per-type entry
 	case 230:
 		typeHapticSet(HAP_DPAD, ET_SWITCH, v ? 1 : 0);

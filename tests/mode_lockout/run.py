@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory() as td:
     p.write_text(setter.replace('WHY', why))
     link.build(p, td + '/setter')
     subprocess.run([td + '/setter'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
-assert ns('p[254] = (uint8_t)(0x80u | (g_persistGuard & 3u));') in ns(wb), 'blob p[254] must advertise the guard'
+assert ns('p[254] = (uint8_t)(0x80u | (g_persistGuard & 3u) |') in ns(wb), 'blob p[254] must advertise the guard'
 
 # ---- setup() gates WebUSB on the same list ----
 assert ns('s_dynWantWebusb = modeHasWebUsb(g_usbMode);') in ns(ino)

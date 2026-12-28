@@ -61,6 +61,8 @@ void captureFeedbackChord(uint8_t, uint32_t) {}
 void pcmDiagEvent(int, uint8_t) {}
 static int pulse, steam;
 void hapticShortcutFeedback(uint8_t, uint8_t n, bool) { pulse = n; }
+bool ns2WakeInput(uint8_t, uint32_t, uint32_t) { return false; }
+bool ns2WakeHolds(uint8_t) { return false; }
 void shortcutModeRequest(uint8_t mode, uint8_t) { steam += mode == MODE_STEAM; }
 
 // one F1 reply, as rf_link.cpp (rep) and jc2_esb_coex.cpp (no rep, after the radio gap) handle it

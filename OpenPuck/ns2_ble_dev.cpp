@@ -14,6 +14,19 @@ static_assert(NS2_BOND_JOYCON == (int)JC2_PROFILE_JOYCON &&
 		      NS2_BOND_GC == (int)JC2_PROFILE_NSO_GC,
 	      "a pairing kind is its libjoycon2 profile");
 
+Ns2BleDev g_ns2Dev;
+jc2_device_t g_ns2Jc2;
+
+void ns2BleDevStart(jc2_device_t *dev, uint32_t now)
+{
+	jc2_start(dev, now);
+#if !defined(OPK_HOST_TEST)
+	// the fault-diag timers below the priority-0 radio interrupts
+	NVIC_SetPriority(WDT_IRQn, 2);
+	NVIC_SetPriority(TIMER4_IRQn, 2);
+#endif
+}
+
 bool ns2BleLinkUp()
 {
 	return jc2_ll_is_connected(JC2_SIDE_RIGHT) ||

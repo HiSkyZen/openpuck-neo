@@ -31,6 +31,8 @@
 #include "profset_fw.h"
 #include "impulse_tone_fw.h"
 #include "mode_joycon2_ble.h" // jc2Usb*, jc2SaveNow
+#include "ns2_panel.h"
+#include "ns2_wake.h"
 #include <Arduino.h>
 #include <string.h>
 
@@ -112,6 +114,10 @@ static volatile uint8_t g_profsetDumpKind = 0xFF;
 static volatile bool g_impToneRequest = false;
 // JC2 status detail request (op 0x41 -> one 0xBA frame, v31), deferred to the usbd task like the blob.
 static volatile bool g_jc2StatusRequest = false;
+// The Switch 2 BLE tab's answer (ops 0x4E / 0x4F -> one 0xC0 or 0xC1 frame), built on the loop task and sent from the
+// usbd task, whose stack has no room for building it. 0 = nothing pending.
+static uint8_t g_ns2Frame[NS2P_EXPORT_LEN];
+static volatile uint8_t g_ns2FrameLen = 0;
 // Hitch/connection-quality detail request (op 0x43 -> one 0xBB frame, v31), same deferral.
 static volatile bool g_hitchQRequest = false;
 // Advanced-settings readback request (op 0x45 -> one 0xBC frame), same deferral.
@@ -176,10 +182,11 @@ static uint8_t webusbCap2Bits(void)
 // bit 3 = the GameCube kind's virtual octagonal gate (profset.h PSF_GO_M / PSF_GO_C, 74-field records; 75 with
 // PSF_X_SCROLL, the Xbox left-trackpad scroll, which the panel finds by the field count); bit 4 = the GameCube
 // kind takes PSF_DT_CLICK (the L / R end click pulses its trackpad); bit 5 = the impulse trigger tones, ops 0x4C /
-// 0x4D (impulse_tone.h), and PSF_IMP_GAIN scales the grips only.
+// 0x4D (impulse_tone.h), and PSF_IMP_GAIN scales the grips only; bit 6 = the Switch 2 pairings and console wake: op
+// 0x4E, frame 0xC0, field 236.
 static uint8_t webusbCap4Bits(void)
 {
-	return 0x3Fu;
+	return 0x7Fu;
 }
 
 // WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /
@@ -550,7 +557,9 @@ static void webusbSendBlob()
 	// p[254] (JS p[252]): bit 7 = this firmware enforces the mode lockout guard itself (config.h persistLocksOut), so
 	// the panel only reads it back; bits 0..1 = g_persistGuard, why it last turned "remember last mode" off. 0 on
 	// older firmware.
-	p[254] = (uint8_t)(0x80u | (g_persistGuard & 3u));
+	// Bit 2 = the Switch 2 console wake is on (field 236, WB_CAP4 bit 6).
+	p[254] = (uint8_t)(0x80u | (g_persistGuard & 3u) |
+			   (g_ns2Wake ? 4u : 0u));
 	// p[255] (JS p[253]): bit 7 = fields 234 / 235 exist, bits 0..1 = g_diPadFlags (DirectInput trackpad centering).
 	// 0 on older firmware.
 	p[255] = (uint8_t)(0x80u | (g_diPadFlags & DI_PAD_ALL));
@@ -1254,6 +1263,11 @@ static void webusbSofDrain(void)
 		g_jc2StatusRequest = false;
 		webusbSendJc2Status();
 	}
+	if (g_ns2FrameLen && tud_vendor_write_available() >= g_ns2FrameLen) {
+		usb_web.write(g_ns2Frame, g_ns2FrameLen);
+		usb_web.flush();
+		g_ns2FrameLen = 0;
+	}
 	if (g_hitchQRequest) {
 		g_hitchQRequest = false;
 		webusbSendHitchQuality();
@@ -1639,6 +1653,16 @@ void webusbPoll()
 				if (op == 0x4D)
 					(void)impToneSet(buf[1], buf + 2);
 				g_impToneRequest = true;
+				// 0x4E <action> <kind>: the Switch 2 pairings, their live state and the wake; 0x4F
+				// [kind][base address 6][pairing 48]: one back out of a backup (ns2_panel.h). Both
+				// answer with one frame, in every mode.
+			} else if (op == 0x4E || op == 0x4F) {
+				g_ns2FrameLen = 0;
+				g_ns2FrameLen =
+					op == 0x4E ? ns2PanelOp(buf[1], buf[2],
+								g_ns2Frame) :
+						     ns2PanelImport(buf + 1,
+								    g_ns2Frame);
 			} else if (op == 0x4A) {
 				bindsPostAck(op, bindsFwSelectXfer(buf[1]));
 			}

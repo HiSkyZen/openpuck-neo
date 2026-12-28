@@ -103,7 +103,7 @@ static void start_adv_for_side(jc2_device_t *dev, uint8_t side, uint32_t now_ms)
 	dev->adv_switch_ms = now_ms;
 	jc2_proto_build_adv(&dev->proto, side, dev->adv_use_reconnect[side],
 			    adv31, srsp, &srsp_len);
-	if (dev->wake_pending)
+	if (dev->wake_pending && dev->proto.bond.has_ltk[side])
 		jc2_proto_adv_set_wake(adv31, true);
 	jc2_ll_start_adv(side, adv31, sizeof(adv31), srsp, srsp_len);
 }

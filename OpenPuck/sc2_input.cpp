@@ -9,6 +9,7 @@
 #include "config.h"
 #include "haptics.h"
 #include "host_sleep.h"
+#include "ns2_wake.h"
 #include "rf_link.h"
 #include "sc2_frame.h"
 #include <Arduino.h>
@@ -160,6 +161,11 @@ void sc2InputActions(uint8_t slot)
 	captureFeedbackChord(slot, b);
 	touchpadToggle(slot, b);
 	modeShortcut(slot, b);
+	if (ns2WakeInput(slot, b, millis()))
+		hapticShortcutFeedback(slot, 1, true);
+	// a profile gesture may use one of these buttons: held together they are the console wake
+	if (ns2WakeHolds(slot))
+		return;
 	const uint8_t profile = btnmapGesture(slot, b, millis(), hostAsleep());
 	// the controller that did it buzzes the profile number (its own setting, not the shortcuts' feedback one)
 	if (profile && g_gesturePulse)

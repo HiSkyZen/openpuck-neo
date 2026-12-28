@@ -1,4 +1,5 @@
 #include "config.h"
+#include "ns2_wake.h"
 #include "storage.h"
 #include "settings_journal.h"
 #include "triton.h"
@@ -572,6 +573,8 @@ struct Cfg {
 	uint8_t persistGuard;
 	// DirectInput trackpad centering (g_diPadFlags, DI_PAD_*); 0xFF (older file) or out of range -> 0 (off)
 	uint8_t diPadFlags;
+	// the Switch 2 console wake (g_ns2Wake); 0xFF (older file) -> on
+	uint8_t ns2Wake;
 }; // rsvd0 = ex-padSmooth, now the one-shot debug-CDC arm
 static_assert(sizeof(Cfg) <= SJ_CAP_CFG, "cfg.bin outgrew its journal slot");
 
@@ -725,6 +728,7 @@ void saveCfg()
 	c.bootGuard = g_bootGuard;
 	c.persistGuard = g_persistGuard;
 	c.diPadFlags = g_diPadFlags;
+	c.ns2Wake = g_ns2Wake;
 	storageWriteFile(CFG_FILE, "/cfg.tmp", (const uint8_t *)&c, sizeof c);
 	// a reset can follow a settings save at once, so any profile edit still waiting goes out with it
 	btnmapFlush();
@@ -984,6 +988,7 @@ void loadCfg()
 				 c.persistGuard :
 				 PERSIST_GUARD_NONE;
 	g_diPadFlags = c.diPadFlags <= DI_PAD_ALL ? c.diPadFlags : 0;
+	g_ns2Wake = c.ns2Wake ? 1 : 0;
 	// Lockout guard at boot: a stored state that would boot a no-WebUSB mode with the mode shortcuts off (written
 	// by a build without the guard, or a restore) boots Steam instead and saves remember-last-mode off.
 	if (persistModeGuard(g_usbMode, PERSIST_GUARD_BOOT)) {

@@ -153,6 +153,7 @@ uint8_t g_hitchEnable = 0;
 uint8_t g_stickDz[2] = {};
 uint8_t g_stickDzOuter[2] = {};
 uint8_t g_diPadFlags = 0;
+uint8_t g_ns2Wake = 1;
 bool g_isMachineInternal = false;
 uint16_t g_rumbleScale = RUMBLE_SCALE_PCT;
 uint8_t g_suspendOff = 1;
@@ -237,6 +238,7 @@ static void resetAll(const Snapshot &d)
 	g_stickDz[0] = g_stickDz[1] = 7;
 	g_stickDzOuter[0] = g_stickDzOuter[1] = 7;
 	g_diPadFlags = 1;
+	g_ns2Wake = 2;
 	g_audioSpeakerOut = 0xEE;
 	g_isMachineInternal = false;
 	g_rumbleScale = RUMBLE_SCALE_PCT;
@@ -382,6 +384,7 @@ static std::vector<uint8_t> makeFull()
 	// boot guard: only the low nibble is the count
 	c.bootGuard = 0x12;
 	c.diPadFlags = DI_PAD_CENTER_CLICK;
+	c.ns2Wake = 0;
 	return std::vector<uint8_t>((uint8_t *)&c, (uint8_t *)&c + sizeof c);
 }
 
@@ -551,6 +554,7 @@ int main(int argc, char **argv)
 	assert(g_stickDz[0] == 20 && g_stickDz[1] == 0);
 	assert(g_stickDzOuter[0] == 10 && g_stickDzOuter[1] == 0);
 	assert(g_diPadFlags == DI_PAD_CENTER_CLICK);
+	assert(g_ns2Wake == 0);
 	assert(g_audioSpeakerOut == SPK_OUT_BOTH);
 	assert(!g_debugCdcThisBoot);
 	assert(s_btnmapLoads == 1 && s_applies == 1 && s_saves == 0);
@@ -620,6 +624,7 @@ int main(int argc, char **argv)
 	// no stick deadzone on an older file: sticks behave as before
 	assert(g_stickDz[0] == 0 && g_stickDz[1] == 0);
 	assert(g_stickDzOuter[0] == 0 && g_stickDzOuter[1] == 0);
+	assert(g_ns2Wake == 1); // the Switch 2 wake is on by default
 	assert(g_diPadFlags == 0); // DirectInput pads keep holding on an older file
 	// an older file: the speaker stays on the grips if it was on, else the trackpad default
 	assert(g_audioSpeakerOut ==

@@ -67,6 +67,9 @@ uint8_t btnmapGesture(uint8_t, uint32_t, uint32_t, bool suspended)
 	gestureSuspended = suspended;
 	return gestureResult;
 }
+static bool wakeHolds, wakeFires;
+bool ns2WakeInput(uint8_t, uint32_t, uint32_t) { return wakeFires; }
+bool ns2WakeHolds(uint8_t) { return wakeHolds; }
 void pcmDiagEvent(int, uint8_t event) { pcm.push_back(event); }
 
 static uint8_t seq;
@@ -242,6 +245,15 @@ static void toggleAndGesture(uint8_t m)
 	g_gesturePulse = 1;
 	reply(1, 0);
 	assert(pulses == std::vector<int>{ 13 });
+	// the console wake buzzes once and keeps the profile gesture out
+	pulses.clear();
+	wakeHolds = wakeFires = true;
+	reply(1, 0);
+	assert(pulses == std::vector<int>{ 11 });
+	wakeFires = false;
+	reply(1, 0);
+	assert(pulses.size() == 1);
+	wakeHolds = false;
 	gestureResult = 0;
 }
 

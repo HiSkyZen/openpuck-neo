@@ -16,5 +16,10 @@ struct Ns2BleDev {
 void ns2BleDevConfig(Ns2BleDev *d, uint8_t kind, jc2_config_t *cfg);
 // jc2_init plus the parts that need the address it derived.
 void ns2BleDevInit(Ns2BleDev *d, const jc2_config_t *cfg, jc2_device_t *dev);
+// jc2_start, with the interrupt priorities the link layer needs.
+void ns2BleDevStart(jc2_device_t *dev, uint32_t now);
+// The one device there is: a Bluetooth mode's, or a USB mode's console wake.
+extern Ns2BleDev g_ns2Dev;
+extern jc2_device_t g_ns2Jc2;
 // A console is connected over Bluetooth.
 bool ns2BleLinkUp();
