@@ -1927,5 +1927,19 @@ export const i18nDe = {
   "Recenter on click": "Beim Klicken zentrieren",
   "Choose when both trackpads recenter their axes in DirectInput mode.": "Legen Sie fest, wann die Achsen beider Trackpads im DirectInput-Modus zentriert werden.",
   "With both off, axes hold their last position and clicks do not move them.": "Sind beide Optionen aus, behalten die Achsen ihre letzte Position und Klicks bewegen sie nicht.",
-  "After a click, the axes stay centered until you lift your finger.": "Nach einem Klick bleiben die Achsen zentriert, bis Sie den Finger abheben."
+  "After a click, the axes stay centered until you lift your finger.": "Nach einem Klick bleiben die Achsen zentriert, bis Sie den Finger abheben.",
+  "Trackpad strength": "Trackpad-Intensität",
+  "Grip strength": "Griff-Intensität",
+  "Weak signals": "Schwache Signale",
+  "As sent (default)": "Wie gesendet (Standard)",
+  "Boosted": "Verstärkt",
+  "LFO speed": "LFO-Geschwindigkeit",
+  "LFO depth": "LFO-Tiefe",
+  "Frequency ranges": "Frequenzbereiche",
+  "Range {0}": "Bereich {0}",
+  "Range {0} starts at": "Bereich {0} ab",
+  "Add range": "Bereich hinzufügen",
+  "Lowest": "Minimum",
+  "Highest": "Maximum",
+  "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it.": "Stärkere Triggersignale wechseln der Reihe nach in höhere Bereiche. Die Trackpads geraten nahe 135, 185 und 190 Hz in Resonanz, und über 225 Hz hören Sie den Ton mehr, als Sie ihn spüren."
 };

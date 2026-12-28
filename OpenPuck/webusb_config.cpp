@@ -29,6 +29,7 @@
 #include "usb_tx.h"
 #include "usb_mount.h" // modeSwitchReboot()
 #include "profset_fw.h"
+#include "impulse_tone_fw.h"
 #include <Arduino.h>
 #include <string.h>
 
@@ -106,6 +107,8 @@ static volatile bool g_pcmDiagRequest = false;
 static volatile uint8_t g_mapDumpType = 0xFF;
 // Kind whose per-profile settings the next 0xBE frame carries (ops 0x48 / 0x49); 0xFF = nothing pending.
 static volatile uint8_t g_profsetDumpKind = 0xFF;
+// The impulse trigger tones (ops 0x4C / 0x4D -> one 0xBF frame), same deferral.
+static volatile bool g_impToneRequest = false;
 // JC2 status detail request (op 0x41 -> one 0xBA frame, v31), deferred to the usbd task like the blob.
 static volatile bool g_jc2StatusRequest = false;
 // Hitch/connection-quality detail request (op 0x43 -> one 0xBB frame, v31), same deferral.
@@ -179,10 +182,11 @@ static uint8_t webusbCap2Bits(void)
 // USB audio interfaces, is the 22nd entry of frame 0xBD, so a panel finds it by the count) in ops 0x46 / 0x47;
 // bit 3 = the GameCube kind's virtual octagonal gate (profset.h PSF_GO_M / PSF_GO_C, 74-field records; 75 with
 // PSF_X_SCROLL, the Xbox left-trackpad scroll, which the panel finds by the field count); bit 4 = the GameCube
-// kind takes PSF_DT_CLICK (the L / R end click pulses its trackpad).
+// kind takes PSF_DT_CLICK (the L / R end click pulses its trackpad); bit 5 = the impulse trigger tones, ops 0x4C /
+// 0x4D (impulse_tone.h), and PSF_IMP_GAIN scales the grips only.
 static uint8_t webusbCap4Bits(void)
 {
-	return 0x1Fu;
+	return 0x3Fu;
 }
 
 // WB_CAP3 (blob p[260], JS p[258]): bits 0..5 = modes 20..25 (Xbox Series X /
@@ -1007,6 +1011,23 @@ static bool webusbSendProfsetDump(uint8_t kind)
 	return true;
 }
 
+// The Xbox Series X profiles' impulse trigger tones, answering ops 0x4C / 0x4D:
+//   [0xBF][IMT_DUMP_LEN][ver=1][IMT_PROFILES][IMT_LEN][active][records]
+static bool webusbSendImpTone(void)
+{
+	if (!usb_web.connected())
+		return true;
+	static uint8_t f[2 + IMT_DUMP_LEN];
+	if (tud_vendor_write_available() < sizeof f)
+		return false;
+	f[0] = 0xBF;
+	f[1] = IMT_DUMP_LEN;
+	impToneDump(f + 2);
+	usb_web.write(f, sizeof f);
+	usb_web.flush();
+	return true;
+}
+
 // 0x37..0x39 (v31): the paddle profiles of every type (answers each of them), built from btnmap:
 //   [0xB6][len][ver=1][BM_PROFILES][ET_COUNT][active x ET_COUNT][codes: et-major, profile, L4 R4 L5 R5]
 // len = PAD_DUMP_LEN, so the frame is 2 + 55 = 57 B and fits the 512 B TX FIFO in one drop-on-full
@@ -1226,6 +1247,11 @@ static void webusbSofDrain(void)
 		const uint8_t et = g_mapDumpType;
 		if (webusbSendMapDump(et) && g_mapDumpType == et)
 			g_mapDumpType = 0xFF;
+	}
+	if (g_impToneRequest) {
+		g_impToneRequest = false;
+		if (!webusbSendImpTone())
+			g_impToneRequest = true;
 	}
 	if (g_profsetDumpKind != 0xFF) {
 		const uint8_t k = g_profsetDumpKind;
@@ -1615,6 +1641,12 @@ void webusbPoll()
 				else
 					profsetCapture();
 				g_profsetDumpKind = buf[1];
+				// 0x4C: the impulse trigger tones -> one 0xBF frame. 0x4D <profile> <ImpToneCfg>: replace
+				// one profile's; answered the same way, so a refused record reads back unchanged.
+			} else if (op == 0x4C || op == 0x4D) {
+				if (op == 0x4D)
+					(void)impToneSet(buf[1], buf + 2);
+				g_impToneRequest = true;
 			} else if (op == 0x4A) {
 				bindsPostAck(op, bindsFwSelectXfer(buf[1]));
 			}

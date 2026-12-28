@@ -1927,5 +1927,19 @@ export const i18nFr = {
   "Recenter on click": "Recentrer au clic",
   "Choose when both trackpads recenter their axes in DirectInput mode.": "Choisissez quand recentrer les axes des deux trackpads en mode DirectInput.",
   "With both off, axes hold their last position and clicks do not move them.": "Si les deux options sont désactivées, les axes gardent leur dernière position et les clics ne les déplacent pas.",
-  "After a click, the axes stay centered until you lift your finger.": "Après un clic, les axes restent centrés jusqu'à ce que vous leviez le doigt."
+  "After a click, the axes stay centered until you lift your finger.": "Après un clic, les axes restent centrés jusqu'à ce que vous leviez le doigt.",
+  "Trackpad strength": "Intensité du trackpad",
+  "Grip strength": "Intensité des poignées",
+  "Weak signals": "Signaux faibles",
+  "As sent (default)": "Tels quels (par défaut)",
+  "Boosted": "Amplifiés",
+  "LFO speed": "Vitesse LFO",
+  "LFO depth": "Profondeur LFO",
+  "Frequency ranges": "Plages de fréquences",
+  "Range {0}": "Plage {0}",
+  "Range {0} starts at": "Début de la plage {0}",
+  "Add range": "Ajouter une plage",
+  "Lowest": "Minimum",
+  "Highest": "Maximum",
+  "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it.": "Les signaux de gâchette plus forts progressent dans les plages dans l'ordre. Les trackpads résonnent vers 135, 185 et 190 Hz, et au-delà de 225 Hz vous entendez le son plus que vous ne le ressentez."
 };

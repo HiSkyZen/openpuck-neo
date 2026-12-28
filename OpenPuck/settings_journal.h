@@ -1,5 +1,6 @@
 // settings_journal.h -- append-only journal for every file the puck rewrites while a controller is in use: the
-// panel settings (cfg.bin, profset.bin, btnmap.bin, the three binds files, the Lizard maps, swprocfg.bin), the
+// panel settings (cfg.bin, profset.bin, imptone.bin, btnmap.bin, the three binds files, the Lizard maps,
+// swprocfg.bin), the
 // pairings (bonds.bin), the detected host (host.bin), and what a console writes (the Switch's motion calibration
 // swimucal0..3.bin, the Elite 2 on-controller profiles elite2.bin, the PS5 auth capture p5cap.bin).
 //
@@ -50,6 +51,8 @@
 #define SJ_CAP_SWCAL 256u
 #define SJ_CAP_ELITE2 640u
 #define SJ_CAP_P5CAP 432u
+// the impulse trigger tones: 3 profiles x 17 bytes + 6
+#define SJ_CAP_IMPTONE 60u
 
 // Scan the journal. Call once after storageBegin(), before any settings file is read.
 void sjBegin();

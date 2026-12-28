@@ -77,7 +77,7 @@ int main()
 		if (c.size() > 1)
 			assert(run(Bytes(c.begin(), c.end() - 1)).empty());
 		// behind bytes no command starts with
-		Bytes g = { 0x00, 0x1B, 0x1F, 0x4C, 0xA5, 0xFF };
+		Bytes g = { 0x00, 0x1B, 0x1F, 0x4E, 0xA5, 0xFF };
 		g.insert(g.end(), c.begin(), c.end());
 		assert(run(g) == Cmds{ c });
 		// over-long: the extra byte is its own command (or garbage), the one in front is unharmed
@@ -135,11 +135,11 @@ for p in (root / 'panel').glob('*.js'):
     if p.name.startswith('i18n'):
         continue
     text = p.read_text(encoding='utf-8')
-    for x in re.findall(r'\b(?:send|command|psOp|profileOp|j2Op)\(\[\s*(0x[0-9A-Fa-f]{2})\b', text):
+    for x in re.findall(r'\b(?:send|command|psOp|profileOp|j2Op|impOp)\(\[\s*(0x[0-9A-Fa-f]{2})\b', text):
         sent.add(int(x, 16))
     if p.name == 'dongle.js':
         continue  # talks to a ReversePuck dongle, whose commands are its own
-    for op, rest in re.findall(r'\b(?:send|command|psOp|profileOp|j2Op)\(\[\s*(0x[0-9A-Fa-f]{2})\b([^\[\]()]*)\]\)', text):
+    for op, rest in re.findall(r'\b(?:send|command|psOp|profileOp|j2Op|impOp)\(\[\s*(0x[0-9A-Fa-f]{2})\b([^\[\]()]*)\]\)', text):
         args = [a for a in rest.split(',') if a.strip()]
         if '...' in rest or int(op, 16) in (0x21, 0x3D):
             continue
@@ -148,5 +148,6 @@ for p in (root / 'panel').glob('*.js'):
 bad = sorted(op for op in sent if op not in table)
 assert not bad, 'panel sends opcodes the firmware drops: ' + ', '.join('0x%02X' % o for o in bad)
 assert {0x48, 0x49, 0x4A, 0x4B} <= sent | handled
+assert {0x4C, 0x4D} <= sent & handled
 
 print('WebUSB framing tests passed: %d opcodes, %d handled, %d sent by the panel' % (len(table), len(handled), len(sent)))

@@ -1927,5 +1927,19 @@ export const i18nZhHans = {
   "Recenter on click": "按下时回中",
   "Choose when both trackpads recenter their axes in DirectInput mode.": "设置在 DirectInput 模式下两侧触控板轴何时自动回中。",
   "With both off, axes hold their last position and clicks do not move them.": "两项均关闭时，轴会保持最后位置，按下触控板也不会移动。",
-  "After a click, the axes stay centered until you lift your finger.": "按下后，轴会保持在中心，直到抬起手指。"
+  "After a click, the axes stay centered until you lift your finger.": "按下后，轴会保持在中心，直到抬起手指。",
+  "Trackpad strength": "触控板强度",
+  "Grip strength": "握把强度",
+  "Weak signals": "弱信号",
+  "As sent (default)": "按原样（默认）",
+  "Boosted": "增强",
+  "LFO speed": "LFO 速度",
+  "LFO depth": "LFO 深度",
+  "Frequency ranges": "频率范围",
+  "Range {0}": "范围 {0}",
+  "Range {0} starts at": "范围 {0} 起始值",
+  "Add range": "添加范围",
+  "Lowest": "最小值",
+  "Highest": "最大值",
+  "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it.": "扳机信号越强，越会按顺序进入更高的范围。触控板在 135、185 和 190 Hz 附近会产生共振，高于 225 Hz 时听到的声音会比感受到的震动更明显。"
 };

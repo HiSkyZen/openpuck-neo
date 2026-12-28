@@ -21,6 +21,7 @@ import { initLangMenu } from './langmenu.js';
 import { initLogView } from './logview.js';
 import { initDevSlots } from './devslots.js';
 import { renderSlotTabs } from './slots.js';
+import { initImpTone } from './imptone.js';
 import { PSF, initProfset, onProfset, psCtx, psCtxRec, psDimDigTrig, psSet, psSetDigTrig, psWriteField } from './profset.js';
 import { initProfNav } from './profnav.js';
 import { makeOnOff } from './onoff.js';
@@ -40,6 +41,7 @@ initMotion();
 initAdvanced();
 initDinput();
 initProfset();
+initImpTone();
 initProfNav();
 
 // UI wiring

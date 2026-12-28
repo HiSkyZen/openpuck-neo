@@ -71,7 +71,8 @@ enum {
 	// the Xbox and PlayStation kinds' digital triggers (0/1): each trigger reads 0 or full, pressed at
 	// PSF_DT_PCT, clicking with PSF_DT_CLICK like the Switch ZL/ZR
 	PSF_DT_ON,
-	// the Xbox Series X / Elite 2 impulse trigger strength, % / 25 (1..IMP_GAIN_MAX = 25..300 %, 4 = 100 %)
+	// the Xbox Series X / Elite 2 impulse trigger strength on the grips, % / 25 (1..IMP_GAIN_MAX = 25..300 %,
+	// 4 = 100 %); the trackpads have their own settings (impulse_tone.h)
 	PSF_IMP_GAIN,
 	// the GameCube kind's virtual octagonal gate (gc_octagon.h), Main Stick then C-Stick: GCO_FIELDS bytes each,
 	// in GcoSettings order (gate, snap, notch / edge / exit haptics, entry and exit angle, snap radius, diagonal

@@ -1927,5 +1927,19 @@ export const i18nEn = {
   "Recenter on click": "Recenter on click",
   "Choose when both trackpads recenter their axes in DirectInput mode.": "Choose when both trackpads recenter their axes in DirectInput mode.",
   "With both off, axes hold their last position and clicks do not move them.": "With both off, axes hold their last position and clicks do not move them.",
-  "After a click, the axes stay centered until you lift your finger.": "After a click, the axes stay centered until you lift your finger."
+  "After a click, the axes stay centered until you lift your finger.": "After a click, the axes stay centered until you lift your finger.",
+  "Trackpad strength": "Trackpad strength",
+  "Grip strength": "Grip strength",
+  "Weak signals": "Weak signals",
+  "As sent (default)": "As sent (default)",
+  "Boosted": "Boosted",
+  "LFO speed": "LFO speed",
+  "LFO depth": "LFO depth",
+  "Frequency ranges": "Frequency ranges",
+  "Range {0}": "Range {0}",
+  "Range {0} starts at": "Range {0} starts at",
+  "Add range": "Add range",
+  "Lowest": "Lowest",
+  "Highest": "Highest",
+  "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it.": "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it."
 };

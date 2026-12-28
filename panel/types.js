@@ -15,6 +15,7 @@ import { GC_TYPE, JC2_TYPE, XBSX_TYPE, buildPadClick, buildProfileCards, gcProfi
 import { buildGcSettings, buildJc2Settings, jc2SetCapable } from './jc2set.js';
 import { tagCard } from './profnav.js';
 import { buildOctCard, renderOct } from './octagon.js';
+import { buildImpTone, impCapable, impRender } from './imptone.js';
 
 // Per-emulated-type config (must match firmware ET_* order: Xbox=0, Switch=1, DS4=2, DS5=3). Each type lists
 // only the remap targets that exist on that controller. Field id sent to firmware = 40 + et*9 + k
@@ -156,12 +157,16 @@ function renderExtAndXbsx(){
     xbsxEl.rumble.textContent = rum ? "on" : "off"; xbsxEl.rumble.classList.toggle("active", !!rum);
     if(!held(xbsxEl.rumbleScl)) xbsxEl.rumbleScl.value = r[PSF.RUMBLE2] * 2;
     if(!held(xbsxEl.trig)) xbsxEl.trig.value = r[PSF.HAP + HAP.TRIG];
-    const hasImp = r.length > PSF.IMP_GAIN;
-    xbsxEl.impRow.classList.toggle("hide", !hasImp);
+    // with the trackpad tones (imptone.js) the older strength is the grips' alone; before them it scaled both
+    const trig = r[PSF.HAP + HAP.TRIG], tones = impCapable(), hasImp = r.length > PSF.IMP_GAIN;
+    xbsxEl.impRow.classList.toggle("hide", !hasImp || (tones && !(trig & 2)));
+    xbsxEl.impRow.firstChild.textContent = tones ? "Grip strength" : "Trigger haptics strength";
+    xbsxEl.trigNote.querySelectorAll("li")[1].classList.toggle("hide", tones);
     if(hasImp){
       if(!held(xbsxEl.imp)){ xbsxEl.imp.value = r[PSF.IMP_GAIN]; xbsxEl.impV.textContent = xbsxEl.impFmt(r[PSF.IMP_GAIN]); }
-      xbsxEl.imp.disabled = r[PSF.HAP + HAP.TRIG] === 0;
+      xbsxEl.imp.disabled = trig === 0;
     }
+    impRender(!!(trig & 1));
     if(!held(xbsxEl.led)){ xbsxEl.led.value = led; xbsxEl.ledV.textContent = led === 0 ? "Auto" : led + "%"; }
   }
 }
@@ -718,6 +723,7 @@ export function initTypes(){
       impSl.addEventListener("input",()=>{ impV.textContent=fmtImp(+impSl.value); });
       impSl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.IMP_GAIN,+impSl.value));
       const impRow=mkRow(gTrig,"Trigger haptics strength",impSl,impV); impRow.classList.add("hide");
+      buildImpTone(gTrig);
       const trigNote=document.createElement("p"); trigNote.className="note";
       setNote(trigNote, N("Reproduces Xbox Series X / Elite Series 2 impulse trigger motors on Steam Controller 2 actuators.",
         ["Trackpads (default): plays left/right impulse triggers as crisp independent tones on the trackpads, separate from grip rumble.",
@@ -741,7 +747,7 @@ export function initTypes(){
       const rumBox=makeStepper(rumScl,{...RUMBLE_RANGE,label:"Grip rumble strength",dflt:200});
       mkRow(gRum,"Grip rumble strength",rumBox);
       rumScl.addEventListener("change",()=>psSet(PS_XBSX,xSel(),PSF.RUMBLE2,(+rumScl.value)/2));
-      Object.assign(xbsxEl,{pad:padSel,dpad:dpadSel,padClick:click,padClickV:clickV,padClickFmt:fmtClick,padTick:tick,padTickV:tickV,padTickG:tickG,padTickGV:tickGV,trig:trigSel,imp:impSl,impV,impFmt:fmtImp,impRow,led:ledSl,ledV:ledV,rumble:rumBtn,rumbleScl:rumScl});
+      Object.assign(xbsxEl,{pad:padSel,dpad:dpadSel,padClick:click,padClickV:clickV,padClickFmt:fmtClick,padTick:tick,padTickV:tickV,padTickG:tickG,padTickGV:tickGV,trig:trigSel,imp:impSl,impV,impFmt:fmtImp,impRow,trigNote,led:ledSl,ledV:ledV,rumble:rumBtn,rumbleScl:rumScl});
       // Elite Series 2 tab card
       buildExtCard(sec, PS_XBSX, "Elite Series 2", "elite2");
       host.appendChild(sec); }

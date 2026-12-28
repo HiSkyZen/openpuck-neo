@@ -227,7 +227,8 @@ export async function psRefresh(force){
 export function initProfset(){
   onProfset(psRenderTrig);
   document.addEventListener("profctx", () => psRefresh(false));
+  document.addEventListener("profrewrite", () => psRefresh(true));
   document.addEventListener("pagechange", ev => { if(ev.detail === "pgMap") psRefresh(true); });
 }
 // a new connection or firmware: nothing read yet
-export function psReset(){ S.profset = null; }
+export function psReset(){ S.profset = null; S.impTones = null; }

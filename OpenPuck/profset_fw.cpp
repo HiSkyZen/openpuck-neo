@@ -5,6 +5,7 @@
 #include "config.h"
 #include "gc_octagon_fw.h"
 #include "haptics.h"
+#include "impulse_tone_fw.h"
 #include "pressure.h"
 #include "settings_journal.h"
 #include "storage.h"
@@ -443,6 +444,8 @@ bool profsetReset(uint8_t kind, uint8_t profile)
 		return false;
 	profsetCapture();
 	profsetDefaults(kind, &g_profset[kind][profile]);
+	if (kind == PS_XBSX)
+		impToneReset(profile);
 	psChanged(kind, profile);
 	return true;
 }
@@ -454,6 +457,8 @@ bool profsetCopy(uint8_t kind, uint8_t from, uint8_t to)
 		return false;
 	profsetCapture();
 	g_profset[kind][to] = g_profset[kind][from];
+	if (kind == PS_XBSX)
+		impToneCopy(from, to);
 	psChanged(kind, to);
 	return true;
 }

@@ -2,6 +2,7 @@
 #pragma GCC optimize("O2")
 
 #include "haptics.h"
+#include "impulse_tone_fw.h"
 #include "host_sleep.h"
 #include "triton.h"
 #include "bonds.h"
@@ -1664,7 +1665,7 @@ void hapticReinit(uint8_t slot)
 struct TrigToneState {
 	uint8_t amp[2];
 	unsigned long received;
-	HdTone tone[2];
+	ImpTone tone[2]; // side 0 = HSIDE_LPAD, 1 = HSIDE_RPAD
 };
 static TrigToneState g_trigTone[NSLOT] = {};
 
@@ -1681,16 +1682,16 @@ void hapticXboxGipRumble(uint8_t slot, uint8_t leftMain, uint8_t rightMain,
 		leftTrig = 100u;
 	if (rightTrig > 100u)
 		rightTrig = 100u;
-	// the impulse trigger strength (PSF_IMP_GAIN) scales both routes: the grips and the trackpad tones
-	leftTrig = impulseScale(leftTrig, g_impulseGain);
-	rightTrig = impulseScale(rightTrig, g_impulseGain);
 
 	uint32_t lm = (uint32_t)leftMain * 65535u / 100u;
 	uint32_t rm = (uint32_t)rightMain * 65535u / 100u;
 	uint8_t mode = g_trigHaptics;
 	if (mode == TRIG_HAPTICS_GRIPS || mode == TRIG_HAPTICS_BOTH) {
-		lm += (uint32_t)leftTrig * 65535u / 100u;
-		rm += (uint32_t)rightTrig * 65535u / 100u;
+		// PSF_IMP_GAIN is the grips' strength; the trackpads have their own level (impulse_tone.h)
+		lm += (uint32_t)impulseScale(leftTrig, g_impulseGain) * 65535u /
+		      100u;
+		rm += (uint32_t)impulseScale(rightTrig, g_impulseGain) *
+		      65535u / 100u;
 		if (lm > 65535u)
 			lm = 65535u;
 		if (rm > 65535u)
@@ -1707,8 +1708,7 @@ void hapticXboxGipRumble(uint8_t slot, uint8_t leftMain, uint8_t rightMain,
 	hapticRumbleGrip((uint16_t)lm, (uint16_t)rm, slot);
 }
 
-// Emulates Xbox impulse triggers as 0x83 tones on the left/right trackpads
-// (125..185 Hz stays below the 250..300 Hz quiet ceiling).
+// The Xbox impulse triggers as tones on the left / right trackpad, with the running profile's settings
 static void hapticTrigTask()
 {
 	unsigned long now = millis();
@@ -1722,7 +1722,7 @@ static void hapticTrigTask()
 		TrigToneState &st = g_trigTone[slot];
 		uint32_t pm = __get_PRIMASK();
 		__disable_irq();
-		uint8_t a0 = st.amp[0], a1 = st.amp[1];
+		const uint8_t amps[2] = { st.amp[0], st.amp[1] };
 		unsigned long rxMs = st.received;
 		__set_PRIMASK(pm);
 
@@ -1732,34 +1732,12 @@ static void hapticTrigTask()
 		}
 		bool ok = padMode && !haptic82Blocked(slot) &&
 			  (now - rxMs <= 2500u);
-		uint8_t amps[2] = { a0, a1 };
 		for (uint8_t side = 0; side < 2; side++) {
-			uint8_t a = ok ? amps[side] : 0;
-			bool want = false;
-			int8_t gain = -60;
-			uint16_t hz = 125u;
-			if (a) {
-				uint32_t amp16 = (uint32_t)a * 65535u / 100u;
-				uint32_t scaled = amp16 * g_rumbleScale / 200u;
-				if (scaled > 65535u)
-					scaled = 65535u;
-				if (scaled) {
-					hz = (uint16_t)(125u + (uint32_t)a *
-								       60u /
-								       100u);
-					int g = hdToneGain((uint16_t)scaled) +
-						6;
-					const int ceil = impulseToneCeilDb(
-						g_impulseGain);
-					if (g > ceil)
-						g = ceil;
-					gain = (int8_t)g;
-					want = true;
-				}
-			}
-			hdToneKeep(slot, st.tone[side],
-				   side == 0 ? HSIDE_LPAD : HSIDE_RPAD, want,
-				   gain, hz, now);
+			uint8_t p[IMT_FRAME_LEN];
+			if (impToneTick(impToneLive(), &st.tone[side], side,
+					ok ? amps[side] : 0, g_rumbleScale, now,
+					p))
+				relayEnqueue(0x83, p, sizeof p, true, slot);
 		}
 	}
 }

@@ -158,8 +158,12 @@ export async function profileOp(bytes, raw){
     if(!p){ log("profile op 0x" + bytes[0].toString(16) + ": the puck did not answer"); return false; }
     return applyFrame(p);
   };
-  try{ return await (raw ? run() : transact(run)); }
-  catch(e){ log("profile op err: " + e.message); return false; }
+  try{
+    const ok = await (raw ? run() : transact(run));
+    // a reset or a copy also rewrote the profile's settings, which the answer does not carry
+    if(ok && !raw && (bytes[0] === 0x2F || bytes[0] === 0x32)) document.dispatchEvent(new CustomEvent("profrewrite"));
+    return ok;
+  }catch(e){ log("profile op err: " + e.message); return false; }
 }
 export async function profilesLoad(et, raw){
   if(et !== LZ_TYPE) return profileOp([0x2C, et], raw);

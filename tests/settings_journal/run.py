@@ -120,11 +120,11 @@ static bool allBlank()
 
 // every journaled file at its real size: cfg, profset, btnmap, binds x3, then what play writes besides the
 // panel: bonds, host, the Lizard maps, the Switch Pro motion setting and calibrations, the Elite 2 profiles and
-// the PS5 auth capture
+// the PS5 auth capture, and the impulse trigger tones
 static const char *const ALL[] = { "/cfg.bin", "/profset.bin", "/btnmap.bin", "/binds.bin", "/binds1.bin", "/binds2.bin",
 	"/bonds.bin", "/host.bin", "/lizard_map.bin", "/lizard_map2.bin", "/lizard_map3.bin", "/swprocfg.bin",
-	"/swimucal0.bin", "/swimucal1.bin", "/swimucal2.bin", "/swimucal3.bin", "/elite2.bin", "/p5cap.bin" };
-static const size_t SZ[] = { 300, 1436, 406, 1436, 1436, 1436, 100, 4, 771, 771, 771, 2, 256, 256, 256, 256, 634, 428 };
+	"/swimucal0.bin", "/swimucal1.bin", "/swimucal2.bin", "/swimucal3.bin", "/elite2.bin", "/p5cap.bin", "/imptone.bin" };
+static const size_t SZ[] = { 300, 1436, 406, 1436, 1436, 1436, 100, 4, 771, 771, 771, 2, 256, 256, 256, 256, 634, 428, 57 };
 #define NF ((int)(sizeof ALL / sizeof ALL[0]))
 
 static void allFiles()
@@ -578,7 +578,7 @@ for src in sorted((r / 'OpenPuck').glob('*.cpp')):
 		assert not re.search(r'FILE_O_(READ|WRITE)|InternalFS\.remove', text), \
 			f'{src.name} opens LittleFS directly; use storageReadFile / storageWriteFile'
 journaled = re.findall(r'\{ "(/[\w.]+)", SJ_CAP_\w+ \}', (r / 'OpenPuck/settings_journal.cpp').read_text())
-assert len(journaled) == 18, journaled
+assert len(journaled) == 19, journaled
 
 with tempfile.TemporaryDirectory() as td:
 	p = Path(td) / 'test.cpp'

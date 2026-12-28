@@ -1927,5 +1927,19 @@ export const i18nKo = {
   "Recenter on click": "클릭할 때 중앙 복귀",
   "Choose when both trackpads recenter their axes in DirectInput mode.": "DirectInput 모드에서 양쪽 트랙패드의 축이 중앙으로 돌아가는 조건을 설정합니다.",
   "With both off, axes hold their last position and clicks do not move them.": "둘 다 끄면 축이 마지막 위치를 유지하며 클릭해도 움직이지 않습니다.",
-  "After a click, the axes stay centered until you lift your finger.": "클릭한 뒤에는 손가락을 뗄 때까지 축이 중앙에 고정됩니다."
+  "After a click, the axes stay centered until you lift your finger.": "클릭한 뒤에는 손가락을 뗄 때까지 축이 중앙에 고정됩니다.",
+  "Trackpad strength": "트랙패드 강도",
+  "Grip strength": "그립 강도",
+  "Weak signals": "약한 신호",
+  "As sent (default)": "원본 그대로 (기본값)",
+  "Boosted": "증폭",
+  "LFO speed": "LFO 속도",
+  "LFO depth": "LFO 깊이",
+  "Frequency ranges": "주파수 범위",
+  "Range {0}": "범위 {0}",
+  "Range {0} starts at": "범위 {0} 시작 지점",
+  "Add range": "범위 추가",
+  "Lowest": "최솟값",
+  "Highest": "최댓값",
+  "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it.": "트리거 신호가 강해질수록 범위가 순서대로 올라갑니다. 트랙패드는 135, 185, 190 Hz 부근에서 공명하며, 225 Hz 이상에서는 진동이 느껴지기보다 소리로 더 잘 들립니다."
 };

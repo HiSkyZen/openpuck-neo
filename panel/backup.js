@@ -10,7 +10,9 @@ import { LZ_MAX, lizardCapable, lzReadProfile, lzWriteProfile, readLizard } from
 import { modalDone, modalOpen, modalStage } from './firmware.js';
 import { rfBackupSnapshot, rfRestoreEnabled } from './rf.js';
 import { jc2SetBackup, jc2SetCapable, jc2SetFieldOk, jc2SetLoad } from './jc2set.js';
-import { psReadAll, psRestore } from './profset.js';
+import { PSF, PS_XBSX, psReadAll, psRestore } from './profset.js';
+import { impCapable, impReadAll, impRestore } from './imptone.js';
+import { IMP_PROFILES, impFromGain, impValid } from './impcfg.js';
 import { GC_TYPE, JC2_TYPE, LZ_TYPE, QAM_SELECT_FIELD0, QAM_SELECT_INDEX0, XBSX_TYPE, gcProfilesCapable, jc2ProfilesCapable, profilesCapable, profilesLoad, xbsxProfilesCapable } from './profiles.js';
 
 // ---- Backup / clone ----
@@ -88,6 +90,7 @@ export function buildBackup(p, bp){
   const rf=rfBackupSnapshot(); if(rf) cfg.rf=rf;
   // per-profile settings (profset.js): [kind][profile][field], read by exportBackup
   if(Array.isArray(S.profsetBackup)) cfg.profileSettings=S.profsetBackup;
+  if(Array.isArray(S.impTonesBackup)) cfg.impulseTones=S.impTonesBackup;
   return { magic:"openpuck-backup", version:(cfg.profiles?3:cfg.lizardMap?2:1), bonds, config:cfg };
 }
 function downloadBackup(obj){
@@ -107,9 +110,10 @@ export async function exportBackup(){
     let bp=null;
     for(let t=0; t<8 && !bp; t++) bp=await readFrame(0xA7, 2+4*24);
     if(!bp){ log("export: no bond data (firmware too old for 0x09 export — reflash)"); return; }
-    S.lizardProfileMaps=null; S.profsetBackup=null;
+    S.lizardProfileMaps=null; S.profsetBackup=null; S.impTonesBackup=null;
     if(profilesCapable()){
       S.profsetBackup=await psReadAll();
+      if(impCapable() && !(S.impTonesBackup=await impReadAll())){ log("export: could not read the impulse trigger settings — retry"); return; }
       for(let et=0;et<=LZ_TYPE;et++) if(!await profilesLoad(et,true)){ log("export: could not read the mapping profiles — retry"); return; }
       if(jc2ProfilesCapable() && !await profilesLoad(JC2_TYPE,true)){ log("export: could not read the mapping profiles — retry"); return; }
       if(xbsxProfilesCapable() && !await profilesLoad(XBSX_TYPE,true)){ log("export: could not read the mapping profiles — retry"); return; }
@@ -163,6 +167,7 @@ export async function importBackup(file){
      (hc.gcProfiles!==undefined && !profOk(hc.gcProfiles)) ||
      (hc.profileSettings!==undefined && !(Array.isArray(hc.profileSettings) && hc.profileSettings.length<=8 &&
        hc.profileSettings.every(k=>Array.isArray(k) && k.length<=3 && k.every(r=>Array.isArray(r) && r.length<=255 && r.every(byte))))) ||
+     (hc.impulseTones!==undefined && !(Array.isArray(hc.impulseTones) && hc.impulseTones.length===IMP_PROFILES && hc.impulseTones.every(impValid))) ||
      (hc.jc2Settings!==undefined && !(Array.isArray(hc.jc2Settings) && hc.jc2Settings.every(x=>Array.isArray(x) && x.length===2 && x.every(byte)))) ||
      (hc.profileGesture!==undefined && !(hc.profileGesture && [hc.profileGesture.enabled,hc.profileGesture.prev,hc.profileGesture.next].every(byte))) ||
      (hc.lizardProfiles!==undefined && !(hc.lizardProfiles && isInt(hc.lizardProfiles.active,0,2) && Array.isArray(hc.lizardProfiles.maps) &&
@@ -335,6 +340,14 @@ export async function importBackup(file){
       const r=await psRestore(c.profileSettings, tick);
       if(r) log("profile settings restored — "+r[0]+" changed"+(r[1]?", "+r[1]+" not used by this firmware":""));
       else log("profile settings not restored (this firmware keeps one set for every profile)");
+    }
+    // a backup from before the tones carries one impulse strength for both actuators: the trackpads take its level
+    const xbsxRecs=Array.isArray(c.profileSettings) && c.profileSettings[PS_XBSX];
+    const tones=c.impulseTones || (xbsxRecs && xbsxRecs.length ? xbsxRecs.map(r=>impFromGain(r[PSF.IMP_GAIN])) : null);
+    if(tones && impCapable()){
+      const n=await impRestore(tones);
+      if(n===null) throw new Error("the impulse trigger settings did not save");
+      log("impulse trigger settings restored — "+n+" changed");
     }
     if(c.rf){
       stage="Restoring RF channel set"; tick();

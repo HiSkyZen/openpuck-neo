@@ -1927,5 +1927,19 @@ export const i18nPtBR = {
   "Recenter on click": "Centralizar ao clicar",
   "Choose when both trackpads recenter their axes in DirectInput mode.": "Escolha quando os eixos dos dois trackpads são centralizados no modo DirectInput.",
   "With both off, axes hold their last position and clicks do not move them.": "Com ambas desativadas, os eixos mantêm a última posição e os cliques não os movem.",
-  "After a click, the axes stay centered until you lift your finger.": "Após clicar, os eixos permanecem centralizados até você levantar o dedo."
+  "After a click, the axes stay centered until you lift your finger.": "Após clicar, os eixos permanecem centralizados até você levantar o dedo.",
+  "Trackpad strength": "Intensidade do trackpad",
+  "Grip strength": "Intensidade da empunhadura",
+  "Weak signals": "Sinais fracos",
+  "As sent (default)": "Como enviados (padrão)",
+  "Boosted": "Reforçados",
+  "LFO speed": "Velocidade do LFO",
+  "LFO depth": "Profundidade do LFO",
+  "Frequency ranges": "Faixas de frequência",
+  "Range {0}": "Faixa {0}",
+  "Range {0} starts at": "Início da faixa {0}",
+  "Add range": "Adicionar faixa",
+  "Lowest": "Mínimo",
+  "Highest": "Máximo",
+  "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it.": "Sinais de gatilho mais fortes sobem pelas faixas em ordem. Os trackpads ressoam perto de 135, 185 e 190 Hz, e acima de 225 Hz você ouve o tom mais do que sente."
 };

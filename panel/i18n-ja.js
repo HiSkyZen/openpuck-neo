@@ -1927,5 +1927,19 @@ export const i18nJa = {
   "Recenter on click": "クリック時に中央に戻す",
   "Choose when both trackpads recenter their axes in DirectInput mode.": "DirectInput モードで両方のトラックパッド軸を中央に戻すタイミングを設定します。",
   "With both off, axes hold their last position and clicks do not move them.": "両方オフの場合、軸は最後の位置を保持し、クリックしても動きません。",
-  "After a click, the axes stay centered until you lift your finger.": "クリック後は、指を離すまで軸が中央に留まります。"
+  "After a click, the axes stay centered until you lift your finger.": "クリック後は、指を離すまで軸が中央に留まります。",
+  "Trackpad strength": "トラックパッド強度",
+  "Grip strength": "グリップ強度",
+  "Weak signals": "弱い信号",
+  "As sent (default)": "そのまま (デフォルト)",
+  "Boosted": "増幅",
+  "LFO speed": "LFO 速度",
+  "LFO depth": "LFO 深さ",
+  "Frequency ranges": "周波数範囲",
+  "Range {0}": "範囲 {0}",
+  "Range {0} starts at": "範囲 {0} の開始値",
+  "Add range": "範囲を追加",
+  "Lowest": "最小値",
+  "Highest": "最大値",
+  "Stronger trigger signals move up through the ranges in order. The trackpads ring near 135, 185, and 190 Hz, and above 225 Hz you hear the tone more than you feel it.": "トリガー信号が強くなるにつれて、範囲が順番に切り替わります。トラックパッドは 135、185、190 Hz 付近で共振し、225 Hz を超えると振動よりも音が目立つようになります。"
 };

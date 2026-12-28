@@ -955,7 +955,7 @@ Status blob tail (v31) — firmware indices `p[n]` (the panel reads the payload,
 | `p[254]` | mode lockout guard | JS `p[252]`: bit 7 = guard present in firmware (`persistLocksOut()` in `config.h`), bits 0..1 = `g_persistGuard` reason it last turned "Remember last mode" off (`0` none, `1` mode switch, `2` boot, `3` settings write). Previously reserved for wake hotkey modifier (now in `0xBC`); `0` on older firmware |
 | `p[255]` | DirectInput trackpads | JS `p[253]`: bit 7 = fields `234` / `235` present in firmware, bit 0 = center on finger lift (`234`), bit 1 = center on click (`235`) (`g_diPadFlags`). Previously the reserved wake hotkey usage; 0 on older firmware |
 | `p[256]` | JC2 status | `jc2UsbStatusNibble()`: bit0 connL, bit1 connR, bit2 pairing, bit3 secured (0 outside mode 14) |
-| `p[257]` | `WB_CAP4` | was the reserved mode LED field (written 0 before). bit0 = modes 17, 18, 19, 26, 27 (Switch 2 Pro Controller Bluetooth / USB, GameCube adapter, NSO GameCube USB / Bluetooth); bit1 = the GameCube map kind (`BM_GC` = 7, `PS_GC` = 7) in the profile ops and frames `0xB0` / `0xBE`, and binds table 6 (binds version 6); bit2 = the Nintendo entries of the Joy-Con 2 settings (fields `192` GameCube L / R end click percent, `193` Pro Controller 2 GL / GR native, `194` / `195` their sources; `196` Pro Controller 2 USB audio, 1 = the 268-byte configuration with the headset audio interfaces, 0 = the 80-byte one without them, sent as the 22nd entry of frame `0xBD`, so firmware without it sends 21) in ops `0x46` / `0x47`; bit3 = the GameCube kind's virtual octagonal gate (record fields `50..73`, section 10.5); bit4 = the GameCube kind takes record field 10 (the L / R end click pulses that side's trackpad, default on) |
+| `p[257]` | `WB_CAP4` | was the reserved mode LED field (written 0 before). bit0 = modes 17, 18, 19, 26, 27 (Switch 2 Pro Controller Bluetooth / USB, GameCube adapter, NSO GameCube USB / Bluetooth); bit1 = the GameCube map kind (`BM_GC` = 7, `PS_GC` = 7) in the profile ops and frames `0xB0` / `0xBE`, and binds table 6 (binds version 6); bit2 = the Nintendo entries of the Joy-Con 2 settings (fields `192` GameCube L / R end click percent, `193` Pro Controller 2 GL / GR native, `194` / `195` their sources; `196` Pro Controller 2 USB audio, 1 = the 268-byte configuration with the headset audio interfaces, 0 = the 80-byte one without them, sent as the 22nd entry of frame `0xBD`, so firmware without it sends 21) in ops `0x46` / `0x47`; bit3 = the GameCube kind's virtual octagonal gate (record fields `50..73`, section 10.5); bit4 = the GameCube kind takes record field 10 (the L / R end click pulses that side's trackpad, default on); bit5 = the impulse trigger tones (ops `0x4C` / `0x4D`, section 10.5), with record field 49 scaling the grips only |
 | `p[258]` | move marker | hitch channel-move count since the last `0x44` reset, low byte — the panel re-requests `0x43` when it changes |
 | `p[259]` | DualSense speaker output + 1 (field `189`): 1 off, 2 trackpads, 3 grips, 4 trackpads + grips | 0 = firmware without the setting |
 | `p[260]` | `WB_CAP3` | bit0 = mode 20 (`MODE_XBOX_SX`), bit1 = mode 21 (`MODE_XBOX_ELITE2`), bit2 = mode 22 (`MODE_PS5_EDGE`), bit3 = mode 23 (`MODE_PS5_EDGE_GAME`), bit4 = mode 24 (`MODE_XBOX_SX_CLEAN`), bit5 = mode 25 (`MODE_XBOX_ELITE2_CLEAN`), bit6 = Xbox Series X profile kind (`BM_XBSX` = 6, `PS_XBSX` = 6) and Elite 2 / DualSense Edge extension fields (`PSF_EXT_*`), bit7 = modes 24/25 are single HID (the GIP data interface alone), pad value `7` (`PS_TOUCH_FULL`) and the Xbox / PlayStation digital triggers (`PSF_DT_ON`) |
@@ -990,6 +990,8 @@ the op byte:
 | `0x48` | 2 | **per-profile settings readback** `[kind]` → one `0xBE` frame (section 10.5) | **implemented (WB_CAP2 bit6)** |
 | `0x49` | 5 | **per-profile setting** `[kind][profile][field][value]` → one `0xBE` frame; a refused value reads back unchanged (section 10.5) | **implemented (WB_CAP2 bit6)** |
 | `0x4B` | 4 | **profile switch modifier and pulse** `[type][modifier 0 = back buttons, 1 = Quick Access][pulse 0/1]`, puck-wide like `0x33` → the type's `0xB0` frame; a bad value reads back unchanged (section 6) | **implemented (WB_CAP2 bit7)** |
+| `0x4C` | 1 | **impulse trigger tones readback** → one `0xBF` frame (section 10.5) | **implemented (WB_CAP4 bit5)** |
+| `0x4D` | 19 | **impulse trigger tones** `[profile][17-byte record]`, replaced as a whole → one `0xBF` frame; a refused record reads back unchanged (section 10.5) | **implemented (WB_CAP4 bit5)** |
 | `0x4A` | 2 | **binds profile select** `[profile 0..2 \| 0xFF]`: the profile `0x3B`/`0x3D`/`0x3E` read and write from now on; `0xFF` = the live view, as before → `0xB3` ack (section 10.5) | **implemented (WB_CAP2 bit6)** |
 
 Reserved ops are accepted by the gate and consumed as one-byte no-ops with no reply — exactly how
@@ -1032,6 +1034,7 @@ Device→host frames (v31):
 | `0xBC` | 18 | **advanced settings** (answers `0x45`), section 10.3 | **implemented (v31)** |
 | `0xBD` | 2 + n | **Joy-Con 2 settings** (answers `0x46`/`0x47`), section 10.4 | **implemented (WB_CAP2 bit4)** |
 | `0xBE` | 68 or 128 | **per-profile settings** (answers `0x48`/`0x49`), section 10.5 | **implemented (WB_CAP2 bit6)** |
+| `0xBF` | 55 | **impulse trigger tones** (answers `0x4C`/`0x4D`), section 10.5 | **implemented (WB_CAP4 bit5)** |
 
 `0x02` fields (v31) — the free range above 159:
 
@@ -1183,7 +1186,7 @@ Record fields (`profset.h` `PSF_*`), each one byte, with the ranges of the older
 | 42..45 | native extension assignment for `L4`, `R4`, `L5`, `R5` (`0` = use Button map, `1..4` = native button 1..4) | DS5, Xbox Series X |
 | 46, 47 | left / right trackpad extension mapping (`EXT_PAD_*`: `0` off, `1..4` click, `5..8` touch, `9` click split, `10` touch split) | DS5, Xbox Series X |
 | 48 | digital triggers on (`PSF_DT_ON`: each analog trigger reads 0 or full at field 11, clicking with field 10) | Xbox, DS4, DS5, Xbox Series X |
-| 49 | impulse trigger strength (`PSF_IMP_GAIN`: 25 % steps, `1..12` = 25..300 %, default `4` = 100 %); scales the trigger motors on the grips and the trackpad tones, whose ceiling rises from -3 dB to +6 dB above 100 % | Xbox Series X |
+| 49 | impulse trigger strength (`PSF_IMP_GAIN`: 25 % steps, `1..12` = 25..300 %, default `4` = 100 %); scales the trigger motors on the grips. Without `WB_CAP4` bit5 it also scales the trackpad tones, whose ceiling rises from -3 dB to +6 dB above 100 % | Xbox Series X |
 | 50..61 | virtual octagonal gate, Main Stick (`PSF_GO_M`, `gc_octagon.h` `GcoSettings` order): `+0` gate on, `+1` virtual notches (snap) on, `+2` notch haptics, `+3` edge haptics, `+4` exit haptics (each 0/1); `+5` notch entry angle, degrees `1..21` (below `+6`); `+6` release angle `2..22`; `+7` snap radius % `50..100`; `+8` diagonal corner radius % `70..100`; `+9` edge contact point % `80..100`; `+10` haptic strength % `5..100`; `+11` haptic length ms `5..60`. Defaults `1 1 1 1 0 4 7 90 100 100 35 18` (`WB_CAP4` bit3) | GameCube |
 | 62..73 | the same for the C-Stick (`PSF_GO_C`) | GameCube |
 | 74 | left trackpad scroll wheel on the trackpad mouse (`PSF_X_SCROLL`, 0/1, default 1; Lizard mode's left-pad scroll, `pad_scroll.h`); off while the left pad drives a stick or the D-pad | Xbox |
@@ -1208,3 +1211,25 @@ the feedback block (fields 21..40), which a file from before it takes from the s
 profile keeps the feedback the type had. A puck without the file builds it from the settings in force, so every
 profile starts with them; a puck without
 `/binds1.bin` / `/binds2.bin` gets copies of `/binds.bin`.
+
+**Impulse trigger tones** (`impulse_tone.h`, `WB_CAP4` bit5): how the Xbox Series X kind's impulse triggers play on
+the trackpads, one 17-byte record per mapping profile. `0x4D` replaces a whole record, so the ranges are never half
+changed.
+
+| Byte | Setting | Values | Default |
+|---|---|---|---|
+| 0 | level at full strength, dB (signed) | -9..12 | 9 |
+| 1 | weak signals | 0 = 6 dB less per halving of the strength, 1 = 3 dB less | 0 |
+| 2, 3 | LFO speed at zero and at full strength, Hz | 0..60, rising | 20, 40 |
+| 4 | LFO depth | 0..255 | 200 |
+| 5 | pitch ranges in use | 1..4 | 2 |
+| 6..13 | ranges: lowest and highest Hz of each | 40..250, rising within a range; unused ranges 0 | 160-175, 200-220 |
+| 14..16 | strength in percent at which range 2, 3 and 4 starts | 1..99, rising; unused 0 | 50 |
+
+A range covers the strengths from its start to the next one's, and the pitch rises from its lowest to its highest over
+them. Falling back to the range before takes 5 % less than its start.
+
+`0xBF` frame: `[0xBF][55][ver=1][profiles=3][17][active profile][3 records]`. Profile reset (`0x2F`) and copy (`0x32`)
+also reset / copy the record. Storage: `/imptone.bin` = `[0x54][version 1][3][17]`, the records, then a u16 LE byte
+sum. A puck without the file starts every profile at the defaults, with the level lowered by 12, 6 or 2 dB where
+field 49 was 25, 50 or 75 %.

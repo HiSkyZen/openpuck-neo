@@ -6,6 +6,7 @@
 #include "binds.h" // bindsChordValid (CHORD_NONE, binds.h)
 #include "binds_fw.h" // bindsFwSaveTask (deferred pressure saves)
 #include "profset_fw.h"
+#include "impulse_tone_fw.h"
 #include "btnmap.h"
 #include "radio.h"
 #include "rf_link.h" // g_rxWin (poll RX window persisted here)
@@ -630,6 +631,7 @@ void cfgSaveTask()
 		saveCfg();
 	bindsFwSaveTask(false);
 	profsetSaveTask(false);
+	impToneSaveTask(false);
 }
 
 void cfgSaveFlush()
@@ -638,6 +640,7 @@ void cfgSaveFlush()
 		saveCfg();
 	bindsFwSaveTask(true);
 	profsetSaveTask(true);
+	impToneSaveTask(true);
 }
 
 void saveCfg()

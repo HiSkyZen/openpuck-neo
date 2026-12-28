@@ -39,6 +39,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "btnmap.h"
 #include "paddle_learn.h"
 #include "binds_fw.h"
+#include "impulse_tone_fw.h"
 #include "profset_fw.h"
 #include "kbm_fw.h"
 #include "mode_wake.h" // wakeAutoRearmTask(), wakeHandoffActive()
@@ -209,6 +210,7 @@ void setup()
 	bindsFwInit();
 	// per-profile settings (built from the settings above on the first boot with them), then the live ones
 	profsetInit();
+	impToneInit();
 	applyActiveType();
 	kbmFwInit();
 	rfApplyStartupLastGoodChannel();

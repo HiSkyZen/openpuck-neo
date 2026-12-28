@@ -50,6 +50,7 @@ static constexpr SjFile kFiles[] = {
 	{ "/swimucal3.bin", SJ_CAP_SWCAL },
 	{ "/elite2.bin", SJ_CAP_ELITE2 },
 	{ "/p5cap.bin", SJ_CAP_P5CAP },
+	{ "/imptone.bin", SJ_CAP_IMPTONE },
 };
 #define SJ_FILES ((uint8_t)(sizeof kFiles / sizeof kFiles[0]))
 #define SJ_V2_FILES 6u

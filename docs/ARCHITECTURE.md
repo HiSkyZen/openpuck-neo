@@ -78,6 +78,7 @@ just points at the `OpenPuck` directory). Modules are layered low → high:
 | `sc2_frame.{h,cpp}`, `sc2_input.{h,cpp}` | The one decoder for the controller's F1 reply (pure) and what the puck does with it (binds, trigger range, power-off chord, mode shortcuts, profile gesture), shared by `rf_link` and the Bluetooth modes' `jc2_esb_coex`. |
 | `gamepad_util.{h,cpp}` | Cross-mode helpers for building host reports: stick rescaling, Steam-trackpad → touch mapping, PlayStation-layout button packers. |
 | `haptics.{h,cpp}` | Host→controller haptic relay queue + the watchdogs that stop a latched buzz; translated-mode rumble (normal rumble, and Switch Pro HD rumble as a grip PCM stream plus trackpad tones), the grip limiter, PCM stream start/stop, shortcut confirmation pulses; the OUTPUT-report capture ring. |
+| `impulse_tone.{h,cpp}`, `impulse_tone_fw.{h,cpp}` | The Xbox impulse triggers as tones on the trackpads: per-profile settings with their validation, file format and frames (pure), and the live records (`/imptone.bin`, WebUSB ops `0x4C` / `0x4D`). |
 | **`controllers.{h,cpp}`** | The `IController` abstraction + the `mode → singleton` registry. |
 | `puck_hid.{h,cpp}` | **Steam/Lizard** personality: the puck HID slot interfaces, the feature command channel (bond read/write, attributes), the seamless auto-lizard decision, and the USB connection presentation. |
 | `mode_lizard.{h,cpp}` | The lizard keyboard+mouse driver (rides on the puck interface; not a standalone controller). |
@@ -216,7 +217,7 @@ replace):
 - The RF channel-history journal uses two CRC/commit-protected flash pages at `0x86000–0x87FFF`. Official
   application builds are link-guarded below that window and WebUSB update staging starts above it, so ordinary
   firmware updates preserve learned RF history. A full-board wipe intentionally clears the journal too.
-- The settings journal (`settings_journal.{h,cpp}`, journal v3, magic `SRJ3`) covers `cfg.bin`, `profset.bin`,
+- The settings journal (`settings_journal.{h,cpp}`, journal v3, magic `SRJ3`) covers `cfg.bin`, `profset.bin`, `imptone.bin`,
   `btnmap.bin`, the binds files, Lizard maps, `bonds.bin`, and console-written files. Details: [SETTINGS_STORAGE.md](SETTINGS_STORAGE.md).
 
 Mode switches (shortcut, WebUSB, or CDC) call `saveMode()` then reboot so the next boot enumerates the right
