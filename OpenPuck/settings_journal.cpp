@@ -54,6 +54,8 @@ static constexpr SjFile kFiles[] = {
 };
 #define SJ_FILES ((uint8_t)(sizeof kFiles / sizeof kFiles[0]))
 #define SJ_V2_FILES 6u
+// the file whose last content outlives its BASE record as a backup (bonds.bin)
+#define SJ_BACKUP_FILE 6u
 #define SJ_REC_WORDS(len) (3u + ((len) + 3u) / 4u)
 static constexpr uint32_t sjSnapshotWords(uint8_t i)
 {
@@ -81,6 +83,8 @@ static uint32_t s_gen;
 static uint16_t s_wp; // next free word in the active bank
 static bool s_have[SJ_FILES];
 static uint16_t s_len[SJ_FILES];
+// the image of SJ_BACKUP_FILE is its content as of its last BASE record
+static bool s_backup;
 static bool s_unsynced; // the journal holds content LittleFS does not
 static bool s_eraseDue[SJ_BANKS];
 static uint16_t s_eraseSteps[SJ_BANKS];
@@ -228,6 +232,8 @@ static void sjScan(uint8_t bank, uint16_t from, uint16_t end)
 			if (off + len > s_len[file])
 				s_len[file] = (uint16_t)(off + len);
 		} else if (type == SJ_REC_BASE) {
+			if (file == SJ_BACKUP_FILE && s_have[file])
+				s_backup = true;
 			s_have[file] = false;
 		}
 		i = (uint16_t)(i + 3u + n);
@@ -313,6 +319,15 @@ static bool sjActivate(uint8_t bank, uint16_t wp)
 	return true;
 }
 
+// The backup as records: the content, then "LittleFS holds this file", so firmware that knows no backup reads the
+// file from LittleFS and drops the copy.
+static bool sjAppendBackup(uint8_t bank, uint16_t *wp)
+{
+	const uint8_t f = SJ_BACKUP_FILE;
+	return sjAppend(bank, wp, SJ_REC_FULL, f, 0, kImg[f], s_len[f]) &&
+	       sjAppend(bank, wp, SJ_REC_BASE, f, 0, nullptr, 0);
+}
+
 static uint8_t sjSpare()
 {
 	return s_active == SJ_NONE ? 0 : (uint8_t)(s_active ^ 1u);
@@ -332,6 +347,8 @@ static bool sjCompact()
 		if (s_have[f] &&
 		    !sjAppend(bank, &wp, SJ_REC_FULL, f, 0, kImg[f], s_len[f]))
 			return false;
+	if (s_backup && !s_have[SJ_BACKUP_FILE] && !sjAppendBackup(bank, &wp))
+		return false;
 	if (!sjActivate(bank, wp))
 		return false;
 	s_compactions++;
@@ -360,6 +377,8 @@ static bool sjDrop(uint8_t f)
 	if (!s_have[f])
 		return true;
 	s_have[f] = false;
+	if (f == SJ_BACKUP_FILE)
+		s_backup = true;
 	return sjAppendOrCompact(SJ_REC_BASE, f, 0, nullptr, 0);
 }
 
@@ -431,6 +450,7 @@ void sjBegin()
 	s_active = SJ_NONE;
 	s_gen = 0;
 	s_wp = 0;
+	s_backup = false;
 	for (uint8_t f = 0; f < SJ_FILES; f++) {
 		s_have[f] = false;
 		s_len[f] = 0;
@@ -465,6 +485,34 @@ int sjRead(const char *path, uint8_t *buf, size_t max)
 	const size_t n = s_len[f] < max ? s_len[f] : max;
 	memcpy(buf, kImg[f], n);
 	return (int)n;
+}
+
+int sjReadBackup(const char *path, uint8_t *buf, size_t max)
+{
+	const int f = sjFind(path);
+	if (f != (int)SJ_BACKUP_FILE || s_have[f] || !s_backup)
+		return -1;
+	const size_t n = s_len[f] < max ? s_len[f] : max;
+	memcpy(buf, kImg[f], n);
+	return (int)n;
+}
+
+void sjKeepBackup(const char *path, const uint8_t *data, size_t len)
+{
+	const int fi = sjFind(path);
+	if (fi != (int)SJ_BACKUP_FILE || !s_usable || len > kFiles[fi].cap)
+		return;
+	const uint8_t f = (uint8_t)fi;
+	// a copy the journal holds in force is newer than anything LittleFS has
+	if (s_have[f] ||
+	    (s_backup && s_len[f] == len && memcmp(kImg[f], data, len) == 0))
+		return;
+	memcpy(kImg[f], data, len);
+	s_len[f] = (uint16_t)len;
+	s_have[f] = true;
+	if (!sjAppendOrCompact(SJ_REC_FULL, f, 0, kImg[f], (uint16_t)len) ||
+	    !sjDrop(f))
+		sjFail(f);
 }
 
 bool sjWrite(const char *path, const uint8_t *data, size_t len)
@@ -526,9 +574,14 @@ static bool sjWriteBack()
 		const uint8_t bank = sjSpare();
 		if (!sjBlank(bank))
 			sjEraseNow(bank);
-		if (!sjBlank(bank) || !sjActivate(bank, SJ_HDR_WORDS))
+		uint16_t wp = SJ_HDR_WORDS;
+		if (!sjBlank(bank) ||
+		    ((s_backup || s_have[SJ_BACKUP_FILE]) &&
+		     !sjAppendBackup(bank, &wp)) ||
+		    !sjActivate(bank, wp))
 			return false;
 	}
+	s_backup |= s_have[SJ_BACKUP_FILE];
 	for (uint8_t f = 0; f < SJ_FILES; f++)
 		s_have[f] = false;
 	return true;
@@ -598,6 +651,7 @@ void sjErase()
 	s_active = SJ_NONE;
 	for (uint8_t f = 0; f < SJ_FILES; f++)
 		s_have[f] = false;
+	s_backup = false;
 	s_unsynced = false;
 	for (uint8_t b = 0; b < SJ_BANKS; b++)
 		s_eraseDue[b] = false;

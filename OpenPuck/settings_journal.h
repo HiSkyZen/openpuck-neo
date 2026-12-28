@@ -25,6 +25,11 @@
 // firmware load unchanged. When the puck is idle (no controller linked for a while) the journaled files are
 // written back to LittleFS and the journal starts empty, so a downgrade to firmware without the journal still
 // finds current settings.
+//
+// The pairings are the exception: the journal keeps a copy of bonds.bin when it hands the file back to LittleFS (a
+// FULL record followed by a BASE one). A save that loses power while LittleFS rewrites a flash page can take the
+// directory with it, and the pairings are the part that costs the most to lose. The copy is only used when the file is
+// missing or damaged (loadBonds).
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -61,6 +66,10 @@ int sjRead(const char *path, uint8_t *buf, size_t max);
 // Record a new file content. False = not a journaled file, or the journal cannot take it: write it to LittleFS
 // (the caller does; sjWrite has then already made the journal forget its copy, or the journal is unusable).
 bool sjWrite(const char *path, const uint8_t *data, size_t len);
+// The kept copy of a file LittleFS holds: its length, or -1 = none kept, or the journal's own content is in force.
+int sjReadBackup(const char *path, uint8_t *buf, size_t max);
+// LittleFS now holds this content: refresh the kept copy (no-op for a file without one, or an unchanged one).
+void sjKeepBackup(const char *path, const uint8_t *data, size_t len);
 // Loop. linkUp = a controller is linked: saves go to the journal and the spare bank is erased in 2 ms steps.
 // Without one, saves go straight to LittleFS (a CPU stop costs nothing then) and the journal is written back
 // and its spare erased right away -- the idle cleanup.

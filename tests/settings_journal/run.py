@@ -246,7 +246,8 @@ static void allFiles()
 	int nonBlank = 0;
 	for (int p = 0; p < NP; p++)
 		for (int i = 0; i < 1024; i++) nonBlank += flash[p][i] != 0xFFFFFFFFu;
-	assert(nonBlank == 2); // the empty active bank's magic + generation
+	// the active bank's magic + generation, and the kept copy of the pairings (a FULL and a BASE record)
+	assert(nonBlank == 2 + 28 + 3);
 	reboot();
 	for (int f = 0; f < NF; f++) assert(sjRead(ALL[f], tmp8, sizeof tmp8) == -1 && rd(ALL[f]) == v[f]);
 
@@ -411,8 +412,80 @@ static void bondSlots()
 	assert(base["/bonds.bin"] == b);
 }
 
+// The kept copy of bonds.bin: never in force (sjRead stays -1, no write-back), there after every way the file goes
+// back to LittleFS, and whole at every point of a power loss.
+static void bondsBackup()
+{
+	const char *B = "/bonds.bin", *CFG = "/cfg.bin";
+	uint8_t t[128];
+	auto kept = [&]() {
+		const int n = sjReadBackup(B, t, sizeof t);
+		return n < 0 ? std::vector<uint8_t>() : std::vector<uint8_t>(t, t + n);
+	};
+	auto a = pattern(100, 1), b = pattern(100, 2), c = pattern(100, 3);
+	fresh();
+	tick(false);
+	assert(kept().empty());
+	sjKeepBackup(CFG, a.data(), a.size()); // no copy of any other file
+	assert(allBlank());
+	sjKeepBackup(B, a.data(), a.size());
+	const long p0 = programs;
+	sjKeepBackup(B, a.data(), a.size());
+	assert(programs == p0); // unchanged: nothing written
+	baseWrites = 0;
+	for (int i = 0; i < 3; i++) {
+		reboot();
+		assert(kept() == a && sjRead(B, t, sizeof t) == -1);
+		tick(false, 400);
+	}
+	assert(baseWrites == 0);
+	// linked: the journal's own content is in force and no copy is offered; written back, it becomes the copy
+	tick(true);
+	assert(wr(B, b) && kept().empty() && rd(B) == b);
+	sjKeepBackup(B, a.data(), a.size());
+	assert(rd(B) == b);
+	tick(false, 400);
+	assert(base[B] == b && kept() == b);
+	reboot();
+	assert(kept() == b);
+	// through compactions of other files
+	tick(true);
+	for (int i = 0; i < 3000; i++) {
+		assert(wr(CFG, pattern(300, i)));
+		tick(true);
+	}
+	assert(kept() == b);
+	reboot();
+	assert(kept() == b && sjRead(B, t, sizeof t) == -1);
+	for (long k = 0;; k++) {
+		fresh();
+		tick(false);
+		sjKeepBackup(B, a.data(), a.size());
+		tick(true);
+		assert(wr(CFG, pattern(300, 1)));
+		budget = k;
+		bool lost = false;
+		try {
+			sjKeepBackup(B, c.data(), c.size());
+			tick(false, 400); // and the bank switch of the write-back
+		} catch (PowerLoss &) {
+			lost = true;
+		}
+		budget = -1;
+		reboot();
+		const auto got = sjRead(B, t, sizeof t) < 0 ? kept() : rd(B);
+		assert(got == a || got == c);
+		if (!lost)
+			break;
+	}
+	sjErase();
+	reboot();
+	assert(kept().empty());
+}
+
 int main()
 {
+	bondsBackup();
 	const char *CFG = "/cfg.bin", *PS = "/profset.bin";
 	bondSlots();
 	// no controller linked: the journal stays out of the way, LittleFS takes the file
@@ -587,5 +660,5 @@ with tempfile.TemporaryDirectory() as td:
 			'-fsanitize=address,undefined', '-I' + str(r / 'OpenPuck'), str(p),
 			str(r / 'OpenPuck/settings_journal.cpp'), '-o', td + '/t'], check=True)
 	subprocess.run([td + '/t'], check=True, env={'ASAN_OPTIONS': 'detect_leaks=0'})
-print('Settings journal: 18 files in 2x16 KB banks, patch/full records, compaction, power loss at every write, '
-      'idle write-back (TRIM), update prep, factory erase, window bounds, v1 and v2 layout migration')
+print('Settings journal: 19 files in 2x16 KB banks, patch/full records, compaction, power loss at every write, '
+      'idle write-back (TRIM), kept copy of the pairings, update prep, factory erase, window bounds, v1 and v2 layout migration')

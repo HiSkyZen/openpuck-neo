@@ -30,21 +30,59 @@ static bool storageFlashBlank()
 	return true;
 }
 
+// Longest repair in one boot, ~130 ms a step. Damage from one lost flash page needs a step per directory block that
+// names something on it; whatever is left continues on the next boot.
+#define STORAGE_REPAIR_STEPS 16u
+
+// Drop what LittleFS could not walk, one directory block at a time. False if the image still is not sound; *erase is
+// then set when nothing on it can be reached any more.
+static bool storageRepair(bool *erase)
+{
+	static LfsRepair rep;
+	const uint8_t *image =
+		reinterpret_cast<const uint8_t *>(STORAGE_FLASH_BASE);
+	*erase = false;
+	for (uint32_t step = 0;; step++) {
+		const LfsCheckResult r = lfsCheckImage(
+			image, STORAGE_LFS_BLOCK, STORAGE_LFS_BLOCKS, &rep);
+		if (r == LFS_CHECK_OK)
+			return true;
+		uartPrintf("[UART] settings filesystem damaged (%u), %s\r\n",
+			   (unsigned)r,
+			   rep.block == LFS_CHECK_NO_BLOCK ? "erasing" :
+							     "repairing");
+		if (rep.block == LFS_CHECK_NO_BLOCK) {
+			*erase = true;
+			return false;
+		}
+		if (step == STORAGE_REPAIR_STEPS)
+			return false;
+		const uint32_t at = rep.block * STORAGE_LFS_BLOCK;
+		flash_nrf5x_write(STORAGE_FLASH_BASE + at, rep.data,
+				  STORAGE_LFS_BLOCK);
+		flash_nrf5x_flush();
+		// flash that does not take the write would fail the same way again
+		if (memcmp(image + at, rep.data, STORAGE_LFS_BLOCK) != 0)
+			return false;
+	}
+}
+
 bool storageBegin()
 {
-	// The core's LittleFS v1 corrupts a directory when a rename has to add an entry to a full metadata block, and
-	// on a corrupted image it asserts (on the board: hangs before USB comes up) instead of returning an error.
-	// Boards that hit it before storageWriteFile() avoided it would hang on every boot, so an image the library
-	// could not walk safely is erased here, before anything mounts it. Settings and pairings on it are lost.
+	// LittleFS v1 asserts on a damaged image (on the board: hangs, before USB comes up if a file read at boot is
+	// hit) instead of returning an error, so damage is dealt with here, before anything mounts it. It comes from
+	// power lost while the core rewrites a 4 KB flash page, which blanks up to 32 blocks of unrelated files and
+	// directories, and from the library itself when a rename has to add an entry to a full metadata block
+	// (storageWriteFile avoids that). Damaged files are dropped and the rest stays; only an image without a
+	// superblock or root directory is erased.
 	bool repaired = false;
 	if (!storageFlashBlank()) {
-		const LfsCheckResult r = lfsCheckImage(
-			reinterpret_cast<const uint8_t *>(STORAGE_FLASH_BASE),
-			STORAGE_LFS_BLOCK, STORAGE_LFS_BLOCKS);
-		if (r != LFS_CHECK_OK) {
-			uartPrintf(
-				"[UART] settings filesystem corrupt (%u), erasing\r\n",
-				(unsigned)r);
+		bool erase;
+		if (!storageRepair(&erase)) {
+			if (!erase) {
+				g_storageState = 0;
+				return false;
+			}
 			for (uint32_t i = 0; i < STORAGE_FLASH_PAGES; i++)
 				flash_nrf5x_erase(STORAGE_FLASH_BASE +
 						  i * STORAGE_FLASH_PAGE);
@@ -103,7 +141,10 @@ bool storageWriteFile(const char *path, const char *temporary,
 		return false;
 	if (sjWrite(path, data, length))
 		return true;
-	return storageWriteFileBase(path, temporary, data, length);
+	if (!storageWriteFileBase(path, temporary, data, length))
+		return false;
+	sjKeepBackup(path, data, length);
+	return true;
 }
 
 int storageReadFile(const char *path, uint8_t *buf, size_t max)

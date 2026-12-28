@@ -97,8 +97,9 @@ re-add wake mouse + `g_active->mountSlots(k)` + WebUSB in locked instance order,
 - `captureFeedbackChord` (shortcut confirmation pulse for Switch Pro QAM+Minus).
 
 ### `storage.cpp` / `storage.h` — LittleFS mount + safe writes (loop task)
-- `storageBegin()`: mounts LittleFS; on failure formats only if the filesystem region is
-  blank (`g_storageState` 0 unavailable / 1 mounted / 2 initialized blank / 3 save failed).
+- `storageBegin()`: repairs a damaged image by dropping the damaged files (`lfs_check.cpp`), then mounts LittleFS;
+  formats only a blank region or one without a superblock or root directory (`g_storageState` 0 unavailable /
+  1 mounted / 2 initialized blank / 3 save failed / 4 erased and initialized).
 - `storageWriteFile(path, tmp, data, len)`: write `tmp`, read back + compare, then
   `rename` over `path`. Used by `cfg.bin`, `bonds.bin`, `lizard_map.bin`, `swprocfg.bin`
   and the Switch Pro calibration files.
